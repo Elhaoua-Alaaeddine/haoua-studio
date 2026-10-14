@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/course-format" },
+    { "path": "packages/schema" },
+    { "path": "packages/lms" },
+    { "path": "packages/player" }
+  ]
+}

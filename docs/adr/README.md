@@ -31,4 +31,4 @@ What gets easier, what gets harder, and what to watch.
 
 ## Index
 
-None yet.
+- [0001. Repo layout and package boundaries](0001-repo-layout.md)

@@ -19,12 +19,12 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ## Phase 1a: foundations
 
-- [ ] pnpm + Cargo workspace with editor, schema, player, lms, packager packages
+- [x] pnpm + Cargo workspace with editor, schema, player, lms, packager packages
 - [ ] Tauri 2 app shell starts on Windows 10/11
 - [ ] Tauri security: strict CSP, minimal command allowlist, filesystem scoped to the project folder
 - [ ] CI: lint, typecheck, Vitest, cargo test, Playwright on every push
 - [ ] Strings externalized in the editor UI from the first screen
-- [ ] ADR 0001: repo layout and package boundaries
+- [x] ADR 0001: repo layout and package boundaries
 
 ## Phase 1b: data model and storage
 
