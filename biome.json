@@ -19,5 +19,22 @@
     "rules": {
       "preset": "recommended"
     }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/editor/src/**/*.tsx"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noJsxLiterals": "error"
+          }
+        }
+      }
+    }
+  ],
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
   }
 }

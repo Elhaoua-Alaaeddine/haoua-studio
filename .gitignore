@@ -6,6 +6,8 @@ node_modules/
 dist/
 target/
 *.tsbuildinfo
+.tsbuild/
+apps/editor/src-tauri/gen/schemas/
 .vite/
 
 # Test output
