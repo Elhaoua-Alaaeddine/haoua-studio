@@ -1,0 +1,21 @@
+# Text files are stored and checked out with LF, so golden files compare the same on every machine.
+* text=auto eol=lf
+
+# Binary files
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.otf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.mp3 binary
+*.mp4 binary
+*.zip binary
+*.xlsx binary
+*.haouapkg binary
+*.yupdate binary
+*.ysnap binary

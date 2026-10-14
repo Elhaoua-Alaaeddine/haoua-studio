@@ -1,0 +1,34 @@
+# Architecture decision records
+
+Short records of design decisions that `docs/DECISIONS.md` does not already settle. Every ADR also gets a one-line row in [DECISIONS.md](../DECISIONS.md).
+
+## Writing one
+
+- Name the file `NNNN-short-title.md`, numbered in order, for example `0001-repo-layout.md`.
+- Keep it to one page. Copy the template below.
+- Don't rewrite a decided ADR. Write a new one that supersedes it, and link the two to each other.
+
+## Template
+
+```markdown
+# NNNN. Title
+
+Date: YYYY-MM-DD
+Status: Proposed | Decided | Superseded by NNNN
+
+## Context
+
+What prompted the decision and which constraints matter.
+
+## Decision
+
+What we will do.
+
+## Consequences
+
+What gets easier, what gets harder, and what to watch.
+```
+
+## Index
+
+None yet.

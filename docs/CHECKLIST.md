@@ -1,0 +1,204 @@
+# Checklist
+
+Haoua Studio build checklist, as of 14 Oct 2026.
+
+Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1 make up the first milestone. In the Usability section, the tag on each item says which phase it is due in. Design decisions referenced by number are in `docs/DECISIONS.md`.
+
+## Phase 0: before writing code
+
+- [x] Settle decisions 2 and 10 (Windows, fonts)
+- [ ] Name the LMS we test on
+- [x] Confirm the app name (decision 15)
+- [ ] Get a SCORM Cloud account (free tier) for package testing
+- [ ] Get a test course and test learner account on our real LMS
+- [ ] Export one existing Storyline course as SCORM and upload it, to see how our LMS shows Arabic interactions today
+- [x] Run the .story feature inventory
+- [x] Create the private repo with `docs/CHECKLIST.md`, `docs/DECISIONS.md`, `docs/INVENTORY.md`, `docs/adr/`
+- [x] Add `private/` to `.gitignore`; keep all company material there or outside the repo
+- [ ] Write the synthetic sample course script (3 to 5 slides, en + ar text) in `samples/`
+
+## Phase 1a: foundations
+
+- [ ] pnpm + Cargo workspace with editor, schema, player, lms, packager packages
+- [ ] Tauri 2 app shell starts on Windows 10/11
+- [ ] Tauri security: strict CSP, minimal command allowlist, filesystem scoped to the project folder
+- [ ] CI: lint, typecheck, Vitest, cargo test, Playwright on every push
+- [ ] Strings externalized in the editor UI from the first screen
+- [ ] ADR 0001: repo layout and package boundaries
+
+## Phase 1b: data model and storage
+
+- [ ] Course schema: course, slides, layers, objects, triggers, variables, quiz, settings
+- [ ] Stable random IDs for every entity; Y.Map by ID plus Y.Array for order
+- [ ] schemaVersion and a migration framework with one test migration
+- [ ] Per-language text fragments (`content.en`, `content.ar`)
+- [ ] Per-language geometry overrides
+- [ ] Day-one fields: altText per language, decorative flag, tabOrder, timeline start/end, empty animations list
+- [ ] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
+- [ ] Device ID generated once per install
+- [ ] Load: merge all devices' logs plus latest snapshots
+- [ ] Compaction per decision 13, with ADR
+- [ ] Per-user undo/redo with Y.UndoManager
+- [ ] Test: two docs edited concurrently converge after merge
+- [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine
+- [ ] Export to single file (`.haouapkg`) and re-import
+- [ ] Autosave, plus crash recovery from the update log
+
+## Phase 1c: editor
+
+- [ ] Project create/open/recent files
+- [ ] Slide list: add, delete, duplicate, reorder
+- [ ] Stage canvas: select, move, resize, multi-select, snapping, zoom
+- [ ] Text object with TipTap: bold, italic, underline, size, color, alignment, lists
+- [ ] Text direction controls: course default per language, per-box override, paragraph `auto`
+- [ ] Image object: import (copied into assets by hash), crop/fit options
+- [ ] SVG image import
+- [ ] Shape, button and hotspot objects
+- [ ] Layers: add, rename, reorder and edit per slide (basic, non-modal)
+- [ ] Language toggle in the editor to author and preview each language
+- [ ] "Mirror layout for Arabic" command
+- [ ] Missing-translation indicator per slide and per object
+- [ ] Properties panel: geometry, style, alt text, tab order
+- [ ] Trigger panel: list, add, edit, reorder, delete
+- [ ] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
+- [ ] Variable manager: create, rename, types, default values
+- [ ] Course settings: stage size, default language, numerals, fonts, pass mark
+- [ ] Copy/paste of objects and slides within a project
+- [ ] Keyboard shortcuts for common actions
+
+## Phase 1d: player
+
+- [ ] Loads course.json; DOM rendering; stage scaled to fit with letterboxing
+- [ ] Renders text, image, shape, button, hotspot
+- [ ] Trigger interpreter (pure module, unit tested): timeline starts, click, timeline ends
+- [ ] Actions: jump to slide, set variable, show/hide object, submit quiz, open URL
+- [ ] Show/hide layer actions; open layers saved for resume
+- [ ] Variables, including references inside text rendered in `<bdi>`
+- [ ] Player chrome: prev/next, menu, progress, language switch
+- [ ] Full RTL mirroring of chrome via `dir="rtl"` and logical CSS properties
+- [ ] Arabic and English player labels, editable per course
+- [ ] Player settings: restricted menu navigation, resume prompt
+- [ ] Language switch keeps slide, variables and quiz state
+- [ ] Numerals via `Intl.NumberFormat` with explicit `-u-nu-` extension
+- [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox
+- [ ] Keyboard operable, visible focus, logical tab order
+- [ ] `prefers-reduced-motion` respected
+- [ ] No external network requests (verified by test)
+
+## Phase 1e: quiz
+
+- [ ] Multiple choice (single answer) and true/false
+- [ ] ASCII IDs for questions and choices
+- [ ] Feedback correct/incorrect per language
+- [ ] Result slide: score, pass/fail, retry
+- [ ] Shuffle answers option
+- [ ] Input normalization helper for Western, Arabic-Indic and Persian digits (ready for numeric questions)
+
+## Phase 1f: LMS and export
+
+- [ ] LmsAdapter interface
+- [ ] Mock adapter for preview, logging every call and `suspend_data` size
+- [ ] SCORM 2004 4th ed. adapter (primary), Passed/Failed reporting
+- [ ] SCORM 1.2 adapter (secondary)
+- [ ] Starting language from LMS learner preference, else course default
+- [ ] Resume: slide, variables, quiz state, language, open layers
+- [ ] `suspend_data`: versioned, compressed, ASCII-safe; 4096-character budget test on SCORM 1.2
+- [ ] Interactions with ASCII IDs; SCORM 2004 descriptions tagged `{lang=ar}` / `{lang=en}`
+- [ ] Score, completion, success status, session time
+- [ ] Safe exit: commit on unload/visibility change, terminate exactly once
+- [ ] Packager crate: imsmanifest.xml (2004 and 1.2), player bundle, course.json, assets, fonts, zip; image compression (current courses use JPEG quality 80)
+- [ ] Golden-file tests for manifests and course.json
+- [ ] Playwright harness with an open-source SCORM API in a test page, both languages
+- [ ] Package passes SCORM Cloud in en and ar
+- [ ] Package passes our LMS in en and ar, and an admin report shows Arabic correctly
+- [ ] **First milestone signed off**
+
+## Phase 2: quizzes, advanced layers, states, animations
+
+- [ ] Entrance/exit animations: fade, fly and float first, then zoom, grow, wipe, split, bounce, swivel
+- [ ] Motion paths (line and arc), started on timeline start or a cue point
+- [ ] Scrolling panels
+- [ ] Slide transitions (fade)
+- [ ] Layers, advanced: modal layers, hide other layers, layer timelines
+- [ ] Object states: normal, hover, down, selected, visited, disabled (all states in the current courses are built-in); custom states later
+- [ ] Built-in state behavior for buttons and choices
+- [ ] Trigger events: state changes, variable changes, layer timeline events
+- [ ] Trigger conditions with AND/OR
+- [ ] Multiple response questions (1 of 5 courses)
+- [ ] Quiz review slides (3 of 5 courses) and more than one result slide per course
+- [ ] Custom checkbox/button interactions graded through variables and states (1 course)
+- [ ] Background music track with a mute toggle in the player (replaces JavaScript)
+- [ ] Course expiry date setting (replaces JavaScript)
+- [ ] Slide masters and layouts
+- [ ] Themes: colors and fonts per course
+- [ ] Branching and slide-level properties (revisit behavior, restricted menu navigation)
+- [ ] Copy/paste between projects
+- [ ] Question banks and random draw (unused in the current courses; low priority)
+- [ ] Lightbox slides (unused in the current courses; low priority)
+- [ ] Deferred, unused in the current courses: fill-in, matching, sequence, drag and drop, hotspot and numeric questions
+
+## Phase 3: accessibility, media, timeline
+
+- [ ] WCAG 2.2 AA audit of the player in both languages
+- [ ] Screen reader testing: NVDA + Chrome/Edge, VoiceOver + Safari, in en and ar
+- [ ] Focus management on slide change and layer open/close
+- [ ] Accessible names for all controls, per language
+- [ ] Color contrast checker in the editor
+- [ ] Captions (WebVTT) per language for audio and video; today only 1 of 60 caption files is Arabic
+- [ ] FFmpeg/ffprobe as LGPL sidecar; probe, transcode, normalize audio
+- [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
+- [ ] Audio per language per slide
+- [ ] Timeline UI: object entrance/exit times, cue points
+- [ ] Audio/timeline sync and trigger events on cue points
+- [ ] Video object with controls and captions
+- [ ] Seekbar in player chrome
+- [ ] Emphasis animations (1 of 5 courses)
+
+## Phase 4: .story import and remaining standards
+
+- [ ] .story parser for the subset the inventory found (format notes in `docs/INVENTORY.md`)
+- [ ] Pair English and Arabic scenes into one bilingual course (all current courses duplicate every slide per language)
+- [ ] Font substitution for fonts that can't be bundled (DIN Next LT Arabic, Calibri)
+- [ ] Map JavaScript triggers to built-ins (background music, expiry date)
+- [ ] Import report listing what could not be converted
+- [ ] Import test against our real courses (kept in `private/`)
+- [ ] cmi5/xAPI export with language maps
+- [ ] Statement design for interactions in both languages
+
+## Collaboration (after Phase 1, any time)
+
+- [ ] Presence and live cursors when two people open the same project
+- [ ] Peer-to-peer sync on the office network
+- [ ] Self-hostable sync server (y-websocket-compatible or Yrs-based)
+- [ ] Merge through shared OneDrive/SharePoint folder, tested with two machines
+- [ ] Comments and review mode
+- [ ] Version history browser from snapshots
+
+## Usability, the top priority
+
+- [ ] (Every phase) Usability test with 2 to 3 teammates: 5 real tasks, watch without helping, fix the top issues before the next phase
+- [ ] (Phase 1) Timed benchmark: rebuild one existing course and compare against Storyline
+- [ ] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
+- [ ] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted
+- [ ] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators
+- [ ] (Phase 1) Instant preview from any slide, in either language
+- [ ] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
+- [ ] (Phase 1) Pre-publish check in plain language with a Fix link per issue: missing Arabic text, missing alt text, triggers pointing at deleted objects or layers, oversized media
+- [ ] (Phase 1) Windows conventions: Ctrl+S/Z/Y/C/V/D, right-click menus, drag files in from Explorer, PowerPoint/Storyline shortcuts where sensible
+- [ ] (Phase 1) Every error says what happened and how to fix it; no raw error codes
+- [ ] (Phase 1) Empty states explain the next step; first launch opens a sample course
+- [ ] (Phase 1) Editor is keyboard-navigable and sharp at 125 to 150% Windows display scaling
+- [ ] (Phase 1) Editor opens in under 3 s; anything slower than 100 ms shows progress
+- [ ] (Phase 1) Security-awareness starter template: language choice, intro, content, scenario, quiz, results
+- [ ] (Phase 1 to 2) Slide templates: click-to-reveal with layers, scrolling policy panel, narrated content slide, multiple choice question, results slide
+- [ ] (Phase 3) Pre-publish check extended to missing captions per language
+
+## Cross-cutting, check every phase
+
+- [ ] Bilingual review of every new feature: RTL, mixed-direction text, numerals, both-language reporting
+- [ ] Performance budget: 100-slide course loads in the editor in under 3 s; player bundle size tracked in CI
+- [ ] Large assets: import of a 500 MB video does not freeze the UI
+- [ ] Installer and auto-update for the team; registers `.haoua` and `.haouapkg`, and adds Haoua to "Open with" for `.story`
+- [ ] Code signing for Windows
+- [ ] Crash and error logging kept local (no telemetry without consent)
+- [ ] User guide for the team, in English (Arabic later)
