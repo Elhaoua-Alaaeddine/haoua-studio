@@ -12,10 +12,12 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rust": "cargo test --workspace"
+    "test:rust": "cargo test --workspace",
+    "e2e": "playwright test --pass-with-no-tests"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
+    "@playwright/test": "^1.64.0",
     "typescript": "^7.0.2",
     "vitest": "^5.0.4"
   }
