@@ -1,7 +1,7 @@
 //! Haoua Studio desktop shell. Keeps to command wiring; project IO lives in `haoua-store`
 //! and packaging in `haoua-packager`.
 
-use tauri::Manager;
+use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
     tauri::Builder::default()
@@ -13,6 +13,60 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(navigation_guard())
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");
+}
+
+/// Keeps the editor window on the app's own pages: a link in course content or a dropped
+/// file can never navigate the window, and its access to app commands, somewhere else.
+fn navigation_guard<R: Runtime>() -> TauriPlugin<R> {
+    tauri::plugin::Builder::new("navigation-guard")
+        .on_navigation(|_webview, url| is_app_url(url, cfg!(debug_assertions)))
+        .build()
+}
+
+/// The production build is served from `http://tauri.localhost` on Windows; the dev build
+/// from the Vite server on port 1420 (see tauri.conf.json).
+fn is_app_url(url: &Url, dev: bool) -> bool {
+    match (url.scheme(), url.host_str(), url.port()) {
+        ("tauri", Some("localhost"), None) => true,
+        ("http" | "https", Some("tauri.localhost"), None) => true,
+        ("http", Some("localhost"), Some(1420)) => dev,
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn url(value: &str) -> Url {
+        Url::parse(value).expect("valid URL")
+    }
+
+    #[test]
+    fn allows_the_app_pages() {
+        assert!(is_app_url(&url("http://tauri.localhost/index.html"), false));
+        assert!(is_app_url(&url("tauri://localhost/"), false));
+        assert!(is_app_url(&url("http://localhost:1420/"), true));
+    }
+
+    #[test]
+    fn blocks_the_dev_server_in_release_builds() {
+        assert!(!is_app_url(&url("http://localhost:1420/"), false));
+    }
+
+    #[test]
+    fn blocks_everything_else() {
+        for value in [
+            "https://example.com/",
+            "http://localhost:3000/",
+            "http://tauri.localhost.example.com/",
+            "file:///C:/Windows/win.ini",
+            "javascript:alert(1)",
+        ] {
+            assert!(!is_app_url(&url(value), true), "{value}");
+        }
+    }
 }

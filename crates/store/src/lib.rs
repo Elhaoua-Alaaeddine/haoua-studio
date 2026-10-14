@@ -2,6 +2,8 @@
 //! snapshots and content-addressed assets. Safe inside a OneDrive-synced folder because no
 //! file ever has two writers.
 
+pub mod paths;
+
 /// Extension of the manifest file the user double-clicks to open a project (decision 15).
 pub const MANIFEST_EXTENSION: &str = "haoua";
 

@@ -1,0 +1,7 @@
+# The app's own permission set. Its existence switches on Tauri's access control for the
+# app's commands: a command the editor window has not been granted here is refused.
+# Add each command to build.rs (AppManifest::commands) and its "allow-<command>" below.
+
+[default]
+description = "Commands the main editor window may call."
+permissions = []

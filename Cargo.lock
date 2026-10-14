@@ -1413,6 +1413,10 @@ version = "0.0.0"
 [[package]]
 name = "haoua-store"
 version = "0.0.0"
+dependencies = [
+ "tempfile",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "hashbrown"
