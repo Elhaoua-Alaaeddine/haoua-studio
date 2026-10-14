@@ -15,7 +15,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Run the .story feature inventory
 - [x] Create the private repo with `docs/CHECKLIST.md`, `docs/DECISIONS.md`, `docs/INVENTORY.md`, `docs/adr/`
 - [x] Add `private/` to `.gitignore`; keep all company material there or outside the repo
-- [ ] Write the synthetic sample course script (3 to 5 slides, en + ar text) in `samples/`
+- [x] Write the synthetic sample course script (3 to 5 slides, en + ar text) in `samples/`
 
 ## Phase 1a: foundations
 
