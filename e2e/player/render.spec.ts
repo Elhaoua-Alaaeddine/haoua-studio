@@ -21,13 +21,20 @@ test('renders the intro slide in Arabic, right to left, with the mirrored layout
   await expect(body.locator('.haoua-text-content')).toHaveAttribute('dir', 'rtl');
 });
 
-test('scales the stage to fit with letterboxing, keeping 16:9', async ({ page }) => {
+test('scales the stage to fit the area above the bar, letterboxed, keeping 16:9', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.goto('/dev/index.html?slide=2');
-  const box = await page.locator('.haoua-stage').boundingBox();
-  expect(box?.width).toBeCloseTo(1000, 0);
-  expect(box?.height).toBeCloseTo(562.5, 0);
-  expect(box?.y).toBeCloseTo((800 - 562.5) / 2, 0);
+  const area = await page.locator('.haoua-viewport').boundingBox();
+  const stage = await page.locator('.haoua-stage').boundingBox();
+  if (!area || !stage) throw new Error('player not drawn');
+  const scale = Math.min(area.width / 1280, area.height / 720);
+  expect(stage.width).toBeCloseTo(1280 * scale, 0);
+  expect(stage.height).toBeCloseTo(720 * scale, 0);
+  expect(stage.y - area.y).toBeCloseTo((area.height - 720 * scale) / 2, 0);
+  const bar = await page.locator('.haoua-bar').boundingBox();
+  expect(stage.y + stage.height).toBeLessThanOrEqual((bar?.y ?? 0) + 0.5);
 });
 
 test('loads the sample image and keeps it out of the way of the hotspot in Arabic', async ({

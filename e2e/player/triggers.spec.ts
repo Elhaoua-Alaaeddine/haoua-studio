@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
 
 test('the language choice switches to Arabic and moves on', async ({ page }) => {
   await page.goto('/dev/index.html');
-  await page.getByRole('button', { name: 'العربية' }).click();
+  // The slide's own button, not the language switch in the bar.
+  await page.locator('.haoua-stage').getByRole('button', { name: 'العربية' }).click();
   await expect(page.locator('.haoua-player')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('.haoua-stage')).toContainText('اكتشف رسالة التصيّد الاحتيالي');
 });

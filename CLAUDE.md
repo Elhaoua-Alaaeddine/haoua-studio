@@ -33,6 +33,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.
 - The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.
+- The hook does not run Playwright. Before pushing a change to the player, the LMS layer or `e2e/`, run the whole `pnpm e2e` suite, not just the spec you touched.
 - At the end of each phase, give the user a usability test script with 5 real tasks.
 - Keep `docs/PLAN.md` current: when the plan changes, update it and note the change in its change log.
 
