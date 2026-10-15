@@ -18,6 +18,8 @@ export interface RenderContext extends TextContext {
   textDirection: TextDirection;
   /** The course font for the current language. */
   font: string;
+  /** Objects some trigger reacts to when clicked; they become keyboard-operable. */
+  clickable?: ReadonlySet<string>;
 }
 
 const VERTICAL_ALIGN: Record<BoxStyle['verticalAlign'], string> = {
@@ -42,6 +44,17 @@ export function renderObject(object: CourseObject, context: RenderContext): HTML
   if (rect.rotation) element.style.transform = `rotate(${rect.rotation}deg)`;
   if (object.decorative) element.setAttribute('aria-hidden', 'true');
   if (object.hiddenAtStart) element.hidden = true;
+  if (context.clickable?.has(object.id)) {
+    element.classList.add('haoua-clickable');
+    if (element.tagName !== 'BUTTON') {
+      // Clickable shapes, text and images act as buttons for keyboard and screen readers.
+      element.tabIndex = 0;
+      element.setAttribute('role', 'button');
+      element.removeAttribute('aria-hidden');
+      const label = object.altText[context.language];
+      if (label) element.setAttribute('aria-label', label);
+    }
+  }
   return element;
 }
 

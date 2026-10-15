@@ -1,0 +1,282 @@
+import type {
+  Action,
+  ClickTarget,
+  Condition,
+  Course,
+  Layer,
+  Slide,
+  Trigger,
+  VariableOperation,
+  VariableValue,
+} from '@haoua/course-format';
+import { type PlayerState, variableValue } from './state';
+
+/** Things that happen to a course while it plays. */
+export type PlayerEvent =
+  | { type: 'slideStart' }
+  | { type: 'timelineEnd' }
+  | { type: 'click'; target: ClickTarget };
+
+/** Work the interpreter asks the player to do outside the state: the outside world. */
+export type Effect =
+  | { type: 'openUrl'; url: string }
+  | { type: 'submitAnswer' }
+  | { type: 'submitResults' }
+  | { type: 'retryQuiz' };
+
+export interface DispatchResult {
+  state: PlayerState;
+  effects: Effect[];
+}
+
+/** Stops a course whose triggers jump in a loop from freezing the browser. */
+const MAX_CASCADE = 100;
+
+interface Pending {
+  /** The layer whose timeline just started, or the base layer for a slide start. */
+  layerStart?: string;
+  event?: PlayerEvent;
+}
+
+/**
+ * The trigger interpreter: pure, so every rule is unit tested. Runs the enabled triggers
+ * that match an event, in order (base layer first, then shown layers), and follows
+ * the chain: a jump starts the new slide's timeline, showing a layer starts the layer's.
+ */
+export function dispatch(course: Course, state: PlayerState, event: PlayerEvent): DispatchResult {
+  let current = state;
+  const effects: Effect[] = [];
+  const queue: Pending[] =
+    event.type === 'slideStart' ? [{ layerStart: baseLayerId(course, state) }] : [{ event }];
+
+  for (let steps = 0; queue.length > 0 && steps < MAX_CASCADE; steps++) {
+    const pending = queue.shift() as Pending;
+    const slideBefore = current.slideIndex;
+    for (const trigger of matchingTriggers(course, current, pending)) {
+      if (!trigger.enabled || !conditionsHold(course, current, trigger.conditions)) continue;
+      for (const action of trigger.actions) {
+        const outcome = applyAction(course, current, action);
+        current = outcome.state;
+        effects.push(...outcome.effects);
+        if (outcome.layerStarted) queue.push({ layerStart: outcome.layerStarted });
+        if (current.slideIndex !== slideBefore) break;
+      }
+      if (current.slideIndex !== slideBefore) break;
+    }
+    if (current.slideIndex !== slideBefore) {
+      // The old slide's remaining triggers never run; the new slide's timeline starts.
+      queue.length = 0;
+      queue.push({ layerStart: baseLayerId(course, current) });
+    }
+  }
+  return { state: current, effects };
+}
+
+function currentSlide(course: Course, state: PlayerState): Slide | undefined {
+  return course.slides[state.slideIndex];
+}
+
+function baseLayerId(course: Course, state: PlayerState): string {
+  return currentSlide(course, state)?.base.id ?? '';
+}
+
+/** Base layer, then shown layers in slide order: only those layers' triggers are live. */
+function activeLayers(course: Course, state: PlayerState): Layer[] {
+  const slide = currentSlide(course, state);
+  if (!slide) return [];
+  return [slide.base, ...slide.layers.filter((layer) => state.visibleLayers.includes(layer.id))];
+}
+
+function matchingTriggers(course: Course, state: PlayerState, pending: Pending): Trigger[] {
+  if (pending.layerStart !== undefined) {
+    const layer = activeLayers(course, state).find((l) => l.id === pending.layerStart);
+    return layer?.triggers.filter((trigger) => trigger.event.type === 'timelineStart') ?? [];
+  }
+  const event = pending.event;
+  if (!event) return [];
+  return activeLayers(course, state).flatMap((layer) =>
+    layer.triggers.filter((trigger) => eventMatches(trigger, event)),
+  );
+}
+
+function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
+  const expected = trigger.event;
+  if (event.type === 'timelineEnd') return expected.type === 'timelineEnd';
+  if (event.type !== 'click' || expected.type !== 'click') return false;
+  const [a, b] = [expected.target, event.target];
+  if (a.kind === 'object' && b.kind === 'object') return a.objectId === b.objectId;
+  if (a.kind === 'player' && b.kind === 'player') return a.button === b.button;
+  return false;
+}
+
+// Conditions ----------------------------------------------------------------------------------
+
+export function conditionsHold(
+  course: Course,
+  state: PlayerState,
+  conditions: Condition[],
+): boolean {
+  return conditions.every((condition) => {
+    const value = variableValue(course, state, condition.variableId);
+    if (value === undefined) return false;
+    switch (condition.operator) {
+      case 'equals':
+        return value === condition.value;
+      case 'notEquals':
+        return value !== condition.value;
+      default:
+        return typeof value === 'number' && typeof condition.value === 'number'
+          ? compareNumbers(value, condition.operator, condition.value)
+          : false;
+    }
+  });
+}
+
+function compareNumbers(value: number, operator: Condition['operator'], target: number): boolean {
+  if (operator === 'greaterThan') return value > target;
+  if (operator === 'greaterOrEqual') return value >= target;
+  if (operator === 'lessThan') return value < target;
+  return value <= target;
+}
+
+// Actions -------------------------------------------------------------------------------------
+
+interface ActionOutcome {
+  state: PlayerState;
+  effects: Effect[];
+  /** Set when the action showed a layer, whose timeline then starts. */
+  layerStarted?: string;
+}
+
+function applyAction(course: Course, state: PlayerState, action: Action): ActionOutcome {
+  switch (action.type) {
+    case 'jumpToSlide':
+      return { state: jump(course, state, action.target), effects: [] };
+    case 'setVariable':
+      return {
+        state: setVariable(course, state, action.variableId, action.operation),
+        effects: [],
+      };
+    case 'showObject':
+    case 'hideObject':
+      return {
+        state: {
+          ...state,
+          objectVisibility: {
+            ...state.objectVisibility,
+            [action.objectId]: action.type === 'showObject',
+          },
+        },
+        effects: [],
+      };
+    case 'showLayer': {
+      const slide = currentSlide(course, state);
+      if (!slide?.layers.some((layer) => layer.id === action.layerId))
+        return { state, effects: [] };
+      if (state.visibleLayers.includes(action.layerId)) return { state, effects: [] };
+      return {
+        state: { ...state, visibleLayers: [...state.visibleLayers, action.layerId] },
+        effects: [],
+        layerStarted: action.layerId,
+      };
+    }
+    case 'hideLayer':
+      return {
+        state: {
+          ...state,
+          visibleLayers: state.visibleLayers.filter((id) => id !== action.layerId),
+        },
+        effects: [],
+      };
+    case 'openUrl': {
+      const url = action.url[state.language] || action.url.en || action.url.ar;
+      return { state, effects: url ? [{ type: 'openUrl', url }] : [] };
+    }
+    case 'changeLanguage':
+      return { state: { ...state, language: action.language }, effects: [] };
+    case 'submitAnswer':
+    case 'submitResults':
+    case 'retryQuiz':
+      return { state, effects: [{ type: action.type }] };
+  }
+}
+
+/** Moves to a slide; out-of-range targets do nothing. Arriving resets the slide's layers. */
+export function jump(
+  course: Course,
+  state: PlayerState,
+  target: Extract<Action, { type: 'jumpToSlide' }>['target'],
+): PlayerState {
+  const index =
+    target.kind === 'next'
+      ? state.slideIndex + 1
+      : target.kind === 'previous'
+        ? state.slideIndex - 1
+        : course.slides.findIndex((slide) => slide.id === target.slideId);
+  const slide = course.slides[index];
+  if (!slide || index === state.slideIndex) return state;
+  return {
+    ...state,
+    slideIndex: index,
+    visibleLayers: [],
+    objectVisibility: {},
+    visited: state.visited.includes(slide.id) ? state.visited : [...state.visited, slide.id],
+  };
+}
+
+function setVariable(
+  course: Course,
+  state: PlayerState,
+  variableId: string,
+  operation: VariableOperation,
+): PlayerState {
+  const variable = course.variables.find((candidate) => candidate.id === variableId);
+  if (!variable) return state;
+  const current = state.variables[variableId] ?? variable.defaultValue;
+  const next = operate(current, operation);
+  if (next === undefined || typeof next !== typeof variable.defaultValue) return state;
+  return { ...state, variables: { ...state.variables, [variableId]: next } };
+}
+
+function operate(current: VariableValue, operation: VariableOperation): VariableValue | undefined {
+  switch (operation.kind) {
+    case 'set':
+      return operation.value;
+    case 'add':
+      return typeof current === 'number' ? current + operation.amount : undefined;
+    case 'subtract':
+      return typeof current === 'number' ? current - operation.amount : undefined;
+    case 'toggle':
+      return typeof current === 'boolean' ? !current : undefined;
+  }
+}
+
+/** True when some live trigger handles this player button, so the chrome can enable it. */
+export function handlesPlayerButton(
+  course: Course,
+  state: PlayerState,
+  button: Extract<ClickTarget, { kind: 'player' }>['button'],
+): boolean {
+  return activeLayers(course, state).some((layer) =>
+    layer.triggers.some(
+      (trigger) =>
+        trigger.enabled &&
+        trigger.event.type === 'click' &&
+        trigger.event.target.kind === 'player' &&
+        trigger.event.target.button === button,
+    ),
+  );
+}
+
+/** Objects some trigger on the slide reacts to when clicked, so they can be made focusable. */
+export function clickableObjects(slide: Slide): Set<string> {
+  const ids = new Set<string>();
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const trigger of layer.triggers) {
+      if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
+        ids.add(trigger.event.target.objectId);
+      }
+    }
+  }
+  return ids;
+}

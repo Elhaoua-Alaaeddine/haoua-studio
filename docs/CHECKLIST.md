@@ -70,7 +70,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 - [x] Loads course.json; DOM rendering; stage scaled to fit with letterboxing
 - [x] Renders text, image, shape, button, hotspot
-- [ ] Trigger interpreter (pure module, unit tested): timeline starts, click, timeline ends
+- [x] Trigger interpreter (pure module, unit tested): timeline starts, click, timeline ends
 - [ ] Actions: jump to slide, set variable, show/hide object, submit quiz, open URL
 - [ ] Show/hide layer actions; open layers saved for resume
 - [ ] Variables, including references inside text rendered in `<bdi>`

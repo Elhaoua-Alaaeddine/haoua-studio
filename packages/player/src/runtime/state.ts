@@ -1,0 +1,64 @@
+import {
+  BUILT_IN_VARIABLES,
+  type Course,
+  type Language,
+  type VariableValue,
+} from '@haoua/course-format';
+
+/** Everything that changes while a learner plays a course. Plain data, so it can be saved for resume. */
+export interface PlayerState {
+  language: Language;
+  slideIndex: number;
+  /** Named layers shown on the current slide, in the order they were shown. */
+  visibleLayers: string[];
+  /** Objects shown (true) or hidden (false) by triggers on the current slide. */
+  objectVisibility: Record<string, boolean>;
+  /** User variables by ID. Built-ins are derived, not stored. */
+  variables: Record<string, VariableValue>;
+  /** Slide IDs the learner has reached, in first-visit order. */
+  visited: string[];
+}
+
+export function initialState(
+  course: Course,
+  options: { language?: Language; slideId?: string } = {},
+): PlayerState {
+  const start = Math.max(
+    0,
+    course.slides.findIndex((slide) => slide.id === options.slideId),
+  );
+  const first = course.slides[start];
+  return {
+    language: options.language ?? course.settings.defaultLanguage,
+    slideIndex: start,
+    visibleLayers: [],
+    objectVisibility: {},
+    variables: Object.fromEntries(course.variables.map((v) => [v.id, v.defaultValue])),
+    visited: first ? [first.id] : [],
+  };
+}
+
+/** Share of slides visited, 0 to 100. */
+export function progressPercent(course: Course, state: PlayerState): number {
+  if (course.slides.length === 0) return 0;
+  return Math.round((state.visited.length / course.slides.length) * 100);
+}
+
+/** A variable's current value, including the built-ins the player derives. */
+export function variableValue(
+  course: Course,
+  state: PlayerState,
+  id: string,
+  score = 0,
+): VariableValue | undefined {
+  switch (id) {
+    case BUILT_IN_VARIABLES.language:
+      return state.language;
+    case BUILT_IN_VARIABLES.score:
+      return score;
+    case BUILT_IN_VARIABLES.progress:
+      return progressPercent(course, state);
+    default:
+      return state.variables[id];
+  }
+}
