@@ -157,3 +157,19 @@ describe('the sample course', () => {
     expect(getEntity(getRoots(doc).settings, 'title')).toBeDefined();
   });
 });
+
+describe('course logo', () => {
+  it('exports the logo with its language variants and lists its files', () => {
+    const { doc, course } = newTestCourse();
+    course.registerAsset(SAMPLE_EMAIL_ASSET);
+    course.roots.settings.set('logo', { base: SAMPLE_EMAIL_ASSET.key, ar: 'missing.png' });
+    const exported = toCourseJson(doc);
+    expect(exported.settings.logo).toEqual({ base: SAMPLE_EMAIL_ASSET.key, ar: 'missing.png' });
+    expect(exported.assets).toEqual([SAMPLE_EMAIL_ASSET]);
+  });
+
+  it('leaves the logo out when the course has none', () => {
+    const { doc } = newTestCourse();
+    expect('logo' in toCourseJson(doc).settings).toBe(false);
+  });
+});

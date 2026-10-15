@@ -43,14 +43,15 @@ import {
 export function toCourseJson(doc: Y.Doc): Course {
   const roots = getRoots(doc);
   const slides = ordered(roots.slideOrder, roots.slides).map(readSlide);
+  const settings = readSettings(roots.settings);
   return {
     formatVersion: COURSE_FORMAT_VERSION,
     id: getString(roots.meta, 'courseId'),
     title: readLocalized(getEntity(roots.settings, 'title')),
-    settings: readSettings(roots.settings),
+    settings,
     variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
     slides,
-    assets: referencedAssets(slides, roots.assets),
+    assets: referencedAssets(slides, settings.logo, roots.assets),
   };
 }
 
@@ -96,6 +97,20 @@ function readSettings(settings: YEntity): CourseSettings {
     quiz: { ...DEFAULT_SETTINGS.quiz, ...group('quiz') },
     player: { ...DEFAULT_SETTINGS.player, ...group('player') },
     labels: { en: readLabels('en'), ar: readLabels('ar') },
+    ...readLogo(settings),
+  };
+}
+
+function readLogo(settings: YEntity): { logo?: MediaRef } {
+  const logo = settings.get('logo');
+  if (!logo || typeof logo !== 'object') return {};
+  const { base, en, ar } = logo as Record<string, unknown>;
+  return {
+    logo: {
+      base: typeof base === 'string' ? base : null,
+      ...(typeof en === 'string' ? { en } : {}),
+      ...(typeof ar === 'string' ? { ar } : {}),
+    },
   };
 }
 
@@ -280,13 +295,18 @@ function promptText(objectId: string, layers: Array<YEntity | undefined>): Local
 // Assets --------------------------------------------------------------------------------------
 
 /** Registered assets that some object uses, in order of first use. */
-function referencedAssets(slides: Slide[], assets: Y.Map<unknown>): Asset[] {
+function referencedAssets(
+  slides: Slide[],
+  logo: MediaRef | undefined,
+  assets: Y.Map<unknown>,
+): Asset[] {
   const keys = new Set<string>();
   const collect = (media: MediaRef) => {
     for (const key of [media.base, ...LANGUAGES.map((language) => media[language])]) {
       if (typeof key === 'string') keys.add(key);
     }
   };
+  if (logo) collect(logo);
   for (const slide of slides) {
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) if (object.type === 'image') collect(object.media);

@@ -6,6 +6,7 @@ import {
   type VariableType,
   type VariableValue,
 } from '@haoua/course-format';
+import { Chrome } from './chrome/chrome';
 import { fitStage } from './render/fit';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
@@ -29,6 +30,8 @@ export interface PlayerOptions {
   assetUrl?: (key: string) => string;
   /** Opens a link from an "open URL" action. Defaults to a new browser tab. */
   openUrl?: (url: string) => void;
+  /** Show the bar and menu. Defaults to true; the editor's stage turns it off. */
+  chrome?: boolean;
 }
 
 export type PlayerListener = (state: PlayerState) => void;
@@ -46,6 +49,7 @@ export class Player {
   private score = 0;
   private timelineTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners = new Set<PlayerListener>();
+  private readonly chrome: Chrome | undefined;
   private readonly viewport: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly resizeObserver: ResizeObserver | undefined;
@@ -78,7 +82,13 @@ export class Player {
     }
     window.addEventListener('resize', this.onResize);
     this.render();
+    if (options.chrome ?? true) this.chrome = new Chrome(this, root);
     this.dispatch({ type: 'slideStart' });
+  }
+
+  /** URL of an asset file from its key. */
+  assetUrl(key: string): string {
+    return this.options.assetUrl ? this.options.assetUrl(key) : `assets/${key}`;
   }
 
   get currentLanguage(): Language {
@@ -143,6 +153,7 @@ export class Player {
   }
 
   destroy(): void {
+    this.chrome?.destroy();
     clearTimeout(this.timelineTimer);
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onResize);
@@ -186,7 +197,7 @@ export class Player {
       numerals: settings.numerals,
       textDirection: settings.textDirection[this.state.language],
       font: settings.fonts[this.state.language],
-      assetUrl: this.options.assetUrl ?? ((key) => `assets/${key}`),
+      assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
       variable: (id) => this.variable(id),
     };

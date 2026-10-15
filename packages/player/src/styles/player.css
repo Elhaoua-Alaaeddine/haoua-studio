@@ -83,3 +83,200 @@ button.haoua-object {
   max-inline-size: 100%;
   overflow-wrap: anywhere;
 }
+
+/* Chrome ----------------------------------------------------------------------------------- */
+
+.haoua-player {
+  /* The menu slides in from the inline-start side: left in English, right in Arabic. */
+  --haoua-slide-from: -100%;
+  --haoua-accent: #0f766e;
+  --haoua-focus: #2563eb;
+}
+
+.haoua-player[dir="rtl"] {
+  --haoua-slide-from: 100%;
+}
+
+.haoua-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 56px;
+  padding-block: 8px;
+  padding-inline: 16px;
+  box-sizing: border-box;
+  background: #ffffff;
+  border-block-start: 1px solid #e5e7eb;
+  color: #1f2937;
+  font-size: 16px;
+}
+
+.haoua-bar button,
+.haoua-menu button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  padding-block: 0;
+  padding-inline: 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.haoua-bar button:disabled,
+.haoua-menu button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.haoua-bar [hidden],
+.haoua-menu [hidden] {
+  display: none;
+}
+
+.haoua-icon {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.haoua-progress {
+  flex: 1 1 120px;
+  max-inline-size: 320px;
+  block-size: 8px;
+  background: #e5e7eb;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.haoua-progress-fill {
+  block-size: 100%;
+  background: var(--haoua-accent);
+}
+
+.haoua-counter {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Reserved for the seekbar, captions, volume and music-mute controls. */
+.haoua-bar-media {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.haoua-nav {
+  display: flex;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.haoua-bar .haoua-next,
+.haoua-bar .haoua-submit {
+  background: var(--haoua-accent);
+  border-color: var(--haoua-accent);
+  color: #ffffff;
+}
+
+.haoua-menu {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  inline-size: min(360px, 85vw);
+  max-inline-size: 100%;
+  block-size: 100%;
+  max-block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid #e5e7eb;
+  background: #ffffff;
+  color: #1f2937;
+  translate: 0 0;
+  transition:
+    translate 200ms ease-out,
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+@starting-style {
+  .haoua-menu[open] {
+    translate: var(--haoua-slide-from) 0;
+  }
+}
+
+.haoua-menu::backdrop {
+  background: rgb(17 24 39 / 0.45);
+}
+
+.haoua-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-block-end: 1px solid #e5e7eb;
+}
+
+.haoua-menu-logo {
+  max-block-size: 40px;
+  max-inline-size: 96px;
+}
+
+.haoua-menu-title {
+  flex: 1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.haoua-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+}
+
+.haoua-menu .haoua-menu-item {
+  inline-size: 100%;
+  justify-content: flex-start;
+  gap: 12px;
+  border-color: transparent;
+  text-align: start;
+}
+
+.haoua-menu .haoua-menu-item[aria-current="page"] {
+  background: #f0fdfa;
+  border-color: var(--haoua-accent);
+  font-weight: 700;
+}
+
+.haoua-menu-number {
+  min-inline-size: 1.5em;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Focus and motion ------------------------------------------------------------------------- */
+
+.haoua-player :focus-visible {
+  outline: 3px solid var(--haoua-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .haoua-player *,
+  .haoua-player *::backdrop {
+    transition: none !important;
+    animation: none !important;
+  }
+}

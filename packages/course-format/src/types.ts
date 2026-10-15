@@ -313,6 +313,8 @@ export interface CourseSettings {
   };
   /** Per-course overrides of the built-in player labels. */
   labels: Record<Language, Record<string, string>>;
+  /** Course logo at the top of the player menu, with per-language variants. */
+  logo?: MediaRef;
 }
 
 export interface Course {

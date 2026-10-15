@@ -1,0 +1,213 @@
+import { LANGUAGES, type Language, resolveMedia } from '@haoua/course-format';
+import type { Player } from '../player';
+import { numberingFor } from '../render/format';
+import { fontStack } from '../render/objects';
+import { chevron, icon } from './icons';
+import { chromeNumber, label } from './labels';
+
+/**
+ * The player chrome (decision 27, ADR 0008): one bar under the slide with the menu, the
+ * language switch, progress, a slot for the later media controls, then Previous, Submit and
+ * Next; the menu is a modal side panel from the inline-start side, with the course logo and
+ * title at the top. Logical CSS and direction-aware icons make it mirror fully in Arabic.
+ */
+export class Chrome {
+  readonly bar: HTMLElement;
+  readonly menu: HTMLDialogElement;
+  private readonly menuButton = button('haoua-menu-button');
+  private readonly languageButton = button('haoua-language');
+  private readonly progress = document.createElement('div');
+  private readonly progressFill = document.createElement('div');
+  private readonly counter = document.createElement('span');
+  private readonly previous = button('haoua-previous');
+  private readonly submit = button('haoua-submit');
+  private readonly next = button('haoua-next');
+  private readonly menuTitle = document.createElement('h2');
+  private readonly menuLogo = document.createElement('img');
+  private readonly menuClose = button('haoua-menu-close');
+  private readonly menuList = document.createElement('ol');
+  private readonly unsubscribe: () => void;
+
+  constructor(
+    private readonly player: Player,
+    root: HTMLElement,
+  ) {
+    this.bar = document.createElement('nav');
+    this.bar.className = 'haoua-bar';
+
+    this.progress.className = 'haoua-progress';
+    this.progress.setAttribute('role', 'progressbar');
+    this.progress.setAttribute('aria-valuemin', '1');
+    this.progressFill.className = 'haoua-progress-fill';
+    this.progress.append(this.progressFill);
+    this.counter.className = 'haoua-counter';
+    this.counter.setAttribute('aria-hidden', 'true');
+
+    // Reserved for the seekbar, captions, volume and music-mute controls (Phases 2 and 3).
+    const media = document.createElement('div');
+    media.className = 'haoua-bar-media';
+
+    const navigation = document.createElement('div');
+    navigation.className = 'haoua-nav';
+    navigation.append(this.previous, this.submit, this.next);
+    this.bar.append(
+      this.menuButton,
+      this.languageButton,
+      this.progress,
+      this.counter,
+      media,
+      navigation,
+    );
+
+    this.menu = document.createElement('dialog');
+    this.menu.className = 'haoua-menu';
+    this.menuTitle.id = 'haoua-menu-title';
+    this.menuTitle.className = 'haoua-menu-title';
+    this.menu.setAttribute('aria-labelledby', this.menuTitle.id);
+    this.menuLogo.className = 'haoua-menu-logo';
+    this.menuLogo.alt = '';
+    const head = document.createElement('div');
+    head.className = 'haoua-menu-head';
+    this.menuClose.append(icon('close'));
+    head.append(this.menuLogo, this.menuTitle, this.menuClose);
+    this.menuList.className = 'haoua-menu-list';
+    this.menu.append(head, this.menuList);
+    root.append(this.bar, this.menu);
+
+    this.menuButton.setAttribute('aria-haspopup', 'dialog');
+    this.menuButton.addEventListener('click', () => this.openMenu());
+    this.menuClose.addEventListener('click', () => this.menu.close());
+    this.menu.addEventListener('close', () =>
+      this.menuButton.setAttribute('aria-expanded', 'false'),
+    );
+    // A click on the backdrop lands on the dialog itself: close, as side panels do.
+    this.menu.addEventListener('click', (event) => {
+      if (event.target === this.menu) this.menu.close();
+    });
+    this.languageButton.addEventListener('click', () =>
+      this.player.setLanguage(this.otherLanguage()),
+    );
+    this.previous.addEventListener('click', () => this.player.press('previous'));
+    this.submit.addEventListener('click', () => this.player.press('submit'));
+    this.next.addEventListener('click', () => this.player.press('next'));
+
+    this.unsubscribe = player.subscribe(() => this.update());
+    this.update();
+  }
+
+  destroy(): void {
+    this.unsubscribe();
+  }
+
+  private otherLanguage(): Language {
+    const current = this.player.currentLanguage;
+    return LANGUAGES.find((language) => language !== current) ?? current;
+  }
+
+  private openMenu(): void {
+    this.update();
+    if (typeof this.menu.showModal === 'function') this.menu.showModal();
+    else this.menu.setAttribute('open', '');
+    this.menuButton.setAttribute('aria-expanded', 'true');
+    this.menuList.querySelector<HTMLElement>('[aria-current="page"]')?.focus();
+  }
+
+  update(): void {
+    const { course } = this.player;
+    const state = this.player.snapshot;
+    const language = state.language;
+    const dir = course.settings.textDirection[language];
+    const t = (key: Parameters<typeof label>[2], values?: Record<string, string>) =>
+      label(course, language, key, values);
+    const number = (value: number) => chromeNumber(course, language, value);
+
+    for (const part of [this.bar, this.menu]) {
+      part.lang = language;
+      part.dir = dir;
+      part.style.fontFamily = fontStack(course.settings.fonts[language]);
+    }
+    this.bar.setAttribute('aria-label', t('controls'));
+
+    this.menuButton.hidden = !course.settings.player.showMenu;
+    this.menuButton.replaceChildren(icon('menu'), text(t('menu')));
+    this.menuButton.setAttribute('aria-expanded', String(this.menu.open));
+
+    const other = this.otherLanguage();
+    this.languageButton.lang = other;
+    this.languageButton.dir = course.settings.textDirection[other];
+    this.languageButton.textContent = label(course, other, 'languageName');
+
+    const total = course.slides.length;
+    const current = state.slideIndex + 1;
+    const position = t('slideOf', { current: number(current), total: number(total) });
+    this.progress.hidden = this.counter.hidden = !course.settings.player.showProgress;
+    this.progress.setAttribute('aria-label', t('progress'));
+    this.progress.setAttribute('aria-valuemax', String(total));
+    this.progress.setAttribute('aria-valuenow', String(current));
+    this.progress.setAttribute('aria-valuetext', position);
+    this.progressFill.style.inlineSize = `${total > 0 ? (current / total) * 100 : 0}%`;
+    this.counter.textContent = `${number(current)} / ${number(total)}`;
+    // Like number variables: Western digits read 2 / 5 left to right, Arabic-Indic ٢ / ٥ right to left.
+    this.counter.dir = numberingFor(language, course.settings.numerals) === 'arab' ? 'rtl' : 'ltr';
+
+    this.previous.replaceChildren(chevron('start', dir), text(t('previous')));
+    this.next.replaceChildren(text(t('next')), chevron('end', dir));
+    this.submit.textContent = t('submit');
+    this.previous.disabled = !this.player.canPress('previous');
+    this.next.disabled = !this.player.canPress('next');
+    this.submit.hidden = !this.player.canPress('submit');
+
+    this.menuTitle.textContent = course.title[language] || course.title.en;
+    const logo = course.settings.logo ? resolveMedia(course.settings.logo, language) : null;
+    this.menuLogo.hidden = !logo;
+    if (logo) this.menuLogo.src = this.player.assetUrl(logo);
+    this.menuClose.setAttribute('aria-label', t('closeMenu'));
+    this.renderMenuItems(t, number);
+  }
+
+  private renderMenuItems(
+    t: (key: 'slideOf', values?: Record<string, string>) => string,
+    number: (value: number) => string,
+  ): void {
+    const { course } = this.player;
+    const state = this.player.snapshot;
+    const restricted = course.settings.player.restrictedNavigation;
+    const items = course.slides.map((slide, index) => {
+      const item = document.createElement('li');
+      const link = button('haoua-menu-item');
+      const count = document.createElement('span');
+      count.className = 'haoua-menu-number';
+      count.textContent = number(index + 1);
+      const title =
+        slide.title[state.language] ||
+        slide.title.en ||
+        t('slideOf', {
+          current: number(index + 1),
+          total: number(course.slides.length),
+        });
+      link.append(count, text(title));
+      if (index === state.slideIndex) link.setAttribute('aria-current', 'page');
+      link.disabled = restricted && !state.visited.includes(slide.id);
+      link.addEventListener('click', () => {
+        this.player.goToSlide(index);
+        this.menu.close();
+      });
+      item.append(link);
+      return item;
+    });
+    this.menuList.replaceChildren(...items);
+  }
+}
+
+function button(className: string): HTMLButtonElement {
+  const element = document.createElement('button');
+  element.type = 'button';
+  element.className = className;
+  return element;
+}
+
+function text(value: string): HTMLSpanElement {
+  const span = document.createElement('span');
+  span.textContent = value;
+  return span;
+}

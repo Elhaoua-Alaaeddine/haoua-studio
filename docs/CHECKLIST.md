@@ -74,8 +74,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Actions: jump to slide, set variable, show/hide object, submit quiz, open URL
 - [ ] Show/hide layer actions; open layers saved for resume
 - [x] Variables, including references inside text rendered in `<bdi>`
-- [ ] Player chrome: prev/next, menu, progress, language switch
-- [ ] Full RTL mirroring of chrome via `dir="rtl"` and logical CSS properties
+- [x] Player chrome: prev/next, menu, progress, language switch
+- [x] Full RTL mirroring of chrome via `dir="rtl"` and logical CSS properties
 - [ ] Arabic and English player labels, editable per course
 - [ ] Player settings: restricted menu navigation, resume prompt
 - [ ] Language switch keeps slide, variables and quiz state
