@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PLAYER_DEV = 'http://localhost:5174';
+export const TEST_LMS = 'http://127.0.0.1:5175';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -9,13 +10,28 @@ export default defineConfig({
   // Three browsers at once need memory; more workers made Firefox time out on a 16 GB laptop.
   workers: 2,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Builds the player bundle and packages the sample course for the LMS tests.
+  globalSetup: './scripts/e2e-global-setup.mjs',
   use: { baseURL: PLAYER_DEV },
-  webServer: {
-    // The player's dev page plays the golden sample course (packages/player/dev).
-    command: 'pnpm --filter @haoua/player exec vite --port 5174 --strictPort',
-    url: `${PLAYER_DEV}/dev/index.html`,
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      // The player's dev page plays the golden sample course (packages/player/dev).
+      command: 'pnpm --filter @haoua/player exec vite --port 5174 --strictPort',
+      url: `${PLAYER_DEV}/dev/index.html`,
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      // A test LMS (scorm-again) hosting the packaged sample course, as a real LMS would.
+      command: [
+        'node scripts/serve-static.mjs 5175',
+        'harness=e2e/lms',
+        'scorm-again=node_modules/scorm-again/dist',
+        'package=e2e/.output/sample-scorm2004',
+      ].join(' '),
+      url: `${TEST_LMS}/harness/harness.html`,
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

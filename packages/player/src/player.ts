@@ -76,7 +76,8 @@ export class Player {
   ) {
     this.lms = options.lms ? new LmsBridge(course, options.lms) : undefined;
     const launch = this.lms?.start();
-    const language = options.language ?? launch?.language;
+    // A returning learner is asked, and continues, in the language they last used.
+    const language = options.language ?? launch?.saved?.language ?? launch?.language;
     this.state = initialState(course, {
       ...(language ? { language } : {}),
       ...(options.slideId ? { slideId: options.slideId } : {}),

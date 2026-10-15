@@ -15,11 +15,13 @@
     "test:watch": "vitest",
     "test:rust": "cargo test --workspace",
     "e2e": "playwright test --pass-with-no-tests",
-    "prepare": "node scripts/install-hooks.mjs"
+    "prepare": "node scripts/install-hooks.mjs",
+    "package:sample": "pnpm --filter @haoua/player build && cargo run -q -p haoua-packager --bin haoua-pack -- --course packages/schema/src/__golden__/sample-course.json --assets samples/assets --player packages/player/dist --fonts packages/player/fonts --out out/phishing-basics-sample-scorm2004.zip"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@playwright/test": "^1.64.0",
+    "scorm-again": "^3.4.6",
     "typescript": "^7.0.2",
     "vitest": "^5.0.4"
   }

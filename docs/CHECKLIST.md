@@ -98,17 +98,17 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 - [x] LmsAdapter interface
 - [x] Mock adapter for preview, logging every call and `suspend_data` size
-- [ ] SCORM 2004 4th ed. adapter (primary), Passed/Failed reporting
+- [x] SCORM 2004 4th ed. adapter (primary), Passed/Failed reporting
 - [ ] SCORM 1.2 adapter (secondary)
-- [ ] Starting language from LMS learner preference, else course default
-- [ ] Resume: slide, variables, quiz state, language, open layers
+- [x] Starting language from LMS learner preference, else course default
+- [x] Resume: slide, variables, quiz state, language, open layers
 - [ ] `suspend_data`: versioned, compressed, ASCII-safe; 4096-character budget test on SCORM 1.2
-- [ ] Interactions with ASCII IDs; SCORM 2004 descriptions tagged `{lang=ar}` / `{lang=en}`
-- [ ] Score, completion, success status, session time
-- [ ] Safe exit: commit on unload/visibility change, terminate exactly once
+- [x] Interactions with ASCII IDs; SCORM 2004 descriptions tagged `{lang=ar}` / `{lang=en}`
+- [x] Score, completion, success status, session time
+- [x] Safe exit: commit on unload/visibility change, terminate exactly once
 - [ ] Packager crate: imsmanifest.xml (2004 and 1.2), player bundle, course.json, assets, fonts, zip; image compression (current courses use JPEG quality 80)
 - [ ] Golden-file tests for manifests and course.json
-- [ ] Playwright harness with an open-source SCORM API in a test page, both languages
+- [x] Playwright harness with an open-source SCORM API in a test page, both languages
 - [ ] Package passes SCORM Cloud in en and ar
 - [ ] Package passes our LMS in en and ar, and an admin report shows Arabic correctly
 - [ ] **First milestone signed off**

@@ -4,9 +4,9 @@ use std::fs;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use haoua_packager::{AssetFile, CourseInfo, PackageInput, Standard, build_package};
+use haoua_packager::{AssetFile, CourseInfo, PackageInput, Standard, package_files, write_zip};
 
-const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip>";
+const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip> [--out-dir <folder>]";
 
 fn main() -> ExitCode {
     match run() {
@@ -27,6 +27,7 @@ fn run() -> Result<String, String> {
     let mut player = None;
     let mut fonts = None;
     let mut out = None;
+    let mut out_dir = None;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         let value = args
@@ -38,6 +39,7 @@ fn run() -> Result<String, String> {
             "--player" => &mut player,
             "--fonts" => &mut fonts,
             "--out" => &mut out,
+            "--out-dir" => &mut out_dir,
             _ => return Err(format!("Unknown option {flag}. {USAGE}")),
         };
         *slot = Some(PathBuf::from(value));
@@ -75,6 +77,24 @@ fn run() -> Result<String, String> {
         fonts_dir: required(fonts, "--fonts")?,
         assets,
     };
-    let files = build_package(&input, &out).map_err(|error| error.to_string())?;
+    let files = package_files(&input).map_err(|error| error.to_string())?;
+    if let Some(parent) = out.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+        fs::create_dir_all(parent)
+            .map_err(|error| format!("{} could not be created: {error}", parent.display()))?;
+    }
+    write_zip(&files, &out).map_err(|error| error.to_string())?;
+    if let Some(dir) = out_dir {
+        // The same files unzipped, for tests that serve the package from a folder.
+        for (path, bytes) in &files {
+            let target = dir.join(path);
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent).map_err(|error| {
+                    format!("{} could not be created: {error}", parent.display())
+                })?;
+            }
+            fs::write(&target, bytes)
+                .map_err(|error| format!("{} could not be written: {error}", target.display()))?;
+        }
+    }
     Ok(format!("Wrote {} ({} files)", out.display(), files.len()))
 }

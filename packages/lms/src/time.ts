@@ -17,7 +17,11 @@ export function scorm12Duration(milliseconds: number): string {
   return `${pad(hours, 4)}:${pad(minutes, 2)}:${seconds.toFixed(2).padStart(5, '0')}`;
 }
 
-/** SCORM 2004 time(second,10,0): UTC to the second, e.g. 2026-10-15T09:30:00Z. */
+/**
+ * SCORM 2004 time(second,10,0) in UTC, e.g. 2026-10-15T09:30:00.2Z. The spec only allows the
+ * time zone after fractional seconds (YYYY-MM-DDThh:mm:ss.s[TZD]), so "…:00Z" is invalid and
+ * strict LMSs drop it.
+ */
 export function isoTimestamp(date: Date): string {
-  return `${date.toISOString().slice(0, 19)}Z`;
+  return `${date.toISOString().slice(0, 21)}Z`;
 }

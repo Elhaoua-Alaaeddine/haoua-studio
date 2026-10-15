@@ -322,3 +322,19 @@ describe('resume', () => {
     expect(fresh.player.snapshot.quiz.answers).toEqual({});
   });
 });
+
+describe('resume prompt language', () => {
+  it('asks in the language the learner last used, not the course default', () => {
+    const course = quizCourse();
+    const state = { ...initialState(course, { language: 'ar' }), slideIndex: 1 };
+    state.visited = ['slide0000001', 'question0001'];
+    const root = document.createElement('div');
+    document.body.append(root);
+    const player = new Player(root, course, {
+      lms: new MockAdapter({ resume: encodeResume(course, state) }),
+    });
+    mounted.push(player);
+    expect(root.querySelector('.haoua-resume')?.getAttribute('lang')).toBe('ar');
+    expect(root.querySelector('.haoua-resume-yes')?.textContent).toBe('متابعة');
+  });
+});

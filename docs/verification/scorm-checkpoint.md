@@ -1,0 +1,37 @@
+# SCORM checkpoint (end of stage D)
+
+A manual check of the first package in SCORM Cloud and in our LMS, before the editor exists. The course is the synthetic "Phishing basics (sample)" from `samples/sample-course.md`, built from code.
+
+## The package
+
+- File: `out/phishing-basics-sample-scorm2004.zip` (SCORM 2004 4th edition, Passed/Failed, pass mark 80%).
+- Rebuild it any time with `pnpm package:sample`.
+- Automated tests already play this exact package in a test LMS (scorm-again) in Chromium, Firefox and WebKit. This checklist covers what only a real LMS can show: its import, its player frame and its reports.
+
+## Run in SCORM Cloud, then in our LMS
+
+Upload the zip as a new course, then launch it once for each scenario. Note anything that looks wrong, with a screenshot.
+
+| # | Scenario | What to look for |
+| --- | --- | --- |
+| 1 | Launch, choose English, go to the question, pick "Report the email…", Submit, Continue | "Well done, you passed." Then the LMS shows completed, passed, score 100 |
+| 2 | Launch, choose العربية, answer correctly | Everything right to left: text, bar (Next on the left), menu opening from the right. Score shows "درجتك: 100%" |
+| 3 | Launch, choose English, answer wrongly, then Try again | "You need 80% to pass", then back on the question. Report shows failed until a later pass |
+| 4 | Launch, choose العربية, go to slide 3, open the sender tip, close the course. Launch again | Asked in Arabic whether to continue. Continue: same slide, tip still open. Start over: first slide |
+| 5 | Switch language with the bar button on any slide | Same slide in the other language; an answered question stays answered |
+| 6 | Learner report or interaction report for scenarios 1 and 2 | Question `Q01`, response `Q01_C`, result correct, and the question text readable: English for 1, Arabic for 2 (not `???` or broken letters) |
+| 7 | If the LMS lets you set a learner's language to Arabic | The course starts in Arabic |
+
+## What to send back
+
+- The LMS name and version (Phase 0 item).
+- For each scenario: OK, or what happened, with screenshots of anything odd.
+- Screenshots of the interaction report from scenario 6, in both SCORM Cloud and our LMS.
+- How the LMS shows Arabic interactions from today's Storyline export, if you checked that (Phase 0 item), so we can compare.
+
+## Known limits at this point
+
+- SCORM 2004 only; SCORM 1.2 comes in stage H.
+- The built-in Arabic player labels (التالي، السابق، إرسال، القائمة، متابعة، البدء من جديد…) have not had a native review yet.
+- The ADL schema files (`.xsd`) are not in the package. If SCORM Cloud or our LMS complains about them, that tells us we need them.
+- No editor yet: the course comes from code (`packages/schema/src/sample.ts`).

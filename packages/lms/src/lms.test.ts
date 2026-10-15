@@ -70,7 +70,7 @@ describe('time formats', () => {
   it('writes SCORM 2004 durations and timestamps', () => {
     expect(isoDuration(3_723_500)).toBe('PT1H2M3.5S');
     expect(isoDuration(0)).toBe('PT0S');
-    expect(isoTimestamp(new Date('2026-10-15T09:30:00.250Z'))).toBe('2026-10-15T09:30:00Z');
+    expect(isoTimestamp(new Date('2026-10-15T09:30:00.250Z'))).toBe('2026-10-15T09:30:00.2Z');
   });
 
   it('writes SCORM 1.2 durations', () => {
@@ -99,7 +99,7 @@ describe('Scorm2004Adapter', () => {
       'cmi.interactions.0.correct_responses.0.pattern': 'Q01_C',
       'cmi.interactions.0.result': 'correct',
       'cmi.interactions.0.latency': 'PT12.3S',
-      'cmi.interactions.0.timestamp': '2026-10-15T09:30:00Z',
+      'cmi.interactions.0.timestamp': '2026-10-15T09:30:00.2Z',
       'cmi.interactions.0.description': `{lang=ar}${ANSWER.description}`,
       'cmi.interactions.1.id': 'Q02',
       'cmi.interactions.1.description': '{lang=en}Second',

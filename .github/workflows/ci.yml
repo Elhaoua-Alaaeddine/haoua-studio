@@ -42,11 +42,14 @@ jobs:
       - run: cargo test --workspace
 
   e2e:
-    name: Player e2e (Playwright)
+    name: Player and LMS e2e (Playwright)
     # Same OS as the team, so RTL screenshot baselines match what authors see.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+      # The LMS tests package the sample course with the real packager (Rust).
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:

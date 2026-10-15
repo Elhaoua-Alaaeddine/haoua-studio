@@ -1,0 +1,22 @@
+// Playwright global setup (plain JS: the e2e sources have no Node types).
+import { execSync } from 'node:child_process';
+
+/**
+ * Builds what the LMS tests play: the player bundle, then the golden sample course packaged
+ * by the real packager, zipped and unzipped into e2e/.output.
+ */
+export default function globalSetup() {
+  const run = (command) => execSync(command, { stdio: 'inherit' });
+  run('pnpm --filter @haoua/player build');
+  run(
+    [
+      'cargo run -q -p haoua-packager --bin haoua-pack --',
+      '--course packages/schema/src/__golden__/sample-course.json',
+      '--assets samples/assets',
+      '--player packages/player/dist',
+      '--fonts packages/player/fonts',
+      '--out e2e/.output/sample-scorm2004.zip',
+      '--out-dir e2e/.output/sample-scorm2004',
+    ].join(' '),
+  );
+}
