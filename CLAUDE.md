@@ -39,7 +39,7 @@ Stop and wait for the user's answer. Don't work around these:
 
 | Command | What it does |
 | --- | --- |
-| `pnpm lint` | Biome, plus the check for hard-coded editor strings |
+| `pnpm lint` | Biome, plus checks for hard-coded editor strings and sample asset hashes |
 | `pnpm typecheck` | `tsc -b` across all packages |
 | `pnpm test` | Vitest for all packages and the editor |
 | `pnpm test:rust` | `cargo test --workspace` |
