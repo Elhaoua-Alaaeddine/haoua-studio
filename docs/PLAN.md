@@ -1,0 +1,290 @@
+# Haoua Studio: Phase 0 + Phase 1 plan
+
+## Context
+
+The repo is empty apart from `docs/DECISIONS.md`, `docs/CHECKLIST.md` and `docs/INVENTORY.md`, and `main` has no commits. The goal is the first milestone: a synthetic bilingual course authored in the app, exported as SCORM, and verified in SCORM Cloud and your LMS in both languages. This plan covers the repo layout, package boundaries, key design choices, the dependencies to approve, and the commit-by-commit order.
+
+**Already settled with you:**
+- I install the toolchain via winget.
+- I push after each commit.
+- Quiz choices are one choice-list box.
+- The app ID `com.elhaoua.studio` is confirmed.
+
+**Environment:**
+- Present: Node 22.23, pnpm 11.17, git, WebView2 155.
+- Missing: Rust, the MSVC build tools and the gh CLI.
+- Remote: `github.com/Elhaoua-Alaaeddine/haoua-studio`.
+
+## Repo layout
+
+```
+haoua-studio/
+├─ apps/editor/              Tauri app
+│  ├─ src/                   React UI: app/, doc/, stage/, panels/, text/, preview/, publish/, i18n/, components/ui/
+│  └─ src-tauri/             thin Rust layer: commands, capabilities, CSP, file associations
+├─ packages/
+│  ├─ course-format/         @haoua/course-format: plain course.json types, formatVersion, default player labels. Zero deps
+│  ├─ schema/                @haoua/schema: Yjs model, IDs, migrations, undo scope, toCourseJson(), pre-publish checks,
+│  │                         sample and template builders
+│  ├─ player/                @haoua/player: runtime, DOM renderers, trigger interpreter, chrome, logical CSS, fonts
+│  └─ lms/                   @haoua/lms: LmsAdapter, plus mock, scorm2004 and scorm12 adapters
+├─ crates/
+│  ├─ store/                 project folder IO: manifest, update logs, snapshots, sha256 assets, .haouapkg
+│  └─ packager/              SCORM zip: manifests, index.html, player bundle, course.json, assets, fonts, JPEG q80;
+│                            a library plus a small CLI used by tests and CI
+├─ e2e/                      Playwright: player (en/ar, RTL screenshots), LMS harness (scorm-again), editor UI
+├─ samples/                  synthetic sample course script and fixtures
+├─ docs/ + docs/adr/ + docs/verification/
+├─ private/                  gitignored
+└─ Cargo.toml · pnpm-workspace.yaml · package.json · tsconfig.base.json · biome.json · .github/workflows/ci.yml
+```
+
+**Two additions to your proposed packages:**
+- **`packages/course-format`.** The player must never touch Yjs. If the player imported types from `@haoua/schema`, Yjs would be resolvable and one stray import would pull it in. A zero-dependency package makes that boundary structural. It is also the stable contract for course.json.
+- **`crates/store`.** All project-folder logic lives in a plain Rust crate, so `cargo test` covers it without Tauri, and `src-tauri` stays thin.
+
+**Boundary rules (enforced in CI):**
+- **player** depends only on course-format, lms and lz-string. CI fails if the player bundle contains Yjs. A license check allows only MIT/Apache/BSD/ISC/OFL in the player's production dependencies, and the bundle size is tracked.
+- **schema** depends on course-format and yjs. No DOM, no React.
+- **lms** depends on course-format types only.
+- **editor** depends on everything. The stage draws objects with the player's own renderers (`@haoua/player/render`), so the stage looks exactly like the published course.
+- **src-tauri** depends on store and packager. All file IO goes through our own commands; there is no generic fs plugin.
+- **Build:** internal TS packages are consumed as source with no build step. Only the player is bundled: Vite library mode, one IIFE JS file plus one CSS file.
+
+## Key design (each area gets an ADR when it is built)
+
+### Yjs doc model (ADR 0003)
+- **Structure.** Root has `meta` (schemaVersion, courseId), `settings`, `variables` and `slides`.
+  - A slide has layers; a layer has objects and triggers.
+  - Every collection is a Y.Map by ID plus a Y.Array for order. For objects, that order is the z-order.
+- **IDs** are 12 random `[0-9A-Za-z]` characters from `crypto.getRandomValues`. This needs no dependency.
+- **Day-one object fields:**
+  - geometry `{base, ar?}`
+  - altText `{en, ar}`
+  - decorative, tabOrder
+  - timeline `{startMs, endMs}`
+  - an empty `animations` list
+  - hiddenAtStart, style
+  - `dir` override per language
+- **Text.** Rich text is one Y.XmlFragment per language: `content.en` and `content.ar`. Short localized strings (titles, alt text, choice text, labels) are plain `{en, ar}` values, where the last write wins.
+- **Triggers** have the shape `{id, enabled, event, conditions[], actions[]}`.
+  - Events can target objects or player buttons (Next/Previous/Submit). That makes "When the user clicks Next, show layer Feedback" expressible.
+  - New slides get Storyline's default trigger, "When the user clicks Next, jump to next slide".
+- **Actions** are your Phase 1 list plus four small additions the milestone needs:
+  - change language, for the language-choice slide in the starter template
+  - submit answer and submit results, kept separate as in Storyline
+  - retry quiz
+- **Quiz (ADR 0007).** The question's data lives on the slide.
+  - Reporting IDs are ASCII and generated automatically (`Q01`, `Q01_A`). They can only be edited under Advanced.
+  - Choices appear as one choice-list object on the stage, with native radio buttons.
+  - Correct/incorrect feedback uses layers. The result slide shows its passed or failed layer automatically.
+- **Undo.** One Y.UndoManager per session, tracking only the local origin.
+
+### course.json (ADR 0004)
+- A plain file with its own `formatVersion`, independent of schemaVersion.
+- Rich text is a small AST: paragraphs with dir and alignment, marks, lists and variable references. The player renders it without TipTap.
+- Assets are referenced by hash.
+
+### Storage (ADR 0005, which also settles decision 13)
+- **Files.**
+  - `<Name>.haoua` is written only at creation and on migration.
+  - Autosave batches local updates into `updates/<deviceId>/<seq>.yupdate`. It flushes about 1 s after the last edit and on blur or close, writing a temp file first and then renaming it.
+  - Snapshots go in `snapshots/<deviceId>/<hash>.ysnap`. A device compacts and deletes only its own files.
+- **Loading** merges all snapshots and all logs. Partial files (OneDrive mid-sync) and unknown names (OneDrive conflict copies) are skipped and never deleted.
+- **Device ID** is created once and stored under `%APPDATA%\com.elhaoua.studio`. A single-instance app guarantees no device ever has two writers.
+- **Crash recovery** is just reloading the logs, so at most about 1 s of work is lost. Ctrl+S forces a flush and shows "Saved".
+
+### Player
+- DOM only. The fixed stage is scaled with a CSS transform and letterboxed.
+- **Bidi and numerals.** Switching language sets `dir` and `lang` on the root. Variables in text render inside `<bdi>`. Numbers use `Intl.NumberFormat` with an explicit `-u-nu-latn` or `-u-nu-arab`.
+- **Chrome CSS** uses logical properties only. A test scans the CSS and fails on physical properties such as `margin-left`.
+- **Triggers.** The interpreter is pure: `(state, event) → {state, effects}`.
+- **SVG** renders as `<img>`, so scripts inside SVG can't run.
+- **Fonts** are vendored woff2 files, each family with its OFL.txt.
+- **Chrome layout (ADR 0008).** Before building it, I'll show you two options: a frame around the stage, or an overlay bar.
+
+### LMS and suspend data (ADR 0006)
+- The LmsAdapter interface is as you specified. `initialize` also returns the learner's language preference and the entry mode.
+- One player bundle holds all adapters, and `index.html` tells it which one to use.
+- **suspend_data** is versioned compact JSON, compressed with lz-string to ASCII. It uses short stable keys and stores visited slides as a bitset.
+- **Budget test.** It enforces the 4096-character SCORM 1.2 limit against a synthetic course larger than any you have: 60 slides, 40 variables, 15 questions.
+- **Exit.** The player commits on pagehide and when the page is hidden, and terminates exactly once. `cmi.exit` stays `suspend` until the learner is done.
+- **Interactions.**
+  - SCORM 2004: id is the question's reporting ID, learner_response is the choice's reporting ID, and the description carries `{lang=ar}` or `{lang=en}`.
+  - SCORM 1.2: choices report as letters.
+
+### Packaging
+- The editor runs `toCourseJson` and calls the Tauri `publish` command, which uses `crates/packager` to write the zip.
+- The packager CLI lets Playwright and CI build packages without the app.
+- The standard ADL schema files go at the package root. I'll check their redistribution terms before committing them.
+
+### Tauri security (ADR 0002)
+- **CSP:** `default-src 'self'`. Scripts come only from `'self'`. Images and media come through the asset protocol, scoped at runtime to the open project folder.
+- **Capabilities:** only our own commands plus dialog open/save.
+- **Path checks:** every command canonicalizes paths and rejects anything outside the project root. Path-traversal tests cover this.
+- **Preview** runs in a sandboxed iframe.
+
+### Editor
+- **Layout** follows Storyline/PowerPoint: slide list on the left, stage in the center, Properties and Triggers on the right, layers at the bottom.
+- **Backend interface.** A `ProjectBackend` interface has a Tauri implementation and an in-memory one. The in-memory one lets the UI run in a plain browser for Playwright tests.
+- **Strings** live in `src/i18n/en.json` behind a tiny `t()`. A test fails on hard-coded JSX text.
+
+### Testing and CI
+- **Unit tests:** Vitest per package, and `cargo test`.
+- **Playwright:**
+  - player e2e in en and ar on Chromium, Firefox and WebKit, with RTL screenshots
+  - the SCORM harness
+  - editor UI tests
+- **ubuntu job:** lint, typecheck, Vitest, plus the license, bundle-size and no-Yjs checks.
+- **windows job:** cargo fmt, clippy and test; a Tauri build check; Playwright. Screenshot baselines come from Windows CI to match the team's platform.
+
+## Dependencies to approve
+
+Approving this plan approves this list. I'll ask before adding anything else.
+
+| Group | Packages (license) |
+| --- | --- |
+| Dev tooling | typescript (Apache-2.0), vite (MIT), vitest (MIT), @playwright/test (Apache-2.0), @biomejs/biome (MIT/Apache), @testing-library/react (MIT), happy-dom (MIT). Biome covers lint and format in one tool, replacing ESLint and Prettier |
+| Editor | react, react-dom (MIT); @tauri-apps/api, @tauri-apps/cli, @tauri-apps/plugin-dialog (MIT/Apache); tailwindcss, @tailwindcss/vite (MIT); shadcn/ui-generated code with radix-ui (MIT), class-variance-authority (Apache-2.0), clsx, tailwind-merge, tw-animate-css (MIT), lucide-react (ISC); yjs (MIT); @tiptap/core, react, pm, starter-kit, text-style, text-align and collaboration extensions (MIT), with y-prosemirror (MIT), or TipTap's MIT fork of it if TipTap 3 requires that; @dnd-kit/core and sortable (MIT), for keyboard-accessible reordering |
+| Player runtime | lz-string (MIT). This is the only runtime dependency |
+| Test only | scorm-again (MIT), the SCORM API in the test LMS page |
+| Rust | tauri, tauri-plugin-dialog, tauri-plugin-single-instance, serde, serde_json, thiserror, sha2, image (JPEG/PNG features only), tempfile (dev only), all MIT/Apache; zip (MIT). Later in Phase 1, for the translation table: rust_xlsxwriter (MIT/Apache), calamine (MIT) |
+| CI actions | actions/checkout, actions/setup-node, pnpm/action-setup, dtolnay/rust-toolchain, Swatinem/rust-cache (MIT) |
+| Fonts (vendored files) | Tajawal, Raleway, Montserrat woff2 + OFL.txt |
+
+**Deliberately not used:**
+- zustand/redux: Yjs is the store.
+- i18next: replaced by `t()`.
+- zod.
+- react-moveable: I write our own select/resize/snap code, about 600 lines, so zoom and 125–150% scaling behave.
+- nanoid: replaced by our own ID function.
+- yrs: Rust doesn't read the doc in Phase 1.
+
+## Task order
+
+One line is one commit, pushed right after. ✓ marks the checklist items it ticks.
+
+**A. Phase 0 repo items**
+1. First commit:
+   - the existing docs
+   - `.gitignore` (private/, node_modules, target, dist, test output) and `.gitattributes` (LF, binary types)
+   - `docs/adr/README.md` with the ADR template
+   - decision 15 marked Decided
+
+   ✓ Create repo, ✓ private/ gitignored, ✓ app name
+2. `samples/sample-course.md`: a synthetic 5-slide script in en and ar. Slides: language choice, intro with a click-to-reveal layer, content, MC question, result. ✓
+
+**B. Phase 1a foundations**
+1. Install rustup (stable MSVC) and VS 2022 Build Tools (C++ workload) via winget. No commit.
+2. Workspace skeleton: pnpm and Cargo workspaces, tsconfig, Biome, Vitest, every package and crate with a smoke test, and ADR 0001. ✓ workspace, ✓ ADR 0001
+3. CI workflow. ✓ ticked after the first green run.
+4. Tauri shell: Vite, React, Tailwind, shadcn base, single-instance, the first screen built from `en.json`, and the hard-coded-string test. ✓ shell, ✓ strings
+5. Tauri security: CSP, capabilities, path-scope helper with traversal tests, and ADR 0002. ✓
+
+**C. Phase 1b data model, in memory**
+1. course-format types and the ID function.
+2. Yjs mapping for course, slides, layers, objects, triggers, variables, quiz and settings. ✓ schema, ✓ stable IDs
+3. Per-language fragments, geometry overrides and day-one fields. ✓ ✓ ✓
+4. schemaVersion, migration framework and one test migration. ✓
+5. UndoManager scoped to local edits. ✓
+6. Concurrent-edit convergence test. ✓
+7. `toCourseJson`, the rich-text AST, a sample-course builder and the golden course.json. ADRs 0003 and 0004.
+
+**D. Walking skeleton to SCORM.** This pulls the riskiest milestone parts forward: Arabic in a real LMS.
+1. Player loads course.json, scales and letterboxes the stage, and renders text, image, shape, button and hotspot. ✓ ✓
+2. Trigger interpreter and these actions: jump, set variable, show/hide object, show/hide layer, open URL. ✓ ✓ (open layers are saved for resume in H2)
+3. Variables with `<bdi>` references, and numerals via Intl. ✓ ✓
+4. Fonts vendored and loaded locally, plus the no-network-requests test. ✓ ✓ (the cross-browser part is finished in I4)
+5. Chrome: prev/next, menu, progress, language switch, RTL mirroring, labels in both languages. I ask you about the chrome layout first. ✓ ✓ ✓ ✓
+6. Player settings (restricted menu, resume prompt), keyboard operation, visible focus, tab order, reduced motion. ✓ ✓ ✓
+7. LmsAdapter, mock adapter, SCORM 2004 adapter (Passed/Failed, score, session time, safe exit). ✓ ✓ ✓
+8. Packager: 2004 manifest, index.html, zip, CLI, golden manifest.
+9. Playwright harness with scorm-again in en and ar. ✓
+
+   **Checkpoint:** you upload this early package to SCORM Cloud and your LMS.
+
+**E. Phase 1b storage**
+1. Store crate: manifest, plus a device ID created once per install. ✓ device ID
+2. Update-log append and read, then merging on load, with tolerant reads. ✓
+3. Autosave and crash recovery, tested by killing the app mid-edit. ✓
+4. Snapshots and compaction, ADR 0005. ✓
+5. Content-addressed assets. ✓ project folder layout
+6. `.haouapkg` export and re-import. ✓
+7. OneDrive simulation test (copies, out-of-order arrival, partial files, conflict copies) and a manual two-machine script in `docs/verification/`. ✓ after your manual run.
+
+**F. Phase 1c editor**
+1. Home screen: create, open, recent files. First launch opens the sample course. Empty states. ✓
+2. Slide list: add, delete, duplicate (Ctrl+D), reorder by drag or Alt+↑/↓. ✓
+3. Stage: select, move, resize, multi-select, snapping, zoom. ✓
+4. TipTap text per language, with formatting. ✓
+5. Text direction controls. ✓
+6. Images: import via dialog or by dragging in from Explorer, crop/fit, and SVG. ✓ ✓
+7. Shape, button and hotspot objects. ✓
+8. Layers panel. ✓
+9. Language toggle, side-by-side EN/AR and missing-translation markers. I'll show you two layouts first. ✓ ✓
+10. Mirror layout for Arabic. ✓
+11. Properties panel. ✓
+12. Trigger panel as a sentence builder from dropdowns, with the enabled toggle. ✓ ✓ ✓
+13. Variable manager and "insert variable" in text. ✓
+14. Course settings. ✓
+15. Copy/paste, shortcuts and right-click menus. ✓ ✓
+16. Instant preview from any slide in either language: an iframe player with the mock LMS log panel. ✓
+
+**G. Phase 1e quiz**
+1. MC and TF with the choice-list object and ASCII IDs. ✓ ✓
+2. Feedback layers and submit answer. ✓
+3. Result slide with score, pass/fail and retry. ✓
+4. Shuffle, with the order kept for resume. ✓
+5. Digit normalization helper. ✓
+
+**H. Phase 1f completion**
+1. Starting language from the learner preference. ✓
+2. Full resume, plus the suspend codec and the 4096 budget test (ADR 0006). ✓ ✓ ✓
+3. Interactions with lang-tagged descriptions. ✓ ✓
+4. SCORM 1.2 adapter and manifest. ✓
+5. JPEG q80 compression in the packager. ✓
+6. Complete golden tests, and the harness for both standards in both languages. ✓
+7. One-click Publish, and the pre-publish check with Fix links. ✓ ✓
+
+**I. Remaining Phase 1 usability**
+1. Translation table with Excel export and import. ✓
+2. Starter template, and the Phase-1-buildable slide templates (click-to-reveal, MC, results). ✓
+3. Polish pass and its timing checks:
+   - error messages
+   - keyboard navigation of the editor
+   - 125/150% scaling
+   - startup under 3 s
+   - progress for anything over 100 ms
+
+   ✓ ✓ ✓
+4. Fonts verified across browsers (Playwright engines here; Safari on a real device by you). ✓
+5. `docs/verification/milestone-1.md` (SCORM Cloud and your LMS, en and ar), plus the Phase 1 usability test script with 5 tasks. You run these, along with the timed benchmark, and then we sign off.
+
+## How I'll work
+- Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
+- I never tick an item while tests are failing.
+- **ADRs** are written as I go, each with a one-line row in DECISIONS.md. I'll tell you each time. Expected: 0001–0008 above.
+- **Waiting on you:** UX questions at D5 (chrome layout) and F9 (language-switch key, side-by-side layout), plus any others as they come up.
+- **Dependencies:** I'll ask before adding anything not in the table.
+- **Content:** only synthetic sample content; nothing under `private/` is ever committed.
+
+## What I need from you
+- **Now:** confirm the GitHub repo is private.
+- **After A2:** a native-speaker review of the Arabic sample text.
+- **By the D checkpoint:**
+  - a SCORM Cloud account
+  - the LMS name, plus a test course and learner
+  - one existing Storyline export uploaded to your LMS (Phase 0)
+- **At the end:** run the manual verification, the usability test and the timed benchmark.
+
+## Verification
+- **Every commit:**
+  - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `cargo test --workspace`
+  - `pnpm e2e` when the player or LMS changed
+  - CI green after the push
+- **UI changes:** I launch `pnpm --filter editor tauri dev` and exercise the feature in the running app.
+- **Milestone end to end:**
+  1. Author the sample course in the editor.
+  2. Publish SCORM 2004 and 1.2 zips.
+  3. The Playwright harness passes in en and ar.
+  4. You upload to SCORM Cloud and your LMS and follow `milestone-1.md`: Arabic renders and mirrors, the language switch works, resume works, and score, completion and interactions report with Arabic intact.

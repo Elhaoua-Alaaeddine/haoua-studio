@@ -1,0 +1,47 @@
+# Haoua Studio: working rules
+
+A bilingual (Arabic/English) e-learning authoring tool: a Tauri 2 editor and a DOM player that ships inside SCORM packages.
+
+## At the start of every session, and after any context compaction
+
+Read these before doing anything else. They are the source of truth and override anything vague elsewhere:
+
+- `docs/DECISIONS.md`: design decisions. **Decided** rows are final.
+- `docs/CHECKLIST.md`: what is done and what is next.
+- `docs/INVENTORY.md`: what the current Storyline courses use. It sets priorities within a phase.
+- `docs/PLAN.md`: the approved plan, the stage order (A, B, C, …) and the approved dependency table.
+
+## Hard stops
+
+Stop and wait for the user's answer. Don't work around these:
+
+- D5: player chrome layout.
+- F9: language-switch and side-by-side EN/AR layout.
+- Any dependency not in the approved table in `docs/PLAN.md`. That includes dev-only and type packages (`@types/*`).
+- Any change to a **Decided** row in `docs/DECISIONS.md`.
+- Any manual verification step (SCORM Cloud, the real LMS, a second machine, a teammate's test).
+
+## Rules
+
+- Work one lettered section of `docs/PLAN.md` per run. At the end of each section, stop and summarize what changed, what's next and anything you need from the user.
+- Small, reviewable commits: one checklist item, or a few tiny ones, per commit. Push after each commit.
+- Tick a checklist item in the same commit that completes it. Never tick it while tests fail, and never tick an item you haven't verified.
+- Write tests alongside the code.
+- A new design decision not covered by `docs/DECISIONS.md` gets a short ADR in `docs/adr/NNNN-title.md` (context, decision, consequences) and a one-line row in DECISIONS.md. Tell the user about it.
+- When a UX choice is unclear, describe two options and ask. Don't guess.
+- Only MIT, Apache, BSD, ISC or OFL dependencies. Never GPL or AGPL code in the player runtime.
+- Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
+- Never force push or rewrite pushed history.
+- At the end of each phase, give the user a usability test script with 5 real tasks.
+- Keep `docs/PLAN.md` current: when the plan changes, update it and note the change in its change log.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `pnpm lint` | Biome, plus the check for hard-coded editor strings |
+| `pnpm typecheck` | `tsc -b` across all packages |
+| `pnpm test` | Vitest for all packages and the editor |
+| `pnpm test:rust` | `cargo test --workspace` |
+| `pnpm e2e` | Playwright |
+| `pnpm editor` | Runs the editor (`tauri dev`) |
