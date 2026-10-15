@@ -8,4 +8,5 @@ export * from './origins';
 export * from './read';
 export * from './rich-text';
 export * from './roots';
+export * from './undo';
 export * from './version';
