@@ -1,0 +1,118 @@
+//! Content-addressed assets: an imported file is stored once, as `assets/<sha256>.<ext>`.
+//! The same file imported twice, or on two machines, lands on the same name with the same
+//! bytes, so assets never conflict in a synced folder.
+
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+
+use crate::error::{Result, StoreError};
+use crate::manifest::ASSETS_DIR;
+
+/// File types Phase 1 accepts, with the extension they are stored under and their MIME type.
+const TYPES: &[(&str, &str, &str)] = &[
+    ("png", "png", "image/png"),
+    ("jpg", "jpg", "image/jpeg"),
+    ("jpeg", "jpg", "image/jpeg"),
+    ("gif", "gif", "image/gif"),
+    ("webp", "webp", "image/webp"),
+    ("svg", "svg", "image/svg+xml"),
+];
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedAsset {
+    /// The file name in `assets/`, and the key course.json refers to it by.
+    pub key: String,
+    pub sha256: String,
+    pub ext: String,
+    pub mime: String,
+    pub bytes: u64,
+    /// The name the author imported it under, shown in the editor.
+    pub name: String,
+}
+
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+/// Copies `source` into the project's assets, hashing as it copies so a large video is
+/// read only once and never held in memory.
+pub fn import_asset(root: &Path, source: &Path) -> Result<ImportedAsset> {
+    let original_ext = source
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    let (_, ext, mime) = TYPES
+        .iter()
+        .find(|(accepted, _, _)| *accepted == original_ext)
+        .ok_or_else(|| StoreError::UnsupportedFile(original_ext.clone()))?;
+    let name = source
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+
+    let assets = root.join(ASSETS_DIR);
+    fs::create_dir_all(&assets).map_err(|error| StoreError::io("create", &assets, error))?;
+    let temp = assets.join(format!(
+        "import-{}-{}.tmp",
+        std::process::id(),
+        TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
+    ));
+    let copied = copy_and_hash(source, &temp);
+    let (sha256, bytes) = match copied {
+        Ok(result) => result,
+        Err(error) => {
+            let _ = fs::remove_file(&temp);
+            return Err(error);
+        }
+    };
+
+    let key = format!("{sha256}.{ext}");
+    let target = assets.join(&key);
+    if target.exists() {
+        // Already imported: same content, same name.
+        let _ = fs::remove_file(&temp);
+    } else {
+        fs::rename(&temp, &target).map_err(|error| {
+            let _ = fs::remove_file(&temp);
+            StoreError::io("save", &target, error)
+        })?;
+    }
+    Ok(ImportedAsset {
+        key,
+        sha256,
+        ext: (*ext).to_owned(),
+        mime: (*mime).to_owned(),
+        bytes,
+        name,
+    })
+}
+
+fn copy_and_hash(source: &Path, temp: &Path) -> Result<(String, u64)> {
+    let mut input = File::open(source).map_err(|error| StoreError::io("open", source, error))?;
+    let mut output = File::create(temp).map_err(|error| StoreError::io("save", temp, error))?;
+    let mut hasher = Sha256::new();
+    let mut buffer = vec![0u8; 64 * 1024];
+    let mut total = 0u64;
+    loop {
+        let read = input
+            .read(&mut buffer)
+            .map_err(|error| StoreError::io("read", source, error))?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+        output
+            .write_all(&buffer[..read])
+            .map_err(|error| StoreError::io("save", temp, error))?;
+        total += read as u64;
+    }
+    output
+        .sync_all()
+        .map_err(|error| StoreError::io("save", temp, error))?;
+    Ok((format!("{:x}", hasher.finalize()), total))
+}

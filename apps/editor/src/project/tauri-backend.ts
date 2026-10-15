@@ -63,6 +63,21 @@ export function openProject(manifestPath: string): Promise<ProjectInfo> {
   return invoke<ProjectInfo>('open_project', { manifestPath, sessionId: newId() });
 }
 
+/** A file imported into the project's content-addressed assets folder. */
+export interface ImportedAsset {
+  key: string;
+  sha256: string;
+  ext: string;
+  mime: string;
+  bytes: number;
+  name: string;
+}
+
+/** Copies a file the author picked into the open project's assets. */
+export function importAsset(source: string): Promise<ImportedAsset> {
+  return invoke<ImportedAsset>('import_asset', { source });
+}
+
 export function closeProject(): Promise<void> {
   return invoke('close_project');
 }

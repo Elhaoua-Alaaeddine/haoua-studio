@@ -6,9 +6,9 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use haoua_store::{
-    CompactionReport, DEFAULT_ROTATE_BYTES, LogWriter, ProjectManifest, compact,
-    create_project as store_create, ensure_device_id, open_project as store_open,
-    read_project as store_read,
+    CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
+    create_project as store_create, ensure_device_id, import_asset as store_import,
+    open_project as store_open, read_project as store_read,
 };
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -175,6 +175,14 @@ pub fn compact_project(
         SystemTime::now(),
     )
     .map_err(message)
+}
+
+/// Copies a picture the author picked (or dropped from Explorer) into the project's assets.
+#[tauri::command]
+pub fn import_asset(state: State<'_, AppState>, source: String) -> CommandResult<ImportedAsset> {
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    store_import(&project.root, &PathBuf::from(source)).map_err(message)
 }
 
 #[tauri::command]

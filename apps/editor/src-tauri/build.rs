@@ -8,6 +8,7 @@ const COMMANDS: &[&str] = &[
     "read_project",
     "append_update",
     "compact_project",
+    "import_asset",
     "close_project",
 ];
 

@@ -34,7 +34,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Per-language text fragments (`content.en`, `content.ar`)
 - [x] Per-language geometry overrides
 - [x] Day-one fields: altText per language, decorative flag, tabOrder, timeline start/end, empty animations list
-- [ ] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
+- [x] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
 - [x] Device ID generated once per install
 - [x] Load: merge all devices' logs plus latest snapshots
 - [x] Compaction per decision 13, with ADR

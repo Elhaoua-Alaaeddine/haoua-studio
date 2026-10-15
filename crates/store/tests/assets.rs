@@ -1,0 +1,92 @@
+use std::fs;
+
+use haoua_store::assets::import_asset;
+use haoua_store::read::sha256_hex;
+use haoua_store::{ProjectManifest, StoreError, create_project};
+
+const SAMPLE: &[u8] = b"PNG fake picture";
+
+fn project() -> (tempfile::TempDir, std::path::PathBuf) {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = ProjectManifest::new("project00001", "Course", 1, "2026-10-15");
+    let root = create_project(dir.path(), &manifest).unwrap().root;
+    (dir, root)
+}
+
+#[test]
+fn stores_a_picture_under_its_content_hash() {
+    let (dir, root) = project();
+    let source = dir.path().join("Email mockup.PNG");
+    fs::write(&source, SAMPLE).unwrap();
+    let asset = import_asset(&root, &source).unwrap();
+    assert_eq!(asset.key, format!("{}.png", sha256_hex(SAMPLE)));
+    assert_eq!(
+        (asset.ext.as_str(), asset.mime.as_str()),
+        ("png", "image/png")
+    );
+    assert_eq!(asset.bytes, SAMPLE.len() as u64);
+    assert_eq!(asset.name, "Email mockup.PNG");
+    assert_eq!(
+        fs::read(root.join("assets").join(&asset.key)).unwrap(),
+        SAMPLE
+    );
+}
+
+#[test]
+fn stores_the_same_file_once() {
+    let (dir, root) = project();
+    let first = dir.path().join("a.jpg");
+    let second = dir.path().join("copy of a.jpeg");
+    fs::write(&first, b"same bytes").unwrap();
+    fs::write(&second, b"same bytes").unwrap();
+    let a = import_asset(&root, &first).unwrap();
+    let b = import_asset(&root, &second).unwrap();
+    assert_eq!(a.key, b.key);
+    assert!(a.key.ends_with(".jpg"));
+    let files: Vec<_> = fs::read_dir(root.join("assets")).unwrap().collect();
+    assert_eq!(files.len(), 1, "no duplicate and no temporary file left");
+}
+
+#[test]
+fn keeps_arabic_file_names_for_the_author() {
+    let (dir, root) = project();
+    let source = dir.path().join("صورة الغلاف.svg");
+    fs::write(&source, "<svg xmlns=\"http://www.w3.org/2000/svg\"/>").unwrap();
+    let asset = import_asset(&root, &source).unwrap();
+    assert_eq!(asset.name, "صورة الغلاف.svg");
+    assert_eq!(asset.mime, "image/svg+xml");
+}
+
+#[test]
+fn hashes_large_files_while_copying() {
+    let (dir, root) = project();
+    let bytes: Vec<u8> = (0..3_000_000u32).map(|i| (i % 251) as u8).collect();
+    let source = dir.path().join("big.webp");
+    fs::write(&source, &bytes).unwrap();
+    let asset = import_asset(&root, &source).unwrap();
+    assert_eq!(asset.sha256, sha256_hex(&bytes));
+    assert_eq!(asset.bytes, 3_000_000);
+}
+
+#[test]
+fn says_which_file_types_it_cannot_use_yet() {
+    let (dir, root) = project();
+    let source = dir.path().join("logo.bmp");
+    fs::write(&source, b"BM").unwrap();
+    let error = import_asset(&root, &source).unwrap_err();
+    assert_eq!(error, StoreError::UnsupportedFile("bmp".into()));
+    assert!(
+        error
+            .to_string()
+            .contains("Save the file as PNG, JPEG, GIF, WebP or SVG")
+    );
+    assert_eq!(fs::read_dir(root.join("assets")).unwrap().count(), 0);
+}
+
+#[test]
+fn reports_a_missing_source_without_leaving_files_behind() {
+    let (dir, root) = project();
+    let error = import_asset(&root, &dir.path().join("gone.png")).unwrap_err();
+    assert!(matches!(error, StoreError::Io { action: "open", .. }));
+    assert_eq!(fs::read_dir(root.join("assets")).unwrap().count(), 0);
+}
