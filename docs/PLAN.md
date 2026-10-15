@@ -11,9 +11,8 @@ The repo is empty apart from `docs/DECISIONS.md`, `docs/CHECKLIST.md` and `docs/
 - The app ID `com.elhaoua.studio` is confirmed.
 
 **Environment:**
-- Present: Node 22.23, pnpm 11.17, git, WebView2 155.
-- Missing: Rust, the MSVC build tools and the gh CLI.
-- Remote: `github.com/Elhaoua-Alaaeddine/haoua-studio`.
+- Present: Node 22.23, pnpm 11.17, git, WebView2 155, Rust stable (MSVC), VS 2022 Build Tools, gh (authenticated).
+- Remote: `github.com/Elhaoua-Alaaeddine/haoua-studio` (private).
 
 ## Repo layout
 
@@ -59,14 +58,15 @@ haoua-studio/
   - Every collection is a Y.Map by ID plus a Y.Array for order. For objects, that order is the z-order.
 - **IDs** are 12 random `[0-9A-Za-z]` characters from `crypto.getRandomValues`. This needs no dependency.
 - **Day-one object fields:**
-  - geometry `{base, ar?}`
+  - geometry `{base, en?, ar?}`: per-language overrides fall back to `base`
   - altText `{en, ar}`
   - decorative, tabOrder
   - timeline `{startMs, endMs}`
   - an empty `animations` list
   - hiddenAtStart, style
   - `dir` override per language
-- **Text.** Rich text is one Y.XmlFragment per language: `content.en` and `content.ar`. Short localized strings (titles, alt text, choice text, labels) are plain `{en, ar}` values, where the last write wins.
+- **Text.** Rich text is one Y.XmlFragment per language: `content.en` and `content.ar`. Short localized strings (titles, alt text, choice text, labels) are one Y.Map per field, keyed by language, so a translator and an author editing the same field in different languages both keep their edits.
+- **Media references** (image now; audio, video and captions in Phase 3, which must reuse this) are `{base?, en?, ar?}` asset references, like geometry: a language variant falls back to the shared one. The pre-publish check lists objects that have an English variant but no Arabic one.
 - **Triggers** have the shape `{id, enabled, event, conditions[], actions[]}`.
   - Events can target objects or player buttons (Next/Previous/Submit). That makes "When the user clicks Next, show layer Feedback" expressible.
   - New slides get Storyline's default trigger, "When the user clicks Next, jump to next slide".
@@ -88,8 +88,9 @@ haoua-studio/
 ### Storage (ADR 0005, which also settles decision 13)
 - **Files.**
   - `<Name>.haoua` is written only at creation and on migration.
-  - Autosave batches local updates into `updates/<deviceId>/<seq>.yupdate`. It flushes about 1 s after the last edit and on blur or close, writing a temp file first and then renaming it.
+  - Autosave flushes local updates about 1 s after the last edit and on blur or close. Preferred layout (from the user): one append-only log file per device per session under `updates/<deviceId>/`, made of length-prefixed, checksummed records; a torn tail is skipped on read; the file rotates by size. This keeps OneDrive file counts low compared with one file per flush. If I disagree, the ADR explains why.
   - Snapshots go in `snapshots/<deviceId>/<hash>.ysnap`. A device compacts and deletes only its own files.
+  - Compaction keeps the old log files for 14 days after the snapshot that replaces them is written, then deletes them.
 - **Loading** merges all snapshots and all logs. Partial files (OneDrive mid-sync) and unknown names (OneDrive conflict copies) are skipped and never deleted.
 - **Device ID** is created once and stored under `%APPDATA%\com.elhaoua.studio`. A single-instance app guarantees no device ever has two writers.
 - **Crash recovery** is just reloading the logs, so at most about 1 s of work is lost. Ctrl+S forces a flush and shows "Saved".
@@ -140,12 +141,12 @@ haoua-studio/
 
 ## Dependencies to approve
 
-Approving this plan approves this list. I'll ask before adding anything else.
+Approving this plan approves this list. I'll ask before adding anything else, including dev-only and type packages.
 
 | Group | Packages (license) |
 | --- | --- |
 | Dev tooling | typescript (Apache-2.0), vite (MIT), vitest (MIT), @playwright/test (Apache-2.0), @biomejs/biome (MIT/Apache), @testing-library/react (MIT), happy-dom (MIT). Biome covers lint and format in one tool, replacing ESLint and Prettier |
-| Editor | react, react-dom (MIT); @tauri-apps/api, @tauri-apps/cli, @tauri-apps/plugin-dialog (MIT/Apache); tailwindcss, @tailwindcss/vite (MIT); shadcn/ui-generated code with radix-ui (MIT), class-variance-authority (Apache-2.0), clsx, tailwind-merge, tw-animate-css (MIT), lucide-react (ISC); yjs (MIT); @tiptap/core, react, pm, starter-kit, text-style, text-align and collaboration extensions (MIT), with y-prosemirror (MIT), or TipTap's MIT fork of it if TipTap 3 requires that; @dnd-kit/core and sortable (MIT), for keyboard-accessible reordering |
+| Editor | react, react-dom (MIT); @types/react, @types/react-dom (MIT, approved 15 Oct); @vitejs/plugin-react (MIT, approved 15 Oct); @tauri-apps/api, @tauri-apps/cli, @tauri-apps/plugin-dialog (MIT/Apache); tailwindcss, @tailwindcss/vite (MIT); shadcn/ui-generated code with radix-ui (MIT), class-variance-authority (Apache-2.0), clsx, tailwind-merge, tw-animate-css (MIT), lucide-react (ISC); yjs (MIT); @tiptap/core, react, pm, starter-kit, text-style, text-align and collaboration extensions (MIT), with y-prosemirror (MIT), or TipTap's MIT fork of it if TipTap 3 requires that; @dnd-kit/core and sortable (MIT), for keyboard-accessible reordering |
 | Player runtime | lz-string (MIT). This is the only runtime dependency |
 | Test only | scorm-again (MIT), the SCORM API in the test LMS page |
 | Rust | tauri, tauri-plugin-dialog, tauri-plugin-single-instance, serde, serde_json, thiserror, sha2, image (JPEG/PNG features only), tempfile (dev only), all MIT/Apache; zip (MIT). Later in Phase 1, for the translation table: rust_xlsxwriter (MIT/Apache), calamine (MIT) |
@@ -175,7 +176,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 2. `samples/sample-course.md`: a synthetic 5-slide script in en and ar. Slides: language choice, intro with a click-to-reveal layer, content, MC question, result. ✓
 
 **B. Phase 1a foundations**
-1. Install rustup (stable MSVC) and VS 2022 Build Tools (C++ workload) via winget. No commit.
+1. ~~Install rustup and VS 2022 Build Tools via winget.~~ Skipped: already installed.
 2. Workspace skeleton: pnpm and Cargo workspaces, tsconfig, Biome, Vitest, every package and crate with a smoke test, and ADR 0001. ✓ workspace, ✓ ADR 0001
 3. CI workflow. ✓ ticked after the first green run.
 4. Tauri shell: Vite, React, Tailwind, shadcn base, single-instance, the first screen built from `en.json`, and the hard-coded-string test. ✓ shell, ✓ strings
@@ -184,7 +185,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 **C. Phase 1b data model, in memory**
 1. course-format types and the ID function.
 2. Yjs mapping for course, slides, layers, objects, triggers, variables, quiz and settings. ✓ schema, ✓ stable IDs
-3. Per-language fragments, geometry overrides and day-one fields. ✓ ✓ ✓
+3. Per-language fragments, geometry overrides, per-language media variants and day-one fields. ✓ ✓ ✓
 4. schemaVersion, migration framework and one test migration. ✓
 5. UndoManager scoped to local edits. ✓
 6. Concurrent-edit convergence test. ✓
@@ -207,7 +208,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 1. Store crate: manifest, plus a device ID created once per install. ✓ device ID
 2. Update-log append and read, then merging on load, with tolerant reads. ✓
 3. Autosave and crash recovery, tested by killing the app mid-edit. ✓
-4. Snapshots and compaction, ADR 0005. ✓
+4. Snapshots and compaction, ADR 0005 (14-day retention of replaced logs; per-session append-only log files, see Storage). ✓
 5. Content-addressed assets. ✓ project folder layout
 6. `.haouapkg` export and re-import. ✓
 7. OneDrive simulation test (copies, out-of-order arrival, partial files, conflict copies) and a manual two-machine script in `docs/verification/`. ✓ after your manual run.
@@ -244,7 +245,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 4. SCORM 1.2 adapter and manifest. ✓
 5. JPEG q80 compression in the packager. ✓
 6. Complete golden tests, and the harness for both standards in both languages. ✓
-7. One-click Publish, and the pre-publish check with Fix links. ✓ ✓
+7. One-click Publish, and the pre-publish check with Fix links (including objects with an English media variant but no Arabic one). ✓ ✓
 
 **I. Remaining Phase 1 usability**
 1. Translation table with Excel export and import. ✓
@@ -269,7 +270,6 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 - **Content:** only synthetic sample content; nothing under `private/` is ever committed.
 
 ## What I need from you
-- **Now:** confirm the GitHub repo is private.
 - **After A2:** a native-speaker review of the Arabic sample text.
 - **By the D checkpoint:**
   - a SCORM Cloud account
@@ -288,3 +288,13 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   2. Publish SCORM 2004 and 1.2 zips.
   3. The Playwright harness passes in en and ar.
   4. You upload to SCORM Cloud and your LMS and follow `milestone-1.md`: Arabic renders and mirrors, the language switch works, resume works, and score, completion and interactions report with Arabic intact.
+
+## Change log
+
+- **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
+- **15 Oct 2026:**
+  - Every media reference (image now; audio, video and captions later) gets per-language variants that fall back to the shared one; recorded in ADR 0003. Geometry overrides cover both languages, not only Arabic.
+  - Short localized strings are one Y.Map per field (per-language merge), not a single last-write-wins value.
+  - ADR 0005 requirements added: 14-day retention of replaced logs, and per-session append-only log files instead of one file per flush.
+  - Approved: @vitejs/plugin-react; @types/react and @types/react-dom retroactively. Dependency approval now covers dev-only and type packages.
+  - Checklist: "app shell starts" applies to Windows 11 only (Windows 10 is out of support and untested).
