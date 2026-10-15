@@ -83,7 +83,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox
 - [ ] Keyboard operable, visible focus, logical tab order
 - [ ] `prefers-reduced-motion` respected
-- [ ] No external network requests (verified by test)
+- [x] No external network requests (verified by test)
 
 ## Phase 1e: quiz
 

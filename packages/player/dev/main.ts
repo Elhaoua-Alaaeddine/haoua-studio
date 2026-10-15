@@ -3,6 +3,7 @@
 //   slide=3            start on that slide (1-based)
 //   numerals=arab      Arabic-Indic numerals
 //   score=80           set the built-in score
+import '../fonts/fonts.css';
 import '../src/styles/player.css';
 import { BUILT_IN_VARIABLES, type Course } from '@haoua/course-format';
 import { Player } from '../src/index';
