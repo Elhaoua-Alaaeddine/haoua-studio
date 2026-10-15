@@ -10,5 +10,6 @@ permissions = [
   "allow-open-project",
   "allow-read-project",
   "allow-append-update",
+  "allow-compact-project",
   "allow-close-project",
 ]

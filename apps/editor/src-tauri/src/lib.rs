@@ -24,6 +24,7 @@ pub fn run() {
             project::open_project,
             project::read_project,
             project::append_update,
+            project::compact_project,
             project::close_project,
         ])
         .run(tauri::generate_context!())

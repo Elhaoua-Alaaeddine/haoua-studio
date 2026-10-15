@@ -35,4 +35,5 @@ What gets easier, what gets harder, and what to watch.
 - [0002. Tauri security model](0002-tauri-security.md)
 - [0003. Course document model in Yjs](0003-course-document-model.md)
 - [0004. Versioning, migrations and the course.json format](0004-versioning-and-course-json.md)
+- [0005. Project storage: update logs, snapshots and compaction](0005-project-storage.md)
 - [0008. Player chrome](0008-player-chrome.md)

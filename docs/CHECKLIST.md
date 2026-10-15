@@ -37,7 +37,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
 - [x] Device ID generated once per install
 - [x] Load: merge all devices' logs plus latest snapshots
-- [ ] Compaction per decision 13, with ADR
+- [x] Compaction per decision 13, with ADR
 - [x] Per-user undo/redo with Y.UndoManager
 - [x] Test: two docs edited concurrently converge after merge
 - [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine

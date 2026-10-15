@@ -7,6 +7,7 @@ const COMMANDS: &[&str] = &[
     "open_project",
     "read_project",
     "append_update",
+    "compact_project",
     "close_project",
 ];
 

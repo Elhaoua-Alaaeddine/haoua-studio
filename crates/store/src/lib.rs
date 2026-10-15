@@ -3,6 +3,7 @@
 //! file ever has two writers. The store never parses the course itself: the editor merges
 //! the Yjs updates it hands back.
 
+pub mod compaction;
 pub mod crc32;
 pub mod device;
 pub mod error;
@@ -12,6 +13,7 @@ pub mod manifest;
 pub mod paths;
 pub mod read;
 
+pub use compaction::{CompactionReport, RETENTION, compact};
 pub use device::ensure_device_id;
 pub use error::{Result, StoreError};
 pub use log::{DEFAULT_ROTATE_BYTES, LogWriter, decode_log};

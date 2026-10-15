@@ -4,6 +4,8 @@ import { t } from '../i18n';
 import type { ProjectBackend } from './backend';
 
 export interface SessionOptions {
+  /** Compact on open once the logs hold this many updates (ADR 0005). */
+  compactAfterUpdates?: number;
   /** Quiet time after the last edit before it is written to the log. */
   autosaveDelayMs?: number;
   /** Told when a save fails, in words for the author; saving is retried. */
@@ -12,6 +14,9 @@ export interface SessionOptions {
 
 /** Edits reach the disk this long after the author stops typing (ADR 0005). */
 export const AUTOSAVE_DELAY_MS = 1000;
+
+/** Past this many update records, opening a project folds this device's logs into a snapshot. */
+export const COMPACT_AFTER_UPDATES = 200;
 
 /**
  * An open project: one Y.Doc merged from every device's snapshots and logs, saved as the
@@ -70,6 +75,14 @@ export class ProjectSession {
     const session = new ProjectSession(doc, backend, notes, options);
     // A new, empty project has no schema version yet; the editor sets the course up.
     if (readSchemaVersion(doc) !== undefined) migrateDoc(doc);
+    if (contents.updates.length >= (options.compactAfterUpdates ?? COMPACT_AFTER_UPDATES)) {
+      try {
+        await session.compact();
+      } catch {
+        // Compaction only saves space and time; the project opens either way.
+        session.notes.push('compaction failed; it will be tried next time');
+      }
+    }
     return session;
   }
 
@@ -88,6 +101,15 @@ export class ProjectSession {
     const run = this.writing.then(() => this.writePending());
     this.writing = run;
     return run;
+  }
+
+  /**
+   * Folds everything into one snapshot (the whole course) and lets the store retire this
+   * device's older logs. Waiting edits are written first.
+   */
+  async compact(): Promise<void> {
+    await this.flush();
+    await this.backend.compact(Y.encodeStateAsUpdate(this.doc));
   }
 
   /** Writes what's left and stops listening. The document stays usable for reading. */

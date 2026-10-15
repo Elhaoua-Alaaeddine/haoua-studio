@@ -162,3 +162,33 @@ describe('project data frames', () => {
     expect(() => decodeProjectContents(whole.slice(0, 6))).toThrow(/could not be read completely/);
   });
 });
+
+describe('compaction on open', () => {
+  it('folds a long history into a snapshot and opens the same course from it', async () => {
+    const { folder, course } = await savedProject();
+    for (let i = 0; i < 5; i++) {
+      course.addSlide({ title: { en: `Slide ${i}` } });
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    const before = titles((await ProjectSession.open(folder.device('devAAAAAAAAA'))).doc);
+    await ProjectSession.open(folder.device('devAAAAAAAAA'), { compactAfterUpdates: 3 });
+    expect(folder.snapshots.get('devAAAAAAAAA')).toHaveLength(1);
+    expect(folder.logs.get('devAAAAAAAAA')).toEqual([]);
+    expect(titles((await ProjectSession.open(folder.device('devAAAAAAAAA'))).doc)).toEqual(before);
+  });
+
+  it('leaves a short history alone', async () => {
+    const { folder } = await savedProject();
+    await ProjectSession.open(folder.device('devAAAAAAAAA'));
+    expect(folder.snapshots.get('devAAAAAAAAA')).toBeUndefined();
+  });
+
+  it('still opens when compaction fails', async () => {
+    const { folder } = await savedProject();
+    const failing = folder.device('devAAAAAAAAA');
+    failing.failWrites = true;
+    const session = await ProjectSession.open(failing, { compactAfterUpdates: 1 });
+    expect(titles(session.doc)).toEqual(['First']);
+    expect(session.notes).toContain('compaction failed; it will be tried next time');
+  });
+});

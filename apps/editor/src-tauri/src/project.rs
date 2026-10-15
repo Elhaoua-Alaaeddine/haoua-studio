@@ -3,10 +3,12 @@
 
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::time::SystemTime;
 
 use haoua_store::{
-    DEFAULT_ROTATE_BYTES, LogWriter, ProjectManifest, create_project as store_create,
-    ensure_device_id, open_project as store_open, read_project as store_read,
+    CompactionReport, DEFAULT_ROTATE_BYTES, LogWriter, ProjectManifest, compact,
+    create_project as store_create, ensure_device_id, open_project as store_open,
+    read_project as store_read,
 };
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -140,6 +142,39 @@ pub fn append_update(state: State<'_, AppState>, request: Request<'_>) -> Comman
         writer.append(update).map_err(message)?;
     }
     Ok(())
+}
+
+/// Saves a snapshot of the whole course (raw bytes) and retires this device's older logs.
+#[tauri::command]
+pub fn compact_project(
+    state: State<'_, AppState>,
+    request: Request<'_>,
+) -> CommandResult<CompactionReport> {
+    let InvokeBody::Raw(snapshot) = request.body() else {
+        return Err("The snapshot was not sent as bytes.".into());
+    };
+    let device_id = state
+        .device_id
+        .lock()
+        .map_err(message)?
+        .clone()
+        .ok_or(NO_DEVICE)?;
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    // The log this session is still writing is not covered by the snapshot's retirement.
+    let keep: Vec<String> = project
+        .writer
+        .iter()
+        .map(LogWriter::current_file_name)
+        .collect();
+    compact(
+        &project.root,
+        &device_id,
+        snapshot,
+        &keep,
+        SystemTime::now(),
+    )
+    .map_err(message)
 }
 
 #[tauri::command]
