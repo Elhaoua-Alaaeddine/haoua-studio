@@ -52,3 +52,4 @@ Stop and wait for the user's answer. Don't work around these:
 | `pnpm test:rust` | `cargo test --workspace` |
 | `pnpm e2e` | Playwright |
 | `pnpm editor` | Runs the editor (`tauri dev`) |
+| `pnpm install` | Also points git at `.githooks`, enabling the pre-push checks |

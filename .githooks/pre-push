@@ -1,0 +1,16 @@
+#!/bin/sh
+# Blocks a push when lint, typecheck or unit tests fail, so a red build never reaches GitHub.
+# It checks the working tree, so commit or stash unrelated changes first.
+set -e
+echo "pre-push: lint, typecheck and unit tests"
+pnpm -s lint
+pnpm -s typecheck
+CI=true pnpm -s test
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "pre-push: cargo is not on PATH (add %USERPROFILE%\.cargo\bin), so the Rust checks can't run." >&2
+  exit 1
+fi
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -q -- -D warnings
+cargo test --workspace -q
+echo "pre-push: all checks passed"
