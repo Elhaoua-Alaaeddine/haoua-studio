@@ -1,0 +1,166 @@
+import type {
+  CompletionStatus,
+  InitResult,
+  Interaction,
+  LmsAdapter,
+  Score,
+  SuccessStatus,
+} from './adapter';
+import { isoDuration, isoTimestamp } from './time';
+
+/** The SCORM 2004 runtime API an LMS puts on a parent window as API_1484_11. */
+export interface Scorm2004Api {
+  Initialize(parameter: ''): string;
+  Terminate(parameter: ''): string;
+  GetValue(element: string): string;
+  SetValue(element: string, value: string): string;
+  Commit(parameter: ''): string;
+  GetLastError(): string;
+  GetErrorString(code: string): string;
+}
+
+type ApiWindow = Window & { API_1484_11?: Scorm2004Api };
+
+/** The standard search: up the frame parents, then the opener's, at most 10 levels each. */
+export function findScorm2004Api(start: Window): Scorm2004Api | null {
+  const search = (from: Window | null): Scorm2004Api | null => {
+    let current: Window | null = from;
+    for (let depth = 0; current && depth < 10; depth++) {
+      try {
+        const api = (current as ApiWindow).API_1484_11;
+        if (api) return api;
+      } catch {
+        return null; // A cross-origin frame: stop here.
+      }
+      if (current.parent === current) break;
+      current = current.parent;
+    }
+    return null;
+  };
+  return search(start) ?? search(start.opener as Window | null);
+}
+
+/** Longest description SCORM 2004 accepts (localized_string_type, SPM 250). */
+const DESCRIPTION_LIMIT = 250;
+
+/**
+ * SCORM 2004 4th edition with Passed/Failed reporting (decision 1). Interaction
+ * descriptions carry a {lang=…} tag, so LMS reports show Arabic answers as Arabic.
+ */
+export class Scorm2004Adapter implements LmsAdapter {
+  readonly name = 'SCORM 2004';
+  readonly suspendDataLimit = 64000;
+  readonly errors: string[] = [];
+  private connected = false;
+  private terminated = false;
+  private finished = false;
+  private readonly startedAt: number;
+
+  constructor(
+    private readonly api: Scorm2004Api | null,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.startedAt = now();
+  }
+
+  initialize(): InitResult {
+    if (!this.api) {
+      this.errors.push('No SCORM 2004 LMS was found, so progress will not be saved.');
+      return { connected: false, entry: 'unknown', learnerLanguage: null };
+    }
+    this.connected = this.call(() => this.api?.Initialize(''), 'Initialize') === 'true';
+    if (!this.connected) return { connected: false, entry: 'unknown', learnerLanguage: null };
+    const entry = this.get('cmi.entry');
+    // Keep the attempt open for resume until the learner passes.
+    this.set('cmi.exit', 'suspend');
+    return {
+      connected: true,
+      entry: entry === 'resume' ? 'resume' : entry === 'ab-initio' ? 'ab-initio' : 'unknown',
+      learnerLanguage: this.get('cmi.learner_preference.language') || null,
+    };
+  }
+
+  getResume(): string | null {
+    return this.get('cmi.suspend_data') || null;
+  }
+
+  setResume(data: string): void {
+    this.set('cmi.suspend_data', data);
+  }
+
+  setScore(score: Score): void {
+    this.set('cmi.score.min', String(score.min));
+    this.set('cmi.score.max', String(score.max));
+    this.set('cmi.score.raw', String(round(score.raw)));
+    this.set('cmi.score.scaled', String(round(score.scaled, 4)));
+  }
+
+  setCompletion(completion: CompletionStatus, success: SuccessStatus): void {
+    this.set('cmi.completion_status', completion);
+    this.set('cmi.success_status', success);
+    this.finished = completion === 'completed' && success === 'passed';
+  }
+
+  recordInteraction(interaction: Interaction): void {
+    const n = Number.parseInt(this.get('cmi.interactions._count') || '0', 10) || 0;
+    const at = `cmi.interactions.${n}`;
+    this.set(`${at}.id`, interaction.id);
+    this.set(`${at}.type`, interaction.type);
+    this.set(`${at}.timestamp`, isoTimestamp(interaction.timestamp));
+    this.set(`${at}.weighting`, String(interaction.weighting));
+    this.set(`${at}.correct_responses.0.pattern`, interaction.correctResponse);
+    this.set(`${at}.learner_response`, interaction.learnerResponse);
+    this.set(`${at}.result`, interaction.result);
+    this.set(`${at}.latency`, isoDuration(interaction.latencyMs));
+    const tag = `{lang=${interaction.language}}`;
+    this.set(
+      `${at}.description`,
+      tag + interaction.description.slice(0, DESCRIPTION_LIMIT - tag.length),
+    );
+  }
+
+  commit(): void {
+    if (!this.connected || this.terminated) return;
+    this.set('cmi.session_time', isoDuration(this.now() - this.startedAt));
+    this.call(() => this.api?.Commit(''), 'Commit');
+  }
+
+  terminate(): void {
+    if (!this.connected || this.terminated) return;
+    this.set('cmi.exit', this.finished ? 'normal' : 'suspend');
+    this.set('cmi.session_time', isoDuration(this.now() - this.startedAt));
+    this.call(() => this.api?.Commit(''), 'Commit');
+    this.call(() => this.api?.Terminate(''), 'Terminate');
+    this.terminated = true;
+  }
+
+  private get(element: string): string {
+    if (!this.connected) return '';
+    return this.call(() => this.api?.GetValue(element), `GetValue ${element}`) ?? '';
+  }
+
+  private set(element: string, value: string): void {
+    if (!this.connected || this.terminated) return;
+    this.call(() => this.api?.SetValue(element, value), `SetValue ${element}`);
+  }
+
+  /** Runs an API call; records the LMS's error code and text when it reports one. */
+  private call(run: () => string | undefined, what: string): string | undefined {
+    try {
+      const result = run();
+      const code = this.api?.GetLastError() ?? '0';
+      if (code !== '0' && code !== '') {
+        this.errors.push(`${what}: LMS error ${code} (${this.api?.GetErrorString(code) ?? ''})`);
+      }
+      return result;
+    } catch (error) {
+      this.errors.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+      return undefined;
+    }
+  }
+}
+
+function round(value: number, digits = 2): number {
+  const factor = 10 ** digits;
+  return Math.round(value * factor) / factor;
+}

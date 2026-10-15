@@ -57,13 +57,23 @@ importers:
 
   packages/course-format: {}
 
-  packages/lms: {}
+  packages/lms:
+    dependencies:
+      '@haoua/course-format':
+        specifier: workspace:*
+        version: link:../course-format
 
   packages/player:
     dependencies:
       '@haoua/course-format':
         specifier: workspace:*
         version: link:../course-format
+      '@haoua/lms':
+        specifier: workspace:*
+        version: link:../lms
+      lz-string:
+        specifier: 1.5.0
+        version: 1.5.0
     devDependencies:
       happy-dom:
         specifier: ^21.0.1
@@ -830,6 +840,10 @@ packages:
     resolution: {integrity: sha512-WkUDrojuJs0xkgGf2udWxa3yGBRxPtxUkB79i6aCZLRgc7PM8fZe9TosfPDcvEpQZbuFASnHYmRLBLUbmLOIIA==}
     engines: {node: '>= 12.0.0'}
 
+  lz-string@1.5.0:
+    resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
+    hasBin: true
+
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
@@ -1509,6 +1523,8 @@ snapshots:
       lightningcss-linux-x64-musl: 1.33.0
       lightningcss-win32-arm64-msvc: 1.33.0
       lightningcss-win32-x64-msvc: 1.33.0
+
+  lz-string@1.5.0: {}
 
   magic-string@0.30.21:
     dependencies:

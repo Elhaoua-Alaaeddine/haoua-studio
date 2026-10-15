@@ -11,7 +11,9 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@haoua/course-format": "workspace:*"
+    "@haoua/course-format": "workspace:*",
+    "@haoua/lms": "workspace:*",
+    "lz-string": "1.5.0"
   },
   "devDependencies": {
     "happy-dom": "^21.0.1",

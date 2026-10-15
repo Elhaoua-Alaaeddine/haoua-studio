@@ -96,8 +96,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ## Phase 1f: LMS and export
 
-- [ ] LmsAdapter interface
-- [ ] Mock adapter for preview, logging every call and `suspend_data` size
+- [x] LmsAdapter interface
+- [x] Mock adapter for preview, logging every call and `suspend_data` size
 - [ ] SCORM 2004 4th ed. adapter (primary), Passed/Failed reporting
 - [ ] SCORM 1.2 adapter (secondary)
 - [ ] Starting language from LMS learner preference, else course default

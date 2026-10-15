@@ -7,5 +7,12 @@
     "types": ["vite/client"]
   },
   "include": ["src", "dev"],
-  "references": [{ "path": "../course-format" }]
+  "references": [
+    {
+      "path": "../course-format"
+    },
+    {
+      "path": "../lms"
+    }
+  ]
 }
