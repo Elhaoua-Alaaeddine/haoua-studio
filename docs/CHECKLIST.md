@@ -28,8 +28,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ## Phase 1b: data model and storage
 
-- [ ] Course schema: course, slides, layers, objects, triggers, variables, quiz, settings
-- [ ] Stable random IDs for every entity; Y.Map by ID plus Y.Array for order
+- [x] Course schema: course, slides, layers, objects, triggers, variables, quiz, settings
+- [x] Stable random IDs for every entity; Y.Map by ID plus Y.Array for order
 - [ ] schemaVersion and a migration framework with one test migration
 - [ ] Per-language text fragments (`content.en`, `content.ar`)
 - [ ] Per-language geometry overrides

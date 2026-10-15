@@ -5,5 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@haoua/course-format": "workspace:*",
+    "yjs": "^13.6.33"
   }
 }

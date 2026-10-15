@@ -5,5 +5,10 @@
     "outDir": "dist/types",
     "lib": ["ES2023"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../course-format"
+    }
+  ]
 }

@@ -1,0 +1,71 @@
+import * as Y from 'yjs';
+
+/** An entity (slide, layer, object, trigger, …) is a Y.Map of its fields. */
+export type YEntity = Y.Map<unknown>;
+
+/**
+ * The top-level types of a course document. Top-level types are identified by name, so two
+ * devices that both touch `slides` before syncing still end up with one shared map.
+ */
+export interface CourseRoots {
+  meta: YEntity;
+  settings: YEntity;
+  assets: Y.Map<unknown>;
+  variables: Y.Map<YEntity>;
+  variableOrder: Y.Array<string>;
+  slides: Y.Map<YEntity>;
+  slideOrder: Y.Array<string>;
+}
+
+export function getRoots(doc: Y.Doc): CourseRoots {
+  return {
+    meta: doc.getMap('meta'),
+    settings: doc.getMap('settings'),
+    assets: doc.getMap('assets'),
+    variables: doc.getMap('variables'),
+    variableOrder: doc.getArray('variableOrder'),
+    slides: doc.getMap('slides'),
+    slideOrder: doc.getArray('slideOrder'),
+  };
+}
+
+// Field readers that tolerate missing or malformed values, so a partial merge never crashes
+// the editor or the export.
+
+export function getString(entity: YEntity, key: string, fallback = ''): string {
+  const value = entity.get(key);
+  return typeof value === 'string' ? value : fallback;
+}
+
+export function getNumber(entity: YEntity, key: string, fallback: number): number {
+  const value = entity.get(key);
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+export function getBoolean(entity: YEntity, key: string, fallback: boolean): boolean {
+  const value = entity.get(key);
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+export function getEntity(entity: YEntity, key: string): YEntity | undefined {
+  const value = entity.get(key);
+  return value instanceof Y.Map ? (value as YEntity) : undefined;
+}
+
+export function getArray<T>(entity: YEntity, key: string): Y.Array<T> | undefined {
+  const value = entity.get(key);
+  return value instanceof Y.Array ? (value as Y.Array<T>) : undefined;
+}
+
+/** For writes: a missing child type means the document is damaged, so say which part. */
+export function requireEntity(entity: YEntity, key: string, what: string): YEntity {
+  const value = getEntity(entity, key);
+  if (!value) throw new Error(`The course file is missing the ${what}.`);
+  return value;
+}
+
+export function requireArray<T>(entity: YEntity, key: string, what: string): Y.Array<T> {
+  const value = getArray<T>(entity, key);
+  if (!value) throw new Error(`The course file is missing the ${what}.`);
+  return value;
+}

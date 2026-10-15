@@ -1,6 +1,8 @@
-/**
- * Version of the Yjs course document. Every bump ships with a migration and a test.
- */
-export const SCHEMA_VERSION = 1;
-
+export * from './course-doc';
+export * from './defaults';
 export * from './ids';
+export * from './localized';
+export * from './order';
+export * from './origins';
+export * from './roots';
+export * from './version';
