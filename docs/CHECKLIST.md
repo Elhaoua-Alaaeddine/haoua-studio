@@ -36,13 +36,13 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Day-one fields: altText per language, decorative flag, tabOrder, timeline start/end, empty animations list
 - [ ] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
 - [x] Device ID generated once per install
-- [ ] Load: merge all devices' logs plus latest snapshots
+- [x] Load: merge all devices' logs plus latest snapshots
 - [ ] Compaction per decision 13, with ADR
 - [x] Per-user undo/redo with Y.UndoManager
 - [x] Test: two docs edited concurrently converge after merge
 - [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine
 - [ ] Export to single file (`.haouapkg`) and re-import
-- [ ] Autosave, plus crash recovery from the update log
+- [x] Autosave, plus crash recovery from the update log
 
 ## Phase 1c: editor
 

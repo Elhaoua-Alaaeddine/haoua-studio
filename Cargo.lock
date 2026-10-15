@@ -1405,6 +1405,7 @@ dependencies = [
 name = "haoua-editor"
 version = "0.1.0"
 dependencies = [
+ "haoua-store",
  "serde",
  "serde_json",
  "tauri",

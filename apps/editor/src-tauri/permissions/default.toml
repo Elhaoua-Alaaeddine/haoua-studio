@@ -4,4 +4,11 @@
 
 [default]
 description = "Commands the main editor window may call."
-permissions = []
+permissions = [
+  "allow-device-id",
+  "allow-create-project",
+  "allow-open-project",
+  "allow-read-project",
+  "allow-append-update",
+  "allow-close-project",
+]

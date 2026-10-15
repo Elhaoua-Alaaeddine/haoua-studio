@@ -1,7 +1,14 @@
 /// Every command the front end can invoke. Tauri generates `allow-<command>` and
 /// `deny-<command>` permissions for each; permissions/default.toml grants the ones the
 /// editor window needs. A command missing from that grant is refused at runtime.
-const COMMANDS: &[&str] = &[];
+const COMMANDS: &[&str] = &[
+    "device_id",
+    "create_project",
+    "open_project",
+    "read_project",
+    "append_update",
+    "close_project",
+];
 
 fn main() {
     tauri_build::try_build(

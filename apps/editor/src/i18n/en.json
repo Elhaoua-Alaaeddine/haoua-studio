@@ -1,4 +1,6 @@
 {
   "app.name": "Haoua Studio",
-  "home.tagline": "Bilingual e-learning, built for English and Arabic."
+  "home.tagline": "Bilingual e-learning, built for English and Arabic.",
+  "project.saveFailed": "Your latest changes could not be saved yet ({reason}). Haoua Studio will keep trying.",
+  "project.dataCutShort": "The project could not be read completely. Close it and open it again."
 }

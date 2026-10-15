@@ -1,6 +1,9 @@
 //! Haoua Studio desktop shell. Keeps to command wiring; project IO lives in `haoua-store`
 //! and packaging in `haoua-packager`.
 
+mod frames;
+mod project;
+
 use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
@@ -14,6 +17,15 @@ pub fn run() {
             }
         }))
         .plugin(navigation_guard())
+        .manage(project::AppState::default())
+        .invoke_handler(tauri::generate_handler![
+            project::device_id,
+            project::create_project,
+            project::open_project,
+            project::read_project,
+            project::append_update,
+            project::close_project,
+        ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");
 }
