@@ -2,6 +2,7 @@ export * from './course-doc';
 export * from './defaults';
 export * from './ids';
 export * from './localized';
+export * from './migrations';
 export * from './order';
 export * from './origins';
 export * from './read';

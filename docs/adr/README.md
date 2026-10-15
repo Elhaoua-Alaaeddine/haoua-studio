@@ -34,3 +34,4 @@ What gets easier, what gets harder, and what to watch.
 - [0001. Repo layout and package boundaries](0001-repo-layout.md)
 - [0002. Tauri security model](0002-tauri-security.md)
 - [0003. Course document model in Yjs](0003-course-document-model.md)
+- [0004. Versioning, migrations and the course.json format](0004-versioning-and-course-json.md)
