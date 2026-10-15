@@ -307,3 +307,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - Variable references get a display format (number, percent); the numeral setting applies to variables only, with a hint in course settings.
   - A pre-push hook runs lint, typecheck and unit tests.
   - Stage D also gets a minimal quiz path (choice list, submit answer, feedback layers, interactions, results and retry) so the checkpoint package reports a score and Arabic interactions. Shuffle, digit normalization and quiz authoring stay in G; the G and H checklist items are ticked there.
+- **15 Oct 2026 (after stage D):**
+  - Arabic player labels reviewed and approved as they are.
+  - Approved: Arabic-Indic digits for Arabic only (recorded in decision 9), emails and links kept as one left-to-right unit, the minimal quiz in stage D, resume asked in the last-used language with Escape keeping progress, the optional course logo.
+  - Stage E starts while the user runs the SCORM checkpoint; issues it reveals in the player or package are fixed before E continues. The SCORM Cloud and LMS checklist items wait for the user's confirmation.

@@ -41,5 +41,5 @@ Next is disabled when no live trigger handles it. Previous goes back by default,
 ## Consequences
 
 - Media controls (Phase 3) go into `.haoua-bar-media`, not a new bar.
-- The built-in Arabic labels need the same native review as the sample text.
+- The built-in Arabic labels needed the same native review as the sample text. (15 Oct 2026: reviewed and approved as they are.)
 - Screenshot baselines must be regenerated when the chrome changes on purpose (`--update-snapshots`). CI on another Windows image may differ slightly, so diffs up to 2% of pixels pass.

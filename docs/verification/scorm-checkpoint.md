@@ -32,6 +32,5 @@ Upload the zip as a new course, then launch it once for each scenario. Note anyt
 ## Known limits at this point
 
 - SCORM 2004 only; SCORM 1.2 comes in stage H.
-- The built-in Arabic player labels (التالي، السابق، إرسال، القائمة، متابعة، البدء من جديد…) have not had a native review yet.
 - The ADL schema files (`.xsd`) are not in the package. If SCORM Cloud or our LMS complains about them, that tells us we need them.
 - No editor yet: the course comes from code (`packages/schema/src/sample.ts`).
