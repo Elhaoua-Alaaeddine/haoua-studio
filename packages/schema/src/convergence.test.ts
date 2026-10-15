@@ -93,8 +93,9 @@ describe('two devices editing at once', () => {
     const other = fork(author.doc, 'b');
     const fragmentOf = (doc: Y.Doc) => {
       const course = new CourseDoc(doc);
-      const content = getEntity(course.objectAt(author.address), 'content');
-      const paragraph = (content?.get('en') as Y.XmlFragment).get(0) as Y.XmlElement;
+      const fragment = getEntity(course.objectAt(author.address), 'content')?.get('en');
+      if (!(fragment instanceof Y.XmlFragment)) throw new Error('English text is missing');
+      const paragraph = fragment.get(0) as Y.XmlElement;
       return paragraph.get(0) as Y.XmlText;
     };
     author.doc.transact(() => fragmentOf(author.doc).insert(0, 'Spot '));
