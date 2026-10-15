@@ -7,10 +7,12 @@ import {
   type CropRect,
   type DirectionOverride,
   LANGUAGES,
+  type Language,
   type LocalizedText,
   type MediaRef,
   type Rect,
   type ResultSettings,
+  type RichText,
   type ShapeKind,
   type SlideKind,
   type TextStyle,
@@ -32,6 +34,7 @@ import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
+import { writeRichText } from './rich-text';
 import {
   type CourseRoots,
   getEntity,
@@ -71,6 +74,8 @@ export type StyleInit = Partial<Omit<BoxStyle, 'text'>> & { text?: Partial<TextS
 interface ObjectInitBase {
   name: string;
   rect: RectInit;
+  /** Per-language geometry that falls back to `rect`. */
+  geometryOverrides?: Partial<Record<Language, Partial<Rect>>>;
   altText?: Partial<LocalizedText>;
   decorative?: boolean;
   tabOrder?: number | null;
@@ -78,13 +83,27 @@ interface ObjectInitBase {
   hiddenAtStart?: boolean;
 }
 
+interface TextInit {
+  style?: StyleInit;
+  content?: Partial<Record<Language, RichText>>;
+  textDirection?: Partial<Record<Language, DirectionOverride>>;
+}
+
 export type ObjectInit = ObjectInitBase &
   (
-    | { type: 'text' | 'button' | 'choiceList'; style?: StyleInit }
-    | { type: 'shape'; shape?: ShapeKind; style?: StyleInit }
+    | ({ type: 'text' | 'button' } & TextInit)
+    | ({ type: 'shape'; shape?: ShapeKind } & TextInit)
+    | { type: 'choiceList'; style?: StyleInit }
     | { type: 'image'; media: MediaRef; fit?: 'contain' | 'cover' | 'fill'; crop?: CropRect | null }
     | { type: 'hotspot'; shape?: ShapeKind }
   );
+
+/** Where an object lives. */
+export interface ObjectAddress {
+  slideId: string;
+  layerId: string;
+  objectId: string;
+}
 
 export interface TriggerInit {
   event: TriggerEvent;
@@ -331,7 +350,13 @@ export class CourseDoc {
       object.set('id', id);
       object.set('type', init.type);
       object.set('name', init.name);
-      object.set('geometry', new Y.Map<unknown>([['base', { rotation: 0, ...init.rect }]]));
+      object.set(
+        'geometry',
+        new Y.Map<unknown>([
+          ['base', { rotation: 0, ...init.rect }],
+          ...Object.entries(plain(init.geometryOverrides ?? {})),
+        ]),
+      );
       object.set('altText', localizedMap(init.altText));
       object.set('decorative', init.decorative ?? false);
       object.set('tabOrder', init.tabOrder ?? null);
@@ -348,7 +373,13 @@ export class CourseDoc {
             'content',
             new Y.Map(LANGUAGES.map((language) => [language, new Y.XmlFragment()])),
           );
-          object.set('textDirection', new Y.Map<DirectionOverride>());
+          object.set(
+            'textDirection',
+            new Y.Map<DirectionOverride>(Object.entries(init.textDirection ?? {})),
+          );
+          for (const [language, rich] of Object.entries(init.content ?? {})) {
+            writeRichText(contentFragment(object, language as Language), rich);
+          }
           if (init.type === 'shape') object.set('shape', init.shape ?? 'rectangle');
           break;
         case 'choiceList':
@@ -364,6 +395,65 @@ export class CourseDoc {
           break;
       }
       return id;
+    });
+  }
+
+  objectAt(address: ObjectAddress): YEntity {
+    return this.object(address.slideId, address.layerId, address.objectId);
+  }
+
+  // Per-language object fields ----------------------------------------------------------------
+
+  setRichText(address: ObjectAddress, language: Language, rich: RichText): void {
+    this.transact(() => writeRichText(contentFragment(this.objectAt(address), language), rich));
+  }
+
+  /** Without a language, changes the shared geometry; with one, that language's override. */
+  setGeometry(address: ObjectAddress, rect: Partial<Rect>, language?: Language): void {
+    this.transact(() => {
+      const geometry = requireEntity(this.objectAt(address), 'geometry', 'object geometry');
+      const key = language ?? 'base';
+      const current = geometry.get(key);
+      geometry.set(key, plain({ ...(typeof current === 'object' ? current : {}), ...rect }));
+    });
+  }
+
+  /** The language goes back to using the shared geometry. */
+  clearGeometryOverride(address: ObjectAddress, language: Language): void {
+    this.transact(() =>
+      requireEntity(this.objectAt(address), 'geometry', 'object geometry').delete(language),
+    );
+  }
+
+  /**
+   * Sets the shared file (`base`) or a language variant. Clearing a variant (`null`) makes
+   * that language fall back to the shared file again.
+   */
+  setMedia(address: ObjectAddress, variant: 'base' | Language, assetKey: string | null): void {
+    this.transact(() => {
+      const media = requireEntity(this.objectAt(address), 'media', 'media reference');
+      if (variant === 'base') media.set('base', assetKey);
+      else if (assetKey === null) media.delete(variant);
+      else media.set(variant, assetKey);
+    });
+  }
+
+  setAltText(address: ObjectAddress, language: Language, text: string): void {
+    this.transact(() =>
+      requireEntity(this.objectAt(address), 'altText', 'alt text').set(language, text),
+    );
+  }
+
+  /** `null` removes the override, so the course direction for that language applies. */
+  setTextDirection(
+    address: ObjectAddress,
+    language: Language,
+    direction: DirectionOverride | null,
+  ): void {
+    this.transact(() => {
+      const map = requireEntity(this.objectAt(address), 'textDirection', 'text direction');
+      if (direction === null) map.delete(language);
+      else map.set(language, direction);
     });
   }
 
@@ -475,6 +565,14 @@ export class CourseDoc {
     }
     return `Q${String(highest + 1).padStart(2, '0')}`;
   }
+}
+
+function contentFragment(object: YEntity, language: Language): Y.XmlFragment {
+  const fragment = requireEntity(object, 'content', 'text content').get(language);
+  if (!(fragment instanceof Y.XmlFragment)) {
+    throw new Error(`The course file is missing the ${language} text of this object.`);
+  }
+  return fragment;
 }
 
 function mergeStyle(base: BoxStyle, init: StyleInit | undefined): BoxStyle {

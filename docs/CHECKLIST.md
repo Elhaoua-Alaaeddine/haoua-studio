@@ -31,9 +31,9 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Course schema: course, slides, layers, objects, triggers, variables, quiz, settings
 - [x] Stable random IDs for every entity; Y.Map by ID plus Y.Array for order
 - [ ] schemaVersion and a migration framework with one test migration
-- [ ] Per-language text fragments (`content.en`, `content.ar`)
-- [ ] Per-language geometry overrides
-- [ ] Day-one fields: altText per language, decorative flag, tabOrder, timeline start/end, empty animations list
+- [x] Per-language text fragments (`content.en`, `content.ar`)
+- [x] Per-language geometry overrides
+- [x] Day-one fields: altText per language, decorative flag, tabOrder, timeline start/end, empty animations list
 - [ ] Project folder: `<Name>.haoua` manifest (write-once, double-click to open), per-device update logs, snapshots, content-addressed assets
 - [ ] Device ID generated once per install
 - [ ] Load: merge all devices' logs plus latest snapshots
