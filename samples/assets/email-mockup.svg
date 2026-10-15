@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="300" viewBox="0 0 520 300">
+  <title>Example phishing email</title>
+  <rect x="1" y="1" width="518" height="298" rx="12" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="2"/>
+  <path d="M13 1h494a12 12 0 0 1 12 12v31H1V13A12 12 0 0 1 13 1z" fill="#F3F4F6"/>
+  <circle cx="26" cy="22" r="6" fill="#EF4444"/>
+  <circle cx="46" cy="22" r="6" fill="#F59E0B"/>
+  <circle cx="66" cy="22" r="6" fill="#10B981"/>
+  <circle cx="44" cy="82" r="20" fill="#0F766E"/>
+  <text x="76" y="89" font-family="Segoe UI, Arial, sans-serif" font-size="20" fill="#111827">it-support@examp1e-mail.com</text>
+  <rect x="24" y="120" width="472" height="2" fill="#E5E7EB"/>
+  <path d="M38 140l14 24H24z" fill="#B91C1C"/>
+  <text x="62" y="163" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" fill="#B91C1C">24h</text>
+  <rect x="24" y="184" width="472" height="12" rx="6" fill="#E5E7EB"/>
+  <rect x="24" y="206" width="360" height="12" rx="6" fill="#E5E7EB"/>
+  <rect x="24" y="240" width="240" height="40" rx="8" fill="#2563EB"/>
+  <text x="40" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#FFFFFF">examp1e-mail.com/reset</text>
+</svg>

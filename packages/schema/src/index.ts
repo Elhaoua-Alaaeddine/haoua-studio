@@ -1,5 +1,6 @@
 export * from './course-doc';
 export * from './defaults';
+export * from './export';
 export * from './ids';
 export * from './localized';
 export * from './migrations';
@@ -8,5 +9,6 @@ export * from './origins';
 export * from './read';
 export * from './rich-text';
 export * from './roots';
+export * from './sample';
 export * from './undo';
 export * from './version';

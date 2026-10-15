@@ -1,0 +1,299 @@
+import {
+  type Asset,
+  type BoxStyle,
+  COURSE_FORMAT_VERSION,
+  type Course,
+  type CourseObject,
+  type CourseSettings,
+  LANGUAGES,
+  type Language,
+  type Layer,
+  type LocalizedText,
+  type MediaRef,
+  plainText,
+  type Question,
+  type ResultSettings,
+  type ShapeKind,
+  type Slide,
+  type SlideKind,
+  type Trigger,
+  type Variable,
+  type VariableType,
+} from '@haoua/course-format';
+import * as Y from 'yjs';
+import { plain } from './course-doc';
+import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
+import { readLocalized } from './localized';
+import { orderedIds } from './order';
+import { readContent, readGeometry, readMedia, readTextDirection } from './read';
+import {
+  getArray,
+  getBoolean,
+  getEntity,
+  getNumber,
+  getRoots,
+  getString,
+  type YEntity,
+} from './roots';
+
+/**
+ * The plain, versioned course the player reads (ADR 0004). Read-only: the document is not
+ * changed. Collections come out in display order; anything unknown or damaged is skipped.
+ */
+export function toCourseJson(doc: Y.Doc): Course {
+  const roots = getRoots(doc);
+  const slides = ordered(roots.slideOrder, roots.slides).map(readSlide);
+  return {
+    formatVersion: COURSE_FORMAT_VERSION,
+    id: getString(roots.meta, 'courseId'),
+    title: readLocalized(getEntity(roots.settings, 'title')),
+    settings: readSettings(roots.settings),
+    variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
+    slides,
+    assets: referencedAssets(slides, roots.assets),
+  };
+}
+
+function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | undefined): YEntity[] {
+  if (!order || !entities) return [];
+  return orderedIds(order, entities).flatMap((id) => {
+    const entity = entities.get(id);
+    return entity instanceof Y.Map ? [entity as YEntity] : [];
+  });
+}
+
+function children(parent: YEntity, mapKey: string, orderKey: string): YEntity[] {
+  return ordered(getArray<string>(parent, orderKey), getEntity(parent, mapKey));
+}
+
+// Settings and variables ----------------------------------------------------------------------
+
+function readSettings(settings: YEntity): CourseSettings {
+  /** A stored group of settings, or nothing when it's missing or damaged. */
+  const group = <K extends 'stage' | 'textDirection' | 'fonts' | 'quiz' | 'player'>(
+    key: K,
+  ): Partial<CourseSettings[K]> => {
+    const value = settings.get(key);
+    return value && typeof value === 'object' ? plain(value as Partial<CourseSettings[K]>) : {};
+  };
+  const language = settings.get('defaultLanguage');
+  const labels = getEntity(settings, 'labels');
+  const readLabels = (language: Language): Record<string, string> => {
+    const map = labels ? getEntity(labels, language) : undefined;
+    if (!map) return {};
+    return Object.fromEntries(
+      [...map.entries()].filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+    );
+  };
+  return {
+    stage: { ...DEFAULT_SETTINGS.stage, ...group('stage') },
+    defaultLanguage: LANGUAGES.includes(language as Language)
+      ? (language as Language)
+      : DEFAULT_SETTINGS.defaultLanguage,
+    textDirection: { ...DEFAULT_SETTINGS.textDirection, ...group('textDirection') },
+    numerals: settings.get('numerals') === 'arab' ? 'arab' : 'latn',
+    fonts: { ...DEFAULT_SETTINGS.fonts, ...group('fonts') },
+    quiz: { ...DEFAULT_SETTINGS.quiz, ...group('quiz') },
+    player: { ...DEFAULT_SETTINGS.player, ...group('player') },
+    labels: { en: readLabels('en'), ar: readLabels('ar') },
+  };
+}
+
+const VARIABLE_TYPES: readonly VariableType[] = ['boolean', 'number', 'text'];
+
+function readVariable(variable: YEntity): Variable[] {
+  const type = getString(variable, 'type') as VariableType;
+  const defaultValue = variable.get('defaultValue');
+  if (!VARIABLE_TYPES.includes(type)) return [];
+  if (!['boolean', 'number', 'string'].includes(typeof defaultValue)) return [];
+  return [
+    {
+      id: getString(variable, 'id'),
+      name: getString(variable, 'name'),
+      type,
+      defaultValue: defaultValue as Variable['defaultValue'],
+    },
+  ];
+}
+
+// Slides and layers ---------------------------------------------------------------------------
+
+const SLIDE_KINDS: readonly SlideKind[] = ['content', 'question', 'result'];
+
+function readSlide(slide: YEntity): Slide {
+  const kindValue = getString(slide, 'kind');
+  const kind = SLIDE_KINDS.includes(kindValue as SlideKind) ? (kindValue as SlideKind) : 'content';
+  const base = getEntity(slide, 'base');
+  const layers = children(slide, 'layers', 'layerOrder');
+  const question = getEntity(slide, 'question');
+  const result = slide.get('result');
+  return {
+    id: getString(slide, 'id'),
+    kind,
+    title: readLocalized(getEntity(slide, 'title')),
+    durationMs: getNumber(slide, 'durationMs', DEFAULT_SLIDE_DURATION_MS),
+    base: base ? readLayer(base) : { id: '', name: '', objects: [], triggers: [] },
+    layers: layers.map(readLayer),
+    ...(kind === 'question' && question
+      ? { question: readQuestion(question, [base, ...layers]) }
+      : {}),
+    ...(kind === 'result' && result && typeof result === 'object'
+      ? { result: plain(result as ResultSettings) }
+      : {}),
+  };
+}
+
+function readLayer(layer: YEntity): Layer {
+  return {
+    id: getString(layer, 'id'),
+    name: getString(layer, 'name'),
+    objects: children(layer, 'objects', 'objectOrder').flatMap(readObject),
+    triggers: children(layer, 'triggers', 'triggerOrder').map(readTrigger),
+  };
+}
+
+function readTrigger(trigger: YEntity): Trigger {
+  const list = (key: string) => {
+    const value = trigger.get(key);
+    return Array.isArray(value) ? plain(value) : [];
+  };
+  return {
+    id: getString(trigger, 'id'),
+    enabled: getBoolean(trigger, 'enabled', true),
+    event: plain(trigger.get('event') as Trigger['event']),
+    conditions: list('conditions'),
+    actions: list('actions'),
+  };
+}
+
+// Objects -------------------------------------------------------------------------------------
+
+function readObject(object: YEntity): CourseObject[] {
+  const timeline = object.get('timeline');
+  const common = {
+    id: getString(object, 'id'),
+    name: getString(object, 'name'),
+    geometry: readGeometry(object),
+    altText: readLocalized(getEntity(object, 'altText')),
+    decorative: getBoolean(object, 'decorative', false),
+    tabOrder:
+      typeof object.get('tabOrder') === 'number' ? (object.get('tabOrder') as number) : null,
+    timeline:
+      timeline && typeof timeline === 'object'
+        ? (plain(timeline) as CourseObject['timeline'])
+        : { startMs: 0, endMs: null },
+    animations: (
+      getArray<CourseObject['animations'][number]>(object, 'animations')?.toArray() ?? []
+    ).map(plain),
+    hiddenAtStart: getBoolean(object, 'hiddenAtStart', false),
+  };
+  const shape = (
+    getString(object, 'shape', 'rectangle') === 'ellipse' ? 'ellipse' : 'rectangle'
+  ) as ShapeKind;
+
+  switch (getString(object, 'type')) {
+    case 'text':
+      return [{ ...common, type: 'text', ...textParts(object, 'text') }];
+    case 'button':
+      return [{ ...common, type: 'button', ...textParts(object, 'button') }];
+    case 'shape':
+      return [{ ...common, type: 'shape', shape, ...textParts(object, 'shape') }];
+    case 'choiceList':
+      return [{ ...common, type: 'choiceList', style: readStyle(object, 'choiceList') }];
+    case 'image': {
+      const fit = getString(object, 'fit', 'contain');
+      const crop = object.get('crop');
+      return [
+        {
+          ...common,
+          type: 'image',
+          media: readMedia(object),
+          fit: fit === 'cover' || fit === 'fill' ? fit : 'contain',
+          crop:
+            crop && typeof crop === 'object'
+              ? plain(crop as { x: number; y: number; width: number; height: number })
+              : null,
+        },
+      ];
+    }
+    case 'hotspot':
+      return [{ ...common, type: 'hotspot', shape }];
+    default:
+      // An object type from a newer editor: leave it out rather than break the course.
+      return [];
+  }
+}
+
+function textParts(object: YEntity, type: 'text' | 'button' | 'shape') {
+  return {
+    content: readContent(object),
+    textDirection: readTextDirection(object),
+    style: readStyle(object, type),
+  };
+}
+
+function readStyle(object: YEntity, type: keyof typeof DEFAULT_STYLES): BoxStyle {
+  const base = DEFAULT_STYLES[type];
+  const stored = object.get('style');
+  const style = stored && typeof stored === 'object' ? (plain(stored) as Partial<BoxStyle>) : {};
+  return { ...base, ...style, text: { ...base.text, ...style.text } };
+}
+
+// Quiz ----------------------------------------------------------------------------------------
+
+function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Question {
+  const type = getString(question, 'type') === 'trueFalse' ? 'trueFalse' : 'multipleChoice';
+  const correct = question.get('correctChoiceId');
+  const feedback = question.get('feedback');
+  return {
+    reportingId: getString(question, 'reportingId'),
+    type,
+    prompt: promptText(getString(question, 'promptObjectId'), layers),
+    choices: children(question, 'choices', 'choiceOrder').map((choice) => ({
+      id: getString(choice, 'id'),
+      reportingId: getString(choice, 'reportingId'),
+      text: readLocalized(getEntity(choice, 'text')),
+    })),
+    correctChoiceId: typeof correct === 'string' ? correct : null,
+    shuffle: getBoolean(question, 'shuffle', false),
+    points: getNumber(question, 'points', 1),
+    feedback:
+      feedback && typeof feedback === 'object'
+        ? (plain(feedback) as Question['feedback'])
+        : { correctLayerId: null, incorrectLayerId: null },
+  };
+}
+
+/** The plain text of the prompt object, used for the LMS interaction description. */
+function promptText(objectId: string, layers: Array<YEntity | undefined>): LocalizedText {
+  for (const layer of layers) {
+    const objects = layer ? getEntity(layer, 'objects') : undefined;
+    const object = objects ? getEntity(objects, objectId) : undefined;
+    if (object) {
+      const content = readContent(object);
+      return { en: plainText(content.en), ar: plainText(content.ar) };
+    }
+  }
+  return { en: '', ar: '' };
+}
+
+// Assets --------------------------------------------------------------------------------------
+
+/** Registered assets that some object uses, in order of first use. */
+function referencedAssets(slides: Slide[], assets: Y.Map<unknown>): Asset[] {
+  const keys = new Set<string>();
+  const collect = (media: MediaRef) => {
+    for (const key of [media.base, ...LANGUAGES.map((language) => media[language])]) {
+      if (typeof key === 'string') keys.add(key);
+    }
+  };
+  for (const slide of slides) {
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) if (object.type === 'image') collect(object.media);
+    }
+  }
+  return [...keys].flatMap((key) => {
+    const asset = assets.get(key);
+    return asset && typeof asset === 'object' ? [plain(asset as Asset)] : [];
+  });
+}

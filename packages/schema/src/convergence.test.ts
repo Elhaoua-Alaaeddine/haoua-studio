@@ -2,6 +2,7 @@ import { LANGUAGES, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { CourseDoc, type ObjectAddress } from './course-doc';
+import { toCourseJson } from './export';
 import { sequentialIds } from './ids';
 import { readLocalized } from './localized';
 import { REMOTE_ORIGIN } from './origins';
@@ -202,6 +203,8 @@ describe('three devices with random edits and syncs', () => {
       sync(...devices.map((device) => device.doc));
       const [reference, ...others] = devices.map((device) => device.doc.toJSON());
       for (const other of others) expect(other).toEqual(reference);
+      const exported = devices.map((device) => toCourseJson(device.doc));
+      for (const course of exported) expect(course).toEqual(exported[0]);
       const orders = devices.map((device) => device.course.slideIds());
       for (const order of orders) {
         expect(order).toEqual(orders[0]);

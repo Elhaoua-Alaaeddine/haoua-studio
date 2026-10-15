@@ -8,7 +8,7 @@
   },
   "scripts": {
     "editor": "pnpm --filter @haoua/editor tauri dev",
-    "lint": "biome check . && node scripts/check-editor-strings.mjs",
+    "lint": "biome check . && node scripts/check-editor-strings.mjs && node scripts/check-sample-assets.mjs",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",

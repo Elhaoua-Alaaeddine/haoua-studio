@@ -1,0 +1,2312 @@
+{
+  "formatVersion": 1,
+  "id": "s00000000001",
+  "title": {
+    "en": "Phishing basics (sample)",
+    "ar": "أساسيات التصيّد الاحتيالي (نموذج)"
+  },
+  "settings": {
+    "stage": {
+      "width": 1280,
+      "height": 720
+    },
+    "defaultLanguage": "en",
+    "textDirection": {
+      "en": "ltr",
+      "ar": "rtl"
+    },
+    "numerals": "latn",
+    "fonts": {
+      "en": "Raleway",
+      "ar": "Tajawal"
+    },
+    "quiz": {
+      "passMarkPercent": 80,
+      "allowRetry": true
+    },
+    "player": {
+      "restrictedNavigation": false,
+      "resumePrompt": true,
+      "showMenu": true,
+      "showProgress": true
+    },
+    "labels": {
+      "en": {},
+      "ar": {}
+    }
+  },
+  "variables": [
+    {
+      "id": "s00000000002",
+      "name": "SawSenderTip",
+      "type": "boolean",
+      "defaultValue": false
+    }
+  ],
+  "slides": [
+    {
+      "id": "s00000000003",
+      "kind": "content",
+      "title": {
+        "en": "Choose your language",
+        "ar": "اختر لغتك"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "s00000000004",
+        "name": "",
+        "objects": [
+          {
+            "id": "s00000000005",
+            "name": "Title",
+            "geometry": {
+              "base": {
+                "x": 140,
+                "y": 180,
+                "width": 1000,
+                "height": 160,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "align": "center",
+                  "dir": "auto",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Choose your language",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "align": "center",
+                  "dir": "auto",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "اختر لغتك",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "align": "center",
+                  "dir": "auto",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Choose your language",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "paragraph",
+                  "align": "center",
+                  "dir": "auto",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "اختر لغتك",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 44,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000006",
+            "name": "English button",
+            "geometry": {
+              "base": {
+                "x": 380,
+                "y": 400,
+                "width": 240,
+                "height": 72,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "button",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "English"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "English"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": "#0F766E",
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 8,
+              "padding": 12,
+              "verticalAlign": "middle",
+              "opacity": 1,
+              "text": {
+                "size": 20,
+                "color": "#FFFFFF"
+              }
+            }
+          },
+          {
+            "id": "s00000000007",
+            "name": "Arabic button",
+            "geometry": {
+              "base": {
+                "x": 660,
+                "y": 400,
+                "width": 240,
+                "height": 72,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "button",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "العربية"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "العربية"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": "#0F766E",
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 8,
+              "padding": 12,
+              "verticalAlign": "middle",
+              "opacity": 1,
+              "text": {
+                "size": 20,
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "s00000000008",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "object",
+                "objectId": "s00000000006"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "changeLanguage",
+                "language": "en"
+              },
+              {
+                "type": "jumpToSlide",
+                "target": {
+                  "kind": "next"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s00000000009",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "object",
+                "objectId": "s00000000007"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "changeLanguage",
+                "language": "ar"
+              },
+              {
+                "type": "jumpToSlide",
+                "target": {
+                  "kind": "next"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    {
+      "id": "s00000000010",
+      "kind": "content",
+      "title": {
+        "en": "Spot the phishing email",
+        "ar": "اكتشف رسالة التصيّد الاحتيالي"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "s00000000011",
+        "name": "",
+        "objects": [
+          {
+            "id": "s00000000013",
+            "name": "Title",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 90,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Spot the phishing email",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "اكتشف رسالة التصيّد الاحتيالي",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 40,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000014",
+            "name": "Body",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 170,
+                "width": 720,
+                "height": 220,
+                "rotation": 0
+              },
+              "ar": {
+                "x": 480
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Phishing emails try to trick you into clicking a link, opening a file or sharing your password. In the next few minutes you will learn three warning signs, then test yourself with one question."
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "تحاول رسائل التصيّد الاحتيالي خداعك للنقر على رابط أو فتح ملف أو مشاركة كلمة المرور. ستتعرّف في الدقائق القليلة القادمة على ثلاث علامات تحذيرية، ثم تختبر نفسك بسؤال واحد."
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 24,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000015",
+            "name": "Why button",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 430,
+                "width": 280,
+                "height": 64,
+                "rotation": 0
+              },
+              "ar": {
+                "x": 920
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "button",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Why it matters"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "لماذا يهمّ ذلك؟"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": "#0F766E",
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 8,
+              "padding": 12,
+              "verticalAlign": "middle",
+              "opacity": 1,
+              "text": {
+                "size": 20,
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "s00000000012",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "player",
+                "button": "next"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "jumpToSlide",
+                "target": {
+                  "kind": "next"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s00000000020",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "object",
+                "objectId": "s00000000015"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "showLayer",
+                "layerId": "s00000000016"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "s00000000016",
+          "name": "Why it matters",
+          "objects": [
+            {
+              "id": "s00000000017",
+              "name": "Panel",
+              "geometry": {
+                "base": {
+                  "x": 820,
+                  "y": 170,
+                  "width": 380,
+                  "height": 300,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 80
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": true,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "shape",
+              "shape": "rectangle",
+              "content": {
+                "en": [],
+                "ar": []
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#F0FDFA",
+                "stroke": "#0F766E",
+                "strokeWidth": 2,
+                "cornerRadius": 12,
+                "padding": 16,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000018",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 850,
+                  "y": 200,
+                  "width": 320,
+                  "height": 180,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 110
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "One click on a phishing link can give an attacker access to your account and to company data."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "نقرة واحدة على رابط تصيّد قد تمنح المهاجم وصولاً إلى حسابك وإلى بيانات الشركة."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 22,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000019",
+              "name": "Close button",
+              "geometry": {
+                "base": {
+                  "x": 1030,
+                  "y": 400,
+                  "width": 140,
+                  "height": 48,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 110
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Close"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "إغلاق"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#0F766E",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "s00000000021",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "s00000000019"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "hideLayer",
+                  "layerId": "s00000000016"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00000000022",
+      "kind": "content",
+      "title": {
+        "en": "Three warning signs",
+        "ar": "ثلاث علامات تحذيرية"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "s00000000023",
+        "name": "",
+        "objects": [
+          {
+            "id": "s00000000025",
+            "name": "Title",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 90,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Three warning signs",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "ثلاث علامات تحذيرية",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 40,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000026",
+            "name": "Signs",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 170,
+                "width": 560,
+                "height": 420,
+                "rotation": 0
+              },
+              "ar": {
+                "x": 640
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "orderedList",
+                  "items": [
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Urgency or threats, such as \"Act within 24 hours or lose access.\""
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com."
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Unexpected links or attachments, especially ones that ask you to sign in."
+                          }
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "orderedList",
+                  "items": [
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "الإلحاح أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول»."
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "عنوان مرسل لا يطابق الجهة، مثل it-support@examp1e-mail.com."
+                          }
+                        ]
+                      }
+                    ],
+                    [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "روابط أو مرفقات غير متوقعة، خاصة تلك التي تطلب منك تسجيل الدخول."
+                          }
+                        ]
+                      }
+                    ]
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 24,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000027",
+            "name": "Email mockup",
+            "geometry": {
+              "base": {
+                "x": 680,
+                "y": 170,
+                "width": 520,
+                "height": 300,
+                "rotation": 0
+              },
+              "ar": {
+                "x": 80
+              }
+            },
+            "altText": {
+              "en": "Example email from it-support@examp1e-mail.com that asks you to act within 24 hours",
+              "ar": "مثال على رسالة من it-support@examp1e-mail.com تطلب منك التصرف خلال 24 ساعة"
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "image",
+            "media": {
+              "base": "0274bddba772e5e1cb35de654402ca7e6cfe92906af6eddd0241049e5e6e638a.svg"
+            },
+            "fit": "contain",
+            "crop": null
+          },
+          {
+            "id": "s00000000028",
+            "name": "Sender hotspot",
+            "geometry": {
+              "base": {
+                "x": 700,
+                "y": 230,
+                "width": 380,
+                "height": 44,
+                "rotation": 0
+              },
+              "ar": {
+                "x": 100
+              }
+            },
+            "altText": {
+              "en": "Sender address",
+              "ar": "عنوان المرسل"
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "hotspot",
+            "shape": "rectangle"
+          }
+        ],
+        "triggers": [
+          {
+            "id": "s00000000024",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "player",
+                "button": "next"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "jumpToSlide",
+                "target": {
+                  "kind": "next"
+                }
+              }
+            ]
+          },
+          {
+            "id": "s00000000032",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "object",
+                "objectId": "s00000000028"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "setVariable",
+                "variableId": "s00000000002",
+                "operation": {
+                  "kind": "set",
+                  "value": true
+                }
+              },
+              {
+                "type": "showLayer",
+                "layerId": "s00000000029"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "s00000000029",
+          "name": "Sender",
+          "objects": [
+            {
+              "id": "s00000000030",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 680,
+                  "y": 490,
+                  "width": 520,
+                  "height": 110,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 80
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Look closely: the address uses the digit 1 instead of the letter l. Attackers register look-alike domains."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "انظر جيداً: يستخدم العنوان الرقم 1 بدلاً من الحرف l. يسجّل المهاجمون نطاقات تشبه النطاقات الحقيقية."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#FEF2F2",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 12,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000031",
+              "name": "Close button",
+              "geometry": {
+                "base": {
+                  "x": 1060,
+                  "y": 610,
+                  "width": 140,
+                  "height": 48,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 80
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Close"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "إغلاق"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#0F766E",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "s00000000033",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "s00000000031"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "hideLayer",
+                  "layerId": "s00000000029"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s00000000034",
+      "kind": "question",
+      "title": {
+        "en": "Question",
+        "ar": "سؤال"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "s00000000035",
+        "name": "",
+        "objects": [
+          {
+            "id": "s00000000037",
+            "name": "Question",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 130,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "تصلك رسالة من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا تفعل؟"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 30,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000038",
+            "name": "Choices",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 210,
+                "width": 1120,
+                "height": 360,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "choiceList",
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 22,
+                "color": "#1F2937"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "s00000000036",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "player",
+                "button": "submit"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "submitAnswer"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "s00000000043",
+          "name": "Correct",
+          "objects": [
+            {
+              "id": "s00000000044",
+              "name": "Panel",
+              "geometry": {
+                "base": {
+                  "x": 240,
+                  "y": 190,
+                  "width": 800,
+                  "height": 340,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": true,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "shape",
+              "shape": "rectangle",
+              "content": {
+                "en": [],
+                "ar": []
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#F0FDFA",
+                "stroke": "#0F766E",
+                "strokeWidth": 2,
+                "cornerRadius": 12,
+                "padding": 16,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000045",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 280,
+                  "y": 230,
+                  "width": 720,
+                  "height": 170,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Correct. Reporting lets the security team block the email for everyone."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "إجابة صحيحة. يتيح الإبلاغ لفريق الأمن حظر الرسالة عن الجميع."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000046",
+              "name": "Continue button",
+              "geometry": {
+                "base": {
+                  "x": 540,
+                  "y": 440,
+                  "width": 200,
+                  "height": 56,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Continue"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "متابعة"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#0F766E",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "s00000000047",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "s00000000046"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "jumpToSlide",
+                  "target": {
+                    "kind": "next"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s00000000048",
+          "name": "Incorrect",
+          "objects": [
+            {
+              "id": "s00000000049",
+              "name": "Panel",
+              "geometry": {
+                "base": {
+                  "x": 240,
+                  "y": 190,
+                  "width": 800,
+                  "height": 340,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": true,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "shape",
+              "shape": "rectangle",
+              "content": {
+                "en": [],
+                "ar": []
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#F0FDFA",
+                "stroke": "#0F766E",
+                "strokeWidth": 2,
+                "cornerRadius": 12,
+                "padding": 16,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000050",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 280,
+                  "y": 230,
+                  "width": 720,
+                  "height": 170,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Not quite. Never enter your password through a link in an unexpected email. Report the email instead."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "ليست الإجابة الصحيحة. لا تُدخل كلمة المرور أبداً عبر رابط في رسالة غير متوقعة، بل أبلغ عن الرسالة."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000051",
+              "name": "Continue button",
+              "geometry": {
+                "base": {
+                  "x": 540,
+                  "y": 440,
+                  "width": 200,
+                  "height": 56,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Continue"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "متابعة"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#0F766E",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "s00000000052",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "s00000000051"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "jumpToSlide",
+                  "target": {
+                    "kind": "next"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "question": {
+        "reportingId": "Q01",
+        "type": "multipleChoice",
+        "prompt": {
+          "en": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?",
+          "ar": "تصلك رسالة من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا تفعل؟"
+        },
+        "choices": [
+          {
+            "id": "s00000000039",
+            "reportingId": "Q01_A",
+            "text": {
+              "en": "Click the link and confirm your password so you keep access.",
+              "ar": "النقر على الرابط وتأكيد كلمة المرور للحفاظ على الوصول."
+            }
+          },
+          {
+            "id": "s00000000040",
+            "reportingId": "Q01_B",
+            "text": {
+              "en": "Reply to the email with your password.",
+              "ar": "الرد على الرسالة بكلمة المرور."
+            }
+          },
+          {
+            "id": "s00000000041",
+            "reportingId": "Q01_C",
+            "text": {
+              "en": "Report the email with the Report Phishing button, then delete it.",
+              "ar": "الإبلاغ عن الرسالة بزر «الإبلاغ عن تصيّد»، ثم حذفها."
+            }
+          },
+          {
+            "id": "s00000000042",
+            "reportingId": "Q01_D",
+            "text": {
+              "en": "Forward the email to your colleagues to warn them.",
+              "ar": "إعادة توجيه الرسالة إلى زملائك لتحذيرهم."
+            }
+          }
+        ],
+        "correctChoiceId": "s00000000041",
+        "shuffle": false,
+        "points": 1,
+        "feedback": {
+          "correctLayerId": "s00000000043",
+          "incorrectLayerId": "s00000000048"
+        }
+      }
+    },
+    {
+      "id": "s00000000053",
+      "kind": "result",
+      "title": {
+        "en": "Your result",
+        "ar": "نتيجتك"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "s00000000054",
+        "name": "",
+        "objects": [
+          {
+            "id": "s00000000056",
+            "name": "Title",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 90,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Your result",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "نتيجتك",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 40,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "s00000000057",
+            "name": "Score",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 170,
+                "width": 1120,
+                "height": 80,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Your score: "
+                    },
+                    {
+                      "type": "variable",
+                      "variableId": "builtin.score"
+                    },
+                    {
+                      "type": "text",
+                      "text": "%"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "نتيجتك: "
+                    },
+                    {
+                      "type": "variable",
+                      "variableId": "builtin.score"
+                    },
+                    {
+                      "type": "text",
+                      "text": "%"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 32,
+                "color": "#1F2937"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "s00000000055",
+            "enabled": true,
+            "event": {
+              "type": "timelineStart"
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "submitResults"
+              }
+            ]
+          }
+        ]
+      },
+      "layers": [
+        {
+          "id": "s00000000058",
+          "name": "Passed",
+          "objects": [
+            {
+              "id": "s00000000059",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 80,
+                  "y": 300,
+                  "width": 1120,
+                  "height": 120,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Well done, you passed. You can now close this course."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "أحسنت، لقد نجحت. يمكنك الآن إغلاق الدورة."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            }
+          ],
+          "triggers": []
+        },
+        {
+          "id": "s00000000060",
+          "name": "Failed",
+          "objects": [
+            {
+              "id": "s00000000061",
+              "name": "Text",
+              "geometry": {
+                "base": {
+                  "x": 80,
+                  "y": 300,
+                  "width": 1120,
+                  "height": 100,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "You need 80% to pass. Review the warning signs and try again."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "تحتاج إلى 80% للنجاح. راجع العلامات التحذيرية ثم حاول مرة أخرى."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "s00000000062",
+              "name": "Retry button",
+              "geometry": {
+                "base": {
+                  "x": 80,
+                  "y": 430,
+                  "width": 240,
+                  "height": 64,
+                  "rotation": 0
+                },
+                "ar": {
+                  "x": 960
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Try again"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "حاول مرة أخرى"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#0F766E",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "s00000000063",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "s00000000062"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "retryQuiz"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "result": {
+        "passedLayerId": "s00000000058",
+        "failedLayerId": "s00000000060"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "key": "0274bddba772e5e1cb35de654402ca7e6cfe92906af6eddd0241049e5e6e638a.svg",
+      "sha256": "0274bddba772e5e1cb35de654402ca7e6cfe92906af6eddd0241049e5e6e638a",
+      "ext": "svg",
+      "mime": "image/svg+xml",
+      "bytes": 1220,
+      "name": "email-mockup.svg",
+      "width": 520,
+      "height": 300
+    }
+  ]
+}
