@@ -81,8 +81,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Language switch keeps slide, variables and quiz state
 - [x] Numerals via `Intl.NumberFormat` with explicit `-u-nu-` extension
 - [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox
-- [ ] Keyboard operable, visible focus, logical tab order
-- [ ] `prefers-reduced-motion` respected
+- [x] Keyboard operable, visible focus, logical tab order
+- [x] `prefers-reduced-motion` respected
 - [x] No external network requests (verified by test)
 
 ## Phase 1e: quiz
