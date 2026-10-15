@@ -7,7 +7,8 @@ use std::time::SystemTime;
 
 use haoua_store::{
     CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
-    create_project as store_create, ensure_device_id, import_asset as store_import,
+    create_project as store_create, ensure_device_id, export_package as store_export,
+    import_asset as store_import, import_package as store_import_package,
     open_project as store_open, read_project as store_read,
 };
 use serde::Serialize;
@@ -183,6 +184,38 @@ pub fn import_asset(state: State<'_, AppState>, source: String) -> CommandResult
     let project = state.project.lock().map_err(message)?;
     let project = project.as_ref().ok_or(NO_PROJECT)?;
     store_import(&project.root, &PathBuf::from(source)).map_err(message)
+}
+
+/// Writes the open project as one .haouapkg: manifest, the snapshot compaction just wrote,
+/// and the assets.
+#[tauri::command]
+pub fn export_package(
+    state: State<'_, AppState>,
+    output: String,
+    snapshot: String,
+) -> CommandResult<usize> {
+    let device_id = state
+        .device_id
+        .lock()
+        .map_err(message)?
+        .clone()
+        .ok_or(NO_DEVICE)?;
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    store_export(&project.root, &device_id, &snapshot, &PathBuf::from(output)).map_err(message)
+}
+
+/// Unpacks a .haouapkg into a new project folder in `parent` and opens it.
+#[tauri::command]
+pub fn import_package(
+    state: State<'_, AppState>,
+    package: String,
+    parent: String,
+    session_id: String,
+) -> CommandResult<ProjectInfo> {
+    let opened =
+        store_import_package(&PathBuf::from(package), &PathBuf::from(parent)).map_err(message)?;
+    remember(&state, opened, session_id)
 }
 
 #[tauri::command]

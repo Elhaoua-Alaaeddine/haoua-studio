@@ -9,6 +9,7 @@ pub mod crc32;
 pub mod device;
 pub mod error;
 pub mod fs_util;
+pub mod haouapkg;
 pub mod log;
 pub mod manifest;
 pub mod paths;
@@ -18,6 +19,7 @@ pub use assets::{ImportedAsset, import_asset};
 pub use compaction::{CompactionReport, RETENTION, compact};
 pub use device::ensure_device_id;
 pub use error::{Result, StoreError};
+pub use haouapkg::{export_package, import_package};
 pub use log::{DEFAULT_ROTATE_BYTES, LogWriter, decode_log};
 pub use manifest::{
     OpenedProject, ProjectManifest, create_project, find_manifest, open_project, set_schema_version,

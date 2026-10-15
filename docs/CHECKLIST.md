@@ -41,7 +41,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Per-user undo/redo with Y.UndoManager
 - [x] Test: two docs edited concurrently converge after merge
 - [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine
-- [ ] Export to single file (`.haouapkg`) and re-import
+- [x] Export to single file (`.haouapkg`) and re-import
 - [x] Autosave, plus crash recovery from the update log
 
 ## Phase 1c: editor

@@ -1,7 +1,15 @@
 // @vitest-environment happy-dom
 import { clearMocks, mockIPC } from '@tauri-apps/api/mocks';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createProject, ensureDeviceId, openProject, TauriBackend } from './tauri-backend';
+import { MemoryProjectFolder } from './memory-backend';
+import { ProjectSession } from './session';
+import {
+  createProject,
+  ensureDeviceId,
+  exportPackage,
+  openProject,
+  TauriBackend,
+} from './tauri-backend';
 
 afterEach(() => clearMocks());
 
@@ -52,5 +60,23 @@ describe('TauriBackend', () => {
     });
     expect(calls[1]?.payload.sessionId).toMatch(/^[0-9A-Za-z]{12}$/);
     expect(calls[2]?.payload.sessionId).not.toBe(calls[1]?.payload.sessionId);
+  });
+});
+
+describe('export as single file', () => {
+  it('flushes, compacts, then packages exactly the snapshot it just wrote', async () => {
+    const session = await ProjectSession.open(new MemoryProjectFolder().device('devAAAAAAAAA'));
+    const calls: Array<{ command: string; payload: unknown }> = [];
+    mockIPC((command, payload) => {
+      calls.push({ command, payload });
+      return command === 'compact_project' ? { snapshot: 'a'.repeat(64) } : 3;
+    });
+    await exportPackage(session, 'C:/Backups/Course.haouapkg');
+    expect(calls.map((call) => call.command)).toEqual(['compact_project', 'export_package']);
+    expect(calls[0]?.payload).toBeInstanceOf(Uint8Array);
+    expect(calls[1]?.payload).toEqual({
+      output: 'C:/Backups/Course.haouapkg',
+      snapshot: 'a'.repeat(64),
+    });
   });
 });

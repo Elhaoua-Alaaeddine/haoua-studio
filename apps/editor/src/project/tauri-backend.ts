@@ -1,7 +1,9 @@
 import { newId } from '@haoua/schema';
 import { invoke } from '@tauri-apps/api/core';
+import * as Y from 'yjs';
 import type { ProjectBackend, ProjectContents } from './backend';
 import { decodeProjectContents } from './frames';
+import type { ProjectSession } from './session';
 
 export interface ProjectManifest {
   format: string;
@@ -76,6 +78,28 @@ export interface ImportedAsset {
 /** Copies a file the author picked into the open project's assets. */
 export function importAsset(source: string): Promise<ImportedAsset> {
   return invoke<ImportedAsset>('import_asset', { source });
+}
+
+/**
+ * "Export as single file": saves waiting edits, folds the course into a fresh snapshot, then
+ * writes the manifest, that snapshot and the assets into one .haouapkg.
+ */
+export async function exportPackage(session: ProjectSession, output: string): Promise<void> {
+  await session.flush();
+  const report = await invoke<{ snapshot: string }>(
+    'compact_project',
+    Y.encodeStateAsUpdate(session.doc),
+  );
+  await invoke('export_package', { output, snapshot: report.snapshot });
+}
+
+/** Opens a .haouapkg as a new project folder inside `parent`. */
+export function importPackage(packagePath: string, parent: string): Promise<ProjectInfo> {
+  return invoke<ProjectInfo>('import_package', {
+    package: packagePath,
+    parent,
+    sessionId: newId(),
+  });
 }
 
 export function closeProject(): Promise<void> {

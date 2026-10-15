@@ -9,6 +9,8 @@ const COMMANDS: &[&str] = &[
     "append_update",
     "compact_project",
     "import_asset",
+    "export_package",
+    "import_package",
     "close_project",
 ];
 

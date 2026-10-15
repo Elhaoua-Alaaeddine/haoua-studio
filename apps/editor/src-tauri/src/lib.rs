@@ -26,6 +26,8 @@ pub fn run() {
             project::append_update,
             project::compact_project,
             project::import_asset,
+            project::export_package,
+            project::import_package,
             project::close_project,
         ])
         .run(tauri::generate_context!())

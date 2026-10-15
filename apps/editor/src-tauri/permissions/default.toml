@@ -12,5 +12,7 @@ permissions = [
   "allow-append-update",
   "allow-compact-project",
   "allow-import-asset",
+  "allow-export-package",
+  "allow-import-package",
   "allow-close-project",
 ]
