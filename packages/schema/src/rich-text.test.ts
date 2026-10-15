@@ -14,8 +14,9 @@ const SAMPLE: RichText = [
     dir: 'auto',
     content: [
       { type: 'text', text: 'Your score: ', marks: { bold: true, size: 32, color: '#0F766E' } },
-      { type: 'variable', variableId: 'builtin.score' },
-      { type: 'text', text: '%' },
+      { type: 'variable', variableId: 'builtin.score', format: 'percent' },
+      { type: 'text', text: ' ' },
+      { type: 'variable', variableId: 'attempts' },
     ],
   },
   {
@@ -69,6 +70,7 @@ describe('rich text', () => {
       },
     ]);
     expect((variable as Y.XmlElement).nodeName).toBe('variable');
+    expect((variable as Y.XmlElement).getAttribute('format')).toBe('percent');
     expect(list?.nodeName).toBe('orderedList');
     expect((list?.toArray()[0] as Y.XmlElement | undefined)?.nodeName).toBe('listItem');
   });

@@ -44,3 +44,11 @@ Adding an optional field bumps neither number: readers fill in defaults and igno
 - The editor's Yjs model can be reshaped freely as long as `toCourseJson` keeps producing the same course.json. Golden-file tests guard exactly that.
 - Logical alignment means the TipTap TextAlign extension is configured with `start`, `center`, `end` and `justify`, not `left` and `right`. Physical values from pasted content read as no alignment.
 - Rich text in Yjs is stored the way y-prosemirror stores TipTap content. If TipTap's binding stores it differently, the C3 round-trip tests fail first, and only `rich-text.ts` changes.
+
+## Amendment, 15 Oct 2026: variable formats and numerals
+
+- A variable reference in rich text carries an optional display `format`: `number` or `percent`. `percent` takes a 0–100 value and adds the locale's percent sign.
+- The player formats the value with `Intl.NumberFormat` (`style: "percent"` for percent), using an explicit `-u-nu-latn` or `-u-nu-arab` extension, and renders it inside a `<bdi>`. The sign is part of the isolated value, so it stays next to its number in Arabic and becomes ٪ with Arabic-Indic numerals.
+- A `%` typed after a reference sits outside the isolate and renders on the wrong side in Arabic (`%80`), so templates and samples never do that.
+- The numeral setting (decision 9) applies to variables only: the values the player formats. Digits typed in text are shown as typed. The course settings UI says so in a hint next to the numerals setting (F14).
+- The format is an optional field, so neither version number changes.

@@ -133,7 +133,7 @@ describe('the sample course', () => {
       'Q01_D',
     ]);
     expect(question?.correctChoiceId).toBe(question?.choices[2]?.id);
-    expect(question?.prompt.ar).toContain('ماذا تفعل؟');
+    expect(question?.prompt.ar).toContain('ماذا يجب أن تفعل؟');
     for (const choice of question?.choices ?? []) {
       expect(choice.reportingId).toMatch(/^[\x21-\x7e]+$/);
     }

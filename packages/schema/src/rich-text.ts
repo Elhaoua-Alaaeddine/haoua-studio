@@ -5,6 +5,7 @@ import type {
   RichText,
   TextAlign,
   TextMarks,
+  VariableFormat,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 
@@ -25,6 +26,7 @@ const NODE = {
 
 const ALIGNMENTS: readonly TextAlign[] = ['start', 'center', 'end', 'justify'];
 const DIRECTIONS: readonly DirectionOverride[] = ['auto', 'ltr', 'rtl'];
+const FORMATS: readonly VariableFormat[] = ['number', 'percent'];
 
 type DeltaInsert = { insert: string; attributes?: Record<string, unknown> };
 
@@ -85,6 +87,7 @@ function inlinesToY(inlines: Inline[]): Array<Y.XmlText | Y.XmlElement> {
     } else {
       const variable = new Y.XmlElement(NODE.variable);
       variable.setAttribute('variableId', inline.variableId);
+      if (inline.format) variable.setAttribute('format', inline.format);
       nodes.push(variable);
     }
   }
@@ -166,7 +169,14 @@ function inlinesFromY(element: Y.XmlElement): Inline[] {
       if (child.nodeName === NODE.hardBreak) inlines.push({ type: 'lineBreak' });
       if (child.nodeName === NODE.variable) {
         const variableId = child.getAttribute('variableId') as unknown;
-        if (typeof variableId === 'string') inlines.push({ type: 'variable', variableId });
+        const format = child.getAttribute('format') as unknown;
+        if (typeof variableId === 'string') {
+          inlines.push(
+            FORMATS.includes(format as VariableFormat)
+              ? { type: 'variable', variableId, format: format as VariableFormat }
+              : { type: 'variable', variableId },
+          );
+        }
       }
     }
   }

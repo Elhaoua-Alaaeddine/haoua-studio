@@ -42,10 +42,21 @@ export interface TextRun {
   marks?: TextMarks;
 }
 
-/** A variable's current value, rendered inside <bdi> so mixed-direction values display correctly. */
+/**
+ * How a number variable is shown. `percent` takes a value from 0 to 100 and adds the
+ * locale's percent sign (80%, or ٨٠٪ with Arabic-Indic numerals). Both use the course's
+ * numeral setting; other variable types ignore the format.
+ */
+export type VariableFormat = 'number' | 'percent';
+
+/**
+ * A variable's current value, formatted by the player and rendered inside <bdi>, so the value
+ * and its sign stay together in mixed-direction text.
+ */
 export interface VariableRef {
   type: 'variable';
   variableId: string;
+  format?: VariableFormat;
 }
 
 export interface LineBreak {

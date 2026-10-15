@@ -1,13 +1,13 @@
 # Sample course script: Phishing basics
 
-Synthetic content written for testing Haoua Studio. It is not company course material. The app's first-launch sample, the golden-file tests and the first-milestone check (`docs/CHECKLIST.md`) are built from this script. The Arabic text needs a native-speaker review before the milestone sign-off.
+Synthetic content written for testing Haoua Studio. It is not company course material. The app's first-launch sample, the golden-file tests and the first-milestone check (`docs/CHECKLIST.md`) are built from this script. The Arabic text was reviewed by a native speaker on 15 Oct 2026.
 
 ## Course settings
 
 | Setting | Value |
 | --- | --- |
 | Title (en) | Phishing basics (sample) |
-| Title (ar) | أساسيات التصيّد الاحتيالي (نموذج) |
+| Title (ar) | أساسيات التصيّد الاحتيالي (نسخة تجريبية) |
 | Stage | 1280x720 |
 | Default language | English (the LMS learner preference wins if set, decision 7) |
 | Numerals | Western (decision 9) |
@@ -19,7 +19,7 @@ Synthetic content written for testing Haoua Studio. It is not company course mat
 
 | Name | Type | Default | Used for |
 | --- | --- | --- | --- |
-| Score | number, built-in | 0 | Shown on the result slide |
+| Score | number, built-in | 0 | Shown on the result slide with the percent format (0 to 100) |
 | Current language | text, built-in | course default | Set by the buttons on slide 1 |
 | SawSenderTip | boolean | false | Set when the learner opens the sender tip on slide 3. Tests check that it survives a language switch and a resume |
 
@@ -42,7 +42,7 @@ Triggers:
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
 | Title | text | Spot the phishing email | اكتشف رسالة التصيّد الاحتيالي |
-| Body | text | Phishing emails try to trick you into clicking a link, opening a file or sharing your password. In the next few minutes you will learn three warning signs, then test yourself with one question. | تحاول رسائل التصيّد الاحتيالي خداعك للنقر على رابط أو فتح ملف أو مشاركة كلمة المرور. ستتعرّف في الدقائق القليلة القادمة على ثلاث علامات تحذيرية، ثم تختبر نفسك بسؤال واحد. |
+| Body | text | Phishing emails try to trick you into clicking a link, opening a file or sharing your password. In the next few minutes you will learn three warning signs, then test yourself with one question. | تحاول رسائل التصيّد الاحتيالي خداعك لتنقر على رابط أو تفتح ملفاً أو تشارك كلمة المرور. ستتعرّف في الدقائق القليلة القادمة على ثلاث علامات تحذيرية، ثم تختبر معلوماتك بسؤال واحد. |
 | Why button | button | Why it matters | لماذا يهمّ ذلك؟ |
 
 Layer **Why it matters** (click to reveal):
@@ -50,7 +50,7 @@ Layer **Why it matters** (click to reveal):
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
 | Panel | shape | | |
-| Text | text | One click on a phishing link can give an attacker access to your account and to company data. | نقرة واحدة على رابط تصيّد قد تمنح المهاجم وصولاً إلى حسابك وإلى بيانات الشركة. |
+| Text | text | One click on a phishing link can give an attacker access to your account and to company data. | نقرة واحدة على رابط تصيّد احتيالي قد تتيح للمهاجم الوصول إلى حسابك وإلى بيانات الشركة. |
 | Close button | button | Close | إغلاق |
 
 Triggers:
@@ -63,7 +63,7 @@ Triggers:
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
 | Title | text | Three warning signs | ثلاث علامات تحذيرية |
-| Signs | text, numbered list | 1. Urgency or threats, such as "Act within 24 hours or lose access." 2. A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com. 3. Unexpected links or attachments, especially ones that ask you to sign in. | 1. الإلحاح أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول». 2. عنوان مرسل لا يطابق الجهة، مثل it-support@examp1e-mail.com. 3. روابط أو مرفقات غير متوقعة، خاصة تلك التي تطلب منك تسجيل الدخول. |
+| Signs | text, numbered list | 1. Urgency or threats, such as "Act within 24 hours or lose access." 2. A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com. 3. Unexpected links or attachments, especially ones that ask you to sign in. | 1. الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك». 2. عنوان مرسل لا يطابق اسم المؤسسة، مثل it-support@examp1e-mail.com. 3. روابط أو مرفقات غير متوقعة، وخاصةً تلك التي تطلب منك تسجيل الدخول. |
 | Email mockup | image (SVG) | A synthetic email header showing the sender it-support@examp1e-mail.com and the subject line | Same image. It shows only the address and a subject line, so it is language-neutral |
 | Sender hotspot | hotspot | Over the sender address in the image. Alt text: Sender address | Alt text: عنوان المرسل |
 
@@ -73,7 +73,7 @@ Layer **Sender**:
 
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
-| Text | text | Look closely: the address uses the digit 1 instead of the letter l. Attackers register look-alike domains. | انظر جيداً: يستخدم العنوان الرقم 1 بدلاً من الحرف l. يسجّل المهاجمون نطاقات تشبه النطاقات الحقيقية. |
+| Text | text | Look closely: the address uses the digit "1" instead of the letter "l". Attackers register look-alike domains. | دقّق جيداً: يستخدم العنوان الرقم «1» بدلاً من الحرف «l». يسجّل المهاجمون نطاقات شبيهة بالنطاقات الحقيقية. |
 | Close button | button | Close | إغلاق |
 
 Triggers:
@@ -87,24 +87,24 @@ Reporting ID: `Q01`. Choice IDs are ASCII and are what the LMS receives. The dis
 
 | Object | English | Arabic |
 | --- | --- | --- |
-| Question | You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do? | تصلك رسالة من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا تفعل؟ |
-| `Q01_A` | Click the link and confirm your password so you keep access. | النقر على الرابط وتأكيد كلمة المرور للحفاظ على الوصول. |
-| `Q01_B` | Reply to the email with your password. | الرد على الرسالة بكلمة المرور. |
-| `Q01_C` (correct) | Report the email with the Report Phishing button, then delete it. | الإبلاغ عن الرسالة بزر «الإبلاغ عن تصيّد»، ثم حذفها. |
+| Question | You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do? | تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟ |
+| `Q01_A` | Click the link and confirm your password so you keep access. | النقر على الرابط وتأكيد كلمة المرور حتى لا تفقد الوصول إلى حسابك. |
+| `Q01_B` | Reply to the email with your password. | الرد على الرسالة وإرسال كلمة المرور. |
+| `Q01_C` (correct) | Report the email with the Report Phishing button, then delete it. | الإبلاغ عن الرسالة باستخدام زر «الإبلاغ عن التصيّد الاحتيالي»، ثم حذفها. |
 | `Q01_D` | Forward the email to your colleagues to warn them. | إعادة توجيه الرسالة إلى زملائك لتحذيرهم. |
 
 Layer **Correct**:
 
 | Object | English | Arabic |
 | --- | --- | --- |
-| Text | Correct. Reporting lets the security team block the email for everyone. | إجابة صحيحة. يتيح الإبلاغ لفريق الأمن حظر الرسالة عن الجميع. |
+| Text | Correct. Reporting lets the security team block the email for everyone. | إجابة صحيحة. يتيح الإبلاغ لفريق الأمن حجب الرسالة عن الجميع. |
 | Continue button | Continue | متابعة |
 
 Layer **Incorrect**:
 
 | Object | English | Arabic |
 | --- | --- | --- |
-| Text | Not quite. Never enter your password through a link in an unexpected email. Report the email instead. | ليست الإجابة الصحيحة. لا تُدخل كلمة المرور أبداً عبر رابط في رسالة غير متوقعة، بل أبلغ عن الرسالة. |
+| Text | Not quite. Never enter your password through a link in an unexpected email. Report the email instead. | إجابة غير صحيحة. لا تُدخل كلمة المرور أبداً عبر رابط في رسالة غير متوقعة، بل أبلغ عنها. |
 | Continue button | Continue | متابعة |
 
 Triggers:
@@ -116,9 +116,9 @@ Triggers:
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
 | Title | text | Your result | نتيجتك |
-| Score | text with a variable | Your score: {Score}% | نتيجتك: {Score}% |
+| Score | text with a variable | Your score: {Score} | درجتك: {Score} |
 
-`{Score}` is a variable reference inserted from a menu, not typed. It renders inside `<bdi>` and uses the course numeral setting.
+`{Score}` is a variable reference inserted from a menu, not typed, with the percent format. The player formats it with `Intl.NumberFormat`, so the sign is part of the value inside the `<bdi>`: `80%` with Western numerals, `٨٠٪` with Arabic-Indic numerals. A `%` typed after the reference would render on the wrong side in Arabic, so the text has none.
 
 Layer **Passed** (shown automatically when the score is 80% or more):
 
@@ -131,7 +131,7 @@ Layer **Failed** (shown automatically when the score is below 80%):
 | Object | English | Arabic |
 | --- | --- | --- |
 | Text | You need 80% to pass. Review the warning signs and try again. | تحتاج إلى 80% للنجاح. راجع العلامات التحذيرية ثم حاول مرة أخرى. |
-| Retry button | Try again | حاول مرة أخرى |
+| Retry button | Try again | إعادة المحاولة |
 
 Triggers:
 - On timeline start, submit results (sends score, Passed/Failed and completion to the LMS).

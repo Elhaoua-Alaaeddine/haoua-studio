@@ -58,7 +58,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
   const course = new CourseDoc(doc, options.newId ? { newId: options.newId } : {});
   course.transact(() => {
     course.initialize({
-      title: { en: 'Phishing basics (sample)', ar: 'أساسيات التصيّد الاحتيالي (نموذج)' },
+      title: { en: 'Phishing basics (sample)', ar: 'أساسيات التصيّد الاحتيالي (نسخة تجريبية)' },
       ...(options.createdAt ? { createdAt: options.createdAt } : {}),
     });
     course.registerAsset(SAMPLE_EMAIL_ASSET);
@@ -129,7 +129,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       geometryOverrides: mirrored(bodyRect),
       content: bilingual(
         'Phishing emails try to trick you into clicking a link, opening a file or sharing your password. In the next few minutes you will learn three warning signs, then test yourself with one question.',
-        'تحاول رسائل التصيّد الاحتيالي خداعك للنقر على رابط أو فتح ملف أو مشاركة كلمة المرور. ستتعرّف في الدقائق القليلة القادمة على ثلاث علامات تحذيرية، ثم تختبر نفسك بسؤال واحد.',
+        'تحاول رسائل التصيّد الاحتيالي خداعك لتنقر على رابط أو تفتح ملفاً أو تشارك كلمة المرور. ستتعرّف في الدقائق القليلة القادمة على ثلاث علامات تحذيرية، ثم تختبر معلوماتك بسؤال واحد.',
       ),
     });
     const whyRect = { x: 80, y: 430, width: 280, height: 64 };
@@ -159,7 +159,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       style: { text: { size: 22 } },
       content: bilingual(
         'One click on a phishing link can give an attacker access to your account and to company data.',
-        'نقرة واحدة على رابط تصيّد قد تمنح المهاجم وصولاً إلى حسابك وإلى بيانات الشركة.',
+        'نقرة واحدة على رابط تصيّد احتيالي قد تتيح للمهاجم الوصول إلى حسابك وإلى بيانات الشركة.',
       ),
     });
     const whyCloseRect = { x: 1030, y: 400, width: 140, height: 48 };
@@ -207,9 +207,9 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
           'Unexpected links or attachments, especially ones that ask you to sign in.',
         ]),
         ar: list([
-          'الإلحاح أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول».',
-          'عنوان مرسل لا يطابق الجهة، مثل it-support@examp1e-mail.com.',
-          'روابط أو مرفقات غير متوقعة، خاصة تلك التي تطلب منك تسجيل الدخول.',
+          'الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك».',
+          'عنوان مرسل لا يطابق اسم المؤسسة، مثل it-support@examp1e-mail.com.',
+          'روابط أو مرفقات غير متوقعة، وخاصةً تلك التي تطلب منك تسجيل الدخول.',
         ]),
       },
     });
@@ -243,8 +243,8 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       geometryOverrides: mirrored(senderText),
       style: { fill: '#FEF2F2', padding: 12, text: { size: 20 } },
       content: bilingual(
-        'Look closely: the address uses the digit 1 instead of the letter l. Attackers register look-alike domains.',
-        'انظر جيداً: يستخدم العنوان الرقم 1 بدلاً من الحرف l. يسجّل المهاجمون نطاقات تشبه النطاقات الحقيقية.',
+        'Look closely: the address uses the digit "1" instead of the letter "l". Attackers register look-alike domains.',
+        'دقّق جيداً: يستخدم العنوان الرقم «1» بدلاً من الحرف «l». يسجّل المهاجمون نطاقات شبيهة بالنطاقات الحقيقية.',
       ),
     });
     const senderCloseRect = { x: 1060, y: 610, width: 140, height: 48 };
@@ -277,7 +277,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       style: { text: { size: 30 } },
       content: bilingual(
         'You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do?',
-        'تصلك رسالة من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا تفعل؟',
+        'تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟',
       ),
     });
     add(question, questionBase, {
@@ -288,12 +288,12 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
     const choices = [
       [
         'Click the link and confirm your password so you keep access.',
-        'النقر على الرابط وتأكيد كلمة المرور للحفاظ على الوصول.',
+        'النقر على الرابط وتأكيد كلمة المرور حتى لا تفقد الوصول إلى حسابك.',
       ],
-      ['Reply to the email with your password.', 'الرد على الرسالة بكلمة المرور.'],
+      ['Reply to the email with your password.', 'الرد على الرسالة وإرسال كلمة المرور.'],
       [
         'Report the email with the Report Phishing button, then delete it.',
-        'الإبلاغ عن الرسالة بزر «الإبلاغ عن تصيّد»، ثم حذفها.',
+        'الإبلاغ عن الرسالة باستخدام زر «الإبلاغ عن التصيّد الاحتيالي»، ثم حذفها.',
       ],
       [
         'Forward the email to your colleagues to warn them.',
@@ -331,12 +331,12 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
     const correct = feedbackLayer(
       'Correct',
       'Correct. Reporting lets the security team block the email for everyone.',
-      'إجابة صحيحة. يتيح الإبلاغ لفريق الأمن حظر الرسالة عن الجميع.',
+      'إجابة صحيحة. يتيح الإبلاغ لفريق الأمن حجب الرسالة عن الجميع.',
     );
     const incorrect = feedbackLayer(
       'Incorrect',
       'Not quite. Never enter your password through a link in an unexpected email. Report the email instead.',
-      'ليست الإجابة الصحيحة. لا تُدخل كلمة المرور أبداً عبر رابط في رسالة غير متوقعة، بل أبلغ عن الرسالة.',
+      'إجابة غير صحيحة. لا تُدخل كلمة المرور أبداً عبر رابط في رسالة غير متوقعة، بل أبلغ عنها.',
     );
     course.updateQuestion(question, {
       promptObjectId: prompt,
@@ -354,11 +354,12 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       style: TITLE,
       content: bilingual('Your result', 'نتيجتك', { bold: true }),
     });
+    // The percent sign comes from the variable's format, inside the <bdi>: typed after it,
+    // it would render on the wrong side in Arabic and never become ٪.
     const score = (label: string): RichText => {
       const content: Inline[] = [
         { type: 'text', text: label },
-        { type: 'variable', variableId: BUILT_IN_VARIABLES.score },
-        { type: 'text', text: '%' },
+        { type: 'variable', variableId: BUILT_IN_VARIABLES.score, format: 'percent' },
       ];
       return [{ type: 'paragraph', content }];
     };
@@ -367,7 +368,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       name: 'Score',
       rect: { x: 80, y: 170, width: 1120, height: 80 },
       style: { text: { size: 32 } },
-      content: { en: score('Your score: '), ar: score('نتيجتك: ') },
+      content: { en: score('Your score: '), ar: score('درجتك: ') },
     });
     const passed = course.addLayer(result, 'Passed');
     add(result, passed, {
@@ -395,7 +396,7 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       name: 'Retry button',
       rect: retryRect,
       geometryOverrides: mirrored(retryRect),
-      content: bilingual('Try again', 'حاول مرة أخرى'),
+      content: bilingual('Try again', 'إعادة المحاولة'),
     });
     course.addTrigger(result, failed, {
       event: { type: 'click', target: { kind: 'object', objectId: retry } },
