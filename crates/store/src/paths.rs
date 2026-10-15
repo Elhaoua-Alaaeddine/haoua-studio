@@ -6,6 +6,8 @@
 
 use std::path::{Component, Path, PathBuf};
 
+use crate::fs_util::is_valid_file_name;
+
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum PathError {
     #[error("No file name was given.")]
@@ -20,15 +22,6 @@ pub enum PathError {
     MissingRoot(String),
 }
 
-/// Characters Windows rejects in file names. `:` also blocks NTFS alternate data streams.
-const FORBIDDEN_CHARS: &[char] = &['<', '>', ':', '"', '|', '?', '*', '/', '\\'];
-
-/// Device names Windows reserves, with or without an extension.
-const RESERVED_NAMES: &[&str] = &[
-    "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8",
-    "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
-];
-
 /// Resolves a project-relative path (`/` or `\` separators) to an absolute path inside `root`.
 pub fn resolve_in_project(root: &Path, relative: &str) -> Result<PathBuf, PathError> {
     let mut resolved = root.to_path_buf();
@@ -38,7 +31,7 @@ pub fn resolve_in_project(root: &Path, relative: &str) -> Result<PathBuf, PathEr
             Component::Normal(name) => {
                 let name = name
                     .to_str()
-                    .filter(|name| is_valid_name(name))
+                    .filter(|name| is_valid_file_name(name))
                     .ok_or_else(|| PathError::InvalidName(relative.to_owned()))?;
                 resolved.push(name);
                 depth += 1;
@@ -54,22 +47,6 @@ pub fn resolve_in_project(root: &Path, relative: &str) -> Result<PathBuf, PathEr
     }
     ensure_no_link_escape(root, &resolved, relative)?;
     Ok(resolved)
-}
-
-fn is_valid_name(name: &str) -> bool {
-    if name.is_empty() || name.ends_with('.') || name.ends_with(' ') {
-        return false;
-    }
-    if name
-        .chars()
-        .any(|c| c.is_control() || FORBIDDEN_CHARS.contains(&c))
-    {
-        return false;
-    }
-    let stem = name.split('.').next().unwrap_or(name).trim_end();
-    !RESERVED_NAMES
-        .iter()
-        .any(|reserved| reserved.eq_ignore_ascii_case(stem))
 }
 
 /// Refuses paths whose deepest existing part is a symlink or junction leading outside `root`.

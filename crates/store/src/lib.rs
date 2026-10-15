@@ -1,8 +1,19 @@
 //! Reads and writes a Haoua project folder: the `.haoua` manifest, per-device update logs,
 //! snapshots and content-addressed assets. Safe inside a OneDrive-synced folder because no
-//! file ever has two writers.
+//! file ever has two writers. The store never parses the course itself: the editor merges
+//! the Yjs updates it hands back.
 
+pub mod device;
+pub mod error;
+pub mod fs_util;
+pub mod manifest;
 pub mod paths;
+
+pub use device::ensure_device_id;
+pub use error::{Result, StoreError};
+pub use manifest::{
+    OpenedProject, ProjectManifest, create_project, find_manifest, open_project, set_schema_version,
+};
 
 /// Extension of the manifest file the user double-clicks to open a project (decision 15).
 pub const MANIFEST_EXTENSION: &str = "haoua";
