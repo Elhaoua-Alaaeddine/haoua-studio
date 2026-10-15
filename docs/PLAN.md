@@ -102,7 +102,8 @@ haoua-studio/
 - **Triggers.** The interpreter is pure: `(state, event) → {state, effects}`.
 - **SVG** renders as `<img>`, so scripts inside SVG can't run.
 - **Fonts** are vendored woff2 files, each family with its OFL.txt.
-- **Chrome layout (ADR 0008).** Before building it, I'll show you two options: a frame around the stage, or an overlay bar.
+- **Chrome layout (ADR 0008).** Decided 15 Oct (option B): one bar under the slide with menu, language switch, progress and Previous/Next, leaving room for the later seekbar, captions, volume and music-mute controls. The course title and logo sit at the top of the menu panel, which slides in from the inline-start side. Everything mirrors in Arabic.
+- **Variables in text** carry a display format (`number` or `percent`), formatted with `Intl.NumberFormat` inside the `<bdi>`, so a percent sign stays with its number in Arabic and becomes ٪ with Arabic-Indic numerals. The numeral setting applies to variables only, not to digits typed in text.
 
 ### LMS and suspend data (ADR 0006)
 - The LmsAdapter interface is as you specified. `initialize` also returns the learner's language preference and the entry mode.
@@ -196,9 +197,10 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 2. Trigger interpreter and these actions: jump, set variable, show/hide object, show/hide layer, open URL. ✓ ✓ (open layers are saved for resume in H2)
 3. Variables with `<bdi>` references, and numerals via Intl. ✓ ✓
 4. Fonts vendored and loaded locally, plus the no-network-requests test. ✓ ✓ (the cross-browser part is finished in I4)
-5. Chrome: prev/next, menu, progress, language switch, RTL mirroring, labels in both languages. I ask you about the chrome layout first. ✓ ✓ ✓ ✓
+5. Chrome (option B, see Player): prev/next, menu panel with title and logo, progress, language switch, RTL mirroring, labels in both languages. ✓ ✓ ✓ ✓
 6. Player settings (restricted menu, resume prompt), keyboard operation, visible focus, tab order, reduced motion. ✓ ✓ ✓
 7. LmsAdapter, mock adapter, SCORM 2004 adapter (Passed/Failed, score, session time, safe exit). ✓ ✓ ✓
+   - Minimal quiz path for the checkpoint: choice list, submit answer, feedback layers, interactions with `{lang=…}` descriptions, results and retry. Quiz items are ticked in G and H, once authoring exists.
 8. Packager: 2004 manifest, index.html, zip, CLI, golden manifest.
 9. Playwright harness with scorm-again in en and ar. ✓
 
@@ -223,11 +225,11 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 7. Shape, button and hotspot objects. ✓
 8. Layers panel. ✓
 9. Language toggle, side-by-side EN/AR and missing-translation markers. I'll show you two layouts first. ✓ ✓
-10. Mirror layout for Arabic. ✓
+10. Mirror layout for Arabic. Hotspots move with the image they sit on instead of flipping (decision 26). ✓
 11. Properties panel. ✓
 12. Trigger panel as a sentence builder from dropdowns, with the enabled toggle. ✓ ✓ ✓
 13. Variable manager and "insert variable" in text. ✓
-14. Course settings. ✓
+14. Course settings, with a hint next to the numerals setting that it applies to variables only, not to digits typed in text. ✓
 15. Copy/paste, shortcuts and right-click menus. ✓ ✓
 16. Instant preview from any slide in either language: an iframe player with the mock LMS log panel. ✓
 
@@ -245,7 +247,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 4. SCORM 1.2 adapter and manifest. ✓
 5. JPEG q80 compression in the packager. ✓
 6. Complete golden tests, and the harness for both standards in both languages. ✓
-7. One-click Publish, and the pre-publish check with Fix links (including objects with an English media variant but no Arabic one). ✓ ✓
+7. One-click Publish, and the pre-publish check with Fix links (including objects with an English media variant but no Arabic one, and hotspots over an image that has an Arabic variant). ✓ ✓
 
 **I. Remaining Phase 1 usability**
 1. Translation table with Excel export and import. ✓
@@ -298,3 +300,10 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - ADR 0005 requirements added: 14-day retention of replaced logs, and per-session append-only log files instead of one file per flush.
   - Approved: @vitejs/plugin-react; @types/react and @types/react-dom retroactively. Dependency approval now covers dev-only and type packages.
   - Checklist: "app shell starts" applies to Windows 11 only (Windows 10 is out of support and untested).
+- **15 Oct 2026 (after stage C):**
+  - Decision 2 is now "Windows 11 only".
+  - D5 decided: option B with the title and logo in the menu panel (decision 27).
+  - Hotspot rule for the Arabic layout (decision 26).
+  - Variable references get a display format (number, percent); the numeral setting applies to variables only, with a hint in course settings.
+  - A pre-push hook runs lint, typecheck and unit tests.
+  - Stage D also gets a minimal quiz path (choice list, submit answer, feedback layers, interactions, results and retry) so the checkpoint package reports a score and Arabic interactions. Shuffle, digit normalization and quiz authoring stay in G; the G and H checklist items are ticked there.

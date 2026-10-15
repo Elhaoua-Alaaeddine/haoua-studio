@@ -15,7 +15,7 @@ Read these before doing anything else. They are the source of truth and override
 
 Stop and wait for the user's answer. Don't work around these:
 
-- D5: player chrome layout.
+- D5: player chrome layout. (Answered 15 Oct: option B, decision 27.)
 - F9: language-switch and side-by-side EN/AR layout.
 - Any dependency not in the approved table in `docs/PLAN.md`. That includes dev-only and type packages (`@types/*`).
 - Any change to a **Decided** row in `docs/DECISIONS.md`.
@@ -32,8 +32,15 @@ Stop and wait for the user's answer. Don't work around these:
 - Only MIT, Apache, BSD, ISC or OFL dependencies. Never GPL or AGPL code in the player runtime.
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.
+- The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.
 - At the end of each phase, give the user a usability test script with 5 real tasks.
 - Keep `docs/PLAN.md` current: when the plan changes, update it and note the change in its change log.
+
+## Commitments for later stages
+
+- ADR 0005 (storage, stage E) must cover:
+  - Compaction keeps a device's old log files for 14 days after the snapshot that replaces them is written, then deletes them.
+  - One append-only log file per device per session (length-prefixed, checksummed records; a torn tail is skipped on read; rotated by size) instead of one file per flush, to keep OneDrive file counts low. If you disagree, explain why in the ADR.
 
 ## Commands
 
