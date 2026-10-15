@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+
+const ROOT = import.meta.dirname;
+const GOLDEN_COURSE = join(ROOT, '../schema/src/__golden__/sample-course.json');
+const SAMPLE_ASSETS = join(ROOT, '../../samples/assets');
+
+/** Serves the golden sample course at /sample/course.json and its files at /sample/assets/. */
+function sampleCourse(): Plugin {
+  return {
+    name: 'haoua-sample-course',
+    configureServer(server) {
+      server.middlewares.use('/sample/', (req, res, next) => {
+        const course = JSON.parse(readFileSync(GOLDEN_COURSE, 'utf8'));
+        const path = (req.url ?? '').split('?')[0] ?? '';
+        if (path === '/course.json') {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(course));
+          return;
+        }
+        const key = /^\/assets\/(.+)$/.exec(path)?.[1];
+        const asset = course.assets.find((candidate: { key: string }) => candidate.key === key);
+        if (!asset) return next();
+        res.setHeader('Content-Type', asset.mime);
+        res.end(readFileSync(join(SAMPLE_ASSETS, asset.name)));
+      });
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [sampleCourse()],
+  build: {
+    outDir: 'dist',
+    target: 'es2020',
+    lib: {
+      entry: 'src/bundle.ts',
+      name: 'HaouaPlayer',
+      formats: ['iife'],
+      fileName: () => 'haoua-player.js',
+      cssFileName: 'haoua-player',
+    },
+  },
+  test: {
+    environment: 'happy-dom',
+  },
+});

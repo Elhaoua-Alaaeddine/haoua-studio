@@ -1,0 +1,27 @@
+// Dev page: plays the golden sample course. Query parameters:
+//   lang=ar            start in Arabic
+//   slide=3            start on that slide (1-based)
+//   numerals=arab      Arabic-Indic numerals
+//   score=80           set the built-in score
+import '../src/styles/player.css';
+import { BUILT_IN_VARIABLES, type Course } from '@haoua/course-format';
+import { Player } from '../src/index';
+
+const params = new URLSearchParams(location.search);
+const course = (await (await fetch('/sample/course.json')).json()) as Course;
+const numerals = params.get('numerals');
+if (numerals === 'arab' || numerals === 'latn') course.settings.numerals = numerals;
+
+const root = document.getElementById('player');
+if (!root) throw new Error('The dev page is missing #player.');
+const startSlide = course.slides[Number(params.get('slide') ?? '1') - 1];
+const player = new Player(root, course, {
+  language: params.get('lang') === 'ar' ? 'ar' : 'en',
+  ...(startSlide ? { slideId: startSlide.id } : {}),
+  assetUrl: (key) => `/sample/assets/${key}`,
+});
+const score = params.get('score');
+if (score !== null) player.setVariable(BUILT_IN_VARIABLES.score, Number(score));
+
+// Exposed for end-to-end tests.
+Object.assign(window, { player });

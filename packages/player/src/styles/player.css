@@ -1,0 +1,85 @@
+/*
+ * Player styles. Chrome uses logical properties only, so it mirrors in Arabic by itself;
+ * a test fails on physical properties such as margin-left. Stage objects are positioned
+ * with inline stage coordinates instead, because their per-language geometry already
+ * places them for Arabic.
+ */
+
+.haoua-player {
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  background: #111827;
+  overflow: hidden;
+}
+
+.haoua-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+.haoua-stage {
+  position: absolute;
+  transform-origin: 0 0;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.haoua-slide,
+.haoua-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.haoua-layer[hidden],
+.haoua-object[hidden] {
+  display: none;
+}
+
+.haoua-object {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+button.haoua-object {
+  margin: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.haoua-hotspot {
+  background: transparent;
+  border: 0;
+}
+
+.haoua-image img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.haoua-text-content {
+  overflow-wrap: break-word;
+  line-height: 1.4;
+}
+
+.haoua-p {
+  margin: 0;
+}
+
+.haoua-list {
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+/* Email addresses and links: one left-to-right unit that wraps only when it can't fit a line. */
+.haoua-token {
+  display: inline-block;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}

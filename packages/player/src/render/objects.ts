@@ -1,0 +1,136 @@
+import {
+  type BoxStyle,
+  type ButtonObject,
+  type CourseObject,
+  type ImageObject,
+  resolveGeometry,
+  resolveMedia,
+  type ShapeObject,
+  type TextDirection,
+  type TextObject,
+} from '@haoua/course-format';
+import { renderRichText, type TextContext } from './rich-text';
+
+export interface RenderContext extends TextContext {
+  /** URL of an asset file, from its content-addressed key. */
+  assetUrl(key: string): string;
+  /** The course's text direction for the current language. */
+  textDirection: TextDirection;
+  /** The course font for the current language. */
+  font: string;
+}
+
+const VERTICAL_ALIGN: Record<BoxStyle['verticalAlign'], string> = {
+  top: 'flex-start',
+  middle: 'center',
+  bottom: 'flex-end',
+};
+
+/**
+ * One stage object. Position and size are inline stage coordinates (physical left/top):
+ * the per-language geometry already places objects for Arabic, so they must not flip again.
+ */
+export function renderObject(object: CourseObject, context: RenderContext): HTMLElement {
+  const element = createElement(object, context);
+  element.classList.add('haoua-object', `haoua-${object.type}`);
+  element.dataset.objectId = object.id;
+  const rect = resolveGeometry(object.geometry, context.language);
+  element.style.left = `${rect.x}px`;
+  element.style.top = `${rect.y}px`;
+  element.style.width = `${rect.width}px`;
+  element.style.height = `${rect.height}px`;
+  if (rect.rotation) element.style.transform = `rotate(${rect.rotation}deg)`;
+  if (object.decorative) element.setAttribute('aria-hidden', 'true');
+  if (object.hiddenAtStart) element.hidden = true;
+  return element;
+}
+
+function createElement(object: CourseObject, context: RenderContext): HTMLElement {
+  switch (object.type) {
+    case 'text': {
+      const box = document.createElement('div');
+      applyBox(box, object.style);
+      box.append(textContent(object, context));
+      return box;
+    }
+    case 'shape': {
+      const box = document.createElement('div');
+      applyBox(box, object.style);
+      if (object.shape === 'ellipse') box.style.borderRadius = '50%';
+      box.append(textContent(object, context));
+      return box;
+    }
+    case 'button': {
+      const button = document.createElement('button');
+      button.type = 'button';
+      applyBox(button, object.style);
+      button.append(textContent(object, context));
+      const label = object.altText[context.language];
+      if (label) button.setAttribute('aria-label', label);
+      return button;
+    }
+    case 'image':
+      return image(object, context);
+    case 'hotspot': {
+      const hotspot = document.createElement('button');
+      hotspot.type = 'button';
+      hotspot.setAttribute('aria-label', object.altText[context.language]);
+      if (object.shape === 'ellipse') hotspot.style.borderRadius = '50%';
+      return hotspot;
+    }
+    case 'choiceList': {
+      const list = document.createElement('div');
+      applyBox(list, object.style);
+      return list;
+    }
+  }
+}
+
+function applyBox(element: HTMLElement, style: BoxStyle): void {
+  element.style.backgroundColor = style.fill ?? 'transparent';
+  element.style.border =
+    style.stroke && style.strokeWidth > 0 ? `${style.strokeWidth}px solid ${style.stroke}` : 'none';
+  element.style.borderRadius = `${style.cornerRadius}px`;
+  element.style.padding = `${style.padding}px`;
+  element.style.opacity = String(style.opacity);
+  element.style.justifyContent = VERTICAL_ALIGN[style.verticalAlign];
+}
+
+function textContent(object: TextObject | ShapeObject | ButtonObject, context: RenderContext) {
+  const container = document.createElement('div');
+  container.className = 'haoua-text-content';
+  container.lang = context.language;
+  container.dir = object.textDirection[context.language] ?? context.textDirection;
+  container.style.fontFamily = fontStack(context.font);
+  container.style.fontSize = `${object.style.text.size}px`;
+  container.style.color = object.style.text.color;
+  container.append(renderRichText(object.content[context.language], context));
+  return container;
+}
+
+export function fontStack(font: string): string {
+  return `"${font}", "Segoe UI", Tahoma, sans-serif`;
+}
+
+function image(object: ImageObject, context: RenderContext): HTMLElement {
+  const frame = document.createElement('div');
+  const key = resolveMedia(object.media, context.language);
+  if (!key) return frame;
+  const img = document.createElement('img');
+  img.src = context.assetUrl(key);
+  img.alt = object.decorative ? '' : object.altText[context.language];
+  img.draggable = false;
+  if (object.crop) {
+    // Scale the picture so the cropped part fills the frame.
+    const { x, y, width, height } = object.crop;
+    img.style.position = 'absolute';
+    img.style.width = `${100 / width}%`;
+    img.style.height = `${100 / height}%`;
+    img.style.left = `${(-x / width) * 100}%`;
+    img.style.top = `${(-y / height) * 100}%`;
+  } else {
+    img.style.objectFit = object.fit;
+  }
+  frame.append(img);
+  return frame;
+}

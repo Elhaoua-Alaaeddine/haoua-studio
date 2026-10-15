@@ -1,0 +1,126 @@
+import type {
+  Block,
+  Inline,
+  Language,
+  Numerals,
+  RichText,
+  TextMarks,
+  VariableType,
+  VariableValue,
+} from '@haoua/course-format';
+import { formatVariable } from './format';
+
+export interface TextContext {
+  language: Language;
+  numerals: Numerals;
+  variable(id: string): { type: VariableType; value: VariableValue } | undefined;
+}
+
+/**
+ * Renders the rich-text AST as real DOM text, so shaping, bidi, selection, zoom and screen
+ * readers work natively. Each variable is a <bdi> that `updateVariables` can refresh.
+ */
+export function renderRichText(rich: RichText, context: TextContext): DocumentFragment {
+  const fragment = document.createDocumentFragment();
+  for (const block of rich) fragment.append(renderBlock(block, context));
+  return fragment;
+}
+
+function renderBlock(block: Block, context: TextContext): HTMLElement {
+  if (block.type === 'paragraph') {
+    const paragraph = document.createElement('p');
+    paragraph.className = 'haoua-p';
+    if (block.align) paragraph.style.textAlign = block.align;
+    if (block.dir) paragraph.dir = block.dir;
+    if (block.content.length === 0) paragraph.append(document.createElement('br'));
+    for (const inline of block.content) paragraph.append(renderInline(inline, context));
+    return paragraph;
+  }
+  const list = document.createElement(block.type === 'orderedList' ? 'ol' : 'ul');
+  list.className = 'haoua-list';
+  for (const item of block.items) {
+    const listItem = document.createElement('li');
+    for (const child of item) listItem.append(renderBlock(child, context));
+    list.append(listItem);
+  }
+  return list;
+}
+
+function renderInline(inline: Inline, context: TextContext): Node {
+  switch (inline.type) {
+    case 'lineBreak':
+      return document.createElement('br');
+    case 'variable': {
+      const isolate = document.createElement('bdi');
+      isolate.className = 'haoua-var';
+      isolate.dataset.variableId = inline.variableId;
+      if (inline.format) isolate.dataset.format = inline.format;
+      isolate.textContent = variableText(isolate, context);
+      return isolate;
+    }
+    case 'text':
+      return inline.marks ? styledRun(inline.text, inline.marks) : textWithTokens(inline.text);
+  }
+}
+
+/**
+ * Email addresses and web links, which phishing courses quote constantly. Trailing sentence
+ * punctuation stays outside, with the surrounding text.
+ */
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/.source;
+const WEB_LINK = /(?:https?:\/\/|www\.)[^\s<>"«»]*[^\s<>"«».,;:!?)\]}]/.source;
+const LINK_LIKE = new RegExp(`${EMAIL}|${WEB_LINK}`, 'g');
+
+/**
+ * Plain text, with each email address or link kept as one left-to-right unit: it moves to
+ * the next line whole instead of breaking at a hyphen, and stays readable inside Arabic.
+ */
+function textWithTokens(text: string): Node {
+  const fragment = document.createDocumentFragment();
+  let last = 0;
+  for (const match of text.matchAll(LINK_LIKE)) {
+    const start = match.index ?? 0;
+    if (start > last) fragment.append(text.slice(last, start));
+    const token = document.createElement('span');
+    token.className = 'haoua-token';
+    token.dir = 'ltr';
+    token.textContent = match[0];
+    fragment.append(token);
+    last = start + match[0].length;
+  }
+  if (last === 0) return document.createTextNode(text);
+  if (last < text.length) fragment.append(text.slice(last));
+  return fragment;
+}
+
+function styledRun(text: string, marks: TextMarks): HTMLElement {
+  const span = document.createElement('span');
+  span.append(textWithTokens(text));
+  if (marks.bold) span.style.fontWeight = '700';
+  if (marks.italic) span.style.fontStyle = 'italic';
+  if (marks.underline) span.style.textDecoration = 'underline';
+  if (marks.color) span.style.color = marks.color;
+  if (marks.size !== undefined) span.style.fontSize = `${marks.size}px`;
+  if (marks.font) span.style.fontFamily = `"${marks.font}", sans-serif`;
+  return span;
+}
+
+function variableText(isolate: HTMLElement, context: TextContext): string {
+  const variable = context.variable(isolate.dataset.variableId ?? '');
+  const format = isolate.dataset.format === 'percent' ? 'percent' : undefined;
+  return formatVariable(
+    variable?.value,
+    variable?.type,
+    format,
+    context.language,
+    context.numerals,
+  );
+}
+
+/** Refreshes every variable shown under `root` after a value changes. */
+export function updateVariables(root: ParentNode, context: TextContext): void {
+  for (const isolate of root.querySelectorAll<HTMLElement>('bdi.haoua-var')) {
+    const text = variableText(isolate, context);
+    if (isolate.textContent !== text) isolate.textContent = text;
+  }
+}
