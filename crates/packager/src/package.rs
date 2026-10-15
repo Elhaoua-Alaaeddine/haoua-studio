@@ -1,0 +1,177 @@
+//! Builds the SCORM zip from course.json, the player bundle, the fonts and the assets.
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, DateTime, ZipWriter};
+
+use crate::manifest::{index_html, scorm2004_manifest};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Standard {
+    Scorm2004,
+}
+
+impl Standard {
+    /// The `data-lms` value the player reads to pick its LMS adapter.
+    fn lms_attribute(self) -> &'static str {
+        match self {
+            Standard::Scorm2004 => "scorm2004",
+        }
+    }
+}
+
+/// One asset file: its content-addressed key in course.json and where it is on disk.
+#[derive(Debug, Clone)]
+pub struct AssetFile {
+    pub key: String,
+    /// The name the author knows it by, for error messages.
+    pub name: String,
+    pub source: PathBuf,
+}
+
+#[derive(Debug, Clone)]
+pub struct PackageInput {
+    pub course_json: String,
+    /// Unique ID of the course; becomes the manifest identifier.
+    pub course_id: String,
+    pub title: String,
+    pub standard: Standard,
+    /// Folder holding haoua-player.js and haoua-player.css.
+    pub player_dir: PathBuf,
+    /// Folder holding fonts.css, the woff2 files and their licences.
+    pub fonts_dir: PathBuf,
+    pub assets: Vec<AssetFile>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum PackageError {
+    #[error("The player files are missing ({0}). Reinstall Haoua Studio, then publish again.")]
+    MissingPlayer(String),
+    #[error("The fonts folder {0} could not be read. Reinstall Haoua Studio, then publish again.")]
+    MissingFonts(String),
+    #[error(
+        "The file \"{0}\" is missing from the project's assets folder. Import it again, then publish."
+    )]
+    MissingAsset(String),
+    #[error("The package could not be written to {path}: {reason}")]
+    Write { path: String, reason: String },
+}
+
+/// Bytes of every file in the package, by path inside the zip. Sorted, so the zip and its
+/// manifest come out the same every time for the same course.
+pub type PackageFiles = BTreeMap<String, Vec<u8>>;
+
+/// Collects every file the package needs, plus the generated manifest and launch page.
+pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError> {
+    let mut files = PackageFiles::new();
+    files.insert("course.json".into(), input.course_json.clone().into_bytes());
+    files.insert(
+        "index.html".into(),
+        index_html(&input.title, input.standard.lms_attribute()).into_bytes(),
+    );
+    for name in ["haoua-player.js", "haoua-player.css"] {
+        let path = input.player_dir.join(name);
+        let bytes =
+            fs::read(&path).map_err(|_| PackageError::MissingPlayer(path.display().to_string()))?;
+        files.insert(name.into(), bytes);
+    }
+    add_folder(&input.fonts_dir, "fonts", &mut files)
+        .map_err(|_| PackageError::MissingFonts(input.fonts_dir.display().to_string()))?;
+    for asset in &input.assets {
+        let bytes =
+            fs::read(&asset.source).map_err(|_| PackageError::MissingAsset(asset.name.clone()))?;
+        files.insert(format!("assets/{}", asset.key), bytes);
+    }
+
+    let listed: Vec<String> = files.keys().cloned().collect();
+    let manifest = scorm2004_manifest(&format!("haoua-{}", input.course_id), &input.title, &listed);
+    files.insert("imsmanifest.xml".into(), manifest.into_bytes());
+    Ok(files)
+}
+
+/// Every file under `dir`, except the README, at `prefix/<relative path>` with `/` separators.
+fn add_folder(dir: &Path, prefix: &str, files: &mut PackageFiles) -> std::io::Result<()> {
+    let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<Result<_, _>>()?;
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            add_folder(&path, &format!("{prefix}/{name}"), files)?;
+        } else if name != "README.md" {
+            files.insert(format!("{prefix}/{name}"), fs::read(&path)?);
+        }
+    }
+    Ok(())
+}
+
+/// Writes the package as a zip. Files are stored in path order with a fixed date, so
+/// publishing the same course twice gives the same bytes.
+pub fn write_zip(files: &PackageFiles, output: &Path) -> Result<(), PackageError> {
+    let fail = |error: &dyn std::fmt::Display| PackageError::Write {
+        path: output.display().to_string(),
+        reason: error.to_string(),
+    };
+    let file = fs::File::create(output).map_err(|e| fail(&e))?;
+    let mut zip = ZipWriter::new(file);
+    let options = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Deflated)
+        .last_modified_time(DateTime::default());
+    for (path, bytes) in files {
+        zip.start_file(path.as_str(), options)
+            .map_err(|e| fail(&e))?;
+        zip.write_all(bytes).map_err(|e| fail(&e))?;
+    }
+    zip.finish().map_err(|e| fail(&e))?;
+    Ok(())
+}
+
+/// Builds the package and writes it to `output`. Returns the paths inside the zip.
+pub fn build_package(input: &PackageInput, output: &Path) -> Result<Vec<String>, PackageError> {
+    let files = package_files(input)?;
+    write_zip(&files, output)?;
+    Ok(files.keys().cloned().collect())
+}
+
+/// What the packager needs from course.json itself: ID, a title for the LMS catalogue, and
+/// the assets it references.
+pub struct CourseInfo {
+    pub id: String,
+    pub title: String,
+    /// (key, name) of every referenced asset.
+    pub assets: Vec<(String, String)>,
+}
+
+impl CourseInfo {
+    pub fn from_json(course_json: &str) -> Result<Self, String> {
+        let course: serde_json::Value = serde_json::from_str(course_json)
+            .map_err(|error| format!("course.json is not valid JSON: {error}"))?;
+        let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().trim().to_owned();
+        let en = text(&course["title"]["en"]);
+        let ar = text(&course["title"]["ar"]);
+        let title = match (en.is_empty(), ar.is_empty()) {
+            (false, false) => format!("{en} / {ar}"),
+            (false, true) => en,
+            (true, false) => ar,
+            (true, true) => "Haoua course".to_owned(),
+        };
+        let assets = course["assets"]
+            .as_array()
+            .map(|assets| {
+                assets
+                    .iter()
+                    .map(|asset| (text(&asset["key"]), text(&asset["name"])))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(Self {
+            id: text(&course["id"]),
+            title,
+            assets,
+        })
+    }
+}

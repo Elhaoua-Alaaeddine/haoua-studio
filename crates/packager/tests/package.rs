@@ -1,0 +1,176 @@
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+
+use haoua_packager::{
+    AssetFile, CourseInfo, PackageError, PackageInput, Standard, build_package, package_files,
+};
+
+/// Compares with a golden file; `UPDATE_GOLDEN=1 cargo test` rewrites it.
+fn golden(name: &str, actual: &str) {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/golden")
+        .join(name);
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        fs::write(&path, actual).expect("write golden file");
+        return;
+    }
+    let expected = fs::read_to_string(&path)
+        .unwrap_or_else(|_| panic!("{name} is missing; run with UPDATE_GOLDEN=1 to create it"));
+    assert_eq!(actual, expected.replace("\r\n", "\n"), "{name} changed");
+}
+
+/// A fake player, fonts folder and one asset, in a temporary folder.
+fn fixture() -> (tempfile::TempDir, PackageInput) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    let player = dir.path().join("player");
+    let fonts = dir.path().join("fonts");
+    fs::create_dir_all(&player).unwrap();
+    fs::create_dir_all(fonts.join("tajawal")).unwrap();
+    fs::write(player.join("haoua-player.js"), "/* player */").unwrap();
+    fs::write(player.join("haoua-player.css"), "/* styles */").unwrap();
+    fs::write(fonts.join("fonts.css"), "@font-face {}").unwrap();
+    fs::write(fonts.join("README.md"), "not shipped").unwrap();
+    fs::write(fonts.join("tajawal").join("OFL.txt"), "licence").unwrap();
+    fs::write(
+        fonts
+            .join("tajawal")
+            .join("tajawal-arabic-400-normal.woff2"),
+        [0u8, 1, 2],
+    )
+    .unwrap();
+    let image = dir.path().join("email-mockup.svg");
+    fs::write(&image, "<svg/>").unwrap();
+    let input = PackageInput {
+        course_json: r#"{"formatVersion":1}"#.into(),
+        course_id: "course000001".into(),
+        title: "Phishing basics (sample) / أساسيات التصيّد الاحتيالي (نسخة تجريبية)".into(),
+        standard: Standard::Scorm2004,
+        player_dir: player,
+        fonts_dir: fonts,
+        assets: vec![AssetFile {
+            key: "0274bddb.svg".into(),
+            name: "email-mockup.svg".into(),
+            source: image,
+        }],
+    };
+    (dir, input)
+}
+
+fn text(files: &haoua_packager::PackageFiles, path: &str) -> String {
+    String::from_utf8(files[path].clone()).expect("utf-8")
+}
+
+#[test]
+fn manifest_matches_the_golden_file() {
+    let (_dir, input) = fixture();
+    let files = package_files(&input).unwrap();
+    golden("imsmanifest-2004.xml", &text(&files, "imsmanifest.xml"));
+}
+
+#[test]
+fn launch_page_matches_the_golden_file() {
+    let (_dir, input) = fixture();
+    let files = package_files(&input).unwrap();
+    golden("index-2004.html", &text(&files, "index.html"));
+}
+
+#[test]
+fn ships_everything_the_course_needs_and_lists_it_in_the_manifest() {
+    let (_dir, input) = fixture();
+    let files = package_files(&input).unwrap();
+    let paths: Vec<&str> = files.keys().map(String::as_str).collect();
+    assert_eq!(
+        paths,
+        [
+            "assets/0274bddb.svg",
+            "course.json",
+            "fonts/fonts.css",
+            "fonts/tajawal/OFL.txt",
+            "fonts/tajawal/tajawal-arabic-400-normal.woff2",
+            "haoua-player.css",
+            "haoua-player.js",
+            "imsmanifest.xml",
+            "index.html",
+        ]
+    );
+    let manifest = text(&files, "imsmanifest.xml");
+    for path in paths.iter().filter(|path| **path != "imsmanifest.xml") {
+        assert!(
+            manifest.contains(&format!("<file href=\"{path}\"/>")),
+            "{path} not listed"
+        );
+    }
+}
+
+#[test]
+fn escapes_titles_and_keeps_arabic_intact() {
+    let (_dir, mut input) = fixture();
+    input.title = "Q&A <draft> \"sample\" / سؤال وجواب".into();
+    let files = package_files(&input).unwrap();
+    let manifest = text(&files, "imsmanifest.xml");
+    assert!(
+        manifest.contains("<title>Q&amp;A &lt;draft&gt; &quot;sample&quot; / سؤال وجواب</title>")
+    );
+    assert!(text(&files, "index.html").contains("<title>Q&amp;A &lt;draft&gt;"));
+}
+
+#[test]
+fn says_which_asset_is_missing() {
+    let (_dir, mut input) = fixture();
+    input.assets[0].source = PathBuf::from("does-not-exist.svg");
+    let error = package_files(&input).unwrap_err();
+    assert!(matches!(error, PackageError::MissingAsset(ref name) if name == "email-mockup.svg"));
+    assert!(
+        error
+            .to_string()
+            .contains("\"email-mockup.svg\" is missing")
+    );
+}
+
+#[test]
+fn says_when_the_player_is_missing() {
+    let (_dir, mut input) = fixture();
+    input.player_dir = PathBuf::from("no-player-here");
+    assert!(matches!(
+        package_files(&input),
+        Err(PackageError::MissingPlayer(_))
+    ));
+}
+
+#[test]
+fn writes_the_same_zip_every_time() {
+    let (dir, input) = fixture();
+    let first = dir.path().join("first.zip");
+    let second = dir.path().join("second.zip");
+    build_package(&input, &first).unwrap();
+    build_package(&input, &second).unwrap();
+    assert_eq!(fs::read(&first).unwrap(), fs::read(&second).unwrap());
+
+    let mut archive = zip::ZipArchive::new(fs::File::open(&first).unwrap()).unwrap();
+    let mut course = String::new();
+    archive
+        .by_name("course.json")
+        .unwrap()
+        .read_to_string(&mut course)
+        .unwrap();
+    assert_eq!(course, r#"{"formatVersion":1}"#);
+}
+
+#[test]
+fn reads_id_title_and_assets_from_course_json() {
+    let info = CourseInfo::from_json(
+        r#"{"id":"c1","title":{"en":"Phishing","ar":"التصيّد"},"assets":[{"key":"k.svg","name":"a.svg"}]}"#,
+    )
+    .unwrap();
+    assert_eq!(info.id, "c1");
+    assert_eq!(info.title, "Phishing / التصيّد");
+    assert_eq!(info.assets, vec![("k.svg".to_owned(), "a.svg".to_owned())]);
+    assert_eq!(
+        CourseInfo::from_json(r#"{"title":{"en":"","ar":"عنوان"}}"#)
+            .unwrap()
+            .title,
+        "عنوان"
+    );
+    assert!(CourseInfo::from_json("not json").is_err());
+}

@@ -1,6 +1,14 @@
 //! Builds the SCORM zip for a published course: manifest, player bundle, course.json,
 //! assets and fonts.
 
+pub mod manifest;
+pub mod package;
+
+pub use package::{
+    AssetFile, CourseInfo, PackageError, PackageFiles, PackageInput, Standard, build_package,
+    package_files, write_zip,
+};
+
 /// `schemaversion` written into a SCORM 2004 4th edition imsmanifest.xml.
 pub const SCORM_2004_SCHEMA_VERSION: &str = "2004 4th Edition";
 
