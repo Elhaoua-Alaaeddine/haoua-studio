@@ -30,7 +30,7 @@ export class Chrome {
 
   constructor(
     private readonly player: Player,
-    root: HTMLElement,
+    private readonly root: HTMLElement,
   ) {
     this.bar = document.createElement('nav');
     this.bar.className = 'haoua-bar';
@@ -99,6 +99,50 @@ export class Chrome {
     this.unsubscribe();
   }
 
+  /**
+   * Asks a returning learner whether to continue where they left off. Escape counts as
+   * Continue, so dismissing the question never throws progress away.
+   */
+  askResume(): Promise<boolean> {
+    const { course } = this.player;
+    const language = this.player.currentLanguage;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'haoua-resume';
+    dialog.lang = language;
+    dialog.dir = course.settings.textDirection[language];
+    dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
+    const title = document.createElement('p');
+    title.id = 'haoua-resume-title';
+    title.className = 'haoua-resume-title';
+    title.textContent = label(course, language, 'resumeTitle');
+    dialog.setAttribute('aria-labelledby', title.id);
+    const yes = button('haoua-resume-yes');
+    yes.textContent = label(course, language, 'resumeYes');
+    const no = button('haoua-resume-no');
+    no.textContent = label(course, language, 'resumeNo');
+    const actions = document.createElement('div');
+    actions.className = 'haoua-resume-actions';
+    actions.append(yes, no);
+    dialog.append(title, actions);
+    this.root.append(dialog);
+    return new Promise((resolve) => {
+      const finish = (resume: boolean) => {
+        if (dialog.open) dialog.close();
+        dialog.remove();
+        resolve(resume);
+      };
+      yes.addEventListener('click', () => finish(true));
+      no.addEventListener('click', () => finish(false));
+      dialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+        finish(true);
+      });
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+      yes.focus();
+    });
+  }
+
   private otherLanguage(): Language {
     const current = this.player.currentLanguage;
     return LANGUAGES.find((language) => language !== current) ?? current;
@@ -155,7 +199,9 @@ export class Chrome {
     this.submit.textContent = t('submit');
     this.previous.disabled = !this.player.canPress('previous');
     this.next.disabled = !this.player.canPress('next');
-    this.submit.hidden = !this.player.canPress('submit');
+    // Submit shows on slides that use it and waits for an answer.
+    this.submit.hidden = !this.player.hasButton('submit');
+    this.submit.disabled = !this.player.canPress('submit');
 
     this.menuTitle.textContent = course.title[language] || course.title.en;
     const logo = course.settings.logo ? resolveMedia(course.settings.logo, language) : null;

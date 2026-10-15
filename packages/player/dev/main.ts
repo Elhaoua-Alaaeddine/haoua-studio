@@ -6,6 +6,7 @@
 import '../fonts/fonts.css';
 import '../src/styles/player.css';
 import { BUILT_IN_VARIABLES, type Course } from '@haoua/course-format';
+import { MockAdapter } from '@haoua/lms';
 import { Player } from '../src/index';
 
 const params = new URLSearchParams(location.search);
@@ -16,13 +17,16 @@ if (numerals === 'arab' || numerals === 'latn') course.settings.numerals = numer
 const root = document.getElementById('player');
 if (!root) throw new Error('The dev page is missing #player.');
 const startSlide = course.slides[Number(params.get('slide') ?? '1') - 1];
+// The preview LMS: logs every call, as the editor's preview panel will show them.
+const lms = new MockAdapter({}, (call) => console.debug('[lms]', call.method, ...call.args));
 const player = new Player(root, course, {
   language: params.get('lang') === 'ar' ? 'ar' : 'en',
   ...(startSlide ? { slideId: startSlide.id } : {}),
   assetUrl: (key) => `/sample/assets/${key}`,
+  lms,
 });
 const score = params.get('score');
 if (score !== null) player.setVariable(BUILT_IN_VARIABLES.score, Number(score));
 
 // Exposed for end-to-end tests.
-Object.assign(window, { player });
+Object.assign(window, { player, lms });

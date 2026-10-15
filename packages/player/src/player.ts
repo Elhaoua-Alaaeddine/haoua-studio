@@ -6,11 +6,18 @@ import {
   type VariableType,
   type VariableValue,
 } from '@haoua/course-format';
+import type { LmsAdapter } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { fitStage } from './render/fit';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
-import { renderSlide, type SlideView, setLayerVisible, setObjectVisible } from './render/slide';
+import {
+  renderSlide,
+  type SlideView,
+  setLayerVisible,
+  setObjectVisible,
+  syncChoices,
+} from './render/slide';
 import {
   clickableObjects,
   dispatch,
@@ -19,10 +26,12 @@ import {
   jump,
   type PlayerEvent,
 } from './runtime/interpreter';
+import { LmsBridge } from './runtime/lms-bridge';
+import { select } from './runtime/quiz';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
 
 export interface PlayerOptions {
-  /** Starting language. Defaults to the course's default language. */
+  /** Starting language. Defaults to the LMS learner preference, then the course default. */
   language?: Language;
   /** Starting slide, for previewing from any slide. Defaults to the first. */
   slideId?: string;
@@ -32,9 +41,12 @@ export interface PlayerOptions {
   openUrl?: (url: string) => void;
   /** Show the bar and menu. Defaults to true; the editor's stage turns it off. */
   chrome?: boolean;
+  /** Where progress, score and interactions are reported. None: the course just plays. */
+  lms?: LmsAdapter;
 }
 
 export type PlayerListener = (state: PlayerState) => void;
+type PlayerButton = Extract<ClickTarget, { kind: 'player' }>['button'];
 
 const BUILT_IN_TYPES: Record<string, VariableType> = {
   [BUILT_IN_VARIABLES.language]: 'text',
@@ -46,10 +58,12 @@ const BUILT_IN_TYPES: Record<string, VariableType> = {
 export class Player {
   private state: PlayerState;
   private view: SlideView | undefined;
-  private score = 0;
+  /** False until the learner has answered the resume prompt; timelines wait for it. */
+  private started = false;
   private timelineTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners = new Set<PlayerListener>();
   private readonly chrome: Chrome | undefined;
+  private readonly lms: LmsBridge | undefined;
   private readonly viewport: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly resizeObserver: ResizeObserver | undefined;
@@ -60,7 +74,14 @@ export class Player {
     readonly course: Course,
     private readonly options: PlayerOptions = {},
   ) {
-    this.state = initialState(course, options);
+    this.lms = options.lms ? new LmsBridge(course, options.lms) : undefined;
+    const launch = this.lms?.start();
+    const language = options.language ?? launch?.language;
+    this.state = initialState(course, {
+      ...(language ? { language } : {}),
+      ...(options.slideId ? { slideId: options.slideId } : {}),
+    });
+
     root.classList.add('haoua-player');
     this.viewport = document.createElement('div');
     this.viewport.className = 'haoua-viewport';
@@ -83,7 +104,13 @@ export class Player {
     window.addEventListener('resize', this.onResize);
     this.render();
     if (options.chrome ?? true) this.chrome = new Chrome(this, root);
-    this.dispatch({ type: 'slideStart' });
+
+    const saved = launch?.saved;
+    if (saved && this.chrome && course.settings.player.resumePrompt) {
+      void this.chrome.askResume().then((resume) => this.begin(resume ? saved : null));
+    } else {
+      this.begin(saved ?? null);
+    }
   }
 
   /** URL of an asset file from its key. */
@@ -103,7 +130,7 @@ export class Player {
     return this.state;
   }
 
-  /** Called after every change, for chrome and the LMS layer. */
+  /** Called after every change, for the chrome. */
   subscribe(listener: PlayerListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
@@ -117,7 +144,8 @@ export class Player {
   }
 
   /** A player button (Next, Previous, Submit) was pressed. */
-  press(button: Extract<ClickTarget, { kind: 'player' }>['button']): void {
+  press(button: PlayerButton): void {
+    if (!this.canPress(button)) return;
     if (button === 'previous' && !handlesPlayerButton(this.course, this.state, 'previous')) {
       // Previous goes back by default, as in Storyline.
       this.goTo(jump(this.course, this.state, { kind: 'previous' }));
@@ -126,11 +154,22 @@ export class Player {
     this.dispatch({ type: 'click', target: { kind: 'player', button } });
   }
 
-  canPress(button: Extract<ClickTarget, { kind: 'player' }>['button']): boolean {
+  /** True when the slide offers this button at all (Submit shows only on question slides). */
+  hasButton(button: PlayerButton): boolean {
+    return button === 'previous' || handlesPlayerButton(this.course, this.state, button);
+  }
+
+  canPress(button: PlayerButton): boolean {
     if (button === 'previous') {
       return this.state.slideIndex > 0 || handlesPlayerButton(this.course, this.state, 'previous');
     }
-    return handlesPlayerButton(this.course, this.state, button);
+    if (!handlesPlayerButton(this.course, this.state, button)) return false;
+    const slide = this.course.slides[this.state.slideIndex];
+    if (button === 'submit' && slide?.question) {
+      // Submit needs an answer, once.
+      return !!this.state.quiz.selected[slide.id] && !this.state.quiz.answers[slide.id];
+    }
+    return true;
   }
 
   goToSlide(index: number): void {
@@ -142,17 +181,24 @@ export class Player {
     this.update({ ...this.state, language });
   }
 
-  /** Sets a variable, including the built-in score, and refreshes text that shows it. */
+  /** The learner picked an answer on the current question slide. */
+  selectChoice(choiceId: string): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    if (slide?.question)
+      this.update({ ...this.state, quiz: select(this.state.quiz, slide.id, choiceId) });
+  }
+
+  /** Sets a variable, or the built-in score for previews and tests. */
   setVariable(id: string, value: VariableValue): void {
     if (id === BUILT_IN_VARIABLES.score && typeof value === 'number') {
-      this.score = value;
-      this.refreshVariables();
+      this.update({ ...this.state, quiz: { ...this.state.quiz, score: value } });
     } else if (id in this.state.variables) {
       this.update({ ...this.state, variables: { ...this.state.variables, [id]: value } });
     }
   }
 
   destroy(): void {
+    this.lms?.terminate();
     this.chrome?.destroy();
     clearTimeout(this.timelineTimer);
     this.resizeObserver?.disconnect();
@@ -164,6 +210,16 @@ export class Player {
 
   // Internals ---------------------------------------------------------------------------------
 
+  /** Starts playing, from saved state when resuming. */
+  private begin(saved: PlayerState | null): void {
+    this.started = true;
+    if (saved) this.update(saved);
+    this.scheduleTimeline();
+    this.dispatch({ type: 'slideStart' });
+    // Save once at the start too, so the LMS has a bookmark before the first change.
+    this.lms?.save(this.state, this.state);
+  }
+
   private goTo(next: PlayerState): void {
     if (next.slideIndex === this.state.slideIndex) return;
     this.update(next);
@@ -172,13 +228,17 @@ export class Player {
 
   private update(next: PlayerState): void {
     const previous = this.state;
+    if (next === previous) return;
     this.state = next;
     if (next.slideIndex !== previous.slideIndex || next.language !== previous.language) {
       this.render();
     } else {
       this.syncVisibility();
-      if (next.variables !== previous.variables) this.refreshVariables();
+      if (next.variables !== previous.variables || next.quiz.score !== previous.quiz.score) {
+        this.refreshVariables();
+      }
     }
+    if (this.started) this.lms?.save(next, previous);
     for (const listener of this.listeners) listener(next);
   }
 
@@ -186,6 +246,8 @@ export class Player {
     if (effect.type === 'openUrl') {
       const open = this.options.openUrl ?? ((url) => window.open(url, '_blank', 'noopener'));
       open(effect.url);
+    } else {
+      this.lms?.report(effect, this.state);
     }
   }
 
@@ -200,18 +262,27 @@ export class Player {
       assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
       variable: (id) => this.variable(id),
+      ...(slide?.question
+        ? {
+            choices: {
+              question: slide.question,
+              selectedId: this.state.quiz.selected[slide.id] ?? null,
+              locked: !!this.state.quiz.answers[slide.id],
+              select: (choiceId: string) => this.selectChoice(choiceId),
+            },
+          }
+        : {}),
     };
   }
 
   private variable(id: string): { type: VariableType; value: VariableValue } | undefined {
     const type =
       BUILT_IN_TYPES[id] ?? this.course.variables.find((variable) => variable.id === id)?.type;
-    const value = variableValue(this.course, this.state, id, this.score);
+    const value = variableValue(this.course, this.state, id);
     return type && value !== undefined ? { type, value } : undefined;
   }
 
   private render(): void {
-    clearTimeout(this.timelineTimer);
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
     const slide = this.course.slides[this.state.slideIndex];
@@ -219,12 +290,18 @@ export class Player {
     this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
     this.syncVisibility();
     this.fit();
-    if (slide) {
-      const visit = this.state;
-      this.timelineTimer = setTimeout(() => {
-        if (this.state.slideIndex === visit.slideIndex) this.dispatch({ type: 'timelineEnd' });
-      }, slide.durationMs);
-    }
+    this.scheduleTimeline();
+  }
+
+  /** The slide's timeline ends after its duration; a new slide or language restarts it. */
+  private scheduleTimeline(): void {
+    clearTimeout(this.timelineTimer);
+    const slide = this.course.slides[this.state.slideIndex];
+    if (!this.started || !slide) return;
+    const visit = this.state.slideIndex;
+    this.timelineTimer = setTimeout(() => {
+      if (this.state.slideIndex === visit) this.dispatch({ type: 'timelineEnd' });
+    }, slide.durationMs);
   }
 
   private syncVisibility(): void {
@@ -239,6 +316,11 @@ export class Player {
         setObjectVisible(this.view, object.id, override ?? !object.hiddenAtStart);
       }
     }
+    syncChoices(
+      this.view,
+      this.state.quiz.selected[slide.id] ?? null,
+      !!this.state.quiz.answers[slide.id],
+    );
   }
 
   private refreshVariables(): void {

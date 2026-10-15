@@ -57,6 +57,14 @@ export function setLayerVisible(view: SlideView, layerId: string, visible: boole
   if (layer) layer.hidden = !visible;
 }
 
+/** Brings the choice list in line with the state: the picked choice, and locked once submitted. */
+export function syncChoices(view: SlideView, selectedId: string | null, locked: boolean): void {
+  for (const input of view.element.querySelectorAll<HTMLInputElement>('.haoua-choice input')) {
+    input.checked = input.value === selectedId;
+    input.disabled = locked;
+  }
+}
+
 export function setObjectVisible(view: SlideView, objectId: string, visible: boolean): void {
   const object = view.objects.get(objectId);
   if (object) object.hidden = !visible;

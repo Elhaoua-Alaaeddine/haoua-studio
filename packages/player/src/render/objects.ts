@@ -1,8 +1,10 @@
 import {
   type BoxStyle,
   type ButtonObject,
+  type ChoiceListObject,
   type CourseObject,
   type ImageObject,
+  type Question,
   resolveGeometry,
   resolveMedia,
   type ShapeObject,
@@ -20,6 +22,14 @@ export interface RenderContext extends TextContext {
   font: string;
   /** Objects some trigger reacts to when clicked; they become keyboard-operable. */
   clickable?: ReadonlySet<string>;
+  /** The slide's question, for its choice list. */
+  choices?: {
+    question: Question;
+    selectedId: string | null;
+    /** Submitted: the answer can't change until a retry. */
+    locked: boolean;
+    select(choiceId: string): void;
+  };
 }
 
 const VERTICAL_ALIGN: Record<BoxStyle['verticalAlign'], string> = {
@@ -91,11 +101,8 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
       if (object.shape === 'ellipse') hotspot.style.borderRadius = '50%';
       return hotspot;
     }
-    case 'choiceList': {
-      const list = document.createElement('div');
-      applyBox(list, object.style);
-      return list;
-    }
+    case 'choiceList':
+      return choiceList(object, context);
   }
 }
 
@@ -119,6 +126,44 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
   container.style.color = object.style.text.color;
   container.append(renderRichText(object.content[context.language], context));
   return container;
+}
+
+/**
+ * The answer choices as native radio buttons in a fieldset: arrow keys, screen readers and
+ * right-to-left layout all work without extra code. The legend carries the question.
+ */
+function choiceList(object: ChoiceListObject, context: RenderContext): HTMLElement {
+  const list = document.createElement('fieldset');
+  applyBox(list, object.style);
+  const choices = context.choices;
+  if (!choices) return list;
+  const legend = document.createElement('legend');
+  legend.className = 'haoua-visually-hidden';
+  legend.textContent = choices.question.prompt[context.language] || choices.question.prompt.en;
+  const items = document.createElement('div');
+  items.className = 'haoua-choices';
+  items.lang = context.language;
+  items.dir = context.textDirection;
+  items.style.fontFamily = fontStack(context.font);
+  items.style.fontSize = `${object.style.text.size}px`;
+  items.style.color = object.style.text.color;
+  for (const choice of choices.question.choices) {
+    const label = document.createElement('label');
+    label.className = 'haoua-choice';
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = `haoua-${object.id}`;
+    input.value = choice.id;
+    input.checked = choice.id === choices.selectedId;
+    input.disabled = choices.locked;
+    input.addEventListener('change', () => choices.select(choice.id));
+    const text = document.createElement('span');
+    text.textContent = choice.text[context.language] || choice.text.en;
+    label.append(input, text);
+    items.append(label);
+  }
+  list.append(legend, items);
+  return list;
 }
 
 export function fontStack(font: string): string {

@@ -53,8 +53,9 @@ function start(c: Course): PlayerState {
 describe('dispatch', () => {
   it('runs timeline-start triggers when a slide starts', () => {
     const c = course({ base1: [trigger({ type: 'timelineStart' }, [{ type: 'submitResults' }])] });
+    // No questions in this course, so the score is 0 and below the pass mark.
     expect(dispatch(c, initialState(c), { type: 'slideStart' }).effects).toEqual([
-      { type: 'submitResults' },
+      { type: 'resultsSubmitted', score: 0, passed: false },
     ]);
   });
 
@@ -154,7 +155,11 @@ describe('dispatch', () => {
         ]),
         trigger(clickPlayer('next'), [{ type: 'submitResults' }]),
       ],
-      base2: [trigger({ type: 'timelineStart' }, [{ type: 'submitAnswer' }])],
+      base2: [
+        trigger({ type: 'timelineStart' }, [
+          { type: 'setVariable', variableId: 'seen', operation: { kind: 'set', value: true } },
+        ]),
+      ],
     });
     const result = dispatch(
       c,
@@ -168,7 +173,9 @@ describe('dispatch', () => {
     expect(result.state.visibleLayers).toEqual([]);
     expect(result.state.objectVisibility).toEqual({});
     expect(result.state.visited).toEqual(['slide0000001', 'slide0000002']);
-    expect(result.effects).toEqual([{ type: 'submitAnswer' }]);
+    // The new slide's timeline started; the old slide's second trigger never ran.
+    expect(result.state.variables.seen).toBe(true);
+    expect(result.effects).toEqual([]);
   });
 
   it('jumps to a named slide or back, and ignores jumps off either end', () => {

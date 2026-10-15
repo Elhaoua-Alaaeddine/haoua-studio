@@ -71,14 +71,14 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Loads course.json; DOM rendering; stage scaled to fit with letterboxing
 - [x] Renders text, image, shape, button, hotspot
 - [x] Trigger interpreter (pure module, unit tested): timeline starts, click, timeline ends
-- [ ] Actions: jump to slide, set variable, show/hide object, submit quiz, open URL
-- [ ] Show/hide layer actions; open layers saved for resume
+- [x] Actions: jump to slide, set variable, show/hide object, submit quiz, open URL
+- [x] Show/hide layer actions; open layers saved for resume
 - [x] Variables, including references inside text rendered in `<bdi>`
 - [x] Player chrome: prev/next, menu, progress, language switch
 - [x] Full RTL mirroring of chrome via `dir="rtl"` and logical CSS properties
 - [ ] Arabic and English player labels, editable per course
-- [ ] Player settings: restricted menu navigation, resume prompt
-- [ ] Language switch keeps slide, variables and quiz state
+- [x] Player settings: restricted menu navigation, resume prompt
+- [x] Language switch keeps slide, variables and quiz state
 - [x] Numerals via `Intl.NumberFormat` with explicit `-u-nu-` extension
 - [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox
 - [x] Keyboard operable, visible focus, logical tab order

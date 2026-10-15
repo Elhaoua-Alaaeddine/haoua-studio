@@ -9,6 +9,7 @@ import type {
   VariableOperation,
   VariableValue,
 } from '@haoua/course-format';
+import { EMPTY_QUIZ, questionSlides, submitAnswer, submitResults } from './quiz';
 import { type PlayerState, variableValue } from './state';
 
 /** Things that happen to a course while it plays. */
@@ -20,9 +21,10 @@ export type PlayerEvent =
 /** Work the interpreter asks the player to do outside the state: the outside world. */
 export type Effect =
   | { type: 'openUrl'; url: string }
-  | { type: 'submitAnswer' }
-  | { type: 'submitResults' }
-  | { type: 'retryQuiz' };
+  /** A question was submitted: report the interaction. */
+  | { type: 'answered'; slideId: string; choiceId: string; correct: boolean }
+  /** Results were submitted: report score and Passed/Failed. */
+  | { type: 'resultsSubmitted'; score: number; passed: boolean };
 
 export interface DispatchResult {
   state: PlayerState;
@@ -169,17 +171,8 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
         },
         effects: [],
       };
-    case 'showLayer': {
-      const slide = currentSlide(course, state);
-      if (!slide?.layers.some((layer) => layer.id === action.layerId))
-        return { state, effects: [] };
-      if (state.visibleLayers.includes(action.layerId)) return { state, effects: [] };
-      return {
-        state: { ...state, visibleLayers: [...state.visibleLayers, action.layerId] },
-        effects: [],
-        layerStarted: action.layerId,
-      };
-    }
+    case 'showLayer':
+      return showLayer(course, state, action.layerId);
     case 'hideLayer':
       return {
         state: {
@@ -194,11 +187,49 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
     }
     case 'changeLanguage':
       return { state: { ...state, language: action.language }, effects: [] };
-    case 'submitAnswer':
-    case 'submitResults':
-    case 'retryQuiz':
-      return { state, effects: [{ type: action.type }] };
+    case 'submitAnswer': {
+      const slide = currentSlide(course, state);
+      const graded = slide ? submitAnswer(state.quiz, slide) : null;
+      if (!slide?.question || !graded) return { state, effects: [] };
+      const { feedback } = slide.question;
+      const layerId = graded.answer.correct ? feedback.correctLayerId : feedback.incorrectLayerId;
+      const answered = { ...state, quiz: graded.quiz };
+      const shown = layerId
+        ? showLayer(course, answered, layerId)
+        : { state: answered, effects: [] };
+      return { ...shown, effects: [{ type: 'answered', slideId: slide.id, ...graded.answer }] };
+    }
+    case 'submitResults': {
+      const quiz = submitResults(course, state.quiz);
+      const result = currentSlide(course, state)?.result;
+      const layerId = quiz.passed ? result?.passedLayerId : result?.failedLayerId;
+      const scored = { ...state, quiz };
+      const shown = layerId ? showLayer(course, scored, layerId) : { state: scored, effects: [] };
+      return {
+        ...shown,
+        effects: [
+          { type: 'resultsSubmitted', score: quiz.score ?? 0, passed: quiz.passed === true },
+        ],
+      };
+    }
+    case 'retryQuiz': {
+      const first = questionSlides(course)[0];
+      if (!course.settings.quiz.allowRetry || !first) return { state, effects: [] };
+      const reset = { ...state, quiz: EMPTY_QUIZ };
+      return { state: jump(course, reset, { kind: 'slide', slideId: first.id }), effects: [] };
+    }
   }
+}
+
+function showLayer(course: Course, state: PlayerState, layerId: string): ActionOutcome {
+  const slide = currentSlide(course, state);
+  if (!slide?.layers.some((layer) => layer.id === layerId)) return { state, effects: [] };
+  if (state.visibleLayers.includes(layerId)) return { state, effects: [] };
+  return {
+    state: { ...state, visibleLayers: [...state.visibleLayers, layerId] },
+    effects: [],
+    layerStarted: layerId,
+  };
 }
 
 /** Moves to a slide; out-of-range targets do nothing. Arriving resets the slide's layers. */

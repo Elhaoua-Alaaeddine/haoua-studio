@@ -32,6 +32,9 @@ function sampleCourse(): Plugin {
 
 export default defineConfig({
   plugins: [sampleCourse()],
+  // Pre-bundle up front: a dependency discovered mid-session makes Vite reload open pages,
+  // which breaks running end-to-end tests.
+  optimizeDeps: { include: ['lz-string'] },
   build: {
     outDir: 'dist',
     target: 'es2020',

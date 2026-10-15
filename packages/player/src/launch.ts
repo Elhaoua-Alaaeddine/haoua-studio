@@ -1,0 +1,76 @@
+import type { Course } from '@haoua/course-format';
+import { findScorm2004Api, Scorm2004Adapter } from '@haoua/lms';
+import { Player } from './player';
+import { canPlay } from './version';
+
+export type LaunchStandard = 'scorm2004' | 'none';
+
+const MESSAGES = {
+  unavailable: {
+    en: 'This course could not be loaded. Close it and open it again. If that does not help, contact your training team.',
+    ar: 'تعذّر تحميل هذه الدورة. أغلقها ثم افتحها مرة أخرى. إذا استمرت المشكلة، تواصل مع فريق التدريب.',
+  },
+  tooNew: {
+    en: 'This course needs a newer version of the player. Ask your training team to publish it again.',
+    ar: 'تحتاج هذه الدورة إلى إصدار أحدث من المشغّل. اطلب من فريق التدريب نشرها مرة أخرى.',
+  },
+} as const;
+
+/** Plays the package's course.json in `root`, reporting to the LMS standard it was published for. */
+export async function launch(root: HTMLElement, standard: LaunchStandard): Promise<Player | null> {
+  let course: Course;
+  try {
+    const response = await fetch('course.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`course.json: HTTP ${response.status}`);
+    course = (await response.json()) as Course;
+  } catch {
+    showMessage(root, MESSAGES.unavailable);
+    return null;
+  }
+  if (!canPlay(course.formatVersion)) {
+    showMessage(root, MESSAGES.tooNew);
+    return null;
+  }
+  const lms = standard === 'scorm2004' ? new Scorm2004Adapter(findScorm2004Api(window)) : undefined;
+  const player = new Player(root, course, lms ? { lms } : {});
+  // Keep <html lang dir> in step, for screen readers and form controls.
+  const syncDocument = () => {
+    document.documentElement.lang = player.currentLanguage;
+    document.documentElement.dir = course.settings.textDirection[player.currentLanguage];
+  };
+  syncDocument();
+  player.subscribe(syncDocument);
+  return player;
+}
+
+/** The learner's language isn't known yet, so the message comes in both. */
+function showMessage(root: HTMLElement, message: { en: string; ar: string }): void {
+  const box = document.createElement('div');
+  box.className = 'haoua-message';
+  box.setAttribute('role', 'alert');
+  for (const language of ['en', 'ar'] as const) {
+    const paragraph = document.createElement('p');
+    paragraph.lang = language;
+    paragraph.dir = language === 'ar' ? 'rtl' : 'ltr';
+    paragraph.textContent = message[language];
+    box.append(paragraph);
+  }
+  root.replaceChildren(box);
+}
+
+/**
+ * Starts the course when the bundle is loaded by a package's index.html as
+ * `<script src="haoua-player.js" data-lms="scorm2004">`. Loaded any other way (editor preview,
+ * tests), it does nothing.
+ */
+export function autoLaunch(): void {
+  const script = document.currentScript as HTMLScriptElement | null;
+  const value = script?.dataset.lms;
+  if (value !== 'scorm2004' && value !== 'none') return;
+  const start = () => {
+    const root = document.getElementById('haoua-course');
+    if (root) void launch(root, value);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+}

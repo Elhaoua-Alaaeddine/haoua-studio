@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // Three browsers at once need memory; more workers made Firefox time out on a 16 GB laptop.
+  workers: 2,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: PLAYER_DEV },
   webServer: {

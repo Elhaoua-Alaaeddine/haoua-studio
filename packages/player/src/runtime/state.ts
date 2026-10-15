@@ -4,6 +4,7 @@ import {
   type Language,
   type VariableValue,
 } from '@haoua/course-format';
+import { EMPTY_QUIZ, type QuizState } from './quiz';
 
 /** Everything that changes while a learner plays a course. Plain data, so it can be saved for resume. */
 export interface PlayerState {
@@ -17,6 +18,7 @@ export interface PlayerState {
   variables: Record<string, VariableValue>;
   /** Slide IDs the learner has reached, in first-visit order. */
   visited: string[];
+  quiz: QuizState;
 }
 
 export function initialState(
@@ -35,6 +37,7 @@ export function initialState(
     objectVisibility: {},
     variables: Object.fromEntries(course.variables.map((v) => [v.id, v.defaultValue])),
     visited: first ? [first.id] : [],
+    quiz: EMPTY_QUIZ,
   };
 }
 
@@ -49,13 +52,12 @@ export function variableValue(
   course: Course,
   state: PlayerState,
   id: string,
-  score = 0,
 ): VariableValue | undefined {
   switch (id) {
     case BUILT_IN_VARIABLES.language:
       return state.language;
     case BUILT_IN_VARIABLES.score:
-      return score;
+      return state.quiz.score ?? 0;
     case BUILT_IN_VARIABLES.progress:
       return progressPercent(course, state);
     default:
