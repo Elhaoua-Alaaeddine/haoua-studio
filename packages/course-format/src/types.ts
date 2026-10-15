@@ -1,0 +1,327 @@
+import type { RichText } from './rich-text';
+
+/** Every course holds both languages; the learner can switch at any time. */
+export const LANGUAGES = ['en', 'ar'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** One value per language. An empty string means "not translated yet". */
+export type LocalizedText = Record<Language, string>;
+
+export type TextDirection = 'ltr' | 'rtl';
+export type DirectionOverride = 'auto' | TextDirection;
+
+// Geometry ------------------------------------------------------------------------------------
+
+/** Position and size in stage pixels; rotation in degrees. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+/** Shared geometry plus optional per-language overrides that fall back to `base`. */
+export interface Geometry {
+  base: Rect;
+  en?: Partial<Rect>;
+  ar?: Partial<Rect>;
+}
+
+export function resolveGeometry(geometry: Geometry, language: Language): Rect {
+  return { ...geometry.base, ...geometry[language] };
+}
+
+// Media ---------------------------------------------------------------------------------------
+
+/** A file in the project's content-addressed assets/ folder. `key` is its file name. */
+export interface Asset {
+  key: string;
+  sha256: string;
+  ext: string;
+  mime: string;
+  bytes: number;
+  /** The file name the author imported, shown in the editor. */
+  name: string;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+
+/**
+ * A reference to media (image now; audio, video and captions later) with optional
+ * per-language variants that fall back to the shared one, like geometry (ADR 0003).
+ */
+export interface MediaRef {
+  base: string | null;
+  en?: string;
+  ar?: string;
+}
+
+export function resolveMedia(media: MediaRef, language: Language): string | null {
+  return media[language] ?? media.base;
+}
+
+// Objects -------------------------------------------------------------------------------------
+
+/** Placeholder for Phase 2 animations. The list is empty in Phase 1 but always present. */
+export interface AnimationSpec {
+  kind: 'entrance' | 'exit' | 'motionPath';
+}
+
+export interface TimelineRange {
+  startMs: number;
+  /** `null` means "until the end of the slide". */
+  endMs: number | null;
+}
+
+export interface TextStyle {
+  size: number;
+  color: string;
+}
+
+export interface BoxStyle {
+  fill: string | null;
+  stroke: string | null;
+  strokeWidth: number;
+  cornerRadius: number;
+  padding: number;
+  verticalAlign: 'top' | 'middle' | 'bottom';
+  opacity: number;
+  /** Default text style for runs that don't set their own. */
+  text: TextStyle;
+}
+
+interface ObjectBase {
+  id: string;
+  /** Author-facing name, shown in the editor and in trigger sentences. */
+  name: string;
+  geometry: Geometry;
+  altText: LocalizedText;
+  /** Decorative objects are hidden from screen readers. */
+  decorative: boolean;
+  /** `null` means automatic order. */
+  tabOrder: number | null;
+  timeline: TimelineRange;
+  animations: AnimationSpec[];
+  hiddenAtStart: boolean;
+}
+
+interface TextContent {
+  content: Record<Language, RichText>;
+  /** Per-language override of the course text direction for this box. */
+  textDirection: Partial<Record<Language, DirectionOverride>>;
+  style: BoxStyle;
+}
+
+export interface TextObject extends ObjectBase, TextContent {
+  type: 'text';
+}
+
+export type ShapeKind = 'rectangle' | 'ellipse';
+
+export interface ShapeObject extends ObjectBase, TextContent {
+  type: 'shape';
+  shape: ShapeKind;
+}
+
+export interface ButtonObject extends ObjectBase, TextContent {
+  type: 'button';
+}
+
+export interface CropRect {
+  /** Fractions of the source image, 0 to 1. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface ImageObject extends ObjectBase {
+  type: 'image';
+  media: MediaRef;
+  fit: 'contain' | 'cover' | 'fill';
+  crop: CropRect | null;
+}
+
+export interface HotspotObject extends ObjectBase {
+  type: 'hotspot';
+  shape: ShapeKind;
+}
+
+/** The answer choices of the slide's question, laid out as one accessible list. */
+export interface ChoiceListObject extends ObjectBase {
+  type: 'choiceList';
+  style: BoxStyle;
+}
+
+export type CourseObject =
+  | TextObject
+  | ShapeObject
+  | ButtonObject
+  | ImageObject
+  | HotspotObject
+  | ChoiceListObject;
+
+export type ObjectType = CourseObject['type'];
+
+// Triggers ------------------------------------------------------------------------------------
+
+export type PlayerButton = 'next' | 'previous' | 'submit';
+
+export type ClickTarget =
+  | { kind: 'object'; objectId: string }
+  | { kind: 'player'; button: PlayerButton };
+
+export type TriggerEvent =
+  | { type: 'timelineStart' }
+  | { type: 'timelineEnd' }
+  | { type: 'click'; target: ClickTarget };
+
+export type SlideTarget =
+  | { kind: 'next' }
+  | { kind: 'previous' }
+  | { kind: 'slide'; slideId: string };
+
+export type VariableValue = boolean | number | string;
+
+export type VariableOperation =
+  | { kind: 'set'; value: VariableValue }
+  | { kind: 'add'; amount: number }
+  | { kind: 'subtract'; amount: number }
+  | { kind: 'toggle' };
+
+export type Action =
+  | { type: 'jumpToSlide'; target: SlideTarget }
+  | { type: 'setVariable'; variableId: string; operation: VariableOperation }
+  | { type: 'showObject'; objectId: string }
+  | { type: 'hideObject'; objectId: string }
+  | { type: 'showLayer'; layerId: string }
+  | { type: 'hideLayer'; layerId: string }
+  | { type: 'submitAnswer' }
+  | { type: 'submitResults' }
+  | { type: 'retryQuiz' }
+  | { type: 'openUrl'; url: LocalizedText }
+  | { type: 'changeLanguage'; language: Language };
+
+export type ComparisonOperator =
+  | 'equals'
+  | 'notEquals'
+  | 'greaterThan'
+  | 'greaterOrEqual'
+  | 'lessThan'
+  | 'lessOrEqual';
+
+export interface Condition {
+  variableId: string;
+  operator: ComparisonOperator;
+  value: VariableValue;
+}
+
+export interface Trigger {
+  id: string;
+  /** Authors disable triggers instead of deleting them. */
+  enabled: boolean;
+  event: TriggerEvent;
+  /** All must hold (AND). */
+  conditions: Condition[];
+  actions: Action[];
+}
+
+// Variables -----------------------------------------------------------------------------------
+
+export type VariableType = 'boolean' | 'number' | 'text';
+
+export interface Variable {
+  id: string;
+  name: string;
+  type: VariableType;
+  defaultValue: VariableValue;
+}
+
+/** Read-only variables the player provides. Their IDs contain a dot, which generated IDs never do. */
+export const BUILT_IN_VARIABLES = {
+  language: 'builtin.language',
+  score: 'builtin.score',
+  progress: 'builtin.progress',
+} as const;
+
+// Quiz ----------------------------------------------------------------------------------------
+
+export interface Choice {
+  id: string;
+  /** ASCII ID sent to the LMS as the learner response. Display text is never sent. */
+  reportingId: string;
+  text: LocalizedText;
+}
+
+export interface Question {
+  /** ASCII ID sent to the LMS as the interaction ID. */
+  reportingId: string;
+  type: 'multipleChoice' | 'trueFalse';
+  /** Plain text of the question, used for the LMS interaction description. */
+  prompt: LocalizedText;
+  choices: Choice[];
+  correctChoiceId: string | null;
+  shuffle: boolean;
+  points: number;
+  feedback: { correctLayerId: string | null; incorrectLayerId: string | null };
+}
+
+export interface ResultSettings {
+  passedLayerId: string | null;
+  failedLayerId: string | null;
+}
+
+// Slides and course ---------------------------------------------------------------------------
+
+export interface Layer {
+  id: string;
+  name: string;
+  /** Back to front. */
+  objects: CourseObject[];
+  triggers: Trigger[];
+}
+
+export type SlideKind = 'content' | 'question' | 'result';
+
+export interface Slide {
+  id: string;
+  kind: SlideKind;
+  title: LocalizedText;
+  durationMs: number;
+  base: Layer;
+  layers: Layer[];
+  question?: Question;
+  result?: ResultSettings;
+}
+
+export type Numerals = 'latn' | 'arab';
+
+export interface CourseSettings {
+  stage: { width: number; height: number };
+  defaultLanguage: Language;
+  textDirection: Record<Language, TextDirection>;
+  numerals: Numerals;
+  fonts: Record<Language, string>;
+  quiz: { passMarkPercent: number; allowRetry: boolean };
+  player: {
+    restrictedNavigation: boolean;
+    resumePrompt: boolean;
+    showMenu: boolean;
+    showProgress: boolean;
+  };
+  /** Per-course overrides of the built-in player labels. */
+  labels: Record<Language, Record<string, string>>;
+}
+
+export interface Course {
+  formatVersion: number;
+  id: string;
+  title: LocalizedText;
+  settings: CourseSettings;
+  variables: Variable[];
+  slides: Slide[];
+  /** Only the assets the course references. */
+  assets: Asset[];
+}

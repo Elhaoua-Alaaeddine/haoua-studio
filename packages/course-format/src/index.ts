@@ -3,3 +3,6 @@
  * Independent of the editor's schemaVersion: bump it only when course.json changes shape.
  */
 export const COURSE_FORMAT_VERSION = 1;
+
+export * from './rich-text';
+export * from './types';
