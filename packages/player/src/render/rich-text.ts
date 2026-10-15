@@ -8,7 +8,7 @@ import type {
   VariableType,
   VariableValue,
 } from '@haoua/course-format';
-import { formatVariable } from './format';
+import { formatVariable, numberingFor } from './format';
 
 export interface TextContext {
   language: Language;
@@ -55,6 +55,12 @@ function renderInline(inline: Inline, context: TextContext): Node {
       isolate.className = 'haoua-var';
       isolate.dataset.variableId = inline.variableId;
       if (inline.format) isolate.dataset.format = inline.format;
+      if (context.variable(inline.variableId)?.type === 'number') {
+        // Numbers get a fixed direction instead of auto, because browsers' Intl data adds
+        // different invisible marks: Arabic-Indic digits read ٨٠٪ (sign at the reading end),
+        // Western digits read 80% in both languages.
+        isolate.dir = numberingFor(context.language, context.numerals) === 'arab' ? 'rtl' : 'ltr';
+      }
       isolate.textContent = variableText(isolate, context);
       return isolate;
     }
