@@ -30,16 +30,17 @@ test('plays the sample in both languages without any external request', async ({
 test('loads the bundled fonts from the package, Tajawal for Arabic', async ({ page, baseURL }) => {
   const urls = recordRequests(page);
   await page.goto('/dev/index.html?slide=2&lang=ar');
-  // Some browsers start loading a font only after first layout, so wait until it is in use.
+  // Some browsers start loading a font only after first layout, so wait until a Tajawal face
+  // has loaded. (document.fonts.check() is no use here: it is also true while no face matches.)
   await expect
-    .poll(() => page.evaluate(() => document.fonts.check('400 24px Tajawal', 'تحاول رسائل التصيّد')))
-    .toBe(true);
-  const families = await page.evaluate(() =>
-    [...document.fonts]
-      .filter((face) => face.status === 'loaded')
-      .map((face) => face.family.replaceAll('"', '')),
-  );
-  expect(families).toContain('Tajawal');
+    .poll(() =>
+      page.evaluate(() =>
+        [...document.fonts]
+          .filter((face) => face.status === 'loaded')
+          .map((face) => face.family.replaceAll('"', '')),
+      ),
+    )
+    .toContain('Tajawal');
   const fonts = urls.filter((url) => url.endsWith('.woff2'));
   expect(fonts.some((url) => url.includes('tajawal-arabic'))).toBe(true);
   expect(external(fonts, baseURL ?? '')).toEqual([]);
