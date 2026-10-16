@@ -18,6 +18,9 @@ export interface Editor {
   /** The slide on the stage; null when the course has no slides. */
   slideId: string | null;
   selectSlide(slideId: string | null): void;
+  /** The layer being edited on the stage: the slide's base layer or one of its layers. */
+  layerId: string;
+  selectLayer(layerId: string | null): void;
   /** Selected objects on the stage, in the order they were picked. */
   selection: string[];
   select(objectIds: string[]): void;
@@ -25,6 +28,11 @@ export interface Editor {
   language: Language;
   /** URL of an asset of the open project; the same function for the whole session. */
   assetUrl(key: string): string;
+  /**
+   * Runs a command (add, delete, move, rename) as its own undo step. Changes made close
+   * together are otherwise merged, which suits typing but not separate commands.
+   */
+  commit<T>(change: () => T): T;
   /** Tells the author something in the bar under the header; problems are announced. */
   notify(text: string, kind?: 'info' | 'problem'): void;
 }

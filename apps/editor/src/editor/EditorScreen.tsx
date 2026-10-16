@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
+import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
@@ -46,7 +47,13 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   const [failing, setFailing] = useState(session.status === 'failed');
   const [slideId, setSlideId] = useState<string | null>(() => current.slides[0]?.id ?? null);
   const [selection, setSelection] = useState<string[]>([]);
+  const [layerId, setLayerId] = useState<string | null>(null);
+  const selectLayer = useCallback((id: string | null) => {
+    setLayerId(id);
+    setSelection([]);
+  }, []);
   const selectSlide = useCallback((id: string | null) => {
+    setLayerId(null);
     setSlideId(id);
     setSelection([]);
   }, []);
@@ -109,11 +116,24 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     undo,
     slideId: shownSlideId,
     selectSlide,
+    // A layer that no longer exists (deleted, undone) falls back to the base layer.
+    layerId: (() => {
+      const slide = current.slides.find((s) => s.id === shownSlideId);
+      if (!slide) return '';
+      return slide.layers.some((layer) => layer.id === layerId) ? (layerId ?? '') : slide.base.id;
+    })(),
+    selectLayer,
     selection,
     select: setSelection,
     language: current.settings.defaultLanguage,
     assetUrl,
     notify,
+    commit: (change) => {
+      undo.stopCapturing();
+      const result = change();
+      undo.stopCapturing();
+      return result;
+    },
   };
 
   return (
@@ -180,7 +200,10 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
         )}
         <div className="flex min-h-0 flex-1">
           <SlideList />
-          <Stage />
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <Stage />
+            <LayersPanel />
+          </div>
         </div>
       </div>
     </EditorProvider>

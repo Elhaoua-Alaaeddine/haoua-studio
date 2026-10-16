@@ -40,22 +40,35 @@ interface StageToolbarProps {
  * (how it fits its frame, cropping, replacing it).
  */
 export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProps) {
-  const { current, course, platform, slideId, selection, select, language, notify } = useEditor();
+  const {
+    current,
+    course,
+    platform,
+    slideId,
+    selection,
+    select,
+    language,
+    notify,
+    layerId,
+    commit,
+  } = useEditor();
   const fitHelp = useId();
   const slide = current.slides.find((s) => s.id === slideId);
   if (!slide) return null;
-  const layerId = slide.base.id;
+  const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
   const only = selection.length === 1 ? selection[0] : undefined;
-  const image = slide.base.objects.find(
+  const image = layer.objects.find(
     (object): object is ImageObject => object.id === only && object.type === 'image',
   );
 
   const add = (kind: InsertKind) => {
-    const existing = slide.base.objects.map((object) => ({
+    const existing = layer.objects.map((object) => ({
       object,
       rect: resolveGeometry(object.geometry, language),
     }));
-    const id = insertObject(course, slide.id, layerId, kind, current.settings.stage, existing);
+    const id = commit(() =>
+      insertObject(course, slide.id, layer.id, kind, current.settings.stage, existing),
+    );
     if (kind === 'text') onTextAdded(id);
     else select([id]);
   };

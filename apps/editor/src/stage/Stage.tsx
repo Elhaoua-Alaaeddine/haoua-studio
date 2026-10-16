@@ -96,6 +96,7 @@ export function Stage() {
     undo,
     platform,
     notify,
+    layerId,
   } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const { stage } = current.settings;
@@ -112,14 +113,17 @@ export function Stage() {
   const surface = useRef<HTMLDivElement>(null);
   const instructions = useId();
 
-  const layerId = slide?.base.id ?? '';
+  // Only the layer being edited takes clicks; the base layer shows faded under another layer.
+  const layer = slide
+    ? ([slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base)
+    : undefined;
   const items: Item[] = useMemo(
     () =>
-      (slide?.base.objects ?? []).map((object) => ({
+      (layer?.objects ?? []).map((object) => ({
         object,
         rect: resolveGeometry(object.geometry, language),
       })),
-    [slide, language],
+    [layer, language],
   );
 
   useEffect(() => {
@@ -168,6 +172,11 @@ export function Stage() {
         element.style.opacity = '0.45';
       }
     }
+    for (const [id, element] of view.layers) {
+      const isBase = id === slide.base.id;
+      element.hidden = !isBase && id !== layerId;
+      element.style.opacity = isBase && layerId !== slide.base.id ? '0.4' : '';
+    }
     // The text being edited shows in the editor on top, not twice.
     const edited = editing ? view.objects.get(editing) : undefined;
     const text = edited?.querySelector<HTMLElement>('.haoua-text-content');
@@ -177,7 +186,7 @@ export function Stage() {
     if (cropped) cropped.style.visibility = 'hidden';
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl, editing, cropping]);
+  }, [drawing, assetUrl, editing, cropping, layerId]);
 
   // Cropping ends when its picture is no longer the one selected.
   const croppedItem = items.find((item) => item.object.id === cropping);
@@ -523,7 +532,7 @@ export function Stage() {
     .join(', ');
 
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {!editing && (
         <StageToolbar cropping={cropping} onCrop={setCropping} onTextAdded={startEditing} />
       )}
@@ -541,7 +550,7 @@ export function Stage() {
           }
         />
       )}
-      <div ref={area} className="relative flex-1 overflow-auto bg-muted" onWheel={onWheel}>
+      <div ref={area} className="relative min-h-0 flex-1 overflow-auto bg-muted" onWheel={onWheel}>
         {slide ? (
           <div
             className="relative"

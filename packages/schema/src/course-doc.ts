@@ -412,6 +412,39 @@ export class CourseDoc {
     });
   }
 
+  /** Renames a named layer. The base layer has no name of its own. */
+  renameLayer(slideId: string, layerId: string, name: string): void {
+    this.transact(() => {
+      if (layerId === this.baseLayerId(slideId)) throw new Error('The base layer has no name.');
+      this.layer(slideId, layerId).set('name', name);
+    });
+  }
+
+  /** Moves a named layer to `toIndex` among the named layers (the base layer stays below). */
+  moveLayer(slideId: string, layerId: string, toIndex: number): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      moveId(
+        requireArray(slide, 'layerOrder', 'layer order'),
+        requireEntity(slide, 'layers', 'layers'),
+        layerId,
+        toIndex,
+      );
+    });
+  }
+
+  /** Deletes a named layer and everything on it. Triggers that showed it simply do nothing. */
+  removeLayer(slideId: string, layerId: string): void {
+    this.transact(() => {
+      if (layerId === this.baseLayerId(slideId)) {
+        throw new Error('The base layer is the slide itself and can’t be deleted.');
+      }
+      const slide = this.slide(slideId);
+      requireEntity(slide, 'layers', 'layers').delete(layerId);
+      removeId(requireArray(slide, 'layerOrder', 'layer order'), layerId);
+    });
+  }
+
   private newLayer(id: string, name: string): YEntity {
     return new Y.Map<unknown>([
       ['id', id],

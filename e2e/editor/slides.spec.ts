@@ -11,9 +11,12 @@ const SAMPLE = [
   'Slide 5: Your result',
 ] as const;
 
+/** The slide list only: the layers panel lists options too. */
+const slideList = (page: Page) => page.getByRole('listbox', { name: 'Slides in course order' });
+
 async function openSample(page: Page) {
   await openEditor(page, { firstLaunch: true });
-  await expect(page.getByRole('option')).toHaveCount(5);
+  await expect(slideList(page).getByRole('option')).toHaveCount(5);
 }
 
 const names = (page: Page) =>
@@ -57,14 +60,14 @@ test('the keyboard selects, moves, duplicates and deletes slides; undo puts them
   ).toBeFocused();
 
   await page.keyboard.press('Control+d');
-  await expect(page.getByRole('option')).toHaveCount(6);
+  await expect(slideList(page).getByRole('option')).toHaveCount(6);
   await expect(
     page.getByRole('option', { name: 'Slide 4: Spot the phishing email' }),
   ).toBeFocused();
 
   await page.keyboard.press('Delete');
   await page.keyboard.press('Delete');
-  await expect(page.getByRole('option')).toHaveCount(4);
+  await expect(slideList(page).getByRole('option')).toHaveCount(4);
 
   for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
   expect(await names(page)).toEqual(SAMPLE);
@@ -79,7 +82,7 @@ test('New slide adds a blank slide after the selected one, also with Ctrl+M', as
     'true',
   );
   await page.keyboard.press('Control+m');
-  await expect(page.getByRole('option')).toHaveCount(7);
+  await expect(slideList(page).getByRole('option')).toHaveCount(7);
   await expect(page.getByRole('option', { name: 'Slide 4: Untitled slide' })).toHaveAttribute(
     'aria-selected',
     'true',

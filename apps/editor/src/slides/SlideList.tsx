@@ -27,7 +27,7 @@ const THUMBNAIL_WIDTH = 176;
  */
 export function SlideList() {
   const editor = useEditor();
-  const { course, current, slideId, selectSlide } = editor;
+  const { course, current, slideId, selectSlide, commit } = editor;
   const slides = current.slides;
   const list = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -42,9 +42,9 @@ export function SlideList() {
     list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
   }, [slideId, slides.length]);
 
-  const add = () => selectSlide(addSlideAfter(course, slideId));
-  const duplicate = () => slideId && selectSlide(course.duplicateSlide(slideId));
-  const remove = () => slideId && selectSlide(deleteSlide(course, slideId));
+  const add = () => selectSlide(commit(() => addSlideAfter(course, slideId)));
+  const duplicate = () => slideId && selectSlide(commit(() => course.duplicateSlide(slideId)));
+  const remove = () => slideId && selectSlide(commit(() => deleteSlide(course, slideId)));
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (!slideId) return;
@@ -53,8 +53,8 @@ export function SlideList() {
     const actions: Partial<Record<NonNullable<typeof command>, () => void>> = {
       previousItem: () => selectSlide(slides[Math.max(0, index - 1)]?.id ?? slideId),
       nextItem: () => selectSlide(slides[Math.min(slides.length - 1, index + 1)]?.id ?? slideId),
-      moveUp: () => moveSlideBy(course, slideId, -1),
-      moveDown: () => moveSlideBy(course, slideId, 1),
+      moveUp: () => commit(() => moveSlideBy(course, slideId, -1)),
+      moveDown: () => commit(() => moveSlideBy(course, slideId, 1)),
       duplicate,
       delete: remove,
     };
@@ -68,7 +68,8 @@ export function SlideList() {
   };
 
   const onDragEnd = (event: DragEndEvent) => {
-    if (event.over) moveSlideOnto(course, String(event.active.id), String(event.over.id));
+    const over = event.over;
+    if (over) commit(() => moveSlideOnto(course, String(event.active.id), String(over.id)));
   };
 
   return (
