@@ -68,3 +68,21 @@ body,
 body {
   @apply bg-background font-sans text-foreground antialiased;
 }
+
+/* Text being edited on the stage: spaced like the player draws it (player.css). */
+.haoua-editing p {
+  margin: 0;
+}
+
+.haoua-editing ul,
+.haoua-editing ol {
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+.haoua-variable-chip {
+  border-radius: 3px;
+  background: var(--accent);
+  padding-inline: 2px;
+  unicode-bidi: isolate;
+}

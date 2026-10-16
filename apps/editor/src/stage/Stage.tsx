@@ -1,5 +1,6 @@
 import { type CourseObject, type Rect, resolveGeometry } from '@haoua/course-format';
 import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
+import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { MinusIcon, PlusIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -11,10 +12,14 @@ import {
   useState,
   type WheelEvent,
 } from 'react';
+import type * as Y from 'yjs';
 import { Button } from '../components/ui/button';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
+import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
+import { TextEditor } from '../text/TextEditor';
+import { TextToolbar } from '../text/TextToolbar';
 import {
   type Box,
   bounds,
@@ -46,15 +51,22 @@ interface Item {
   rect: Rect;
 }
 
+type TextObject = Extract<CourseObject, { type: 'text' | 'shape' | 'button' }>;
+
+function hasText(object: CourseObject | undefined): object is TextObject {
+  return object?.type === 'text' || object?.type === 'shape' || object?.type === 'button';
+}
+
 /**
  * The slide being edited. Objects are drawn by the player's renderers; a transparent layer
  * on top takes the mouse and keyboard: click to select (Shift or Ctrl adds), drag a box to
  * select several, drag to move with snapping (Alt turns it off), handles to resize (Shift
  * keeps the proportions), arrows to nudge, Delete to remove, Ctrl+wheel to zoom.
+ * Double-click, Enter or F2 edits a box's text in place; Escape or a click outside ends it.
  */
 export function Stage() {
   const editor = useEditor();
-  const { current, slideId, language, assetUrl, course, selection, select } = editor;
+  const { current, slideId, language, assetUrl, course, selection, select, undo } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const { stage } = current.settings;
   const area = useRef<HTMLDivElement>(null);
@@ -64,6 +76,9 @@ export function Stage() {
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [drag, setDrag] = useState<Drag | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [textEditor, setTextEditor] = useState<TextEditorInstance | null>(null);
+  const surface = useRef<HTMLDivElement>(null);
   const instructions = useId();
 
   const layerId = slide?.base.id ?? '';
@@ -122,9 +137,37 @@ export function Stage() {
         element.style.opacity = '0.45';
       }
     }
+    // The text being edited shows in the editor on top, not twice.
+    const edited = editing ? view.objects.get(editing) : undefined;
+    const text = edited?.querySelector<HTMLElement>('.haoua-text-content');
+    if (text) text.style.visibility = 'hidden';
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl]);
+  }, [drawing, assetUrl, editing]);
+
+  // Stop editing when the box goes away: another slide, a delete, an undo.
+  const editingItem = items.find((item) => item.object.id === editing);
+  useEffect(() => {
+    if (editing && !editingItem) setEditing(null);
+  }, [editing, editingItem]);
+
+  const startEditing = (id: string) => {
+    select([id]);
+    setEditing(id);
+  };
+
+  const stopEditing = () => {
+    setEditing(null);
+    surface.current?.focus();
+  };
+
+  const fragmentOf = (objectId: string): Y.XmlFragment | null => {
+    if (!slide) return null;
+    const content = course.object(slide.id, layerId, objectId).get('content') as
+      | Y.Map<Y.XmlFragment>
+      | undefined;
+    return content?.get(language) ?? null;
+  };
 
   // While dragging, move the drawn objects directly; the course changes once, on release.
   useEffect(() => {
@@ -161,8 +204,14 @@ export function Stage() {
 
   const rectOf = (id: string) => items.find((item) => item.object.id === id)?.rect;
 
+  const onDoubleClick = (event: { clientX: number; clientY: number }) => {
+    const hit = hitTest(items, toStage(event));
+    if (hit && hasText(hit.object)) startEditing(hit.object.id);
+  };
+
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !slide) return;
+    if (editing) setEditing(null);
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     const point = toStage(event);
@@ -276,7 +325,16 @@ export function Stage() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (!slide) return;
+    // A text box is opening and takes focus in a moment: its keys are not stage commands.
+    if (!slide || editing) return;
+    const only = selection.length === 1 ? selection[0] : undefined;
+    if ((event.key === 'Enter' || event.key === 'F2') && only) {
+      if (hasText(items.find((item) => item.object.id === only)?.object)) {
+        event.preventDefault();
+        startEditing(only);
+      }
+      return;
+    }
     const step = event.shiftKey ? 10 : 1;
     const nudges: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -349,6 +407,7 @@ export function Stage() {
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
+      {textEditor && editing && <TextToolbar editor={textEditor} />}
       <div ref={area} className="relative flex-1 overflow-auto bg-muted" onWheel={onWheel}>
         {slide ? (
           <div
@@ -386,6 +445,8 @@ export function Stage() {
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
                 onKeyDown={onKeyDown}
+                onDoubleClick={onDoubleClick}
+                ref={surface}
               >
                 {selectedBoxes.map(({ id, box }) => (
                   <div
@@ -440,6 +501,30 @@ export function Stage() {
                   />
                 )}
               </div>
+              {editingItem &&
+                hasText(editingItem.object) &&
+                (() => {
+                  const fragment = fragmentOf(editingItem.object.id);
+                  const object = editingItem.object;
+                  return fragment ? (
+                    <TextEditor
+                      key={`${object.id}-${language}`}
+                      fragment={fragment}
+                      box={editingItem.rect}
+                      scale={scale}
+                      style={object.style}
+                      font={current.settings.fonts[language]}
+                      language={language}
+                      dir={
+                        object.textDirection[language] ?? current.settings.textDirection[language]
+                      }
+                      variableLabel={(id) => variableLabel(current, id)}
+                      undo={undo}
+                      onExit={stopEditing}
+                      onReady={setTextEditor}
+                    />
+                  ) : null;
+                })()}
             </div>
           </div>
         ) : (

@@ -1,0 +1,197 @@
+import { type Editor, useEditorState } from '@tiptap/react';
+import {
+  AlignCenterIcon,
+  AlignJustifyIcon,
+  AlignLeftIcon,
+  AlignRightIcon,
+  BoldIcon,
+  ItalicIcon,
+  ListIcon,
+  ListOrderedIcon,
+  UnderlineIcon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+import { t } from '../i18n';
+import { cn } from '../lib/utils';
+
+const SIZES = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 96];
+
+interface ToggleProps {
+  label: string;
+  hint: string;
+  pressed: boolean;
+  onPress(): void;
+  children: ReactNode;
+}
+
+function Toggle({ label, hint, pressed, onPress, children }: ToggleProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={hint}
+      // Keep the text selection: the editor must not lose focus to the toolbar.
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onPress}
+      className={cn(
+        'inline-flex size-8 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4',
+        pressed && 'bg-accent text-primary ring-1 ring-primary/40',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/**
+ * Formatting for the text box being edited: bold, italic, underline, size, colour,
+ * alignment, lists and paragraph direction. The paragraph direction buttons say which
+ * Windows shortcut does the same.
+ */
+export function TextToolbar({ editor }: { editor: Editor }) {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: e.isActive('bold'),
+      italic: e.isActive('italic'),
+      underline: e.isActive('underline'),
+      bullet: e.isActive('bulletList'),
+      ordered: e.isActive('orderedList'),
+      align: (['start', 'center', 'end', 'justify'] as const).find((a) =>
+        e.isActive({ textAlign: a }),
+      ),
+      dir: (e.getAttributes('paragraph').dir as string | null) ?? null,
+      size: (e.getAttributes('textStyle').fontSize as string | undefined) ?? '',
+      color: (e.getAttributes('textStyle').color as string | undefined) ?? '',
+    }),
+  });
+  const chain = () => editor.chain().focus();
+
+  return (
+    <div
+      role="toolbar"
+      aria-label={t('text.toolbar')}
+      className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1"
+    >
+      <Toggle
+        label={t('text.bold')}
+        hint={t('text.boldHint')}
+        pressed={state.bold}
+        onPress={() => chain().toggleBold().run()}
+      >
+        <BoldIcon aria-hidden="true" />
+      </Toggle>
+      <Toggle
+        label={t('text.italic')}
+        hint={t('text.italicHint')}
+        pressed={state.italic}
+        onPress={() => chain().toggleItalic().run()}
+      >
+        <ItalicIcon aria-hidden="true" />
+      </Toggle>
+      <Toggle
+        label={t('text.underline')}
+        hint={t('text.underlineHint')}
+        pressed={state.underline}
+        onPress={() => chain().toggleUnderline().run()}
+      >
+        <UnderlineIcon aria-hidden="true" />
+      </Toggle>
+      <span className="mx-1 h-5 w-px bg-border" />
+      <select
+        aria-label={t('text.size')}
+        title={t('text.size')}
+        value={state.size}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value) chain().setFontSize(value).run();
+          else chain().unsetFontSize().run();
+        }}
+        className="h-8 rounded-md border bg-background px-1 text-sm"
+      >
+        <option value="">{t('text.sizeDefault')}</option>
+        {SIZES.map((size) => (
+          <option key={size} value={`${size}px`}>
+            {size}
+          </option>
+        ))}
+      </select>
+      <input
+        type="color"
+        aria-label={t('text.color')}
+        title={t('text.color')}
+        value={state.color || '#1f2937'}
+        onChange={(event) => chain().setColor(event.target.value).run()}
+        className="h-8 w-9 cursor-pointer rounded-md border bg-background p-0.5"
+      />
+      <span className="mx-1 h-5 w-px bg-border" />
+      {(
+        [
+          ['start', 'text.alignStart', AlignLeftIcon],
+          ['center', 'text.alignCenter', AlignCenterIcon],
+          ['end', 'text.alignEnd', AlignRightIcon],
+          ['justify', 'text.alignJustify', AlignJustifyIcon],
+        ] as const
+      ).map(([alignment, key, Icon]) => (
+        <Toggle
+          key={alignment}
+          label={t(key)}
+          hint={t(key)}
+          pressed={state.align === alignment}
+          onPress={() =>
+            state.align === alignment
+              ? chain().unsetTextAlign().run()
+              : chain().setTextAlign(alignment).run()
+          }
+        >
+          <Icon aria-hidden="true" />
+        </Toggle>
+      ))}
+      <span className="mx-1 h-5 w-px bg-border" />
+      <Toggle
+        label={t('text.bullets')}
+        hint={t('text.bullets')}
+        pressed={state.bullet}
+        onPress={() => chain().toggleBulletList().run()}
+      >
+        <ListIcon aria-hidden="true" />
+      </Toggle>
+      <Toggle
+        label={t('text.numbers')}
+        hint={t('text.numbers')}
+        pressed={state.ordered}
+        onPress={() => chain().toggleOrderedList().run()}
+      >
+        <ListOrderedIcon aria-hidden="true" />
+      </Toggle>
+      <span className="mx-1 h-5 w-px bg-border" />
+      <fieldset className="flex items-center gap-1">
+        <legend className="sr-only">{t('text.paragraphDirection')}</legend>
+        {(
+          [
+            [null, 'text.dirBox', 'text.dirBoxHint'],
+            ['auto', 'text.dirAuto', 'text.dirAutoHint'],
+            ['ltr', 'text.dirLtr', 'text.dirLtrHint'],
+            ['rtl', 'text.dirRtl', 'text.dirRtlHint'],
+          ] as const
+        ).map(([dir, label, hint]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={state.dir === dir}
+            title={t(hint)}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => chain().setParagraphDirection(dir).run()}
+            className={cn(
+              'h-8 rounded-md px-2 text-xs outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50',
+              state.dir === dir && 'bg-accent text-primary ring-1 ring-primary/40',
+            )}
+          >
+            {t(label)}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  );
+}

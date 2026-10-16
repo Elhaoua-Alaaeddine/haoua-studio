@@ -1,4 +1,5 @@
 import { createUndoManager } from '@haoua/schema';
+import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
@@ -25,8 +26,13 @@ interface EditorScreenProps {
 export function EditorScreen({ project, platform, saveError, onClose }: EditorScreenProps) {
   const { session, info, course } = project;
   const view = useMemo(() => new CourseView(session.doc), [session]);
-  // Lives as long as the session's document; both go when the project closes.
-  const undo = useMemo(() => createUndoManager(session.doc), [session]);
+  // Lives as long as the session's document; both go when the project closes. Typing in a
+  // text box joins the same history, so it can be undone after leaving the box.
+  const undo = useMemo(() => {
+    const manager = createUndoManager(session.doc);
+    manager.addTrackedOrigin(ySyncPluginKey);
+    return manager;
+  }, [session]);
   const current = useCourse(view);
   const [notice, setNotice] = useState(project.notice);
   const [failing, setFailing] = useState(session.status === 'failed');

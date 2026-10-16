@@ -1,3 +1,11 @@
 packages:
   - apps/*
   - packages/*
+
+packageExtensions:
+  # The binding's built code never imports y-protocols; only its type declarations do, for a
+  # cursor plugin the editor doesn't use. Optional, so pnpm doesn't install an unapproved package.
+  '@tiptap/y-tiptap':
+    peerDependenciesMeta:
+      y-protocols:
+        optional: true
