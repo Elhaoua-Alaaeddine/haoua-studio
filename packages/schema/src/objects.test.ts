@@ -51,3 +51,49 @@ describe('removeObject', () => {
     expect(course.objectIds(address.slideId, address.layerId)).toEqual([]);
   });
 });
+
+describe('object fields and style', () => {
+  it('change plain fields the object type has', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide();
+    const layerId = course.baseLayerId(slideId);
+    const objectId = course.addObject(slideId, layerId, {
+      type: 'image',
+      name: 'Mockup',
+      rect: { x: 0, y: 0, width: 400, height: 300 },
+      media: { base: 'a.png' },
+    });
+    const address = { slideId, layerId, objectId };
+    course.setObjectFields(address, {
+      name: 'Email mockup',
+      fit: 'cover',
+      crop: { x: 0.1, y: 0, width: 0.8, height: 1 },
+      decorative: true,
+    });
+    const image = toCourseJson(doc).slides[0]?.base.objects[0];
+    expect(image).toMatchObject({
+      name: 'Email mockup',
+      fit: 'cover',
+      crop: { x: 0.1, y: 0, width: 0.8, height: 1 },
+      decorative: true,
+    });
+    expect(() => course.setObjectFields(address, { shape: 'ellipse' })).toThrow(
+      'A image object has no shape.',
+    );
+  });
+
+  it('change only the style fields given', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide();
+    const layerId = course.baseLayerId(slideId);
+    const objectId = course.addObject(slideId, layerId, {
+      type: 'button',
+      name: 'Next',
+      rect: { x: 0, y: 0, width: 200, height: 60 },
+    });
+    course.setStyle({ slideId, layerId, objectId }, { fill: '#B91C1C', text: { size: 30 } });
+    expect(toCourseJson(doc).slides[0]?.base.objects[0]).toMatchObject({
+      style: { fill: '#B91C1C', cornerRadius: 8, text: { size: 30, color: '#FFFFFF' } },
+    });
+  });
+});

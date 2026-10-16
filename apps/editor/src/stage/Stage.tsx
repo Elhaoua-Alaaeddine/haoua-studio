@@ -1,4 +1,10 @@
-import { type CourseObject, type Rect, resolveGeometry } from '@haoua/course-format';
+import {
+  type CourseObject,
+  type ImageObject,
+  type Rect,
+  resolveGeometry,
+  resolveMedia,
+} from '@haoua/course-format';
 import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { MinusIcon, PlusIcon } from 'lucide-react';
@@ -18,8 +24,11 @@ import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
+import { insertPictures } from '../insert/insert-pictures';
+import { StageToolbar } from '../insert/StageToolbar';
 import { TextEditor } from '../text/TextEditor';
 import { TextToolbar } from '../text/TextToolbar';
+import { CropOverlay } from './CropOverlay';
 import {
   type Box,
   bounds,
@@ -36,6 +45,7 @@ import {
   snapResize,
   stepZoom,
 } from './geometry';
+import { cropTo, fullPicture } from './pictures';
 
 /** Snapping reaches this far, in screen pixels, whatever the zoom. */
 const SNAP_PX = 6;
@@ -44,7 +54,16 @@ const MARGIN = 32;
 type Drag =
   | { kind: 'move'; start: Point; originals: Map<string, Box>; preview: Map<string, Box> }
   | { kind: 'resize'; id: string; handle: Handle; start: Point; original: Box; preview: Box }
-  | { kind: 'marquee'; start: Point; current: Point };
+  | { kind: 'marquee'; start: Point; current: Point }
+  | {
+      kind: 'crop';
+      id: string;
+      handle: Handle;
+      start: Point;
+      full: Box;
+      original: Box;
+      preview: Box;
+    };
 
 interface Item {
   object: CourseObject;
@@ -66,7 +85,18 @@ function hasText(object: CourseObject | undefined): object is TextObject {
  */
 export function Stage() {
   const editor = useEditor();
-  const { current, slideId, language, assetUrl, course, selection, select, undo } = editor;
+  const {
+    current,
+    slideId,
+    language,
+    assetUrl,
+    course,
+    selection,
+    select,
+    undo,
+    platform,
+    notify,
+  } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const { stage } = current.settings;
   const area = useRef<HTMLDivElement>(null);
@@ -78,6 +108,7 @@ export function Stage() {
   const [guides, setGuides] = useState<Guide[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [textEditor, setTextEditor] = useState<TextEditorInstance | null>(null);
+  const [cropping, setCropping] = useState<string | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const instructions = useId();
 
@@ -141,9 +172,47 @@ export function Stage() {
     const edited = editing ? view.objects.get(editing) : undefined;
     const text = edited?.querySelector<HTMLElement>('.haoua-text-content');
     if (text) text.style.visibility = 'hidden';
+    // The picture being cropped is drawn by the crop overlay instead.
+    const cropped = cropping ? view.objects.get(cropping) : undefined;
+    if (cropped) cropped.style.visibility = 'hidden';
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl, editing]);
+  }, [drawing, assetUrl, editing, cropping]);
+
+  // Cropping ends when its picture is no longer the one selected.
+  const croppedItem = items.find((item) => item.object.id === cropping);
+  useEffect(() => {
+    if (cropping && (!croppedItem || selection.length !== 1 || selection[0] !== cropping)) {
+      setCropping(null);
+    }
+  }, [cropping, croppedItem, selection]);
+
+  // Pictures dropped from Explorer land where they were dropped, or mid-stage.
+  useEffect(
+    () =>
+      platform.onFilesDropped(async (paths, at) => {
+        if (!slide) return;
+        const rect = host.current?.getBoundingClientRect();
+        const inside =
+          rect &&
+          at.x >= rect.left &&
+          at.x <= rect.right &&
+          at.y >= rect.top &&
+          at.y <= rect.bottom;
+        const point =
+          inside && rect
+            ? { x: (at.x - rect.left) / scale, y: (at.y - rect.top) / scale }
+            : undefined;
+        const { added, problems } = await insertPictures(
+          { course, platform, slideId: slide.id, layerId, stage },
+          paths,
+          point,
+        );
+        if (added.length) select(added);
+        if (problems.length) notify(problems.join(' '), 'problem');
+      }),
+    [platform, slide, layerId, scale, course, stage, select, notify],
+  );
 
   // Stop editing when the box goes away: another slide, a delete, an undo.
   const editingItem = items.find((item) => item.object.id === editing);
@@ -215,6 +284,24 @@ export function Stage() {
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     const point = toStage(event);
+    const cropHandle = (event.target as HTMLElement).dataset.cropHandle as Handle | undefined;
+    if (cropping && croppedItem && croppedItem.object.type === 'image') {
+      if (cropHandle) {
+        const window = croppedItem.rect;
+        const full = fullPicture(window, croppedItem.object.crop);
+        setDrag({
+          kind: 'crop',
+          id: cropping,
+          handle: cropHandle,
+          start: point,
+          full,
+          original: window,
+          preview: window,
+        });
+        return;
+      }
+      setCropping(null);
+    }
     const handle = (event.target as HTMLElement).dataset.handle as Handle | undefined;
     const only = selection.length === 1 ? selection[0] : undefined;
     const original = only ? rectOf(only) : undefined;
@@ -269,6 +356,15 @@ export function Stage() {
       );
       setGuides(snap.guides);
       setDrag({ ...drag, preview });
+    } else if (drag.kind === 'crop') {
+      const raw = resize(
+        drag.original,
+        drag.handle,
+        point.x - drag.start.x,
+        point.y - drag.start.y,
+        event.shiftKey,
+      );
+      setDrag({ ...drag, preview: cropTo(drag.full, raw).frame });
     } else {
       const raw = resize(
         drag.original,
@@ -287,6 +383,16 @@ export function Stage() {
 
   const onPointerUp = () => {
     if (!drag || !slide) return;
+    if (drag.kind === 'crop') {
+      const { frame, crop } = cropTo(drag.full, drag.preview);
+      const address = { slideId: slide.id, layerId, objectId: drag.id };
+      course.transact(() => {
+        course.setObjectFields(address, { crop });
+        course.editGeometry(address, language, rounded(frame));
+      });
+      setDrag(null);
+      return;
+    }
     if (drag.kind === 'marquee') {
       const box = boxFrom(drag.start, drag.current);
       if (box.width > 2 || box.height > 2) {
@@ -327,6 +433,11 @@ export function Stage() {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // A text box is opening and takes focus in a moment: its keys are not stage commands.
     if (!slide || editing) return;
+    if (cropping && (event.key === 'Escape' || event.key === 'Enter')) {
+      event.preventDefault();
+      setCropping(null);
+      return;
+    }
     const only = selection.length === 1 ? selection[0] : undefined;
     if ((event.key === 'Enter' || event.key === 'F2') && only) {
       if (hasText(items.find((item) => item.object.id === only)?.object)) {
@@ -393,12 +504,18 @@ export function Stage() {
     setZoom(stepZoom(scale, event.deltaY < 0 ? 1 : -1));
   };
 
-  const selectedBoxes = selection.flatMap((id) => {
-    const preview =
-      drag?.kind === 'move' ? drag.preview.get(id) : drag?.kind === 'resize' ? drag.preview : null;
-    const rect = preview ?? rectOf(id);
-    return rect ? [{ id, box: rect }] : [];
-  });
+  const selectedBoxes = selection
+    .filter((id) => id !== cropping)
+    .flatMap((id) => {
+      const preview =
+        drag?.kind === 'move'
+          ? drag.preview.get(id)
+          : drag?.kind === 'resize'
+            ? drag.preview
+            : null;
+      const rect = preview ?? rectOf(id);
+      return rect ? [{ id, box: rect }] : [];
+    });
   const only = selectedBoxes.length === 1 ? selectedBoxes[0] : undefined;
   const names = selection
     .map((id) => items.find((item) => item.object.id === id)?.object.name)
@@ -407,6 +524,7 @@ export function Stage() {
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
+      {!editing && <StageToolbar cropping={cropping} onCrop={setCropping} />}
       {textEditor && editingItem && hasText(editingItem.object) && slide && (
         <TextToolbar
           editor={textEditor}
@@ -452,7 +570,7 @@ export function Stage() {
                 aria-describedby={instructions}
                 // biome-ignore lint/a11y/noNoninteractiveTabindex: a custom keyboard widget, which is what the application role is for
                 tabIndex={0}
-                className="absolute inset-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="absolute inset-0 select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
@@ -486,6 +604,18 @@ export function Stage() {
                       }}
                     />
                   ))}
+                {croppedItem &&
+                  croppedItem.object.type === 'image' &&
+                  (() => {
+                    const image = croppedItem.object as ImageObject;
+                    const key = resolveMedia(image.media, language);
+                    const window = drag?.kind === 'crop' ? drag.preview : croppedItem.rect;
+                    const full =
+                      drag?.kind === 'crop' ? drag.full : fullPicture(croppedItem.rect, image.crop);
+                    return key ? (
+                      <CropOverlay full={full} window={window} url={assetUrl(key)} scale={scale} />
+                    ) : null;
+                  })()}
                 {guides.map((guide) => (
                   <div
                     key={`${guide.axis}${guide.at}`}

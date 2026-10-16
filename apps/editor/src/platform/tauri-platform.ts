@@ -1,5 +1,6 @@
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 import { t } from '../i18n';
@@ -8,6 +9,7 @@ import {
   createProject,
   ensureDeviceId,
   type ImportedAsset,
+  importAsset,
   importPackage,
   openProject,
   TauriBackend,
@@ -23,6 +25,7 @@ export class TauriPlatform implements Platform {
   private root: string | null = null;
 
   deviceId = ensureDeviceId;
+  importAsset = importAsset;
 
   createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo> {
     return this.opened(createProject(parent, name, schemaVersion));
@@ -71,6 +74,32 @@ export class TauriPlatform implements Platform {
       filters: [{ name: t('home.projectFiles'), extensions: ['haoua', 'haouapkg'] }],
     });
     return typeof picked === 'string' ? picked : null;
+  }
+
+  async pickPictures(): Promise<string[]> {
+    const picked = await open({
+      title: t('pictures.pickTitle'),
+      multiple: true,
+      directory: false,
+      filters: [
+        { name: t('pictures.files'), extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'] },
+      ],
+    });
+    if (!picked) return [];
+    return Array.isArray(picked) ? picked : [picked];
+  }
+
+  onFilesDropped(listener: (paths: string[], at: { x: number; y: number }) => void): () => void {
+    // Tauri hands over Explorer drops as paths, at a position in physical pixels.
+    const stop = getCurrentWebview().onDragDropEvent((event) => {
+      if (event.payload.type !== 'drop') return;
+      const ratio = window.devicePixelRatio || 1;
+      listener(event.payload.paths, {
+        x: event.payload.position.x / ratio,
+        y: event.payload.position.y / ratio,
+      });
+    });
+    return () => void stop.then((unlisten) => unlisten());
   }
 
   async pickFolder(start: string): Promise<string | null> {

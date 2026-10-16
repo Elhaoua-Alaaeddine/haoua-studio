@@ -35,7 +35,14 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     return manager;
   }, [session]);
   const current = useCourse(view);
-  const [notice, setNotice] = useState(project.notice);
+  const [notice, setNotice] = useState<{ text: string; problem: boolean } | null>(
+    project.notice ? { text: project.notice, problem: false } : null,
+  );
+  const notify = useCallback(
+    (text: string, kind: 'info' | 'problem' = 'info') =>
+      setNotice({ text, problem: kind === 'problem' }),
+    [],
+  );
   const [failing, setFailing] = useState(session.status === 'failed');
   const [slideId, setSlideId] = useState<string | null>(() => current.slides[0]?.id ?? null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -106,6 +113,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     select: setSelection,
     language: current.settings.defaultLanguage,
     assetUrl,
+    notify,
   };
 
   return (
@@ -152,10 +160,14 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
         )}
         {notice && (
           <div
-            role="status"
-            className="flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm"
+            role={notice.problem ? 'alert' : 'status'}
+            className={
+              notice.problem
+                ? 'flex items-center justify-between gap-3 border-b bg-destructive/10 px-4 py-2 text-sm'
+                : 'flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm'
+            }
           >
-            <span dir="auto">{notice}</span>
+            <span dir="auto">{notice.text}</span>
             <Button
               size="icon-sm"
               variant="ghost"

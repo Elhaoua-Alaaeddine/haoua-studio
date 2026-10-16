@@ -21,16 +21,22 @@ export interface Platform {
   closeProject(): Promise<void>;
   /** URL the webview can load an asset of the open project from, by its key. */
   assetUrl(key: string): string;
+  /** Copies a file the author picked or dropped into the open project's assets. */
+  importAsset(source: string): Promise<ImportedAsset>;
   /** Stores picture bytes in the open project's assets, as a file called `name` would be. */
   importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset>;
   /** Asks for a .haoua or .haouapkg file. Null when the author cancels. */
   pickProjectFile(): Promise<string | null>;
+  /** Asks for one or more pictures. Empty when the author cancels. */
+  pickPictures(): Promise<string[]>;
   /** Asks for a folder, starting in `start`. Null when the author cancels. */
   pickFolder(start: string): Promise<string | null>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;
   /** Calls `listener` when a second launch asks the running window to open a project file. */
   onOpenRequested(listener: (path: string) => void): () => void;
+  /** Calls `listener` with the files dropped on the window from Explorer, and where (CSS px). */
+  onFilesDropped(listener: (paths: string[], at: { x: number; y: number }) => void): () => void;
   /** Lets the window close only after `beforeClose` has finished (saving the last edits). */
   onCloseRequested(beforeClose: () => Promise<void>): () => void;
 }

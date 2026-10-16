@@ -51,8 +51,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Stage canvas: select, move, resize, multi-select, snapping, zoom
 - [x] Text object with TipTap: bold, italic, underline, size, color, alignment, lists
 - [x] Text direction controls: course default per language, per-box override, paragraph `auto`
-- [ ] Image object: import (copied into assets by hash), crop/fit options
-- [ ] SVG image import
+- [x] Image object: import (copied into assets by hash), crop/fit options
+- [x] SVG image import
 - [ ] Shape, button and hotspot objects
 - [ ] Layers: add, rename, reorder and edit per slide (basic, non-modal)
 - [ ] Language toggle in the editor to author and preview each language

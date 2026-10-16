@@ -25,6 +25,8 @@ export interface Editor {
   language: Language;
   /** URL of an asset of the open project; the same function for the whole session. */
   assetUrl(key: string): string;
+  /** Tells the author something in the bar under the header; problems are announced. */
+  notify(text: string, kind?: 'info' | 'problem'): void;
 }
 
 const EditorContext = createContext<Editor | null>(null);

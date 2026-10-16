@@ -114,6 +114,29 @@ export type ObjectInit = ObjectInitBase &
     | { type: 'hotspot'; shape?: ShapeKind }
   );
 
+/** Plain object fields the editor changes directly. */
+export interface ObjectFields {
+  name?: string;
+  decorative?: boolean;
+  tabOrder?: number | null;
+  hiddenAtStart?: boolean;
+  timeline?: TimelineRange;
+  shape?: ShapeKind;
+  fit?: 'contain' | 'cover' | 'fill';
+  crop?: CropRect | null;
+}
+
+const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
+  name: 'all',
+  decorative: 'all',
+  tabOrder: 'all',
+  hiddenAtStart: 'all',
+  timeline: 'all',
+  shape: ['shape', 'hotspot'],
+  fit: ['image'],
+  crop: ['image'],
+};
+
 /** Where an object lives. */
 export interface ObjectAddress {
   slideId: string;
@@ -544,6 +567,34 @@ export class CourseDoc {
       if (variant === 'base') media.set('base', assetKey);
       else if (assetKey === null) media.delete(variant);
       else media.set(variant, assetKey);
+    });
+  }
+
+  /** Changes plain fields of an object; fields an object type doesn't have are refused. */
+  setObjectFields(address: ObjectAddress, fields: ObjectFields): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const type = getString(object, 'type');
+      for (const [key, value] of Object.entries(fields)) {
+        if (value === undefined) continue;
+        const allowed = OBJECT_FIELDS[key as keyof ObjectFields];
+        if (allowed !== 'all' && !allowed.includes(type)) {
+          throw new Error(`A ${type} object has no ${key}.`);
+        }
+        object.set(key, plain(value));
+      }
+    });
+  }
+
+  /** Changes an object's box style; only the fields given change. */
+  setStyle(address: ObjectAddress, patch: StyleInit): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const current = object.get('style');
+      if (!current || typeof current !== 'object') {
+        throw new Error('This object has no style to change.');
+      }
+      object.set('style', mergeStyle(plain(current as BoxStyle), patch));
     });
   }
 

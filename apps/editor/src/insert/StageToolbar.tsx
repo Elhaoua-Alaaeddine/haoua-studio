@@ -1,0 +1,134 @@
+import { type ImageObject, resolveGeometry } from '@haoua/course-format';
+import { CropIcon, ImageIcon, ImageUpIcon } from 'lucide-react';
+import { useId } from 'react';
+import { Button } from '../components/ui/button';
+import { NativeSelect } from '../components/ui/native-select';
+import { useEditor } from '../editor/editor-context';
+import { t } from '../i18n';
+import { rounded } from '../stage/geometry';
+import { fullPicture } from '../stage/pictures';
+import { insertPictures, replacePicture } from './insert-pictures';
+
+interface StageToolbarProps {
+  /** The image being cropped on the stage, if any. */
+  cropping: string | null;
+  onCrop(objectId: string | null): void;
+}
+
+/**
+ * Above the stage: what can be added to the slide, and the tools for the selected picture
+ * (how it fits its frame, cropping, replacing it).
+ */
+export function StageToolbar({ cropping, onCrop }: StageToolbarProps) {
+  const { current, course, platform, slideId, selection, select, language, notify } = useEditor();
+  const fitHelp = useId();
+  const slide = current.slides.find((s) => s.id === slideId);
+  if (!slide) return null;
+  const layerId = slide.base.id;
+  const only = selection.length === 1 ? selection[0] : undefined;
+  const image = slide.base.objects.find(
+    (object): object is ImageObject => object.id === only && object.type === 'image',
+  );
+
+  const addPictures = async () => {
+    const paths = await platform.pickPictures();
+    if (paths.length === 0) return;
+    const { added, problems } = await insertPictures(
+      { course, platform, slideId: slide.id, layerId, stage: current.settings.stage },
+      paths,
+    );
+    if (added.length) select(added);
+    if (problems.length) notify(problems.join(' '), 'problem');
+  };
+
+  const replace = async () => {
+    if (!image) return;
+    const [path] = await platform.pickPictures();
+    if (!path) return;
+    const problem = await replacePicture(
+      course,
+      platform,
+      { slideId: slide.id, layerId, objectId: image.id },
+      language,
+      path,
+      !!image.media[language],
+    );
+    if (problem) notify(problem, 'problem');
+  };
+
+  return (
+    <div
+      role="toolbar"
+      aria-label={t('insert.toolbar')}
+      className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1"
+    >
+      <span className="px-1 text-muted-foreground text-xs">{t('insert.label')}</span>
+      <Button size="sm" variant="ghost" onClick={addPictures} title={t('insert.pictureHint')}>
+        <ImageIcon aria-hidden="true" />
+        {t('insert.picture')}
+      </Button>
+      {image && (
+        <>
+          <span className="mx-1 h-5 w-px bg-border" />
+          <span className="px-1 text-muted-foreground text-xs">{t('pictures.label')}</span>
+          <NativeSelect
+            aria-label={t('pictures.fit')}
+            aria-describedby={image.crop ? fitHelp : undefined}
+            title={image.crop ? t('pictures.fitCropped') : t('pictures.fit')}
+            disabled={!!image.crop}
+            value={image.fit}
+            onChange={(event) =>
+              course.setObjectFields(
+                { slideId: slide.id, layerId, objectId: image.id },
+                { fit: event.target.value as ImageObject['fit'] },
+              )
+            }
+          >
+            <option value="contain">{t('pictures.fitContain')}</option>
+            <option value="cover">{t('pictures.fitCover')}</option>
+            <option value="fill">{t('pictures.fitFill')}</option>
+          </NativeSelect>
+          {image.crop && (
+            <span id={fitHelp} className="sr-only">
+              {t('pictures.fitCropped')}
+            </span>
+          )}
+          <Button
+            size="sm"
+            variant={cropping === image.id ? 'secondary' : 'ghost'}
+            aria-pressed={cropping === image.id}
+            title={t('pictures.cropHint')}
+            onClick={() => onCrop(cropping === image.id ? null : image.id)}
+          >
+            <CropIcon aria-hidden="true" />
+            {t('pictures.crop')}
+          </Button>
+          {image.crop && (
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                // Back to the whole picture, at the same scale, as PowerPoint's Reset does.
+                const address = { slideId: slide.id, layerId, objectId: image.id };
+                const whole = rounded(
+                  fullPicture(resolveGeometry(image.geometry, language), image.crop),
+                );
+                course.transact(() => {
+                  course.setObjectFields(address, { crop: null });
+                  course.editGeometry(address, language, whole);
+                });
+                onCrop(null);
+              }}
+            >
+              {t('pictures.resetCrop')}
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={replace} title={t('pictures.replaceHint')}>
+            <ImageUpIcon aria-hidden="true" />
+            {t('pictures.replace')}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}

@@ -9,6 +9,8 @@ export interface TestPlatform {
   launchWith(path: string): void;
   exportPackage(manifestPath: string, packagePath: string): void;
   projectsFolder(): Promise<string>;
+  addFile(path: string, base64: string): void;
+  dropFiles(paths: string[], at: { x: number; y: number }): void;
 }
 
 export type TestWindow = Window & { haouaTest: TestPlatform };
@@ -32,3 +34,36 @@ export function answerDialogs(page: Page, ...answers: Array<string | null>): Pro
 }
 
 export const PROJECTS = 'C:\\Users\\Author\\Documents\\Haoua Studio';
+
+/**
+ * Puts a picture on the in-memory platform's pretend disk: a PNG drawn by the page's canvas,
+ * or the given SVG text.
+ */
+export async function addPicture(
+  page: Page,
+  path: string,
+  picture: { width: number; height: number; colour?: string } | { svg: string },
+): Promise<void> {
+  await page.evaluate(
+    ({ path, picture }) => {
+      let base64: string;
+      if ('svg' in picture) {
+        base64 = btoa(picture.svg);
+      } else {
+        const canvas = document.createElement('canvas');
+        canvas.width = picture.width;
+        canvas.height = picture.height;
+        const context = canvas.getContext('2d');
+        if (context) {
+          context.fillStyle = picture.colour ?? '#3b82f6';
+          context.fillRect(0, 0, picture.width, picture.height);
+          context.fillStyle = '#ffffff';
+          context.fillRect(0, 0, picture.width / 2, picture.height / 2);
+        }
+        base64 = canvas.toDataURL('image/png').split(',')[1] ?? '';
+      }
+      (window as unknown as TestWindow).haouaTest.addFile(path, base64);
+    },
+    { path, picture },
+  );
+}

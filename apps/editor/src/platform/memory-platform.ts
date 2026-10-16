@@ -32,6 +32,11 @@ export class MemoryPlatform implements Platform {
   private launch: string | null = null;
   private readonly urls = new Map<string, string>();
   private readonly openListeners = new Set<(path: string) => void>();
+  private readonly dropListeners = new Set<
+    (paths: string[], at: { x: number; y: number }) => void
+  >();
+  /** Files on the pretend disk, for picture imports. */
+  readonly files = new Map<string, Uint8Array>();
 
   constructor(readonly documents = 'C:\\Users\\Author\\Documents') {}
 
@@ -141,6 +146,22 @@ export class MemoryPlatform implements Platform {
     return { key, sha256, ext, mime, bytes: bytes.length, name: fileName(name) };
   }
 
+  async importAsset(source: string): Promise<ImportedAsset> {
+    const bytes = [...this.files].find(([path]) => samePath(path, source))?.[1];
+    if (!bytes) throw new Error(`Haoua Studio could not open ${source}.`);
+    return this.importAssetBytes(bytes, source);
+  }
+
+  async pickPictures(): Promise<string[]> {
+    const answer = this.dialogAnswers.shift();
+    return answer ? answer.split('|') : [];
+  }
+
+  onFilesDropped(listener: (paths: string[], at: { x: number; y: number }) => void): () => void {
+    this.dropListeners.add(listener);
+    return () => this.dropListeners.delete(listener);
+  }
+
   async pickProjectFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
   }
@@ -173,6 +194,19 @@ export class MemoryPlatform implements Platform {
   launchWith(path: string): void {
     this.launch = path;
     for (const listener of this.openListeners) listener(path);
+  }
+
+  /** Puts a file on the pretend disk; `base64` is its content. */
+  addFile(path: string, base64: string): void {
+    this.files.set(
+      path,
+      Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)),
+    );
+  }
+
+  /** Pretends files were dropped on the window from Explorer at a point (CSS px). */
+  dropFiles(paths: string[], at: { x: number; y: number }): void {
+    for (const listener of this.dropListeners) listener(paths, at);
   }
 
   /** Writes a .haouapkg of a project that exists in memory, as Export as single file would. */
