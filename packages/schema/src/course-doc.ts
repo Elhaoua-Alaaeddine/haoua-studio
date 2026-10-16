@@ -573,6 +573,52 @@ export class CourseDoc {
     this.transact(() => writeRichText(contentFragment(this.objectAt(address), language), rich));
   }
 
+  /**
+   * "Mirror layout for Arabic": every object's Arabic position becomes its English position
+   * reflected across the stage, and turned the other way. A hotspot over a picture moves with
+   * the picture instead, keeping its place inside it, because the picture itself is not
+   * flipped (decision 26). One undo step per call.
+   */
+  mirrorSlideForArabic(slideId: string, stageWidth: number): void {
+    this.transact(() => {
+      const layerIds = [this.baseLayerId(slideId), ...this.layerIds(slideId)];
+      const english = (object: YEntity): Rect => {
+        const geometry = requireEntity(object, 'geometry', 'object geometry');
+        return {
+          ...(plain(geometry.get('base')) as Rect),
+          ...(plain(geometry.get('en') ?? {}) as Partial<Rect>),
+        };
+      };
+      const all = layerIds.flatMap((layerId) =>
+        this.objectIds(slideId, layerId).map((objectId) => {
+          const object = this.object(slideId, layerId, objectId);
+          return { layerId, objectId, type: getString(object, 'type'), rect: english(object) };
+        }),
+      );
+      const pictures = all.filter((item) => item.type === 'image');
+      const mirroredX = (rect: Rect) => stageWidth - rect.x - rect.width;
+      for (const item of all) {
+        const address = { slideId, layerId: item.layerId, objectId: item.objectId };
+        const { rect } = item;
+        // The topmost picture the hotspot lies within.
+        const under =
+          item.type === 'hotspot'
+            ? [...pictures]
+                .reverse()
+                .find(
+                  ({ rect: p }) =>
+                    rect.x >= p.x &&
+                    rect.y >= p.y &&
+                    rect.x + rect.width <= p.x + p.width &&
+                    rect.y + rect.height <= p.y + p.height,
+                )
+            : undefined;
+        const x = under ? mirroredX(under.rect) + (rect.x - under.rect.x) : mirroredX(rect);
+        this.setGeometry(address, rect.rotation ? { x, rotation: -rect.rotation } : { x }, 'ar');
+      }
+    });
+  }
+
   /** Without a language, changes the shared geometry; with one, that language's override. */
   setGeometry(address: ObjectAddress, rect: Partial<Rect>, language?: Language): void {
     this.transact(() => {

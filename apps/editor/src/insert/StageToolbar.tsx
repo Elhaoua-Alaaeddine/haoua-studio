@@ -3,6 +3,7 @@ import {
   ChevronDownIcon,
   CircleIcon,
   CropIcon,
+  FlipHorizontal2Icon,
   ImageIcon,
   ImageUpIcon,
   MousePointerClickIcon,
@@ -71,6 +72,17 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     );
     if (kind === 'text') onTextAdded(id);
     else select([id]);
+  };
+
+  /** Mirrors the English layout into Arabic (decision 26 for hotspots), as one undo step. */
+  const mirror = (slideIds: string[]) => {
+    commit(() =>
+      course.transact(() => {
+        for (const id of slideIds) course.mirrorSlideForArabic(id, current.settings.stage.width);
+      }),
+    );
+    const done = t(slideIds.length === 1 ? 'mirror.doneSlide' : 'mirror.doneAll');
+    notify(language === 'ar' ? done : `${done} ${t('mirror.seeArabic')}`);
   };
 
   const addPictures = async () => {
@@ -213,6 +225,25 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
           </Button>
         </>
       )}
+      <div className="ms-auto">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="ghost" title={t('mirror.hint')}>
+              <FlipHorizontal2Icon aria-hidden="true" />
+              {t('mirror.button')}
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => mirror([slide.id])}>
+              {t('mirror.thisSlide')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => mirror(current.slides.map((s) => s.id))}>
+              {t('mirror.everySlide')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }

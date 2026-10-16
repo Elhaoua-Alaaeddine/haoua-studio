@@ -172,5 +172,12 @@
   "text.placeholder": "Type the {language} text",
   "language.shortEn": "EN",
   "language.shortAr": "AR",
-  "gaps.stageNeeds": "Needs {language}: {names}"
+  "gaps.stageNeeds": "Needs {language}: {names}",
+  "mirror.button": "Mirror for Arabic",
+  "mirror.hint": "Place everything in the Arabic layout as a mirror image of the English one. Hotspots move with the picture they sit on. Undo puts it back.",
+  "mirror.thisSlide": "This slide",
+  "mirror.everySlide": "Every slide",
+  "mirror.doneSlide": "Mirrored this slide’s layout for Arabic.",
+  "mirror.doneAll": "Mirrored every slide’s layout for Arabic.",
+  "mirror.seeArabic": "Press F8 to see it."
 }
