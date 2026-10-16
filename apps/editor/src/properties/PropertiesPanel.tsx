@@ -1,0 +1,331 @@
+import {
+  type BoxStyle,
+  type CourseObject,
+  LANGUAGES,
+  type Language,
+  type Rect,
+  resolveGeometry,
+} from '@haoua/course-format';
+import type { ObjectAddress } from '@haoua/schema';
+import { useId } from 'react';
+import {
+  CheckboxField,
+  ColorField,
+  FieldGroup,
+  NumberField,
+  TextField,
+} from '../components/ui/fields';
+import { NativeSelect } from '../components/ui/native-select';
+import { useEditor } from '../editor/editor-context';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+
+const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
+  text: 'props.typeText',
+  shape: 'props.typeShape',
+  button: 'props.typeButton',
+  image: 'props.typeImage',
+  hotspot: 'props.typeHotspot',
+  choiceList: 'props.typeChoices',
+};
+
+const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
+  ['x', 'props.x', 'px'],
+  ['y', 'props.y', 'px'],
+  ['width', 'props.width', 'px'],
+  ['height', 'props.height', 'px'],
+  ['rotation', 'props.rotation', '°'],
+];
+
+/**
+ * Everything about the selected object that the stage doesn't show: exact position and
+ * size (and which of it is this language's own), look, alt text in both languages, tab
+ * order and visibility. With nothing selected, the slide's titles.
+ */
+export function PropertiesPanel() {
+  const { current, slideId, layerId, selection } = useEditor();
+  const slide = current.slides.find((s) => s.id === slideId);
+  if (!slide) return null;
+  const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
+  const selected = layer.objects.filter((object) => selection.includes(object.id));
+
+  return (
+    <div className="flex flex-col pb-4">
+      {selected.length === 0 && <SlideProperties slideId={slide.id} />}
+      {selected.length > 1 && (
+        <p className="px-3 py-3 text-muted-foreground text-sm">
+          {t('props.many', { count: selected.length })}
+        </p>
+      )}
+      {selected.length === 1 && selected[0] && (
+        <ObjectProperties
+          key={selected[0].id}
+          object={selected[0]}
+          address={{ slideId: slide.id, layerId: layer.id, objectId: selected[0].id }}
+        />
+      )}
+    </div>
+  );
+}
+
+function SlideProperties({ slideId }: { slideId: string }) {
+  const { current, course, commit } = useEditor();
+  const slide = current.slides.find((s) => s.id === slideId);
+  if (!slide) return null;
+  return (
+    <FieldGroup title={t('props.slide')}>
+      {LANGUAGES.map((language) => (
+        <TextField
+          key={language}
+          label={t('props.slideTitle', { language: t(LANGUAGE_NAMES[language]) })}
+          value={slide.title[language]}
+          lang={language}
+          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          onCommit={(title) => commit(() => course.setSlideTitle(slideId, language, title))}
+        />
+      ))}
+      <p className="text-muted-foreground text-xs">{t('props.slideHelp')}</p>
+    </FieldGroup>
+  );
+}
+
+function ObjectProperties({ object, address }: { object: CourseObject; address: ObjectAddress }) {
+  const { course, language, commit } = useEditor();
+  const decorativeHelp = useId();
+  const tabHelp = useId();
+  const rect = resolveGeometry(object.geometry, language);
+  const own = Object.keys(object.geometry[language] ?? {}) as Array<keyof Rect>;
+  const languageName = t(LANGUAGE_NAMES[language]);
+  const otherName = t(LANGUAGE_NAMES[LANGUAGES.find((l) => l !== language) ?? language]);
+  const setFields = (fields: Parameters<typeof course.setObjectFields>[1]) =>
+    commit(() => course.setObjectFields(address, fields));
+  const setStyle = (patch: Parameters<typeof course.setStyle>[1]) =>
+    commit(() => course.setStyle(address, patch));
+  const style: BoxStyle | null = 'style' in object ? object.style : null;
+
+  return (
+    <>
+      <FieldGroup title={t(TYPE_NAMES[object.type])}>
+        <TextField
+          label={t('props.name')}
+          value={object.name}
+          onCommit={(name) => setFields({ name })}
+        />
+      </FieldGroup>
+
+      <FieldGroup title={t('props.geometry')}>
+        <div className="grid grid-cols-2 gap-2">
+          {GEOMETRY_FIELDS.map(([key, label, unit]) => (
+            <NumberField
+              key={key}
+              label={
+                own.includes(key)
+                  ? t('props.ownField', { field: t(label), language: languageName })
+                  : t(label)
+              }
+              unit={unit}
+              value={Math.round(rect[key])}
+              min={key === 'width' || key === 'height' ? 8 : undefined}
+              onCommit={(value) =>
+                commit(() => course.editGeometry(address, language, { [key]: value ?? 0 }))
+              }
+            />
+          ))}
+        </div>
+        <CheckboxField
+          label={t('props.ownLayout', { language: languageName })}
+          checked={own.length > 0}
+          onChange={(on) =>
+            commit(() =>
+              on
+                ? course.setGeometry(address, rect, language)
+                : course.clearGeometryOverride(address, language),
+            )
+          }
+        />
+        <p className="text-muted-foreground text-xs">
+          {own.length > 0
+            ? t('props.ownLayoutOn', { language: languageName, other: otherName })
+            : t('props.ownLayoutOff', { other: otherName })}
+        </p>
+      </FieldGroup>
+
+      {style && (
+        <FieldGroup title={t('props.look')}>
+          {(object.type === 'shape' || object.type === 'hotspot') && (
+            <ShapeKindField value={object.shape} onChange={(shape) => setFields({ shape })} />
+          )}
+          <div className="grid grid-cols-2 gap-2">
+            <ColorField
+              label={t('props.fill')}
+              value={style.fill}
+              noneLabel={t('props.none')}
+              onCommit={(fill) => setStyle({ fill })}
+            />
+            <ColorField
+              label={t('props.border')}
+              value={style.stroke}
+              noneLabel={t('props.none')}
+              onCommit={(stroke) =>
+                setStyle(
+                  stroke && style.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke },
+                )
+              }
+            />
+            <NumberField
+              label={t('props.borderWidth')}
+              unit="px"
+              min={0}
+              max={40}
+              value={style.strokeWidth}
+              onCommit={(value) => setStyle({ strokeWidth: value ?? 0 })}
+            />
+            <NumberField
+              label={t('props.corners')}
+              unit="px"
+              min={0}
+              max={400}
+              value={style.cornerRadius}
+              onCommit={(value) => setStyle({ cornerRadius: value ?? 0 })}
+            />
+            <NumberField
+              label={t('props.padding')}
+              unit="px"
+              min={0}
+              max={200}
+              value={style.padding}
+              onCommit={(value) => setStyle({ padding: value ?? 0 })}
+            />
+            <NumberField
+              label={t('props.opacity')}
+              unit="%"
+              min={0}
+              max={100}
+              value={Math.round(style.opacity * 100)}
+              onCommit={(value) => setStyle({ opacity: (value ?? 100) / 100 })}
+            />
+            <NumberField
+              label={t('props.textSize')}
+              unit="px"
+              min={8}
+              max={200}
+              value={style.text.size}
+              onCommit={(value) => setStyle({ text: { size: value ?? style.text.size } })}
+            />
+            <ColorField
+              label={t('props.textColor')}
+              value={style.text.color}
+              onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
+            />
+          </div>
+          <VerticalAlignField
+            value={style.verticalAlign}
+            onChange={(verticalAlign) => setStyle({ verticalAlign })}
+          />
+        </FieldGroup>
+      )}
+      {object.type === 'hotspot' && !style && (
+        <FieldGroup title={t('props.look')}>
+          <ShapeKindField value={object.shape} onChange={(shape) => setFields({ shape })} />
+        </FieldGroup>
+      )}
+
+      <FieldGroup title={t('props.accessibility')}>
+        {LANGUAGES.map((lang: Language) => (
+          <TextField
+            key={lang}
+            multiline
+            label={t('props.altText', { language: t(LANGUAGE_NAMES[lang]) })}
+            value={object.altText[lang]}
+            lang={lang}
+            dir={lang === 'ar' ? 'rtl' : 'ltr'}
+            disabled={object.decorative}
+            describedBy={object.decorative ? decorativeHelp : undefined}
+            onCommit={(text) => commit(() => course.setAltText(address, lang, text))}
+          />
+        ))}
+        <CheckboxField
+          label={t('props.decorative')}
+          checked={object.decorative}
+          describedBy={decorativeHelp}
+          onChange={(decorative) => setFields({ decorative })}
+        />
+        <p id={decorativeHelp} className="text-muted-foreground text-xs">
+          {t('props.decorativeHelp')}
+        </p>
+        <NumberField
+          label={t('props.tabOrder')}
+          optional
+          min={1}
+          max={999}
+          placeholder={t('props.tabAuto')}
+          value={object.tabOrder}
+          describedBy={tabHelp}
+          onCommit={(tabOrder) => setFields({ tabOrder })}
+        />
+        <p id={tabHelp} className="text-muted-foreground text-xs">
+          {t('props.tabHelp')}
+        </p>
+      </FieldGroup>
+
+      <FieldGroup title={t('props.visibility')}>
+        <CheckboxField
+          label={t('props.hiddenAtStart')}
+          checked={object.hiddenAtStart}
+          onChange={(hiddenAtStart) => setFields({ hiddenAtStart })}
+        />
+      </FieldGroup>
+    </>
+  );
+}
+
+function ShapeKindField({
+  value,
+  onChange,
+}: {
+  value: 'rectangle' | 'ellipse';
+  onChange(shape: 'rectangle' | 'ellipse'): void;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-muted-foreground text-xs">
+        {t('props.shapeKind')}
+      </label>
+      <NativeSelect
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value as 'rectangle' | 'ellipse')}
+      >
+        <option value="rectangle">{t('insert.rectangle')}</option>
+        <option value="ellipse">{t('insert.ellipse')}</option>
+      </NativeSelect>
+    </div>
+  );
+}
+
+function VerticalAlignField({
+  value,
+  onChange,
+}: {
+  value: BoxStyle['verticalAlign'];
+  onChange(value: BoxStyle['verticalAlign']): void;
+}) {
+  const id = useId();
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="text-muted-foreground text-xs">
+        {t('props.verticalAlign')}
+      </label>
+      <NativeSelect
+        id={id}
+        value={value}
+        onChange={(event) => onChange(event.target.value as BoxStyle['verticalAlign'])}
+      >
+        <option value="top">{t('props.alignTop')}</option>
+        <option value="middle">{t('props.alignMiddle')}</option>
+        <option value="bottom">{t('props.alignBottom')}</option>
+      </NativeSelect>
+    </div>
+  );
+}

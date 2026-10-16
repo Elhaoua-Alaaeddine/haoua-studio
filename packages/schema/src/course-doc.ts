@@ -338,6 +338,13 @@ export class CourseDoc {
     });
   }
 
+  /** A slide's title in one language: shown in the menu and the slide list. */
+  setSlideTitle(slideId: string, language: Language, title: string): void {
+    this.transact(() =>
+      requireEntity(this.slide(slideId), 'title', 'slide title').set(language, title),
+    );
+  }
+
   moveSlide(slideId: string, toIndex: number): void {
     this.transact(() => moveId(this.roots.slideOrder, this.roots.slides, slideId, toIndex));
   }

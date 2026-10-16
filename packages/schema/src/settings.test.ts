@@ -29,4 +29,11 @@ describe('course settings', () => {
     undo.undo();
     expect(toCourseJson(doc).title.ar).toBe('أساسيات التصيّد');
   });
+
+  it('set a slide title per language', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide({ title: { en: 'Intro' } });
+    course.setSlideTitle(slideId, 'ar', 'مقدمة');
+    expect(toCourseJson(doc).slides[0]?.title).toEqual({ en: 'Intro', ar: 'مقدمة' });
+  });
 });

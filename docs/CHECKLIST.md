@@ -58,7 +58,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Language toggle in the editor to author and preview each language
 - [x] "Mirror layout for Arabic" command
 - [x] Missing-translation indicator per slide and per object
-- [ ] Properties panel: geometry, style, alt text, tab order
+- [x] Properties panel: geometry, style, alt text, tab order
 - [ ] Trigger panel: list, add, edit, reorder, delete
 - [ ] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
 - [ ] Variable manager: create, rename, types, default values

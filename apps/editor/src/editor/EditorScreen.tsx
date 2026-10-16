@@ -17,6 +17,7 @@ import { LanguageToggle } from '../translation/LanguageToggle';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
+import { SidePanel } from './SidePanel';
 import { commandFor, isTyping } from './shortcuts';
 
 interface EditorScreenProps {
@@ -230,6 +231,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
             </div>
             <LayersPanel />
           </div>
+          <SidePanel />
         </div>
       </div>
     </EditorProvider>
