@@ -18,6 +18,9 @@ export interface Editor {
   /** The slide on the stage; null when the course has no slides. */
   slideId: string | null;
   selectSlide(slideId: string | null): void;
+  /** Selected objects on the stage, in the order they were picked. */
+  selection: string[];
+  select(objectIds: string[]): void;
   /** The language being edited and previewed. */
   language: Language;
   /** URL of an asset of the open project; the same function for the whole session. */

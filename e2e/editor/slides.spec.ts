@@ -33,7 +33,7 @@ test('shows every slide with its number, title and a picture of it', async ({ pa
   const third = page.getByRole('option', { name: SAMPLE[2] });
   await expect(third.locator('img')).toHaveAttribute('src', /^blob:/);
   await third.click();
-  await expect(page.getByRole('img', { name: 'Slide: Three warning signs' })).toBeVisible();
+  await expect(page.getByRole('application', { name: 'Stage: Three warning signs' })).toBeVisible();
 });
 
 test('the keyboard selects, moves, duplicates and deletes slides; undo puts them back', async ({

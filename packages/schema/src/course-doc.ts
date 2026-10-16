@@ -429,6 +429,34 @@ export class CourseDoc {
     });
   }
 
+  removeObject(address: ObjectAddress): void {
+    this.transact(() => {
+      const layer = this.layer(address.slideId, address.layerId);
+      requireEntity(layer, 'objects', 'objects').delete(address.objectId);
+      removeId(requireArray(layer, 'objectOrder', 'object order'), address.objectId);
+    });
+  }
+
+  /**
+   * Applies a geometry edit made while editing `language` (decision 5): fields that language
+   * already overrides change there, all other fields change for both languages.
+   */
+  editGeometry(address: ObjectAddress, language: Language, changed: Partial<Rect>): void {
+    this.transact(() => {
+      const geometry = requireEntity(this.objectAt(address), 'geometry', 'object geometry');
+      const own = geometry.get(language);
+      const overridden = own && typeof own === 'object' ? Object.keys(own) : [];
+      const base: Partial<Rect> = {};
+      const override: Partial<Rect> = {};
+      for (const [key, value] of Object.entries(changed) as Array<[keyof Rect, number]>) {
+        if (overridden.includes(key)) override[key] = value;
+        else base[key] = value;
+      }
+      if (Object.keys(base).length) this.setGeometry(address, base);
+      if (Object.keys(override).length) this.setGeometry(address, override, language);
+    });
+  }
+
   objectAt(address: ObjectAddress): YEntity {
     return this.object(address.slideId, address.layerId, address.objectId);
   }

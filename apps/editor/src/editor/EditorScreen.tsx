@@ -7,7 +7,7 @@ import { t } from '../i18n';
 import type { Platform } from '../platform/platform';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
-import { StageView } from '../stage/StageView';
+import { Stage } from '../stage/Stage';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
@@ -31,6 +31,11 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   const [notice, setNotice] = useState(project.notice);
   const [failing, setFailing] = useState(session.status === 'failed');
   const [slideId, setSlideId] = useState<string | null>(() => current.slides[0]?.id ?? null);
+  const [selection, setSelection] = useState<string[]>([]);
+  const selectSlide = useCallback((id: string | null) => {
+    setSlideId(id);
+    setSelection([]);
+  }, []);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
@@ -66,7 +71,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
         flush();
       } else if (command === 'newSlide') {
         event.preventDefault();
-        setSlideId(addSlideAfter(course, shownSlideId));
+        selectSlide(addSlideAfter(course, shownSlideId));
       } else if ((command === 'undo' || command === 'redo') && !isTyping(event.target)) {
         event.preventDefault();
         if (command === 'undo') undo.undo();
@@ -79,7 +84,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, course, undo, shownSlideId]);
+  }, [session, course, undo, shownSlideId, selectSlide]);
 
   const editor: Editor = {
     project,
@@ -89,7 +94,9 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     current,
     undo,
     slideId: shownSlideId,
-    selectSlide: setSlideId,
+    selectSlide,
+    selection,
+    select: setSelection,
     language: current.settings.defaultLanguage,
     assetUrl,
   };
@@ -153,7 +160,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
         )}
         <div className="flex min-h-0 flex-1">
           <SlideList />
-          <StageView />
+          <Stage />
         </div>
       </div>
     </EditorProvider>

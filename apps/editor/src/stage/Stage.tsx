@@ -1,0 +1,504 @@
+import { type CourseObject, type Rect, resolveGeometry } from '@haoua/course-format';
+import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
+import { MinusIcon, PlusIcon } from 'lucide-react';
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type WheelEvent,
+} from 'react';
+import { Button } from '../components/ui/button';
+import { useEditor } from '../editor/editor-context';
+import { editorRenderContext } from '../editor/render-context';
+import { t } from '../i18n';
+import {
+  type Box,
+  bounds,
+  boxFrom,
+  type Guide,
+  HANDLES,
+  type Handle,
+  hitTest,
+  type Point,
+  resize,
+  rounded,
+  snapLines,
+  snapMove,
+  snapResize,
+  stepZoom,
+} from './geometry';
+
+/** Snapping reaches this far, in screen pixels, whatever the zoom. */
+const SNAP_PX = 6;
+const MARGIN = 32;
+
+type Drag =
+  | { kind: 'move'; start: Point; originals: Map<string, Box>; preview: Map<string, Box> }
+  | { kind: 'resize'; id: string; handle: Handle; start: Point; original: Box; preview: Box }
+  | { kind: 'marquee'; start: Point; current: Point };
+
+interface Item {
+  object: CourseObject;
+  rect: Rect;
+}
+
+/**
+ * The slide being edited. Objects are drawn by the player's renderers; a transparent layer
+ * on top takes the mouse and keyboard: click to select (Shift or Ctrl adds), drag a box to
+ * select several, drag to move with snapping (Alt turns it off), handles to resize (Shift
+ * keeps the proportions), arrows to nudge, Delete to remove, Ctrl+wheel to zoom.
+ */
+export function Stage() {
+  const editor = useEditor();
+  const { current, slideId, language, assetUrl, course, selection, select } = editor;
+  const slide = current.slides.find((s) => s.id === slideId);
+  const { stage } = current.settings;
+  const area = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<SlideView | null>(null);
+  const [areaSize, setAreaSize] = useState({ width: 0, height: 0 });
+  const [zoom, setZoom] = useState<number | 'fit'>('fit');
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const instructions = useId();
+
+  const layerId = slide?.base.id ?? '';
+  const items: Item[] = useMemo(
+    () =>
+      (slide?.base.objects ?? []).map((object) => ({
+        object,
+        rect: resolveGeometry(object.geometry, language),
+      })),
+    [slide, language],
+  );
+
+  useEffect(() => {
+    const element = area.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setAreaSize({ width: entry.contentRect.width, height: entry.contentRect.height });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const fit = fitStage(
+    {
+      width: Math.max(0, areaSize.width - MARGIN * 2),
+      height: Math.max(0, areaSize.height - MARGIN * 2),
+    },
+    stage,
+  );
+  const scale = zoom === 'fit' ? fit.scale : zoom;
+  const frame = {
+    width: stage.width * scale,
+    height: stage.height * scale,
+    left: zoom === 'fit' ? MARGIN + fit.x : MARGIN,
+    top: zoom === 'fit' ? MARGIN + fit.y : MARGIN,
+  };
+
+  // Draw the slide with the player's renderers. Objects hidden at the start stay visible
+  // here, faded, so they can be edited.
+  const drawing = useMemo(
+    () => JSON.stringify([slide, current.settings, current.variables, language]),
+    [slide, current.settings, current.variables, language],
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `drawing` stands for its inputs
+  useEffect(() => {
+    if (!host.current) return;
+    if (!slide) {
+      host.current.replaceChildren();
+      viewRef.current = null;
+      return;
+    }
+    const view = renderSlide(slide, editorRenderContext(current, language, assetUrl, slide));
+    for (const element of view.objects.values()) {
+      if (element.hidden) {
+        element.hidden = false;
+        element.style.opacity = '0.45';
+      }
+    }
+    viewRef.current = view;
+    host.current.replaceChildren(view.element);
+  }, [drawing, assetUrl]);
+
+  // While dragging, move the drawn objects directly; the course changes once, on release.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const previews =
+      drag?.kind === 'move'
+        ? drag.preview
+        : drag?.kind === 'resize'
+          ? new Map([[drag.id, drag.preview]])
+          : new Map<string, Box>();
+    for (const { object, rect } of items) {
+      const element = view.objects.get(object.id);
+      if (!element) continue;
+      const box = previews.get(object.id) ?? rect;
+      element.style.left = `${box.x}px`;
+      element.style.top = `${box.y}px`;
+      element.style.width = `${box.width}px`;
+      element.style.height = `${box.height}px`;
+    }
+  }, [drag, items]);
+
+  const toStage = (event: { clientX: number; clientY: number }): Point => {
+    const rect = host.current?.getBoundingClientRect();
+    if (!rect) return { x: 0, y: 0 };
+    return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+  };
+
+  const lines = (exclude: Set<string>) =>
+    snapLines(
+      { x: 0, y: 0, width: stage.width, height: stage.height },
+      items.filter((item) => !exclude.has(item.object.id)).map((item) => item.rect),
+    );
+
+  const rectOf = (id: string) => items.find((item) => item.object.id === id)?.rect;
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !slide) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.focus();
+    const point = toStage(event);
+    const handle = (event.target as HTMLElement).dataset.handle as Handle | undefined;
+    const only = selection.length === 1 ? selection[0] : undefined;
+    const original = only ? rectOf(only) : undefined;
+    if (handle && only && original) {
+      setDrag({ kind: 'resize', id: only, handle, start: point, original, preview: original });
+      return;
+    }
+    const hit = hitTest(items, point);
+    const adding = event.shiftKey || event.ctrlKey;
+    if (!hit) {
+      if (!adding) select([]);
+      setDrag({ kind: 'marquee', start: point, current: point });
+      return;
+    }
+    const id = hit.object.id;
+    let next = selection;
+    if (adding) {
+      next = selection.includes(id) ? selection.filter((s) => s !== id) : [...selection, id];
+    } else if (!selection.includes(id)) {
+      next = [id];
+    }
+    select(next);
+    if (!next.includes(id)) return;
+    const originals = new Map(
+      next.flatMap((sid) => {
+        const rect = rectOf(sid);
+        return rect ? [[sid, rect as Box] as const] : [];
+      }),
+    );
+    setDrag({ kind: 'move', start: point, originals, preview: originals });
+  };
+
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag) return;
+    const point = toStage(event);
+    const threshold = event.altKey ? 0 : SNAP_PX / scale;
+    if (drag.kind === 'marquee') {
+      setDrag({ ...drag, current: point });
+    } else if (drag.kind === 'move') {
+      const dx = point.x - drag.start.x;
+      const dy = point.y - drag.start.y;
+      const moved = [...drag.originals.values()].map((b) => ({ ...b, x: b.x + dx, y: b.y + dy }));
+      const group = bounds(moved);
+      const snap = group
+        ? snapMove(group, lines(new Set(drag.originals.keys())), threshold)
+        : { dx: 0, dy: 0, guides: [] };
+      const preview = new Map(
+        [...drag.originals].map(([id, b]) => [
+          id,
+          { ...b, x: b.x + dx + snap.dx, y: b.y + dy + snap.dy },
+        ]),
+      );
+      setGuides(snap.guides);
+      setDrag({ ...drag, preview });
+    } else {
+      const raw = resize(
+        drag.original,
+        drag.handle,
+        point.x - drag.start.x,
+        point.y - drag.start.y,
+        event.shiftKey,
+      );
+      const snapped = event.shiftKey
+        ? { box: raw, guides: [] }
+        : snapResize(raw, drag.handle, lines(new Set([drag.id])), threshold);
+      setGuides(snapped.guides);
+      setDrag({ ...drag, preview: snapped.box });
+    }
+  };
+
+  const onPointerUp = () => {
+    if (!drag || !slide) return;
+    if (drag.kind === 'marquee') {
+      const box = boxFrom(drag.start, drag.current);
+      if (box.width > 2 || box.height > 2) {
+        const inside = items.filter(
+          ({ rect }) =>
+            rect.x >= box.x &&
+            rect.y >= box.y &&
+            rect.x + rect.width <= box.x + box.width &&
+            rect.y + rect.height <= box.y + box.height,
+        );
+        select(inside.map((item) => item.object.id));
+      }
+    } else {
+      const changes =
+        drag.kind === 'move' ? drag.preview : new Map([[drag.id, drag.preview] as const]);
+      const originals =
+        drag.kind === 'move' ? drag.originals : new Map([[drag.id, drag.original] as const]);
+      course.transact(() => {
+        for (const [id, box] of changes) {
+          const before = originals.get(id);
+          const after = rounded(box);
+          if (!before) continue;
+          const changed = Object.fromEntries(
+            (['x', 'y', 'width', 'height'] as const)
+              .filter((key) => Math.round(before[key]) !== after[key])
+              .map((key) => [key, after[key]]),
+          );
+          if (Object.keys(changed).length) {
+            course.editGeometry({ slideId: slide.id, layerId, objectId: id }, language, changed);
+          }
+        }
+      });
+    }
+    setDrag(null);
+    setGuides([]);
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!slide) return;
+    const step = event.shiftKey ? 10 : 1;
+    const nudges: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const nudge = nudges[event.key];
+    if (nudge && selection.length > 0 && !event.altKey && !event.ctrlKey) {
+      event.preventDefault();
+      course.transact(() => {
+        for (const id of selection) {
+          const rect = rectOf(id);
+          if (!rect) continue;
+          course.editGeometry({ slideId: slide.id, layerId, objectId: id }, language, {
+            x: Math.round(rect.x + nudge[0]),
+            y: Math.round(rect.y + nudge[1]),
+          });
+        }
+      });
+    } else if ((event.key === 'Delete' || event.key === 'Backspace') && selection.length > 0) {
+      event.preventDefault();
+      course.transact(() => {
+        for (const id of selection)
+          course.removeObject({ slideId: slide.id, layerId, objectId: id });
+      });
+      select([]);
+    } else if (event.key === 'Escape' && selection.length > 0) {
+      event.preventDefault();
+      select([]);
+    } else if (event.key === 'a' && event.ctrlKey) {
+      event.preventDefault();
+      select(items.map((item) => item.object.id));
+    } else if (event.key === 'Tab' && selection.length > 0 && items.length > 0) {
+      // Tab steps through the objects while one is selected; Escape, then Tab, leaves.
+      event.preventDefault();
+      const index = items.findIndex((item) => item.object.id === selection.at(-1));
+      const next = (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      const item = items[next];
+      if (item) select([item.object.id]);
+    } else if (event.ctrlKey && (event.key === '=' || event.key === '+')) {
+      event.preventDefault();
+      setZoom(stepZoom(scale, 1));
+    } else if (event.ctrlKey && event.key === '-') {
+      event.preventDefault();
+      setZoom(stepZoom(scale, -1));
+    } else if (event.ctrlKey && event.key === '0') {
+      event.preventDefault();
+      setZoom('fit');
+    }
+  };
+
+  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    if (!event.ctrlKey) return;
+    event.preventDefault();
+    setZoom(stepZoom(scale, event.deltaY < 0 ? 1 : -1));
+  };
+
+  const selectedBoxes = selection.flatMap((id) => {
+    const preview =
+      drag?.kind === 'move' ? drag.preview.get(id) : drag?.kind === 'resize' ? drag.preview : null;
+    const rect = preview ?? rectOf(id);
+    return rect ? [{ id, box: rect }] : [];
+  });
+  const only = selectedBoxes.length === 1 ? selectedBoxes[0] : undefined;
+  const names = selection
+    .map((id) => items.find((item) => item.object.id === id)?.object.name)
+    .filter(Boolean)
+    .join(', ');
+
+  return (
+    <div className="relative flex min-w-0 flex-1 flex-col">
+      <div ref={area} className="relative flex-1 overflow-auto bg-muted" onWheel={onWheel}>
+        {slide ? (
+          <div
+            className="relative"
+            style={{
+              width: Math.max(areaSize.width, frame.width + MARGIN * 2),
+              height: Math.max(areaSize.height, frame.height + MARGIN * 2),
+            }}
+          >
+            <div
+              className="absolute bg-white shadow-sm"
+              style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
+            >
+              <div
+                ref={host}
+                inert
+                dir="ltr"
+                className="absolute top-0 left-0 origin-top-left"
+                style={{
+                  width: stage.width,
+                  height: stage.height,
+                  transform: `scale(${scale})`,
+                }}
+              />
+              {/* Selection, handles, guides and the selection box, in screen pixels. */}
+              <div
+                role="application"
+                aria-label={t('stage.region', { title: slide.title[language] || slide.title.en })}
+                aria-describedby={instructions}
+                // biome-ignore lint/a11y/noNoninteractiveTabindex: a custom keyboard widget, which is what the application role is for
+                tabIndex={0}
+                className="absolute inset-0 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                onPointerDown={onPointerDown}
+                onPointerMove={onPointerMove}
+                onPointerUp={onPointerUp}
+                onPointerCancel={onPointerUp}
+                onKeyDown={onKeyDown}
+              >
+                {selectedBoxes.map(({ id, box }) => (
+                  <div
+                    key={id}
+                    data-selected={id}
+                    className="pointer-events-none absolute outline-2 outline-primary"
+                    style={{
+                      left: box.x * scale,
+                      top: box.y * scale,
+                      width: box.width * scale,
+                      height: box.height * scale,
+                    }}
+                  />
+                ))}
+                {only &&
+                  HANDLES.map((handle) => (
+                    <div
+                      key={handle}
+                      data-handle={handle}
+                      className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-primary bg-white"
+                      style={{
+                        ...handlePosition(handle, only.box, scale),
+                        cursor: `${handle}-resize`,
+                      }}
+                    />
+                  ))}
+                {guides.map((guide) => (
+                  <div
+                    key={`${guide.axis}${guide.at}`}
+                    data-guide={guide.axis}
+                    className="pointer-events-none absolute bg-pink-500"
+                    style={
+                      guide.axis === 'x'
+                        ? { left: guide.at * scale, top: 0, width: 1, height: '100%' }
+                        : { top: guide.at * scale, left: 0, height: 1, width: '100%' }
+                    }
+                  />
+                ))}
+                {drag?.kind === 'marquee' && (
+                  <div
+                    data-marquee=""
+                    className="pointer-events-none absolute border border-primary bg-primary/10"
+                    style={(() => {
+                      const box = boxFrom(drag.start, drag.current);
+                      return {
+                        left: box.x * scale,
+                        top: box.y * scale,
+                        width: box.width * scale,
+                        height: box.height * scale,
+                      };
+                    })()}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <p className="absolute inset-0 flex items-center justify-center text-muted-foreground">
+            {t('stage.empty')}
+          </p>
+        )}
+      </div>
+      <p id={instructions} className="sr-only">
+        {t('stage.instructions')}
+      </p>
+      <p className="sr-only" aria-live="polite">
+        {names ? t('stage.selected', { names }) : ''}
+      </p>
+      <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-t bg-background px-2 text-sm">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t('stage.zoomOut')}
+          title={t('stage.zoomOutHint')}
+          onClick={() => setZoom(stepZoom(scale, -1))}
+        >
+          <MinusIcon aria-hidden="true" />
+        </Button>
+        <span className="w-12 text-center tabular-nums" aria-live="polite">
+          {t('stage.zoomPercent', { percent: Math.round(scale * 100) })}
+        </span>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t('stage.zoomIn')}
+          title={t('stage.zoomInHint')}
+          onClick={() => setZoom(stepZoom(scale, 1))}
+        >
+          <PlusIcon aria-hidden="true" />
+        </Button>
+        <Button
+          size="sm"
+          variant={zoom === 'fit' ? 'secondary' : 'ghost'}
+          title={t('stage.fitHint')}
+          onClick={() => setZoom('fit')}
+        >
+          {t('stage.fit')}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function handlePosition(handle: Handle, box: Box, scale: number) {
+  const x = handle.includes('w')
+    ? box.x
+    : handle.includes('e')
+      ? box.x + box.width
+      : box.x + box.width / 2;
+  const y = handle.includes('n')
+    ? box.y
+    : handle.includes('s')
+      ? box.y + box.height
+      : box.y + box.height / 2;
+  return { left: x * scale, top: y * scale };
+}

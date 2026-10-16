@@ -49,6 +49,15 @@
   "slides.dragOver": "Over position {number}.",
   "slides.dragEnd": "Moved to position {number}.",
   "slides.dragCancel": "Move cancelled.",
-  "stage.label": "Slide: {title}",
-  "stage.empty": "Add a slide to start building your course."
+  "stage.empty": "Add a slide to start building your course.",
+  "stage.region": "Stage: {title}",
+  "stage.instructions": "Click an object to select it, Shift+click to add more, or drag a box around several. Drag to move, drag a handle to resize. Arrow keys nudge (Shift for 10 pixels), Delete removes, Tab moves to the next object, Escape clears the selection. Hold Alt while dragging to turn snapping off.",
+  "stage.selected": "Selected: {names}",
+  "stage.zoomIn": "Zoom in",
+  "stage.zoomInHint": "Zoom in (Ctrl+Plus or Ctrl+wheel)",
+  "stage.zoomOut": "Zoom out",
+  "stage.zoomOutHint": "Zoom out (Ctrl+Minus or Ctrl+wheel)",
+  "stage.fit": "Fit",
+  "stage.fitHint": "Fit the slide to the window (Ctrl+0)",
+  "stage.zoomPercent": "{percent}%"
 }

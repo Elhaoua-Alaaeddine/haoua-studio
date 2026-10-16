@@ -48,7 +48,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 - [x] Project create/open/recent files
 - [x] Slide list: add, delete, duplicate, reorder
-- [ ] Stage canvas: select, move, resize, multi-select, snapping, zoom
+- [x] Stage canvas: select, move, resize, multi-select, snapping, zoom
 - [ ] Text object with TipTap: bold, italic, underline, size, color, alignment, lists
 - [ ] Text direction controls: course default per language, per-box override, paragraph `auto`
 - [ ] Image object: import (copied into assets by hash), crop/fit options
