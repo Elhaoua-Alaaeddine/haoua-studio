@@ -27,9 +27,14 @@ test('scales the stage to fit the area above the bar, letterboxed, keeping 16:9'
   await page.setViewportSize({ width: 1000, height: 800 });
   await page.goto('/dev/index.html?slide=2');
   const area = await page.locator('.haoua-viewport').boundingBox();
-  const stage = await page.locator('.haoua-stage').boundingBox();
-  if (!area || !stage) throw new Error('player not drawn');
+  if (!area) throw new Error('player not drawn');
   const scale = Math.min(area.width / 1280, area.height / 720);
+  // Fitting follows a ResizeObserver callback: wait for it rather than measure too early.
+  await expect
+    .poll(async () => (await page.locator('.haoua-stage').boundingBox())?.width ?? 0)
+    .toBeCloseTo(1280 * scale, 0);
+  const stage = await page.locator('.haoua-stage').boundingBox();
+  if (!stage) throw new Error('player not drawn');
   expect(stage.width).toBeCloseTo(1280 * scale, 0);
   expect(stage.height).toBeCloseTo(720 * scale, 0);
   expect(stage.y - area.y).toBeCloseTo((area.height - 720 * scale) / 2, 0);
