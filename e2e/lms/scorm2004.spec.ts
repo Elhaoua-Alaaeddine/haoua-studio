@@ -131,6 +131,39 @@ test('a wrong answer reports Failed and keeps the attempt open for resume', asyn
   expect(await rejected(page)).toEqual([]);
 });
 
+test('a retry adds a new interaction and the later pass closes the attempt', async ({ page }) => {
+  const course = await launch(page);
+  await playToResult(course, 'en', false);
+  await expect(course.locator('.haoua-stage')).toContainText('You need 80% to pass');
+  await course.getByRole('button', { name: 'Try again' }).click();
+  await course.getByRole('radio', { name: /Report the email/ }).check();
+  await course.getByRole('button', { name: 'Submit' }).click();
+  await course.locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  await expect(course.locator('.haoua-stage')).toContainText('Well done, you passed');
+  await closeCourse(page);
+
+  const data = await cmi(page);
+  // Each answer is its own interaction record, in order: the failed try is kept, not replaced.
+  expect(data.interactions['0']).toMatchObject({
+    id: 'Q01',
+    learner_response: 'Q01_B',
+    result: 'incorrect',
+  });
+  expect(data.interactions['1']).toMatchObject({
+    id: 'Q01',
+    learner_response: 'Q01_C',
+    result: 'correct',
+  });
+  expect(data.interactions['2']).toBeUndefined();
+  expect(data).toMatchObject({
+    completion_status: 'completed',
+    success_status: 'passed',
+    exit: 'normal',
+    score: { raw: '100' },
+  });
+  expect(await rejected(page)).toEqual([]);
+});
+
 test('resume brings the learner back to the same slide, language and open layer', async ({
   page,
 }) => {

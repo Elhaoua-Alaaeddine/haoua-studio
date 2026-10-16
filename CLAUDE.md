@@ -16,7 +16,7 @@ Read these before doing anything else. They are the source of truth and override
 Stop and wait for the user's answer. Don't work around these:
 
 - D5: player chrome layout. (Answered 15 Oct: option B, decision 27.)
-- F9: language-switch and side-by-side EN/AR layout.
+- F9: language-switch and side-by-side EN/AR layout. (Answered 16 Oct: option A with a Compare preview, F8 and an EN | ع toggle.)
 - Any dependency not in the approved table in `docs/PLAN.md`. That includes dev-only and type packages (`@types/*`).
 - Any change to a **Decided** row in `docs/DECISIONS.md`.
 - Any manual verification step (SCORM Cloud, the real LMS, a second machine, a teammate's test).

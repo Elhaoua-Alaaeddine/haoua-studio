@@ -22,6 +22,21 @@ Upload the zip as a new course, then launch it once for each scenario. Note anyt
 | 6 | Learner report or interaction report for scenarios 1 and 2 | Question `Q01`, response `Q01_C`, result correct, and the question text readable: English for 1, Arabic for 2 (not `???` or broken letters) |
 | 7 | If the LMS lets you set a learner's language to Arabic | The course starts in Arabic |
 
+## Re-test after the fixes (16 Oct)
+
+The first run in SCORM Cloud passed scenarios 1 to 6, with two bugs in the question's feedback. Rebuild with `pnpm package:sample`, upload the new zip as a new version, and run scenarios 1 to 3 again. Also look for:
+
+| What changed | Look for |
+| --- | --- |
+| Feedback layers stack above the slide | After Submit, the feedback panel, its text and Continue sit fully on top of the choices, in both languages |
+| Feedback keeps the learner inside | While it is open, the choices and the bar can't be clicked, and the bar looks dimmed. Tab stays on Continue |
+| Neutral selection | A picked choice is blue, not green |
+| Answer marks | After Submit, your answer shows ✓ with a green border, or ✗ with a red one. A wrong answer doesn't reveal the right one |
+| No-break spaces | "24 hours" and "24 ساعة" never split across two lines |
+| Exit policy (ADR 0006) | After a pass, a relaunch keeps completed/passed. After a fail, a relaunch offers to continue, at the result slide |
+
+Scenario 5 changed slightly: the language switch waits while a feedback layer is open, so switch before Submit or after Continue.
+
 ## What to send back
 
 - The LMS name and version (Phase 0 item).

@@ -110,7 +110,7 @@ haoua-studio/
 - One player bundle holds all adapters, and `index.html` tells it which one to use.
 - **suspend_data** is versioned compact JSON, compressed with lz-string to ASCII. It uses short stable keys and stores visited slides as a bitset.
 - **Budget test.** It enforces the 4096-character SCORM 1.2 limit against a synthetic course larger than any you have: 60 slides, 40 variables, 15 questions.
-- **Exit.** The player commits on pagehide and when the page is hidden, and terminates exactly once. `cmi.exit` stays `suspend` until the learner is done.
+- **Exit.** The player commits on pagehide and when the page is hidden, and terminates exactly once. `cmi.exit` is `normal` once the learner passes and `suspend` otherwise (ADR 0006).
 - **Interactions.**
   - SCORM 2004: id is the question's reporting ID, learner_response is the choice's reporting ID, and the description carries `{lang=ar}` or `{lang=en}`.
   - SCORM 1.2: choices report as letters.
@@ -216,15 +216,15 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 7. OneDrive simulation test (copies, out-of-order arrival, partial files, conflict copies) and a manual two-machine script in `docs/verification/`. ✓ after your manual run.
 
 **F. Phase 1c editor**
-1. Home screen: create, open, recent files. First launch opens the sample course. Empty states. ✓
+1. Home screen: create, open, recent files. First launch opens the sample course. Empty states. Opening a `.haouapkg` whose folder already exists creates "Name (2)", "Name (3)" and so on, never overwrites, and shows where it went. ✓
 2. Slide list: add, delete, duplicate (Ctrl+D), reorder by drag or Alt+↑/↓. ✓
 3. Stage: select, move, resize, multi-select, snapping, zoom. ✓
-4. TipTap text per language, with formatting. ✓
+4. TipTap text per language, with formatting. Windows' Right Ctrl+Shift switches the paragraph to right-to-left, as Arabic typists expect. ✓
 5. Text direction controls. ✓
 6. Images: import via dialog or by dragging in from Explorer, crop/fit, and SVG. ✓ ✓
 7. Shape, button and hotspot objects. ✓
 8. Layers panel. ✓
-9. Language toggle, side-by-side EN/AR and missing-translation markers. I'll show you two layouts first. ✓ ✓
+9. Language toggle and missing-translation markers. Decided 16 Oct (option A): one language on the full-size stage, switched with F8 or an EN | ع toolbar toggle (shortcut in its tooltip); a Compare toggle shows the other language as a smaller read-only preview beside the stage; editing always happens on the full-size stage. ✓ ✓
 10. Mirror layout for Arabic. Hotspots move with the image they sit on instead of flipping (decision 26). ✓
 11. Properties panel. ✓
 12. Trigger panel as a sentence builder from dropdowns, with the enabled toggle. ✓ ✓ ✓
@@ -311,3 +311,10 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - Arabic player labels reviewed and approved as they are.
   - Approved: Arabic-Indic digits for Arabic only (recorded in decision 9), emails and links kept as one left-to-right unit, the minimal quiz in stage D, resume asked in the last-used language with Escape keeping progress, the optional course logo.
   - Stage E starts while the user runs the SCORM checkpoint; issues it reveals in the player or package are fixed before E continues. The SCORM Cloud and LMS checklist items wait for the user's confirmation.
+- **16 Oct 2026 (SCORM checkpoint):**
+  - SCORM Cloud passed scenarios 1 to 6 apart from two bugs in quiz feedback; a relaunch after passing keeps completed/passed.
+  - Fixed before stage F: feedback layers draw above the slide and keep the learner inside until Continue (decision 29); selection is neutral and the answer is marked ✓ or ✗ after Submit, with a per-question setting (decision 28, ADR 0007); no-break spaces between numbers and units in the sample; the exit policy and interactions are recorded in ADR 0006 (decision 30), with a harness test for retries. The package was rebuilt for the user to re-test scenarios 1 to 3.
+  - Decision 9 is Decided.
+  - F9 decided: option A plus a Compare preview; F8 and an EN | ع toolbar toggle switch the language; the text editor honours Right Ctrl+Shift.
+  - Opening a `.haouapkg` never overwrites: it creates "Name (2)", "Name (3)" and so on, and shows where.
+  - Stage F starts once the package is rebuilt; stop at the end of F.
