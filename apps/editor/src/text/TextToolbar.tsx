@@ -1,3 +1,4 @@
+import type { DirectionOverride, TextDirection } from '@haoua/course-format';
 import { type Editor, useEditorState } from '@tiptap/react';
 import {
   AlignCenterIcon,
@@ -11,6 +12,7 @@ import {
   UnderlineIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 
@@ -49,7 +51,20 @@ function Toggle({ label, hint, pressed, onPress, children }: ToggleProps) {
  * alignment, lists and paragraph direction. The paragraph direction buttons say which
  * Windows shortcut does the same.
  */
-export function TextToolbar({ editor }: { editor: Editor }) {
+interface TextToolbarProps {
+  editor: Editor;
+  /** The text box's own direction for this language; null follows the course. */
+  boxDirection: DirectionOverride | null;
+  courseDirection: TextDirection;
+  onBoxDirection(direction: DirectionOverride | null): void;
+}
+
+export function TextToolbar({
+  editor,
+  boxDirection,
+  courseDirection,
+  onBoxDirection,
+}: TextToolbarProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -166,6 +181,23 @@ export function TextToolbar({ editor }: { editor: Editor }) {
         <ListOrderedIcon aria-hidden="true" />
       </Toggle>
       <span className="mx-1 h-5 w-px bg-border" />
+      <NativeSelect
+        aria-label={t('text.boxDirection')}
+        title={t('text.boxDirectionHint')}
+        value={boxDirection ?? ''}
+        onChange={(event) =>
+          onBoxDirection((event.target.value || null) as DirectionOverride | null)
+        }
+      >
+        <option value="">
+          {t('text.boxDirectionCourse', {
+            direction: t(courseDirection === 'rtl' ? 'direction.rtl' : 'direction.ltr'),
+          })}
+        </option>
+        <option value="auto">{t('direction.auto')}</option>
+        <option value="ltr">{t('direction.ltr')}</option>
+        <option value="rtl">{t('direction.rtl')}</option>
+      </NativeSelect>
       <fieldset className="flex items-center gap-1">
         <legend className="sr-only">{t('text.paragraphDirection')}</legend>
         {(

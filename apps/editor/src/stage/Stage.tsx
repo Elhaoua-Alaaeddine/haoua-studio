@@ -407,7 +407,20 @@ export function Stage() {
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
-      {textEditor && editing && <TextToolbar editor={textEditor} />}
+      {textEditor && editingItem && hasText(editingItem.object) && slide && (
+        <TextToolbar
+          editor={textEditor}
+          boxDirection={editingItem.object.textDirection[language] ?? null}
+          courseDirection={current.settings.textDirection[language]}
+          onBoxDirection={(direction) =>
+            course.setTextDirection(
+              { slideId: slide.id, layerId, objectId: editingItem.object.id },
+              language,
+              direction,
+            )
+          }
+        />
+      )}
       <div ref={area} className="relative flex-1 overflow-auto bg-muted" onWheel={onWheel}>
         {slide ? (
           <div

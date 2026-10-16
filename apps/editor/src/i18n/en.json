@@ -88,5 +88,18 @@
   "variables.score": "Score",
   "variables.language": "Language",
   "variables.progress": "Progress",
-  "variables.missing": "Deleted variable"
+  "variables.missing": "Deleted variable",
+  "settings.open": "Course settings",
+  "settings.title": "Course settings",
+  "settings.description": "These apply to the whole course. Changes take effect at once and can be undone.",
+  "settings.direction": "Text direction",
+  "settings.directionHelp": "The direction text boxes use in each language, unless a box has its own.",
+  "language.en": "English",
+  "language.ar": "Arabic",
+  "direction.ltr": "Left to right",
+  "direction.rtl": "Right to left",
+  "direction.auto": "Auto (from the first letter)",
+  "text.boxDirection": "Box direction",
+  "text.boxDirectionHint": "The direction of this text box in this language",
+  "text.boxDirectionCourse": "Course default ({direction})"
 }

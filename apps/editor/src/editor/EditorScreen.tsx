@@ -6,6 +6,7 @@ import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import type { Platform } from '../platform/platform';
+import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
@@ -138,6 +139,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
             </Button>
           </div>
           <div className="ms-auto flex items-center gap-2">
+            <CourseSettingsDialog />
             <Button size="sm" variant="ghost" onClick={onClose}>
               {t('editor.closeProject')}
             </Button>

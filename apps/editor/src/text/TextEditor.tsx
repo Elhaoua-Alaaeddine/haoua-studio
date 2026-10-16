@@ -35,6 +35,12 @@ interface TextEditorProps {
  */
 export function TextEditor(props: TextEditorProps) {
   const { box, scale, style, onReady } = props;
+  const attributes = {
+    class: 'haoua-text-content haoua-editing outline-none',
+    dir: props.dir,
+    lang: props.language,
+    style: `font-family: ${fontStack(props.font)}; font-size: ${style.text.size}px; color: ${style.text.color};`,
+  };
   const editor = useEditor(
     {
       extensions: textExtensions({
@@ -45,14 +51,7 @@ export function TextEditor(props: TextEditorProps) {
         exit: props.onExit,
       }),
       autofocus: 'end',
-      editorProps: {
-        attributes: {
-          class: 'haoua-text-content haoua-editing outline-none',
-          dir: props.dir,
-          lang: props.language,
-          style: `font-family: ${fontStack(props.font)}; font-size: ${style.text.size}px; color: ${style.text.color};`,
-        },
-      },
+      editorProps: { attributes },
     },
     [props.fragment],
   );
@@ -61,6 +60,13 @@ export function TextEditor(props: TextEditorProps) {
     onReady(editor);
     return () => onReady(null);
   }, [editor, onReady]);
+
+  // A new box direction, size or colour shows while the box is open.
+  const attributesKey = JSON.stringify(attributes);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `attributesKey` stands for `attributes`
+  useEffect(() => {
+    editor?.setOptions({ editorProps: { attributes } });
+  }, [editor, attributesKey]);
 
   return (
     <div

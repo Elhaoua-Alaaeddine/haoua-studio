@@ -57,6 +57,21 @@ export interface CourseInit {
 
 export type QuestionType = 'multipleChoice' | 'trueFalse';
 
+type SettingsGroup = 'stage' | 'textDirection' | 'fonts' | 'quiz' | 'player';
+
+/** A change to course settings. Each group lists only what changes; the rest stays. */
+export type SettingsPatch = {
+  [K in SettingsGroup]?: Partial<CourseSettings[K]>;
+} & Partial<Pick<CourseSettings, 'defaultLanguage' | 'numerals'>>;
+
+const SETTINGS_GROUPS: readonly SettingsGroup[] = [
+  'stage',
+  'textDirection',
+  'fonts',
+  'quiz',
+  'player',
+];
+
 export interface SlideInit {
   kind?: SlideKind;
   title?: Partial<LocalizedText>;
@@ -188,6 +203,41 @@ export class CourseDoc {
       }
       settings.set('labels', new Y.Map(LANGUAGES.map((language) => [language, new Y.Map()])));
       settings.set('publish', { ...DEFAULT_PUBLISH });
+    });
+  }
+
+  /** Changes course settings; within a group, only the fields given change. */
+  updateSettings(patch: SettingsPatch): void {
+    this.transact(() => {
+      const { settings } = this.roots;
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) continue;
+        if (SETTINGS_GROUPS.includes(key as SettingsGroup)) {
+          const stored = settings.get(key);
+          const current: object = stored && typeof stored === 'object' ? plain(stored) : {};
+          settings.set(key, plain({ ...current, ...(value as object) }));
+        } else {
+          settings.set(key, value);
+        }
+      }
+    });
+  }
+
+  /** The course title in one language; an empty title means it still needs translating. */
+  setCourseTitle(language: Language, title: string): void {
+    this.transact(() => {
+      const map = requireEntity(this.roots.settings, 'title', 'course title');
+      map.set(language, title);
+    });
+  }
+
+  /** A per-course player label; null goes back to the built-in text (decision 18). */
+  setPlayerLabel(language: Language, key: string, text: string | null): void {
+    this.transact(() => {
+      const labels = requireEntity(this.roots.settings, 'labels', 'player labels');
+      const map = requireEntity(labels, language, 'player labels');
+      if (text === null || text.trim() === '') map.delete(key);
+      else map.set(key, text);
     });
   }
 
