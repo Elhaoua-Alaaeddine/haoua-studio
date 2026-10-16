@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { MemoryPlatform } from './platform/memory-platform';
+import type { Platform } from './platform/platform';
+import { TauriPlatform } from './platform/tauri-platform';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -8,8 +11,19 @@ if (!root) {
   throw new Error('index.html is missing the #root element.');
 }
 
+/**
+ * Inside the desktop app, Tauri is there. In a plain browser (end-to-end tests) the editor
+ * runs on an in-memory platform, exposed as `window.haouaTest` so tests can answer dialogs.
+ */
+function choosePlatform(): Platform {
+  if ('__TAURI_INTERNALS__' in window) return new TauriPlatform();
+  const memory = new MemoryPlatform();
+  Object.assign(window, { haouaTest: memory });
+  return memory;
+}
+
 createRoot(root).render(
   <StrictMode>
-    <App />
+    <App platform={choosePlatform()} storage={window.localStorage} />
   </StrictMode>,
 );

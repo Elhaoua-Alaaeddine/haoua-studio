@@ -1,6 +1,6 @@
 use std::fs;
 
-use haoua_store::assets::import_asset;
+use haoua_store::assets::{import_asset, import_asset_bytes};
 use haoua_store::read::sha256_hex;
 use haoua_store::{ProjectManifest, StoreError, create_project};
 
@@ -89,4 +89,24 @@ fn reports_a_missing_source_without_leaving_files_behind() {
     let error = import_asset(&root, &dir.path().join("gone.png")).unwrap_err();
     assert!(matches!(error, StoreError::Io { action: "open", .. }));
     assert_eq!(fs::read_dir(root.join("assets")).unwrap().count(), 0);
+}
+
+#[test]
+fn stores_bytes_the_editor_holds_like_the_same_file() {
+    let (dir, root) = project();
+    let source = dir.path().join("Mockup.png");
+    fs::write(&source, SAMPLE).unwrap();
+    let from_file = import_asset(&root, &source).unwrap();
+    let from_bytes = import_asset_bytes(&root, SAMPLE, "Pasted picture.PNG").unwrap();
+    assert_eq!(from_bytes.key, from_file.key);
+    assert_eq!(from_bytes.name, "Pasted picture.PNG");
+    assert_eq!(from_bytes.bytes, SAMPLE.len() as u64);
+    // A name with folders in it only keeps its file name.
+    let nested = import_asset_bytes(&root, b"<svg/>", r"..\..\evil/../logo.svg").unwrap();
+    assert_eq!(nested.name, "logo.svg");
+    assert!(root.join("assets").join(&nested.key).exists());
+    assert_eq!(
+        import_asset_bytes(&root, SAMPLE, "notes.txt").unwrap_err(),
+        StoreError::UnsupportedFile("txt".into())
+    );
 }

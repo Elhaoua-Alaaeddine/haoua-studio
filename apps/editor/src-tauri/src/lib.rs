@@ -2,20 +2,19 @@
 //! and packaging in `haoua-packager`.
 
 mod frames;
+mod launch;
 mod project;
 
-use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
+use tauri::{Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
     tauri::Builder::default()
         // Registered first: a second launch (for example double-clicking a .haoua file)
         // focuses the running window, so one device never has two writers.
-        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
+            launch::forward_to_running_window(app, argv);
         }))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(navigation_guard())
         .manage(project::AppState::default())
         .invoke_handler(tauri::generate_handler![
@@ -26,9 +25,12 @@ pub fn run() {
             project::append_update,
             project::compact_project,
             project::import_asset,
+            project::import_asset_bytes,
             project::export_package,
             project::import_package,
             project::close_project,
+            launch::projects_folder,
+            launch::launch_path,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

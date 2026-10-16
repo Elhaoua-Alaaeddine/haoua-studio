@@ -123,6 +123,28 @@ describe('ProjectSession', () => {
     await session.close();
   });
 
+  it('reports its save status: waiting after an edit, saved after writing, failed meanwhile', async () => {
+    const { folder, session, course } = await savedProject();
+    const seen: string[] = [];
+    session.onStatus((status) => seen.push(status));
+    expect(session.status).toBe('saved');
+    course.addSlide({ title: { en: 'Second' } });
+    expect(session.status).toBe('waiting');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(session.status).toBe('saved');
+
+    const backend = folder.device('devAAAAAAAAA');
+    const failing = await ProjectSession.open(backend);
+    failing.onStatus((status) => seen.push(`retry:${status}`));
+    backend.failWrites = true;
+    new CourseDoc(failing.doc, { newId: sequentialIds('f') }).addSlide({ title: { en: 'Third' } });
+    await failing.flush();
+    expect(failing.status).toBe('failed');
+    backend.failWrites = false;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(seen).toEqual(['waiting', 'saved', 'retry:waiting', 'retry:failed', 'retry:saved']);
+  });
+
   it('saves undo and redo like any other edit', async () => {
     const { folder, session, course } = await savedProject();
     const undo = createUndoManager(session.doc, { captureTimeoutMs: 0 });

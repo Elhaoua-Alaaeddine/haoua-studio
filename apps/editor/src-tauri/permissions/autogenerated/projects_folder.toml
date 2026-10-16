@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-projects-folder"
+description = "Enables the projects_folder command without any pre-configured scope."
+commands.allow = ["projects_folder"]
+
+[[permission]]
+identifier = "deny-projects-folder"
+description = "Denies the projects_folder command without any pre-configured scope."
+commands.deny = ["projects_folder"]

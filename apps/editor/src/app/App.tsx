@@ -1,10 +1,157 @@
-import { t } from '../i18n';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { EditorScreen } from '../editor/EditorScreen';
+import { type HomeError, HomeScreen } from '../home/HomeScreen';
+import { forgetProject, loadRecent, type RecentProject, rememberProject } from '../home/recent';
+import type { Platform } from '../platform/platform';
+import {
+  closeOpenedProject,
+  createNewProject,
+  type OpenedProject,
+  openProjectFile,
+  openSampleProject,
+} from './projects';
 
-export function App() {
+/** Set once the first launch has opened the sample course, so it happens only once. */
+const SAMPLE_SHOWN = 'haoua.sampleShown';
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+interface AppProps {
+  platform: Platform;
+  storage: Store;
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+export function App({ platform, storage }: AppProps) {
+  const [project, setProject] = useState<OpenedProject | null>(null);
+  const [recent, setRecent] = useState(() => loadRecent(storage));
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState<HomeError | null>(null);
+  const [projectsFolder, setProjectsFolder] = useState('');
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const projectRef = useRef<OpenedProject | null>(null);
+  projectRef.current = project;
+
+  /**
+   * Closes what is open, then opens something else. A failure is shown on the home screen,
+   * unless `inline` (the New project dialog shows its own), and returned.
+   */
+  const open = useCallback(
+    async (
+      load: () => Promise<OpenedProject>,
+      { from, inline = false }: { from?: RecentProject; inline?: boolean } = {},
+    ): Promise<string | null> => {
+      setBusy(true);
+      setError(null);
+      try {
+        const current = projectRef.current;
+        if (current) {
+          await closeOpenedProject(platform, current);
+          setProject(null);
+        }
+        const opened = await load();
+        setRecent(rememberProject(storage, opened.info));
+        setProject(opened);
+        return null;
+      } catch (problem) {
+        const message = messageOf(problem);
+        if (!inline) setError(from ? { message, recent: from } : { message });
+        return message;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [platform, storage],
+  );
+
+  const openPath = useCallback(
+    (path: string, from?: RecentProject) =>
+      open(() => openProjectFile(platform, path, setSaveError), from ? { from } : {}),
+    [open, platform],
+  );
+
+  // Start-up: the device ID first (saving needs it), then a file from Explorer, or the
+  // sample on the very first launch.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void (async () => {
+      try {
+        await platform.deviceId();
+        setProjectsFolder(await platform.projectsFolder());
+      } catch (problem) {
+        setError({ message: messageOf(problem) });
+        setBusy(false);
+        return;
+      }
+      const launched = await platform.launchPath();
+      if (launched) {
+        await openPath(launched);
+      } else if (!storage.getItem(SAMPLE_SHOWN)) {
+        storage.setItem(SAMPLE_SHOWN, '1');
+        await open(() => openSampleProject(platform, setSaveError));
+      } else {
+        setBusy(false);
+      }
+    })();
+  }, [platform, storage, open, openPath]);
+
+  useEffect(() => platform.onOpenRequested((path) => void openPath(path)), [platform, openPath]);
+
+  // Closing the window saves the last edits first.
+  useEffect(
+    () =>
+      platform.onCloseRequested(async () => {
+        const current = projectRef.current;
+        if (current) await closeOpenedProject(platform, current);
+      }),
+    [platform],
+  );
+
+  const close = useCallback(async () => {
+    const current = projectRef.current;
+    if (!current) return;
+    setBusy(true);
+    await closeOpenedProject(platform, current);
+    setProject(null);
+    setRecent(loadRecent(storage));
+    setBusy(false);
+  }, [platform, storage]);
+
+  if (project) {
+    return (
+      <EditorScreen
+        key={project.info.manifestPath}
+        project={project}
+        saveError={saveError}
+        onClose={() => void close()}
+      />
+    );
+  }
   return (
-    <main className="flex h-full flex-col items-center justify-center gap-2">
-      <h1 className="font-semibold text-2xl">{t('app.name')}</h1>
-      <p className="text-muted-foreground">{t('home.tagline')}</p>
-    </main>
+    <HomeScreen
+      recent={recent}
+      busy={busy}
+      error={error}
+      projectsFolder={projectsFolder}
+      onCreate={(parent, name) =>
+        open(() => createNewProject(platform, parent, name, setSaveError), { inline: true })
+      }
+      onPickFolder={(start) => platform.pickFolder(start)}
+      onOpenFile={async () => {
+        const path = await platform.pickProjectFile();
+        if (path) await openPath(path);
+      }}
+      onOpenRecent={(entry) => void openPath(entry.manifestPath, entry)}
+      onForget={(entry) => {
+        setRecent(forgetProject(storage, entry.manifestPath));
+        setError(null);
+      }}
+      onOpenSample={() => void open(() => openSampleProject(platform, setSaveError))}
+    />
   );
 }

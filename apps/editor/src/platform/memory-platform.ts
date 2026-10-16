@@ -1,0 +1,174 @@
+import * as Y from 'yjs';
+import type { ProjectBackend } from '../project/backend';
+import { MemoryProjectFolder } from '../project/memory-backend';
+import { extension, fileName, joinPath, samePath } from './paths';
+import type { ImportedAsset, Platform, ProjectInfo } from './platform';
+
+interface MemoryProject {
+  info: ProjectInfo;
+  folder: MemoryProjectFolder;
+  assets: Map<string, Uint8Array>;
+}
+
+const DEVICE = 'devBROWSER01';
+const MIME: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+};
+
+/**
+ * The editor in a plain browser, for end-to-end tests: project folders, packages and
+ * dialogs all live in memory. Dialog answers are queued by the test (`answerDialogs`).
+ * Error messages match the desktop ones.
+ */
+export class MemoryPlatform implements Platform {
+  readonly projects: MemoryProject[] = [];
+  readonly packages = new Map<string, { info: ProjectInfo; snapshot: Uint8Array }>();
+  readonly dialogAnswers: Array<string | null> = [];
+  private open: MemoryProject | null = null;
+  private launch: string | null = null;
+  private readonly openListeners = new Set<(path: string) => void>();
+
+  constructor(readonly documents = 'C:\\Users\\Author\\Documents') {}
+
+  get backend(): ProjectBackend {
+    if (!this.open) throw new Error('No project is open. Open or create one first.');
+    return this.open.folder.device(DEVICE);
+  }
+
+  /** The open project, for tests. */
+  get current(): MemoryProject | null {
+    return this.open;
+  }
+
+  async deviceId(): Promise<string> {
+    return DEVICE;
+  }
+
+  async projectsFolder(): Promise<string> {
+    return joinPath(this.documents, 'Haoua Studio');
+  }
+
+  async createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo> {
+    const clean = name.trim();
+    if (!clean || /[<>:"|?*\\/]/.test(clean) || /[. ]$/.test(clean)) {
+      throw new Error(
+        `"${name}" can't be used as a name. Avoid \\ / : * ? " < > | and names that end with a dot or space.`,
+      );
+    }
+    if (this.find(joinPath(parent, clean))) {
+      throw new Error(
+        `A project named "${clean}" already exists in this folder. Choose another name or folder.`,
+      );
+    }
+    const root = joinPath(parent, clean);
+    const info: ProjectInfo = {
+      root,
+      manifestPath: joinPath(root, `${clean}.haoua`),
+      manifest: {
+        format: 'haoua-project',
+        formatVersion: 1,
+        projectId: `project${this.projects.length + 1}`.padEnd(12, '0'),
+        name: clean,
+        schemaVersion,
+        createdAt: new Date().toISOString(),
+        createdWith: 'Haoua Studio (browser)',
+      },
+    };
+    const project = { info, folder: new MemoryProjectFolder(), assets: new Map() };
+    this.projects.push(project);
+    this.open = project;
+    return info;
+  }
+
+  async openProject(manifestPath: string): Promise<ProjectInfo> {
+    const project = this.projects.find((p) => samePath(p.info.manifestPath, manifestPath));
+    if (!project) {
+      throw new Error(`This file is not a Haoua Studio project, or it is damaged: ${manifestPath}`);
+    }
+    this.open = project;
+    return project.info;
+  }
+
+  async importPackage(packagePath: string, parent: string): Promise<ProjectInfo> {
+    const saved = [...this.packages].find(([path]) => samePath(path, packagePath))?.[1];
+    if (!saved) {
+      throw new Error(`This file is not a Haoua Studio project, or it is damaged: ${packagePath}`);
+    }
+    const base = saved.info.manifest.name;
+    let name = base;
+    for (let number = 2; this.find(joinPath(parent, name)); number++) name = `${base} (${number})`;
+    const info = await this.createProject(parent, name, saved.info.manifest.schemaVersion);
+    info.manifest.projectId = saved.info.manifest.projectId;
+    this.open?.folder.snapshots.set(DEVICE, [saved.snapshot.slice()]);
+    return info;
+  }
+
+  async closeProject(): Promise<void> {
+    this.open = null;
+  }
+
+  async importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset> {
+    const project = this.open;
+    if (!project) throw new Error('No project is open. Open or create one first.');
+    const ext = extension(name) === 'jpeg' ? 'jpg' : extension(name);
+    const mime = MIME[ext];
+    if (!mime) throw new Error(`Haoua Studio can't use .${ext} files yet.`);
+    const digest = await crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
+    const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `${sha256}.${ext}`;
+    project.assets.set(key, bytes.slice());
+    return { key, sha256, ext, mime, bytes: bytes.length, name: fileName(name) };
+  }
+
+  async pickProjectFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickFolder(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async launchPath(): Promise<string | null> {
+    return this.launch;
+  }
+
+  onOpenRequested(listener: (path: string) => void): () => void {
+    this.openListeners.add(listener);
+    return () => this.openListeners.delete(listener);
+  }
+
+  onCloseRequested(): () => void {
+    return () => {};
+  }
+
+  // Test helpers ------------------------------------------------------------------------------
+
+  /** Queues the answers the next dialogs give, in order (null: cancelled). */
+  answerDialogs(...answers: Array<string | null>): void {
+    this.dialogAnswers.push(...answers);
+  }
+
+  /** Pretends Explorer launched Haoua with this file, or a second launch asked for it. */
+  launchWith(path: string): void {
+    this.launch = path;
+    for (const listener of this.openListeners) listener(path);
+  }
+
+  /** Writes a .haouapkg of a project that exists in memory, as Export as single file would. */
+  exportPackage(manifestPath: string, packagePath: string): void {
+    const project = this.projects.find((p) => samePath(p.info.manifestPath, manifestPath));
+    if (!project) throw new Error(`No project at ${manifestPath}`);
+    const doc = new Y.Doc();
+    const updates = [...project.folder.snapshots.values(), ...project.folder.logs.values()].flat();
+    for (const update of updates) Y.applyUpdate(doc, update);
+    this.packages.set(packagePath, { info: project.info, snapshot: Y.encodeStateAsUpdate(doc) });
+  }
+
+  private find(root: string): MemoryProject | undefined {
+    return this.projects.find((project) => samePath(project.info.root, root));
+  }
+}

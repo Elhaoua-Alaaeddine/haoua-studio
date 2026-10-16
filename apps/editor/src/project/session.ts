@@ -12,6 +12,9 @@ export interface SessionOptions {
   onError?: (message: string) => void;
 }
 
+/** What the editor shows next to the project name. */
+export type SaveStatus = 'saved' | 'waiting' | 'failed';
+
 /** Edits reach the disk this long after the author stops typing (ADR 0005). */
 export const AUTOSAVE_DELAY_MS = 1000;
 
@@ -32,6 +35,8 @@ export class ProjectSession {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private writing: Promise<unknown> = Promise.resolve();
   private closed = false;
+  private saveStatus: SaveStatus = 'saved';
+  private readonly statusListeners = new Set<(status: SaveStatus) => void>();
   private readonly delay: number;
   private readonly onError: (message: string) => void;
 
@@ -91,6 +96,16 @@ export class ProjectSession {
     return this.pending.length > 0;
   }
 
+  get status(): SaveStatus {
+    return this.saveStatus;
+  }
+
+  /** Calls `listener` whenever the save status changes. Returns the unsubscribe function. */
+  onStatus(listener: (status: SaveStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    return () => this.statusListeners.delete(listener);
+  }
+
   /**
    * Writes waiting edits now (Ctrl+S, the window losing focus, closing). Resolves true when
    * everything reached the disk.
@@ -124,21 +139,34 @@ export class ProjectSession {
     // What came from disk is already there. Everything else (edits, undo, migrations) is saved.
     if (origin === REMOTE_ORIGIN || this.closed) return;
     this.pending.push(update);
+    if (this.saveStatus !== 'failed') this.setStatus('waiting');
     clearTimeout(this.timer);
     this.timer = setTimeout(() => void this.flush(), this.delay);
   };
 
+  private setStatus(status: SaveStatus): void {
+    if (status === this.saveStatus) return;
+    this.saveStatus = status;
+    for (const listener of this.statusListeners) listener(status);
+  }
+
   private async writePending(): Promise<boolean> {
-    if (this.pending.length === 0) return true;
+    if (this.pending.length === 0) {
+      this.setStatus('saved');
+      return true;
+    }
     const batch =
       this.pending.length === 1 ? (this.pending[0] as Uint8Array) : Y.mergeUpdates(this.pending);
     this.pending = [];
     try {
       await this.backend.append(batch);
+      // Edits made while this batch was being written are still waiting.
+      this.setStatus(this.pending.length === 0 ? 'saved' : 'waiting');
       return true;
     } catch (error) {
       // Keep the edits and try again later; the author keeps working meanwhile.
       this.pending.unshift(batch);
+      this.setStatus('failed');
       const reason = error instanceof Error ? error.message : String(error);
       this.onError(t('project.saveFailed', { reason }));
       if (!this.closed) {

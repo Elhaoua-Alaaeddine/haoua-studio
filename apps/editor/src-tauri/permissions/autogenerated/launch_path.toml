@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-launch-path"
+description = "Enables the launch_path command without any pre-configured scope."
+commands.allow = ["launch_path"]
+
+[[permission]]
+identifier = "deny-launch-path"
+description = "Denies the launch_path command without any pre-configured scope."
+commands.deny = ["launch_path"]

@@ -2,6 +2,8 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PLAYER_DEV = 'http://localhost:5174';
 export const TEST_LMS = 'http://127.0.0.1:5175';
+/** The editor in a plain browser, on its in-memory platform (apps/editor/src/main.tsx). */
+export const EDITOR = 'http://localhost:5176';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -31,10 +33,16 @@ export default defineConfig({
       url: `${TEST_LMS}/harness/harness.html`,
       reuseExistingServer: !process.env.CI,
     },
+    {
+      command: 'pnpm --filter @haoua/editor exec vite --port 5176 --strictPort',
+      url: EDITOR,
+      reuseExistingServer: !process.env.CI,
+    },
   ],
+  // Courses play in every browser; the editor only ever runs in WebView2, which is Chromium.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /editor[\\/]/ },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /editor[\\/]/ },
   ],
 });

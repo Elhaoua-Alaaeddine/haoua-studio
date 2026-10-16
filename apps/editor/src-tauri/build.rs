@@ -9,9 +9,12 @@ const COMMANDS: &[&str] = &[
     "append_update",
     "compact_project",
     "import_asset",
+    "import_asset_bytes",
     "export_package",
     "import_package",
     "close_project",
+    "projects_folder",
+    "launch_path",
 ];
 
 fn main() {

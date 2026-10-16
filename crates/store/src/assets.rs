@@ -41,20 +41,48 @@ static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 /// Copies `source` into the project's assets, hashing as it copies so a large video is
 /// read only once and never held in memory.
 pub fn import_asset(root: &Path, source: &Path) -> Result<ImportedAsset> {
-    let original_ext = source
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase();
-    let (_, ext, mime) = TYPES
-        .iter()
-        .find(|(accepted, _, _)| *accepted == original_ext)
-        .ok_or_else(|| StoreError::UnsupportedFile(original_ext.clone()))?;
     let name = source
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
+    let (ext, mime) = accepted_type(&name)?;
+    let input = File::open(source).map_err(|error| StoreError::io("open", source, error))?;
+    store(root, input, source, &name, ext, mime)
+}
 
+/// Stores bytes the editor already holds, such as a picture pasted from the clipboard or the
+/// first-launch sample's picture, exactly as if they had been imported from a file `name`.
+pub fn import_asset_bytes(root: &Path, bytes: &[u8], name: &str) -> Result<ImportedAsset> {
+    let name = Path::new(name)
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let (ext, mime) = accepted_type(&name)?;
+    store(root, bytes, Path::new(&name), &name, ext, mime)
+}
+
+/// The stored extension and MIME type for a file name, or a plain refusal.
+fn accepted_type(name: &str) -> Result<(&'static str, &'static str)> {
+    let original_ext = Path::new(name)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    TYPES
+        .iter()
+        .find(|(accepted, _, _)| *accepted == original_ext)
+        .map(|(_, ext, mime)| (*ext, *mime))
+        .ok_or(StoreError::UnsupportedFile(original_ext))
+}
+
+fn store(
+    root: &Path,
+    input: impl Read,
+    source: &Path,
+    name: &str,
+    ext: &str,
+    mime: &str,
+) -> Result<ImportedAsset> {
     let assets = root.join(ASSETS_DIR);
     fs::create_dir_all(&assets).map_err(|error| StoreError::io("create", &assets, error))?;
     let temp = assets.join(format!(
@@ -62,7 +90,7 @@ pub fn import_asset(root: &Path, source: &Path) -> Result<ImportedAsset> {
         std::process::id(),
         TEMP_COUNTER.fetch_add(1, Ordering::Relaxed)
     ));
-    let copied = copy_and_hash(source, &temp);
+    let copied = copy_and_hash(input, source, &temp);
     let (sha256, bytes) = match copied {
         Ok(result) => result,
         Err(error) => {
@@ -85,15 +113,14 @@ pub fn import_asset(root: &Path, source: &Path) -> Result<ImportedAsset> {
     Ok(ImportedAsset {
         key,
         sha256,
-        ext: (*ext).to_owned(),
-        mime: (*mime).to_owned(),
+        ext: ext.to_owned(),
+        mime: mime.to_owned(),
         bytes,
-        name,
+        name: name.to_owned(),
     })
 }
 
-fn copy_and_hash(source: &Path, temp: &Path) -> Result<(String, u64)> {
-    let mut input = File::open(source).map_err(|error| StoreError::io("open", source, error))?;
+fn copy_and_hash(mut input: impl Read, source: &Path, temp: &Path) -> Result<(String, u64)> {
     let mut output = File::create(temp).map_err(|error| StoreError::io("save", temp, error))?;
     let mut hasher = Sha256::new();
     let mut buffer = vec![0u8; 64 * 1024];

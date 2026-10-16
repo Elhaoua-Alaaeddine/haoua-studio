@@ -8,8 +8,8 @@ use std::time::SystemTime;
 use haoua_store::{
     CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
     create_project as store_create, ensure_device_id, export_package as store_export,
-    import_asset as store_import, import_package as store_import_package,
-    open_project as store_open, read_project as store_read,
+    import_asset as store_import, import_asset_bytes as store_import_bytes,
+    import_package as store_import_package, open_project as store_open, read_project as store_read,
 };
 use serde::Serialize;
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -186,6 +186,45 @@ pub fn import_asset(state: State<'_, AppState>, source: String) -> CommandResult
     store_import(&project.root, &PathBuf::from(source)).map_err(message)
 }
 
+/// Stores picture bytes the editor already holds (a paste, the first-launch sample's picture).
+/// The bytes are the raw body; the file name comes percent-encoded in the `x-file-name` header.
+#[tauri::command]
+pub fn import_asset_bytes(
+    state: State<'_, AppState>,
+    request: Request<'_>,
+) -> CommandResult<ImportedAsset> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("The picture was not sent as bytes.".into());
+    };
+    let name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|value| value.to_str().ok())
+        .and_then(percent_decode)
+        .ok_or("The picture's file name is missing.")?;
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    store_import_bytes(&project.root, bytes, &name).map_err(message)
+}
+
+/// Decodes `encodeURIComponent` output. None for malformed input or invalid UTF-8.
+fn percent_decode(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let hex = std::str::from_utf8(bytes.get(index + 1..index + 3)?).ok()?;
+            decoded.push(u8::from_str_radix(hex, 16).ok()?);
+            index += 3;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded).ok()
+}
+
 /// Writes the open project as one .haouapkg: manifest, the snapshot compaction just wrote,
 /// and the assets.
 #[tauri::command]
@@ -222,4 +261,32 @@ pub fn import_package(
 pub fn close_project(state: State<'_, AppState>) -> CommandResult<()> {
     *state.project.lock().map_err(message)? = None;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::percent_decode;
+
+    #[test]
+    fn decodes_file_names_sent_with_encode_uri_component() {
+        assert_eq!(
+            percent_decode("email-mockup.svg").as_deref(),
+            Some("email-mockup.svg")
+        );
+        assert_eq!(
+            percent_decode("Pasted%20picture.png").as_deref(),
+            Some("Pasted picture.png")
+        );
+        assert_eq!(
+            percent_decode("%D8%B5%D9%88%D8%B1%D8%A9.png").as_deref(),
+            Some("صورة.png")
+        );
+    }
+
+    #[test]
+    fn refuses_malformed_names() {
+        assert_eq!(percent_decode("bad%2"), None);
+        assert_eq!(percent_decode("bad%zz.png"), None);
+        assert_eq!(percent_decode("%FF.png"), None);
+    }
 }

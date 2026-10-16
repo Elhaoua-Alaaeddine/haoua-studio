@@ -1,0 +1,117 @@
+import { BookOpenIcon, FilePlusIcon, FolderOpenIcon, XIcon } from 'lucide-react';
+import { Button } from '../components/ui/button';
+import { t } from '../i18n';
+import { NewProjectDialog } from './NewProjectDialog';
+import type { RecentProject } from './recent';
+
+export interface HomeError {
+  message: string;
+  /** The recent entry that failed to open, so it can be removed from the list. */
+  recent?: RecentProject;
+}
+
+interface HomeScreenProps {
+  recent: RecentProject[];
+  busy: boolean;
+  error: HomeError | null;
+  projectsFolder: string;
+  onCreate(parent: string, name: string): Promise<string | null>;
+  onPickFolder(start: string): Promise<string | null>;
+  onOpenFile(): void;
+  onOpenRecent(project: RecentProject): void;
+  onForget(project: RecentProject): void;
+  onOpenSample(): void;
+}
+
+/** First screen: start a project, open one, or pick up a recent one. */
+export function HomeScreen(props: HomeScreenProps) {
+  const { recent, busy, error } = props;
+  return (
+    <main className="mx-auto flex h-full max-w-3xl flex-col gap-8 px-8 py-12" aria-busy={busy}>
+      <header className="flex flex-col gap-1">
+        <h1 className="font-semibold text-3xl">{t('app.name')}</h1>
+        <p className="text-muted-foreground">{t('home.tagline')}</p>
+      </header>
+
+      <div className="flex flex-wrap gap-3">
+        <NewProjectDialog
+          disabled={busy}
+          defaultFolder={props.projectsFolder}
+          onCreate={props.onCreate}
+          onPickFolder={props.onPickFolder}
+        >
+          <Button disabled={busy}>
+            <FilePlusIcon aria-hidden="true" />
+            {t('home.new')}
+          </Button>
+        </NewProjectDialog>
+        <Button variant="outline" disabled={busy} onClick={props.onOpenFile}>
+          <FolderOpenIcon aria-hidden="true" />
+          {t('home.open')}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={props.onOpenSample}>
+          <BookOpenIcon aria-hidden="true" />
+          {t('home.openSample')}
+        </Button>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start justify-between gap-4 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm"
+        >
+          <p>{error.message}</p>
+          {error.recent && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => error.recent && props.onForget(error.recent)}
+            >
+              {t('home.forget')}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <section aria-labelledby="recent-heading" className="flex flex-col gap-3">
+        <h2 id="recent-heading" className="font-medium text-lg">
+          {t('home.recent')}
+        </h2>
+        {recent.length === 0 ? (
+          <p className="rounded-md border border-dashed p-6 text-muted-foreground text-sm">
+            {t('home.recentEmpty')}
+          </p>
+        ) : (
+          <ul className="flex flex-col divide-y rounded-md border">
+            {recent.map((project) => (
+              <li key={project.manifestPath} className="flex items-center gap-2 pe-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => props.onOpenRecent(project)}
+                  className="flex min-w-0 flex-1 flex-col items-start gap-0.5 px-4 py-3 text-start outline-none hover:bg-accent focus-visible:bg-accent disabled:opacity-50"
+                >
+                  <span dir="auto" className="font-medium">
+                    {project.name}
+                  </span>
+                  <span dir="ltr" className="w-full truncate text-muted-foreground text-xs">
+                    {project.folder}
+                  </span>
+                </button>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t('home.forgetNamed', { name: project.name })}
+                  title={t('home.forget')}
+                  onClick={() => props.onForget(project)}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}

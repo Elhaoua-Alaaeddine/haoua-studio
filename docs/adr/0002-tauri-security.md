@@ -43,3 +43,4 @@ The editor renders course content that authors import: text, images, SVG, and la
 - Opening a web link (help pages, a course's "open URL" action in preview) needs an explicit route to the system browser. That's a new permission, decided when it comes up.
 - `'unsafe-inline'` for styles is the one relaxation. Revisit it if TipTap and Radix stop needing it.
 - The junction test in `haoua-store` creates a real junction, so the escape check is exercised on every Windows CI run without admin rights.
+- 16 Oct 2026 (stage F1): two built-in grants added. `dialog:allow-open` lets the editor show the Windows open dialog for project files and folders; the dialog returns a path the author picked, and the store still checks it. `core:window:allow-destroy` lets the window close itself after saving the last edits.
