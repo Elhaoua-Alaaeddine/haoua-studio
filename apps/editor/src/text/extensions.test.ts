@@ -68,7 +68,8 @@ describe('the text editor and the course format', () => {
       expect(readRichText(fragment)).toEqual(before);
       editor.destroy();
     }
-  });
+    // About 40 editors in happy-dom take 4 s, too close to the 5 s default on a busy machine.
+  }, 30_000);
 
   it('saves typing and formatting in the course format', async () => {
     const { course } = sample();
