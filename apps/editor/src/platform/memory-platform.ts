@@ -30,6 +30,7 @@ export class MemoryPlatform implements Platform {
   readonly dialogAnswers: Array<string | null> = [];
   private open: MemoryProject | null = null;
   private launch: string | null = null;
+  private readonly urls = new Map<string, string>();
   private readonly openListeners = new Set<(path: string) => void>();
 
   constructor(readonly documents = 'C:\\Users\\Author\\Documents') {}
@@ -109,6 +110,22 @@ export class MemoryPlatform implements Platform {
 
   async closeProject(): Promise<void> {
     this.open = null;
+  }
+
+  assetUrl(key: string): string {
+    const bytes = this.open?.assets.get(key);
+    if (!bytes) return '';
+    let url = this.urls.get(key);
+    if (!url) {
+      const ext = key.split('.').pop() ?? '';
+      url = URL.createObjectURL(
+        new Blob([bytes as Uint8Array<ArrayBuffer>], {
+          type: MIME[ext] ?? 'application/octet-stream',
+        }),
+      );
+      this.urls.set(key, url);
+    }
+    return url;
   }
 
   async importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset> {

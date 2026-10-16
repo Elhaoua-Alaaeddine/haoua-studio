@@ -4,6 +4,9 @@ import { App } from './app/App';
 import { MemoryPlatform } from './platform/memory-platform';
 import type { Platform } from './platform/platform';
 import { TauriPlatform } from './platform/tauri-platform';
+// The player's fonts and object styles: the stage draws slides exactly as courses show them.
+import '@haoua/player/fonts.css';
+import '@haoua/player/player.css';
 import './styles.css';
 
 const root = document.getElementById('root');

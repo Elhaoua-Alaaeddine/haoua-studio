@@ -1,4 +1,4 @@
-import { invoke } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
@@ -12,17 +12,45 @@ import {
   openProject,
   TauriBackend,
 } from '../project/tauri-backend';
-import type { Platform } from './platform';
+import { joinPath } from './paths';
+import type { Platform, ProjectInfo } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
 export class TauriPlatform implements Platform {
   readonly backend = new TauriBackend();
 
+  /** The open project's folder, for asset URLs. */
+  private root: string | null = null;
+
   deviceId = ensureDeviceId;
-  createProject = createProject;
-  openProject = openProject;
-  importPackage = importPackage;
-  closeProject = closeProject;
+
+  createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo> {
+    return this.opened(createProject(parent, name, schemaVersion));
+  }
+
+  openProject(manifestPath: string): Promise<ProjectInfo> {
+    return this.opened(openProject(manifestPath));
+  }
+
+  importPackage(packagePath: string, parent: string): Promise<ProjectInfo> {
+    return this.opened(importPackage(packagePath, parent));
+  }
+
+  async closeProject(): Promise<void> {
+    await closeProject();
+    this.root = null;
+  }
+
+  assetUrl(key: string): string {
+    // Served by Tauri's asset protocol, which allows only the open project's assets folder.
+    return this.root ? convertFileSrc(joinPath(this.root, 'assets', key)) : '';
+  }
+
+  private async opened(opening: Promise<ProjectInfo>): Promise<ProjectInfo> {
+    const info = await opening;
+    this.root = info.root;
+    return info;
+  }
 
   projectsFolder(): Promise<string> {
     return invoke<string>('projects_folder');

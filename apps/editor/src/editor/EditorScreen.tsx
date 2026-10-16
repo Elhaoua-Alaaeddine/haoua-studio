@@ -1,30 +1,76 @@
-import { XIcon } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { createUndoManager } from '@haoua/schema';
+import { Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
+import type { Platform } from '../platform/platform';
+import { SlideList } from '../slides/SlideList';
+import { addSlideAfter } from '../slides/slide-commands';
+import { StageView } from '../stage/StageView';
+import { CourseView, useCourse } from './course-view';
+import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
+import { commandFor, isTyping } from './shortcuts';
 
 interface EditorScreenProps {
   project: OpenedProject;
+  platform: Platform;
   /** The last save failure, in words for the author; shown while saving keeps failing. */
   saveError: string | null;
   onClose(): void;
 }
 
 /** The open project. Saving is automatic; Ctrl+S and leaving the window save at once. */
-export function EditorScreen({ project, saveError, onClose }: EditorScreenProps) {
-  const { session, info } = project;
+export function EditorScreen({ project, platform, saveError, onClose }: EditorScreenProps) {
+  const { session, info, course } = project;
+  const view = useMemo(() => new CourseView(session.doc), [session]);
+  // Lives as long as the session's document; both go when the project closes.
+  const undo = useMemo(() => createUndoManager(session.doc), [session]);
+  const current = useCourse(view);
   const [notice, setNotice] = useState(project.notice);
   const [failing, setFailing] = useState(session.status === 'failed');
+  const [slideId, setSlideId] = useState<string | null>(() => current.slides[0]?.id ?? null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
+
   useEffect(() => session.onStatus((status) => setFailing(status === 'failed')), [session]);
+
+  // The selected slide may disappear (deleted, undone, removed on another computer).
+  const shownSlideId = current.slides.some((slide) => slide.id === slideId)
+    ? slideId
+    : (current.slides[0]?.id ?? null);
+
+  useEffect(() => {
+    const update = () => {
+      setCanUndo(undo.canUndo());
+      setCanRedo(undo.canRedo());
+    };
+    undo.on('stack-item-added', update);
+    undo.on('stack-item-popped', update);
+    undo.on('stack-cleared', update);
+    return () => {
+      undo.off('stack-item-added', update);
+      undo.off('stack-item-popped', update);
+      undo.off('stack-cleared', update);
+    };
+  }, [undo]);
 
   useEffect(() => {
     const flush = () => void session.flush();
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      const command = commandFor(event);
+      if (command === 'save') {
         event.preventDefault();
         flush();
+      } else if (command === 'newSlide') {
+        event.preventDefault();
+        setSlideId(addSlideAfter(course, shownSlideId));
+      } else if ((command === 'undo' || command === 'redo') && !isTyping(event.target)) {
+        event.preventDefault();
+        if (command === 'undo') undo.undo();
+        else undo.redo();
       }
     };
     window.addEventListener('blur', flush);
@@ -33,45 +79,83 @@ export function EditorScreen({ project, saveError, onClose }: EditorScreenProps)
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session]);
+  }, [session, course, undo, shownSlideId]);
+
+  const editor: Editor = {
+    project,
+    platform,
+    course,
+    view,
+    current,
+    undo,
+    slideId: shownSlideId,
+    selectSlide: setSlideId,
+    language: current.settings.defaultLanguage,
+    assetUrl,
+  };
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
-        <h1 dir="auto" className="truncate font-semibold">
-          {info.manifest.name}
-        </h1>
-        <SaveStatus session={session} />
-        <div className="ms-auto flex items-center gap-2">
-          <Button size="sm" variant="ghost" onClick={onClose}>
-            {t('editor.closeProject')}
-          </Button>
-        </div>
-      </header>
-      {failing && saveError && (
-        <div role="alert" className="border-b bg-destructive/10 px-4 py-2 text-sm">
-          {saveError}
-        </div>
-      )}
-      {notice && (
-        <div
-          role="status"
-          className="flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm"
-        >
-          <span dir="auto">{notice}</span>
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label={t('common.dismiss')}
-            onClick={() => setNotice(null)}
+    <EditorProvider value={editor}>
+      <div className="flex h-full flex-col">
+        <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
+          <h1 dir="auto" className="truncate font-semibold">
+            {info.manifest.name}
+          </h1>
+          <SaveStatus session={session} />
+          <div className="ms-4 flex items-center gap-1">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!canUndo}
+              onClick={() => undo.undo()}
+              aria-label={t('editor.undo')}
+              title={t('editor.undoHint')}
+            >
+              <Undo2Icon aria-hidden="true" />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!canRedo}
+              onClick={() => undo.redo()}
+              aria-label={t('editor.redo')}
+              title={t('editor.redoHint')}
+            >
+              <Redo2Icon aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="ms-auto flex items-center gap-2">
+            <Button size="sm" variant="ghost" onClick={onClose}>
+              {t('editor.closeProject')}
+            </Button>
+          </div>
+        </header>
+        {failing && saveError && (
+          <div role="alert" className="border-b bg-destructive/10 px-4 py-2 text-sm">
+            {saveError}
+          </div>
+        )}
+        {notice && (
+          <div
+            role="status"
+            className="flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm"
           >
-            <XIcon aria-hidden="true" />
-          </Button>
+            <span dir="auto">{notice}</span>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('common.dismiss')}
+              onClick={() => setNotice(null)}
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+        <div className="flex min-h-0 flex-1">
+          <SlideList />
+          <StageView />
         </div>
-      )}
-      <main className="flex flex-1 items-center justify-center text-muted-foreground">
-        <p>{t('editor.comingSoon')}</p>
-      </main>
-    </div>
+      </div>
+    </EditorProvider>
   );
 }

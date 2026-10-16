@@ -19,6 +19,8 @@ export interface Platform {
   /** Opens a .haouapkg as a new project folder in `parent`, "Name (2)" if Name is taken. */
   importPackage(packagePath: string, parent: string): Promise<ProjectInfo>;
   closeProject(): Promise<void>;
+  /** URL the webview can load an asset of the open project from, by its key. */
+  assetUrl(key: string): string;
   /** Stores picture bytes in the open project's assets, as a file called `name` would be. */
   importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset>;
   /** Asks for a .haoua or .haouapkg file. Null when the author cancels. */

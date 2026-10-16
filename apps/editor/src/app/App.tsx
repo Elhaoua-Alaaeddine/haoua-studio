@@ -127,6 +127,7 @@ export function App({ platform, storage }: AppProps) {
       <EditorScreen
         key={project.info.manifestPath}
         project={project}
+        platform={platform}
         saveError={saveError}
         onClose={() => void close()}
       />

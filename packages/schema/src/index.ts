@@ -1,3 +1,4 @@
+export * from './clone';
 export * from './course-doc';
 export * from './defaults';
 export * from './export';

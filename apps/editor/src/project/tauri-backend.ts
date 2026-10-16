@@ -53,10 +53,7 @@ export function createProject(
 ): Promise<ProjectInfo> {
   return invoke<ProjectInfo>('create_project', {
     parent,
-    name,
-    projectId: newId(),
-    schemaVersion,
-    createdAt: new Date().toISOString(),
+    project: { name, projectId: newId(), schemaVersion, createdAt: new Date().toISOString() },
     sessionId: newId(),
   });
 }

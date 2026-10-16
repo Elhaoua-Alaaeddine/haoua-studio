@@ -1,0 +1,58 @@
+import {
+  BUILT_IN_VARIABLES,
+  type Course,
+  DEFAULT_PLAYER_LABELS,
+  type Language,
+  type Slide,
+  type VariableType,
+  type VariableValue,
+} from '@haoua/course-format';
+import type { RenderContext } from '@haoua/player/render';
+
+const BUILT_INS: Record<
+  string,
+  { type: VariableType; value: (language: Language) => VariableValue }
+> = {
+  [BUILT_IN_VARIABLES.language]: { type: 'text', value: (language) => language },
+  [BUILT_IN_VARIABLES.score]: { type: 'number', value: () => 0 },
+  [BUILT_IN_VARIABLES.progress]: { type: 'number', value: () => 0 },
+};
+
+/**
+ * What the player's renderers need to draw a slide in the editor: the course's fonts,
+ * direction and numerals for `language`, assets from the open project, and variables at
+ * their default values, as a learner first sees them. On a question slide, its choices.
+ */
+export function editorRenderContext(
+  course: Course,
+  language: Language,
+  assetUrl: (key: string) => string,
+  slide?: Slide,
+): RenderContext {
+  const { settings } = course;
+  const labels = DEFAULT_PLAYER_LABELS[language];
+  return {
+    ...(slide?.question
+      ? {
+          choices: {
+            question: slide.question,
+            selectedId: null,
+            locked: false,
+            select: () => {},
+            resultLabels: { correct: labels.answerCorrect, incorrect: labels.answerIncorrect },
+          },
+        }
+      : {}),
+    language,
+    numerals: settings.numerals,
+    textDirection: settings.textDirection[language],
+    font: settings.fonts[language],
+    assetUrl,
+    variable(id) {
+      const builtIn = BUILT_INS[id];
+      if (builtIn) return { type: builtIn.type, value: builtIn.value(language) };
+      const variable = course.variables.find((v) => v.id === id);
+      return variable ? { type: variable.type, value: variable.defaultValue } : undefined;
+    },
+  };
+}

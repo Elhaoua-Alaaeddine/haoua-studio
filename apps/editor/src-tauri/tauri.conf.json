@@ -48,7 +48,11 @@
         "base-uri": "'none'",
         "form-action": "'none'"
       },
-      "freezePrototype": true
+      "freezePrototype": true,
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      }
     }
   },
   "bundle": {

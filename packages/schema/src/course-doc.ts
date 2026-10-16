@@ -22,6 +22,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { cloneWithIds, collectEntityIds } from './clone';
 import {
   DEFAULT_PUBLISH,
   DEFAULT_SETTINGS,
@@ -272,6 +273,35 @@ export class CourseDoc {
     this.transact(() => {
       this.roots.slides.delete(slideId);
       removeId(this.roots.slideOrder, slideId);
+    });
+  }
+
+  /**
+   * Copies a slide, with new IDs for it and everything on it, right after the original.
+   * Triggers on the copy act on the copy's own objects and layers. A copied question gets
+   * the next reporting ID (`Q02`, its choices `Q02_A`, …), so the LMS sees two questions.
+   */
+  duplicateSlide(slideId: string): string {
+    return this.transact(() => {
+      const source = this.slide(slideId);
+      const ids = new Map(collectEntityIds(source).map((id) => [id, this.createId()]));
+      const id = ids.get(slideId) ?? this.createId();
+      this.roots.slides.set(id, cloneWithIds(source, ids) as YEntity);
+      moveId(this.roots.slideOrder, this.roots.slides, id, this.slideIds().indexOf(slideId) + 1);
+      const question = getEntity(this.slide(id), 'question');
+      if (question) {
+        const old = getString(question, 'reportingId');
+        const fresh = this.nextQuestionReportingId();
+        question.set('reportingId', fresh);
+        for (const choice of requireEntity(question, 'choices', 'choices').values()) {
+          const entity = choice as YEntity;
+          const reporting = getString(entity, 'reportingId');
+          if (reporting.startsWith(`${old}_`)) {
+            entity.set('reportingId', `${fresh}${reporting.slice(old.length)}`);
+          }
+        }
+      }
+      return id;
     });
   }
 

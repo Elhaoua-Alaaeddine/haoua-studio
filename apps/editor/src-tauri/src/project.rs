@@ -5,13 +5,14 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
+use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
     CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
     create_project as store_create, ensure_device_id, export_package as store_export,
     import_asset as store_import, import_asset_bytes as store_import_bytes,
     import_package as store_import_package, open_project as store_open, read_project as store_read,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State};
 
@@ -62,36 +63,56 @@ pub fn device_id(
     Ok(id)
 }
 
-#[tauri::command]
-pub fn create_project(
-    state: State<'_, AppState>,
-    parent: String,
+/// What the editor decides about a new project; the store writes it into the manifest.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewProject {
     name: String,
     project_id: String,
     schema_version: u32,
     created_at: String,
+}
+
+#[tauri::command]
+pub fn create_project(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    parent: String,
+    project: NewProject,
     session_id: String,
 ) -> CommandResult<ProjectInfo> {
-    let manifest = ProjectManifest::new(&project_id, &name, schema_version, &created_at);
+    let manifest = ProjectManifest::new(
+        &project.project_id,
+        &project.name,
+        project.schema_version,
+        &project.created_at,
+    );
     let opened = store_create(&PathBuf::from(parent), &manifest).map_err(message)?;
-    remember(&state, opened, session_id)
+    remember(&app, &state, opened, session_id)
 }
 
 #[tauri::command]
 pub fn open_project(
+    app: AppHandle,
     state: State<'_, AppState>,
     manifest_path: String,
     session_id: String,
 ) -> CommandResult<ProjectInfo> {
     let opened = store_open(&PathBuf::from(manifest_path)).map_err(message)?;
-    remember(&state, opened, session_id)
+    remember(&app, &state, opened, session_id)
 }
 
 fn remember(
+    app: &AppHandle,
     state: &State<'_, AppState>,
     opened: haoua_store::OpenedProject,
     session_id: String,
 ) -> CommandResult<ProjectInfo> {
+    // The webview may load this project's pictures through the asset protocol, and nothing
+    // else on disk (ADR 0002).
+    app.asset_protocol_scope()
+        .allow_directory(opened.root.join(ASSETS_DIR), false)
+        .map_err(message)?;
     let info = ProjectInfo {
         root: opened.root.display().to_string(),
         manifest_path: opened.manifest_path.display().to_string(),
@@ -247,6 +268,7 @@ pub fn export_package(
 /// Unpacks a .haouapkg into a new project folder in `parent` and opens it.
 #[tauri::command]
 pub fn import_package(
+    app: AppHandle,
     state: State<'_, AppState>,
     package: String,
     parent: String,
@@ -254,7 +276,7 @@ pub fn import_package(
 ) -> CommandResult<ProjectInfo> {
     let opened =
         store_import_package(&PathBuf::from(package), &PathBuf::from(parent)).map_err(message)?;
-    remember(&state, opened, session_id)
+    remember(&app, &state, opened, session_id)
 }
 
 #[tauri::command]

@@ -1,0 +1,35 @@
+import type { Course, Language } from '@haoua/course-format';
+import type { CourseDoc } from '@haoua/schema';
+import { createContext, useContext } from 'react';
+import type * as Y from 'yjs';
+import type { OpenedProject } from '../app/projects';
+import type { Platform } from '../platform/platform';
+import type { CourseView } from './course-view';
+
+/** Everything the editor's panels share: the course, its view, undo, and what is selected. */
+export interface Editor {
+  project: OpenedProject;
+  platform: Platform;
+  course: CourseDoc;
+  view: CourseView;
+  /** The course as course.json, current as of the last change. */
+  current: Course;
+  undo: Y.UndoManager;
+  /** The slide on the stage; null when the course has no slides. */
+  slideId: string | null;
+  selectSlide(slideId: string | null): void;
+  /** The language being edited and previewed. */
+  language: Language;
+  /** URL of an asset of the open project; the same function for the whole session. */
+  assetUrl(key: string): string;
+}
+
+const EditorContext = createContext<Editor | null>(null);
+
+export const EditorProvider = EditorContext.Provider;
+
+export function useEditor(): Editor {
+  const editor = useContext(EditorContext);
+  if (!editor) throw new Error('useEditor must be used inside the editor.');
+  return editor;
+}

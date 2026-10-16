@@ -1,0 +1,126 @@
+import { expect, type Page, test } from '@playwright/test';
+import { openEditor } from './helpers';
+
+// The slide list (stage F2): add, delete, duplicate, reorder, on the sample course.
+
+const SAMPLE = [
+  'Slide 1: Choose your language',
+  'Slide 2: Spot the phishing email',
+  'Slide 3: Three warning signs',
+  'Slide 4: Question',
+  'Slide 5: Your result',
+] as const;
+
+async function openSample(page: Page) {
+  await openEditor(page, { firstLaunch: true });
+  await expect(page.getByRole('option')).toHaveCount(5);
+}
+
+const names = (page: Page) =>
+  page
+    .getByRole('listbox', { name: 'Slides in course order' })
+    .getByRole('option')
+    .evaluateAll((options) => options.map((option) => option.getAttribute('aria-label')));
+
+test('shows every slide with its number, title and a picture of it', async ({ page }) => {
+  await openSample(page);
+  expect(await names(page)).toEqual(SAMPLE);
+  await expect(page.getByRole('option', { name: SAMPLE[0] })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  // The thumbnail of slide 3 is drawn by the player, picture included.
+  const third = page.getByRole('option', { name: SAMPLE[2] });
+  await expect(third.locator('img')).toHaveAttribute('src', /^blob:/);
+  await third.click();
+  await expect(page.getByRole('img', { name: 'Slide: Three warning signs' })).toBeVisible();
+});
+
+test('the keyboard selects, moves, duplicates and deletes slides; undo puts them back', async ({
+  page,
+}) => {
+  await openSample(page);
+  await page.getByRole('option', { name: SAMPLE[0] }).click();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: SAMPLE[1] })).toBeFocused();
+
+  await page.keyboard.press('Alt+ArrowDown');
+  expect(await names(page)).toEqual([
+    'Slide 1: Choose your language',
+    'Slide 2: Three warning signs',
+    'Slide 3: Spot the phishing email',
+    'Slide 4: Question',
+    'Slide 5: Your result',
+  ]);
+  await expect(
+    page.getByRole('option', { name: 'Slide 3: Spot the phishing email' }),
+  ).toBeFocused();
+
+  await page.keyboard.press('Control+d');
+  await expect(page.getByRole('option')).toHaveCount(6);
+  await expect(
+    page.getByRole('option', { name: 'Slide 4: Spot the phishing email' }),
+  ).toBeFocused();
+
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Delete');
+  await expect(page.getByRole('option')).toHaveCount(4);
+
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
+  expect(await names(page)).toEqual(SAMPLE);
+});
+
+test('New slide adds a blank slide after the selected one, also with Ctrl+M', async ({ page }) => {
+  await openSample(page);
+  await page.getByRole('option', { name: SAMPLE[1] }).click();
+  await page.getByRole('button', { name: 'New slide' }).click();
+  await expect(page.getByRole('option', { name: 'Slide 3: Untitled slide' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await page.keyboard.press('Control+m');
+  await expect(page.getByRole('option')).toHaveCount(7);
+  await expect(page.getByRole('option', { name: 'Slide 4: Untitled slide' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
+test('a slide dragged with the mouse lands where it is dropped, and stays there', async ({
+  page,
+}) => {
+  await openSample(page);
+  const first = page.getByRole('option', { name: SAMPLE[0] });
+  const third = page.getByRole('option', { name: SAMPLE[2] });
+  const from = await first.boundingBox();
+  const to = await third.boundingBox();
+  if (!from || !to) throw new Error('slides not visible');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, to.y + to.height / 2 + 10, { steps: 12 });
+  await page.mouse.up();
+  await expect
+    .poll(() => names(page))
+    .toEqual([
+      'Slide 1: Spot the phishing email',
+      'Slide 2: Three warning signs',
+      'Slide 3: Choose your language',
+      'Slide 4: Question',
+      'Slide 5: Your result',
+    ]);
+
+  // The new order is saved: close and reopen.
+  await page.getByRole('button', { name: 'Close project' }).click();
+  await page.getByRole('button', { name: /^Phishing basics \(sample\)/ }).click();
+  await expect.poll(() => names(page)).toContain('Slide 3: Choose your language');
+});
+
+test('deleting every slide leaves a hint on what to do next', async ({ page }) => {
+  await openSample(page);
+  await page.getByRole('option', { name: SAMPLE[0] }).click();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Delete');
+  await expect(page.getByRole('complementary', { name: 'Slides' })).toContainText(
+    'Add one with New slide (Ctrl+M)',
+  );
+  await expect(page.getByText('Add a slide to start building your course.')).toBeVisible();
+});

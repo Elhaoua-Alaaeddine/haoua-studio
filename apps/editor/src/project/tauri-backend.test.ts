@@ -55,8 +55,7 @@ describe('TauriBackend', () => {
     expect(calls[0]?.payload.candidate).toMatch(/^[0-9A-Za-z]{12}$/);
     expect(calls[1]?.payload).toMatchObject({
       parent: 'C:/Courses',
-      name: 'Phishing basics',
-      schemaVersion: 1,
+      project: { name: 'Phishing basics', schemaVersion: 1 },
     });
     expect(calls[1]?.payload.sessionId).toMatch(/^[0-9A-Za-z]{12}$/);
     expect(calls[2]?.payload.sessionId).not.toBe(calls[1]?.payload.sessionId);

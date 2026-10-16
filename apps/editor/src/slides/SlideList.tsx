@@ -1,0 +1,208 @@
+import {
+  type Announcements,
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import type { Slide } from '@haoua/course-format';
+import { CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
+import { Button } from '../components/ui/button';
+import { useEditor } from '../editor/editor-context';
+import { commandFor } from '../editor/shortcuts';
+import { t } from '../i18n';
+import { cn } from '../lib/utils';
+import { SlideThumbnail } from './SlideThumbnail';
+import { addSlideAfter, deleteSlide, moveSlideBy, moveSlideOnto } from './slide-commands';
+
+const THUMBNAIL_WIDTH = 176;
+
+/**
+ * The slide list: a listbox in course order. Arrow keys move between slides, Alt+↑/↓ moves
+ * the slide, Ctrl+D duplicates it and Delete removes it; the mouse can drag slides.
+ */
+export function SlideList() {
+  const editor = useEditor();
+  const { course, current, slideId, selectSlide } = editor;
+  const slides = current.slides;
+  const list = useRef<HTMLDivElement>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  // After a key press in the list, focus follows the selected slide, also when the focused
+  // slide was just deleted (its element is gone, so focus would fall back to the page).
+  const keepFocus = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the selection or list changes
+  useEffect(() => {
+    if (!keepFocus.current && !list.current?.contains(document.activeElement)) return;
+    keepFocus.current = false;
+    list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+  }, [slideId, slides.length]);
+
+  const add = () => selectSlide(addSlideAfter(course, slideId));
+  const duplicate = () => slideId && selectSlide(course.duplicateSlide(slideId));
+  const remove = () => slideId && selectSlide(deleteSlide(course, slideId));
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!slideId) return;
+    const index = slides.findIndex((slide) => slide.id === slideId);
+    const command = commandFor(event);
+    const actions: Partial<Record<NonNullable<typeof command>, () => void>> = {
+      previousItem: () => selectSlide(slides[Math.max(0, index - 1)]?.id ?? slideId),
+      nextItem: () => selectSlide(slides[Math.min(slides.length - 1, index + 1)]?.id ?? slideId),
+      moveUp: () => moveSlideBy(course, slideId, -1),
+      moveDown: () => moveSlideBy(course, slideId, 1),
+      duplicate,
+      delete: remove,
+    };
+    const action = command ? actions[command] : undefined;
+    if (action) {
+      event.preventDefault();
+      event.stopPropagation();
+      keepFocus.current = true;
+      action();
+    }
+  };
+
+  const onDragEnd = (event: DragEndEvent) => {
+    if (event.over) moveSlideOnto(course, String(event.active.id), String(event.over.id));
+  };
+
+  return (
+    <aside
+      aria-label={t('slides.region')}
+      className="flex w-56 shrink-0 flex-col border-e bg-muted/40"
+    >
+      <div className="flex items-center gap-1 border-b p-2">
+        <Button size="sm" variant="outline" onClick={add} title={t('slides.newHint')}>
+          <PlusIcon aria-hidden="true" />
+          {t('slides.new')}
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          disabled={!slideId}
+          onClick={duplicate}
+          aria-label={t('slides.duplicate')}
+          title={t('slides.duplicateHint')}
+        >
+          <CopyIcon aria-hidden="true" />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          disabled={!slideId}
+          onClick={remove}
+          aria-label={t('slides.delete')}
+          title={t('slides.deleteHint')}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </Button>
+      </div>
+      {slides.length === 0 ? (
+        <p className="p-4 text-muted-foreground text-sm">{t('slides.empty')}</p>
+      ) : (
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={onDragEnd}
+          accessibility={{
+            announcements: announcements(slides),
+            screenReaderInstructions: { draggable: t('slides.moveInstructions') },
+          }}
+        >
+          <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div
+              ref={list}
+              role="listbox"
+              aria-label={t('slides.list')}
+              aria-orientation="vertical"
+              tabIndex={-1}
+              onKeyDown={onKeyDown}
+              className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
+            >
+              {slides.map((slide, index) => (
+                <SlideItem
+                  key={slide.id}
+                  slide={slide}
+                  index={index}
+                  selected={slide.id === slideId}
+                  onSelect={() => selectSlide(slide.id)}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
+      )}
+    </aside>
+  );
+}
+
+/** What screen readers hear while a slide is dragged with the mouse. */
+function announcements(slides: Slide[]): Announcements {
+  const position = (id: string | number) => String(slides.findIndex((s) => s.id === id) + 1);
+  return {
+    onDragStart: ({ active }) => t('slides.dragStart', { number: position(active.id) }),
+    onDragOver: ({ over }) => (over ? t('slides.dragOver', { number: position(over.id) }) : ''),
+    onDragEnd: ({ over }) => (over ? t('slides.dragEnd', { number: position(over.id) }) : ''),
+    onDragCancel: () => t('slides.dragCancel'),
+  };
+}
+
+interface SlideItemProps {
+  slide: Slide;
+  index: number;
+  selected: boolean;
+  onSelect(): void;
+}
+
+function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
+  const { current, language, assetUrl } = useEditor();
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: slide.id,
+  });
+  const title = slide.title[language] || slide.title.en || slide.title.ar;
+  const name = t('slides.itemName', { number: index + 1, title: title || t('slides.untitled') });
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys; focus selects
+    <div
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      role="option"
+      aria-selected={selected}
+      aria-label={name}
+      tabIndex={selected ? 0 : -1}
+      onClick={onSelect}
+      onFocus={onSelect}
+      style={{
+        transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
+        transition,
+      }}
+      className={cn(
+        'flex cursor-default select-none gap-2 rounded-md p-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        selected ? 'bg-accent ring-1 ring-primary' : 'hover:bg-accent/60',
+        isDragging && 'z-10 opacity-80 shadow-lg',
+      )}
+    >
+      <span className="w-5 shrink-0 pt-0.5 text-end text-muted-foreground text-xs tabular-nums">
+        {index + 1}
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        <SlideThumbnail
+          course={current}
+          slide={slide}
+          language={language}
+          width={THUMBNAIL_WIDTH - 36}
+          assetUrl={assetUrl}
+        />
+        <span dir="auto" className="truncate text-xs">
+          {title || t('slides.untitled')}
+        </span>
+      </div>
+    </div>
+  );
+}
