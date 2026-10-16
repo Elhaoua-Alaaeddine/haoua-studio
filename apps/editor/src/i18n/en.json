@@ -120,5 +120,20 @@
   "pictures.replace": "Replace…",
   "pictures.replaceHint": "Put another picture in this frame",
   "pictures.unsupported": "Haoua Studio can’t use {name} as a picture. Use a PNG, JPEG, GIF, WebP or SVG file.",
-  "pictures.failed": "{name} could not be added: {reason}"
+  "pictures.failed": "{name} could not be added: {reason}",
+  "insert.nameText": "Text box {number}",
+  "insert.nameRectangle": "Rectangle {number}",
+  "insert.nameEllipse": "Ellipse {number}",
+  "insert.nameButton": "Button {number}",
+  "insert.nameHotspot": "Hotspot {number}",
+  "insert.text": "Text box",
+  "insert.textHint": "Add a text box and start typing",
+  "insert.shape": "Shape",
+  "insert.shapeHint": "Add a rectangle or an ellipse",
+  "insert.rectangle": "Rectangle",
+  "insert.ellipse": "Ellipse",
+  "insert.button": "Button",
+  "insert.buttonHint": "Add a button. Double-click it to give it a label, then add a trigger.",
+  "insert.hotspot": "Hotspot",
+  "insert.hotspotHint": "Add an invisible clickable area, for example over part of a picture. Give it alt text so screen readers can name it."
 }

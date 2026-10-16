@@ -524,7 +524,9 @@ export function Stage() {
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col">
-      {!editing && <StageToolbar cropping={cropping} onCrop={setCropping} />}
+      {!editing && (
+        <StageToolbar cropping={cropping} onCrop={setCropping} onTextAdded={startEditing} />
+      )}
       {textEditor && editingItem && hasText(editingItem.object) && slide && (
         <TextToolbar
           editor={textEditor}
@@ -556,7 +558,7 @@ export function Stage() {
                 ref={host}
                 inert
                 dir="ltr"
-                className="absolute top-0 left-0 origin-top-left"
+                className="haoua-editor-stage absolute top-0 left-0 origin-top-left"
                 style={{
                   width: stage.width,
                   height: stage.height,

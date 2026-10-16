@@ -1,25 +1,45 @@
 import { type ImageObject, resolveGeometry } from '@haoua/course-format';
-import { CropIcon, ImageIcon, ImageUpIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  CircleIcon,
+  CropIcon,
+  ImageIcon,
+  ImageUpIcon,
+  MousePointerClickIcon,
+  ShapesIcon,
+  SquareDashedIcon,
+  SquareIcon,
+  TypeIcon,
+} from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '../components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
+import { type InsertKind, insertObject } from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
 
 interface StageToolbarProps {
   /** The image being cropped on the stage, if any. */
   cropping: string | null;
   onCrop(objectId: string | null): void;
+  /** A text box was added: open it for typing. */
+  onTextAdded(objectId: string): void;
 }
 
 /**
  * Above the stage: what can be added to the slide, and the tools for the selected picture
  * (how it fits its frame, cropping, replacing it).
  */
-export function StageToolbar({ cropping, onCrop }: StageToolbarProps) {
+export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProps) {
   const { current, course, platform, slideId, selection, select, language, notify } = useEditor();
   const fitHelp = useId();
   const slide = current.slides.find((s) => s.id === slideId);
@@ -29,6 +49,16 @@ export function StageToolbar({ cropping, onCrop }: StageToolbarProps) {
   const image = slide.base.objects.find(
     (object): object is ImageObject => object.id === only && object.type === 'image',
   );
+
+  const add = (kind: InsertKind) => {
+    const existing = slide.base.objects.map((object) => ({
+      object,
+      rect: resolveGeometry(object.geometry, language),
+    }));
+    const id = insertObject(course, slide.id, layerId, kind, current.settings.stage, existing);
+    if (kind === 'text') onTextAdded(id);
+    else select([id]);
+  };
 
   const addPictures = async () => {
     const paths = await platform.pickPictures();
@@ -63,9 +93,50 @@ export function StageToolbar({ cropping, onCrop }: StageToolbarProps) {
       className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1"
     >
       <span className="px-1 text-muted-foreground text-xs">{t('insert.label')}</span>
+      <Button size="sm" variant="ghost" onClick={() => add('text')} title={t('insert.textHint')}>
+        <TypeIcon aria-hidden="true" />
+        {t('insert.text')}
+      </Button>
       <Button size="sm" variant="ghost" onClick={addPictures} title={t('insert.pictureHint')}>
         <ImageIcon aria-hidden="true" />
         {t('insert.picture')}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="ghost" title={t('insert.shapeHint')}>
+            <ShapesIcon aria-hidden="true" />
+            {t('insert.shape')}
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onSelect={() => add('rectangle')}>
+            <SquareIcon aria-hidden="true" />
+            {t('insert.rectangle')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => add('ellipse')}>
+            <CircleIcon aria-hidden="true" />
+            {t('insert.ellipse')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => add('button')}
+        title={t('insert.buttonHint')}
+      >
+        <MousePointerClickIcon aria-hidden="true" />
+        {t('insert.button')}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => add('hotspot')}
+        title={t('insert.hotspotHint')}
+      >
+        <SquareDashedIcon aria-hidden="true" />
+        {t('insert.hotspot')}
       </Button>
       {image && (
         <>

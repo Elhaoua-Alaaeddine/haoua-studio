@@ -86,3 +86,16 @@ body {
   padding-inline: 2px;
   unicode-bidi: isolate;
 }
+
+/* Editor-only aids on the stage: learners never see these. Hotspots are invisible in the
+   player, and an empty text box would be too. */
+.haoua-editor-stage .haoua-hotspot {
+  background-color: rgb(30 64 175 / 0.12);
+  outline: 2px dashed rgb(30 64 175 / 0.55);
+  outline-offset: -2px;
+}
+
+.haoua-editor-stage .haoua-object:has(> .haoua-text-content:empty) {
+  outline: 1px dashed rgb(100 116 139 / 0.7);
+  outline-offset: -1px;
+}

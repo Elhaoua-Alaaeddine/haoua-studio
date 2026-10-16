@@ -53,7 +53,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Text direction controls: course default per language, per-box override, paragraph `auto`
 - [x] Image object: import (copied into assets by hash), crop/fit options
 - [x] SVG image import
-- [ ] Shape, button and hotspot objects
+- [x] Shape, button and hotspot objects
 - [ ] Layers: add, rename, reorder and edit per slide (basic, non-modal)
 - [ ] Language toggle in the editor to author and preview each language
 - [ ] "Mirror layout for Arabic" command
