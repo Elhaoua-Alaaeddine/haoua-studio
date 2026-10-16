@@ -1,0 +1,570 @@
+import {
+  type Action,
+  BUILT_IN_VARIABLES,
+  type ComparisonOperator,
+  type Condition,
+  type Course,
+  LANGUAGES,
+  type Slide,
+  type Trigger,
+  type TriggerEvent,
+  type VariableType,
+  type VariableValue,
+} from '@haoua/course-format';
+import { PlusIcon, XIcon } from 'lucide-react';
+import { useId } from 'react';
+import { Button } from '../components/ui/button';
+import { TextField } from '../components/ui/fields';
+import { NativeSelect } from '../components/ui/native-select';
+import { variableLabel } from '../editor/variables';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+
+type ActionType = Action['type'];
+
+const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
+  ['jumpToSlide', 'triggerEditor.jumpToSlide'],
+  ['showLayer', 'triggerEditor.showLayer'],
+  ['hideLayer', 'triggerEditor.hideLayer'],
+  ['showObject', 'triggerEditor.showObject'],
+  ['hideObject', 'triggerEditor.hideObject'],
+  ['setVariable', 'triggerEditor.setVariable'],
+  ['submitAnswer', 'triggerEditor.submitAnswer'],
+  ['submitResults', 'triggerEditor.submitResults'],
+  ['retryQuiz', 'triggerEditor.retryQuiz'],
+  ['openUrl', 'triggerEditor.openUrl'],
+  ['changeLanguage', 'triggerEditor.changeLanguage'],
+];
+
+const OPERATORS: Array<[ComparisonOperator, Parameters<typeof t>[0]]> = [
+  ['equals', 'triggerEditor.opEquals'],
+  ['notEquals', 'triggerEditor.opNotEquals'],
+  ['greaterThan', 'triggerEditor.opGreaterThan'],
+  ['greaterOrEqual', 'triggerEditor.opGreaterOrEqual'],
+  ['lessThan', 'triggerEditor.opLessThan'],
+  ['lessOrEqual', 'triggerEditor.opLessOrEqual'],
+];
+
+interface TriggerEditorProps {
+  course: Course;
+  slide: Slide;
+  /** The layer the trigger belongs to. */
+  layerId: string;
+  trigger: Trigger;
+  onChange(patch: Partial<Pick<Trigger, 'event' | 'actions' | 'conditions'>>): void;
+}
+
+/** Variables a trigger can read: the course's own and the player's built-ins. */
+function readable(course: Course): Array<{ id: string; type: VariableType }> {
+  return [
+    ...course.variables.map((v) => ({ id: v.id, type: v.type })),
+    { id: BUILT_IN_VARIABLES.score, type: 'number' as const },
+    { id: BUILT_IN_VARIABLES.progress, type: 'number' as const },
+    { id: BUILT_IN_VARIABLES.language, type: 'text' as const },
+  ];
+}
+
+function defaultValue(type: VariableType): VariableValue {
+  return type === 'boolean' ? true : type === 'number' ? 0 : '';
+}
+
+/**
+ * Builds a trigger from dropdowns: when it fires, what it does (one or more actions, in
+ * order) and, optionally, only if some variables hold. No IDs are ever typed.
+ */
+export function TriggerEditor({ course, slide, layerId, trigger, onChange }: TriggerEditorProps) {
+  const whenId = useId();
+  const objects = [slide.base, ...slide.layers].flatMap((layer) =>
+    layer.objects.map((object) => ({ object, layer })),
+  );
+  const variables = readable(course);
+  const ownVariables = course.variables;
+  const onLayer = layerId !== slide.base.id;
+
+  const eventValue =
+    trigger.event.type === 'click'
+      ? trigger.event.target.kind === 'object'
+        ? `object:${trigger.event.target.objectId}`
+        : `player:${trigger.event.target.button}`
+      : trigger.event.type;
+
+  const setEvent = (value: string) => {
+    let event: TriggerEvent;
+    if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
+    else if (value.startsWith('player:'))
+      event = {
+        type: 'click',
+        target: { kind: 'player', button: value.slice(7) as 'next' | 'previous' | 'submit' },
+      };
+    else event = { type: 'click', target: { kind: 'object', objectId: value.slice(7) } };
+    onChange({ event });
+  };
+
+  const setAction = (index: number, action: Action) =>
+    onChange({ actions: trigger.actions.map((a, i) => (i === index ? action : a)) });
+
+  const newAction = (type: ActionType): Action => {
+    switch (type) {
+      case 'jumpToSlide':
+        return { type, target: { kind: 'next' } };
+      case 'showLayer':
+      case 'hideLayer':
+        return { type, layerId: slide.layers[0]?.id ?? '' };
+      case 'showObject':
+      case 'hideObject':
+        return { type, objectId: objects[0]?.object.id ?? '' };
+      case 'setVariable': {
+        const variable = ownVariables[0];
+        return {
+          type,
+          variableId: variable?.id ?? '',
+          operation: { kind: 'set', value: defaultValue(variable?.type ?? 'boolean') },
+        };
+      }
+      case 'openUrl':
+        return { type, url: { en: '', ar: '' } };
+      case 'changeLanguage':
+        return { type, language: 'ar' };
+      default:
+        return { type } as Action;
+    }
+  };
+
+  const setCondition = (index: number, condition: Condition) =>
+    onChange({ conditions: trigger.conditions.map((c, i) => (i === index ? condition : c)) });
+
+  return (
+    <div className="grid gap-3 rounded-md border bg-muted/30 p-2 text-sm">
+      <div className="grid gap-1">
+        <label htmlFor={whenId} className="font-medium text-xs">
+          {t('triggerEditor.when')}
+        </label>
+        <NativeSelect
+          className="w-full min-w-0"
+          id={whenId}
+          value={eventValue}
+          onChange={(e) => setEvent(e.target.value)}
+        >
+          <option value="timelineStart">
+            {t(onLayer ? 'triggerEditor.layerOpens' : 'triggerEditor.slideStarts')}
+          </option>
+          <option value="timelineEnd">{t('triggerEditor.timelineEnds')}</option>
+          <optgroup label={t('triggerEditor.learnerClicks')}>
+            {objects.map(({ object }) => (
+              <option key={object.id} value={`object:${object.id}`}>
+                {object.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label={t('triggerEditor.learnerClicksPlayer')}>
+            <option value="player:next">{t('triggers.buttonNext')}</option>
+            <option value="player:previous">{t('triggers.buttonPrevious')}</option>
+            <option value="player:submit">{t('triggers.buttonSubmit')}</option>
+          </optgroup>
+        </NativeSelect>
+      </div>
+
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-medium text-xs">{t('triggerEditor.do')}</legend>
+        {trigger.actions.map((action, index) => (
+          <ActionRow
+            // biome-ignore lint/suspicious/noArrayIndexKey: actions have no IDs; order is identity
+            key={index}
+            index={index}
+            action={action}
+            slide={slide}
+            course={course}
+            objects={objects.map(({ object }) => object)}
+            onType={(type) => setAction(index, newAction(type))}
+            onChange={(next) => setAction(index, next)}
+            onRemove={() => onChange({ actions: trigger.actions.filter((_, i) => i !== index) })}
+          />
+        ))}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="justify-self-start"
+          onClick={() => onChange({ actions: [...trigger.actions, newAction('jumpToSlide')] })}
+        >
+          <PlusIcon aria-hidden="true" />
+          {t('triggerEditor.addAction')}
+        </Button>
+      </fieldset>
+
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-medium text-xs">{t('triggerEditor.onlyIf')}</legend>
+        {trigger.conditions.map((condition, index) => {
+          const type = variables.find((v) => v.id === condition.variableId)?.type ?? 'text';
+          return (
+            // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no IDs
+            <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1">
+              <div className="grid gap-1">
+                <NativeSelect
+                  className="w-full min-w-0"
+                  aria-label={t('triggerEditor.conditionVariable', { number: index + 1 })}
+                  value={condition.variableId}
+                  onChange={(e) => {
+                    const next = variables.find((v) => v.id === e.target.value);
+                    setCondition(index, {
+                      ...condition,
+                      variableId: e.target.value,
+                      value: defaultValue(next?.type ?? 'text'),
+                    });
+                  }}
+                >
+                  {variables.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {variableLabel(course, v.id)}
+                    </option>
+                  ))}
+                </NativeSelect>
+                <div className="flex gap-1">
+                  <NativeSelect
+                    className="w-full min-w-0"
+                    aria-label={t('triggerEditor.conditionOperator', { number: index + 1 })}
+                    value={condition.operator}
+                    onChange={(e) =>
+                      setCondition(index, {
+                        ...condition,
+                        operator: e.target.value as ComparisonOperator,
+                      })
+                    }
+                  >
+                    {OPERATORS.filter(
+                      ([op]) => type === 'number' || op === 'equals' || op === 'notEquals',
+                    ).map(([op, label]) => (
+                      <option key={op} value={op}>
+                        {t(label)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                  <ValueInput
+                    label={t('triggerEditor.conditionValue', { number: index + 1 })}
+                    type={type}
+                    value={condition.value}
+                    onChange={(value) => setCondition(index, { ...condition, value })}
+                  />
+                </div>
+              </div>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t('triggerEditor.removeCondition', { number: index + 1 })}
+                onClick={() =>
+                  onChange({ conditions: trigger.conditions.filter((_, i) => i !== index) })
+                }
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            </div>
+          );
+        })}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="justify-self-start"
+          onClick={() =>
+            onChange({
+              conditions: [
+                ...trigger.conditions,
+                { variableId: BUILT_IN_VARIABLES.score, operator: 'greaterOrEqual', value: 80 },
+              ],
+            })
+          }
+        >
+          <PlusIcon aria-hidden="true" />
+          {t('triggerEditor.addCondition')}
+        </Button>
+      </fieldset>
+    </div>
+  );
+}
+
+interface ActionRowProps {
+  index: number;
+  action: Action;
+  slide: Slide;
+  course: Course;
+  objects: Array<{ id: string; name: string }>;
+  onType(type: ActionType): void;
+  onChange(action: Action): void;
+  onRemove(): void;
+}
+
+function ActionRow({
+  index,
+  action,
+  slide,
+  course,
+  objects,
+  onType,
+  onChange,
+  onRemove,
+}: ActionRowProps) {
+  const number = index + 1;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1">
+      <div className="grid gap-1">
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.actionType', { number })}
+          value={action.type}
+          onChange={(e) => onType(e.target.value as ActionType)}
+        >
+          {ACTION_TYPES.map(([type, label]) => (
+            <option key={type} value={type}>
+              {t(label)}
+            </option>
+          ))}
+        </NativeSelect>
+        <ActionDetails
+          number={number}
+          action={action}
+          slide={slide}
+          course={course}
+          objects={objects}
+          onChange={onChange}
+        />
+      </div>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={t('triggerEditor.removeAction', { number })}
+        onClick={onRemove}
+      >
+        <XIcon aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
+function ActionDetails({
+  number,
+  action,
+  slide,
+  course,
+  objects,
+  onChange,
+}: Omit<ActionRowProps, 'index' | 'onType' | 'onRemove'> & { number: number }) {
+  switch (action.type) {
+    case 'jumpToSlide': {
+      const value =
+        action.target.kind === 'slide' ? `slide:${action.target.slideId}` : action.target.kind;
+      return (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichSlide', { number })}
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value;
+            onChange({
+              type: 'jumpToSlide',
+              target:
+                v === 'next' || v === 'previous'
+                  ? { kind: v }
+                  : { kind: 'slide', slideId: v.slice(6) },
+            });
+          }}
+        >
+          <option value="next">{t('triggerEditor.nextSlide')}</option>
+          <option value="previous">{t('triggerEditor.previousSlide')}</option>
+          {course.slides.map((s, i) => (
+            <option key={s.id} value={`slide:${s.id}`}>
+              {t('triggers.slideNamed', {
+                number: i + 1,
+                title: s.title.en || s.title.ar || t('slides.untitled'),
+              })}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    }
+    case 'showLayer':
+    case 'hideLayer':
+      return slide.layers.length === 0 ? (
+        <p className="text-muted-foreground text-xs">{t('triggerEditor.noLayers')}</p>
+      ) : (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichLayer', { number })}
+          value={action.layerId}
+          onChange={(e) => onChange({ ...action, layerId: e.target.value })}
+        >
+          {slide.layers.map((layer) => (
+            <option key={layer.id} value={layer.id}>
+              {layer.name || t('layers.untitled')}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    case 'showObject':
+    case 'hideObject':
+      return (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichObject', { number })}
+          value={action.objectId}
+          onChange={(e) => onChange({ ...action, objectId: e.target.value })}
+        >
+          {objects.map((object) => (
+            <option key={object.id} value={object.id}>
+              {object.name}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    case 'setVariable': {
+      const variable = course.variables.find((v) => v.id === action.variableId);
+      if (course.variables.length === 0) {
+        return <p className="text-muted-foreground text-xs">{t('triggerEditor.noVariables')}</p>;
+      }
+      const op = action.operation;
+      return (
+        <div className="grid gap-1">
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.whichVariable', { number })}
+            value={action.variableId}
+            onChange={(e) => {
+              const next = course.variables.find((v) => v.id === e.target.value);
+              onChange({
+                ...action,
+                variableId: e.target.value,
+                operation: { kind: 'set', value: defaultValue(next?.type ?? 'text') },
+              });
+            }}
+          >
+            {course.variables.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <div className="flex gap-1">
+            <NativeSelect
+              className="w-full min-w-0"
+              aria-label={t('triggerEditor.howToChange', { number })}
+              value={op.kind}
+              onChange={(e) => {
+                const kind = e.target.value as typeof op.kind;
+                onChange({
+                  ...action,
+                  operation:
+                    kind === 'set'
+                      ? { kind, value: defaultValue(variable?.type ?? 'text') }
+                      : kind === 'toggle'
+                        ? { kind }
+                        : { kind, amount: 1 },
+                });
+              }}
+            >
+              <option value="set">{t('triggerEditor.opSet')}</option>
+              {variable?.type === 'number' && (
+                <>
+                  <option value="add">{t('triggerEditor.opAdd')}</option>
+                  <option value="subtract">{t('triggerEditor.opSubtract')}</option>
+                </>
+              )}
+              {variable?.type === 'boolean' && (
+                <option value="toggle">{t('triggerEditor.opToggle')}</option>
+              )}
+            </NativeSelect>
+            {op.kind === 'set' && (
+              <ValueInput
+                label={t('triggerEditor.newValue', { number })}
+                type={variable?.type ?? 'text'}
+                value={op.value}
+                onChange={(value) => onChange({ ...action, operation: { kind: 'set', value } })}
+              />
+            )}
+            {(op.kind === 'add' || op.kind === 'subtract') && (
+              <ValueInput
+                label={t('triggerEditor.amount', { number })}
+                type="number"
+                value={op.amount}
+                onChange={(value) =>
+                  onChange({ ...action, operation: { kind: op.kind, amount: Number(value) } })
+                }
+              />
+            )}
+          </div>
+        </div>
+      );
+    }
+    case 'openUrl':
+      return (
+        <div className="grid gap-1">
+          {LANGUAGES.map((language) => (
+            <TextField
+              key={language}
+              label={t('triggerEditor.url', { language: t(LANGUAGE_NAMES[language]) })}
+              value={action.url[language]}
+              dir="ltr"
+              onCommit={(url) => onChange({ ...action, url: { ...action.url, [language]: url } })}
+            />
+          ))}
+        </div>
+      );
+    case 'changeLanguage':
+      return (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichLanguage', { number })}
+          value={action.language}
+          onChange={(e) => onChange({ ...action, language: e.target.value as 'en' | 'ar' })}
+        >
+          {LANGUAGES.map((language) => (
+            <option key={language} value={language}>
+              {t(LANGUAGE_NAMES[language])}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    default:
+      return null;
+  }
+}
+
+function ValueInput({
+  label,
+  type,
+  value,
+  onChange,
+}: {
+  label: string;
+  type: VariableType;
+  value: VariableValue;
+  onChange(value: VariableValue): void;
+}) {
+  if (type === 'boolean') {
+    return (
+      <NativeSelect
+        className="w-full min-w-0"
+        aria-label={label}
+        value={String(value)}
+        onChange={(e) => onChange(e.target.value === 'true')}
+      >
+        <option value="true">{t('triggers.true')}</option>
+        <option value="false">{t('triggers.false')}</option>
+      </NativeSelect>
+    );
+  }
+  return (
+    <input
+      aria-label={label}
+      dir="auto"
+      inputMode={type === 'number' ? 'numeric' : 'text'}
+      defaultValue={String(value)}
+      key={String(value)}
+      onBlur={(e) => {
+        const text = e.target.value;
+        const next = type === 'number' ? Number(text) || 0 : text;
+        if (next !== value) onChange(next);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+      }}
+      className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+    />
+  );
+}

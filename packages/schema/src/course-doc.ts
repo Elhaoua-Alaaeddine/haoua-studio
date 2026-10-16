@@ -732,6 +732,46 @@ export class CourseDoc {
     });
   }
 
+  /** Changes a trigger: its event, conditions, actions or whether it is on. */
+  updateTrigger(
+    slideId: string,
+    layerId: string,
+    triggerId: string,
+    patch: Partial<Omit<TriggerInit, 'enabled'>> & { enabled?: boolean },
+  ): void {
+    this.transact(() => {
+      const trigger = getEntity(
+        requireEntity(this.layer(slideId, layerId), 'triggers', 'triggers'),
+        triggerId,
+      );
+      if (!trigger) throw new Error('That trigger no longer exists. It may have been deleted.');
+      for (const [key, value] of Object.entries(patch)) {
+        if (value !== undefined) trigger.set(key, plain(value));
+      }
+    });
+  }
+
+  /** Moves a trigger within its layer: triggers run in list order. */
+  moveTrigger(slideId: string, layerId: string, triggerId: string, toIndex: number): void {
+    this.transact(() => {
+      const layer = this.layer(slideId, layerId);
+      moveId(
+        requireArray(layer, 'triggerOrder', 'trigger order'),
+        requireEntity(layer, 'triggers', 'triggers'),
+        triggerId,
+        toIndex,
+      );
+    });
+  }
+
+  removeTrigger(slideId: string, layerId: string, triggerId: string): void {
+    this.transact(() => {
+      const layer = this.layer(slideId, layerId);
+      requireEntity(layer, 'triggers', 'triggers').delete(triggerId);
+      removeId(requireArray(layer, 'triggerOrder', 'trigger order'), triggerId);
+    });
+  }
+
   // Quiz --------------------------------------------------------------------------------------
 
   question(slideId: string): YEntity {

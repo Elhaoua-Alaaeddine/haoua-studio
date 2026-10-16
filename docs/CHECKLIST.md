@@ -59,8 +59,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] "Mirror layout for Arabic" command
 - [x] Missing-translation indicator per slide and per object
 - [x] Properties panel: geometry, style, alt text, tab order
-- [ ] Trigger panel: list, add, edit, reorder, delete
-- [ ] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
+- [x] Trigger panel: list, add, edit, reorder, delete
+- [x] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
 - [ ] Variable manager: create, rename, types, default values
 - [ ] Course settings: stage size, default language, numerals, fonts, pass mark
 - [ ] Copy/paste of objects and slides within a project
@@ -178,7 +178,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 - [ ] (Every phase) Usability test with 2 to 3 teammates: 5 real tasks, watch without helping, fix the top issues before the next phase
 - [ ] (Phase 1) Timed benchmark: rebuild one existing course and compare against Storyline
-- [ ] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
+- [x] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
 - [x] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted (as decided at F9: one language on the stage with a Compare view, decision 31)
 - [ ] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators
 - [ ] (Phase 1) Instant preview from any slide, in either language

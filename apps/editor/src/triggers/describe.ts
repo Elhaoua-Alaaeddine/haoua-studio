@@ -1,0 +1,153 @@
+import type {
+  Action,
+  ComparisonOperator,
+  Condition,
+  Course,
+  Language,
+  Slide,
+  Trigger,
+  TriggerEvent,
+  VariableValue,
+} from '@haoua/course-format';
+import { variableLabel } from '../editor/variables';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+
+/** Names for what triggers point at, on one slide, in the language being edited. */
+export interface TriggerNames {
+  object(id: string): string;
+  layer(id: string): string;
+  slide(id: string): string;
+  variable(id: string): string;
+  /** True when describing a layer's triggers rather than the base layer's. */
+  onLayer: boolean;
+  language: Language;
+}
+
+/** Name lookups for a slide's triggers; anything deleted reads as such, never as an ID. */
+export function namesFor(
+  course: Course,
+  slide: Slide,
+  layerId: string,
+  language: Language,
+): TriggerNames {
+  const objects = [slide.base, ...slide.layers].flatMap((layer) => layer.objects);
+  return {
+    object: (id) => objects.find((o) => o.id === id)?.name ?? t('triggers.deletedObject'),
+    layer: (id) => slide.layers.find((l) => l.id === id)?.name || t('triggers.deletedLayer'),
+    slide: (id) => {
+      const target = course.slides.find((s) => s.id === id);
+      if (!target) return t('triggers.deletedSlide');
+      const index = course.slides.indexOf(target) + 1;
+      const title = target.title[language] || target.title.en || target.title.ar;
+      return title
+        ? t('triggers.slideNamed', { number: index, title })
+        : t('triggers.slideNumber', { number: index });
+    },
+    variable: (id) => variableLabel(course, id),
+    onLayer: layerId !== slide.base.id,
+    language,
+  };
+}
+
+const BUTTONS = {
+  next: 'triggers.buttonNext',
+  previous: 'triggers.buttonPrevious',
+  submit: 'triggers.buttonSubmit',
+} as const;
+
+export function describeEvent(event: TriggerEvent, names: TriggerNames): string {
+  switch (event.type) {
+    case 'timelineStart':
+      return t(names.onLayer ? 'triggers.whenLayerOpens' : 'triggers.whenSlideStarts');
+    case 'timelineEnd':
+      return t('triggers.whenTimelineEnds');
+    case 'click':
+      return t('triggers.whenClicks', {
+        target:
+          event.target.kind === 'object'
+            ? names.object(event.target.objectId)
+            : t(BUTTONS[event.target.button]),
+      });
+  }
+}
+
+export function describeValue(value: VariableValue): string {
+  if (typeof value === 'boolean') return t(value ? 'triggers.true' : 'triggers.false');
+  if (typeof value === 'string') return t('triggers.quoted', { text: value });
+  return String(value);
+}
+
+export function describeAction(action: Action, names: TriggerNames): string {
+  switch (action.type) {
+    case 'jumpToSlide':
+      return action.target.kind === 'next'
+        ? t('triggers.goNext')
+        : action.target.kind === 'previous'
+          ? t('triggers.goPrevious')
+          : t('triggers.goTo', { slide: names.slide(action.target.slideId) });
+    case 'setVariable': {
+      const variable = names.variable(action.variableId);
+      const op = action.operation;
+      switch (op.kind) {
+        case 'set':
+          return t('triggers.setTo', { variable, value: describeValue(op.value) });
+        case 'add':
+          return t('triggers.add', { variable, amount: op.amount });
+        case 'subtract':
+          return t('triggers.subtract', { variable, amount: op.amount });
+        case 'toggle':
+          return t('triggers.toggle', { variable });
+      }
+      break;
+    }
+    case 'showObject':
+      return t('triggers.show', { object: names.object(action.objectId) });
+    case 'hideObject':
+      return t('triggers.hide', { object: names.object(action.objectId) });
+    case 'showLayer':
+      return t('triggers.showLayer', { layer: names.layer(action.layerId) });
+    case 'hideLayer':
+      return t('triggers.hideLayer', { layer: names.layer(action.layerId) });
+    case 'submitAnswer':
+      return t('triggers.submitAnswer');
+    case 'submitResults':
+      return t('triggers.submitResults');
+    case 'retryQuiz':
+      return t('triggers.retryQuiz');
+    case 'openUrl':
+      return t('triggers.openUrl', {
+        url: action.url[names.language] || action.url.en || action.url.ar || t('triggers.noUrl'),
+      });
+    case 'changeLanguage':
+      return t('triggers.changeLanguage', { language: t(LANGUAGE_NAMES[action.language]) });
+  }
+}
+
+const OPERATORS: Record<ComparisonOperator, Parameters<typeof t>[0]> = {
+  equals: 'triggers.equals',
+  notEquals: 'triggers.notEquals',
+  greaterThan: 'triggers.greaterThan',
+  greaterOrEqual: 'triggers.greaterOrEqual',
+  lessThan: 'triggers.lessThan',
+  lessOrEqual: 'triggers.lessOrEqual',
+};
+
+export function describeCondition(condition: Condition, names: TriggerNames): string {
+  return t(OPERATORS[condition.operator], {
+    variable: names.variable(condition.variableId),
+    value: describeValue(condition.value),
+  });
+}
+
+/** "When the learner clicks Why it matters, show the layer Why it matters." */
+export function describeTrigger(trigger: Trigger, names: TriggerNames): string {
+  const actions = trigger.actions.map((action) => describeAction(action, names));
+  const sentence = t('triggers.sentence', {
+    event: describeEvent(trigger.event, names),
+    actions: actions.length ? actions.join(t('triggers.then')) : t('triggers.nothing'),
+  });
+  if (trigger.conditions.length === 0) return `${sentence}${t('triggers.end')}`;
+  const conditions = trigger.conditions.map((c) => describeCondition(c, names));
+  return `${sentence}${t('triggers.onlyIf', { conditions: conditions.join(t('triggers.and')) })}${t('triggers.end')}`;
+}
