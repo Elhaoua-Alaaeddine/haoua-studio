@@ -3,7 +3,9 @@ import { fontStack } from '@haoua/player/render';
 import { type Editor, EditorContent, useEditor } from '@tiptap/react';
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
+import { t } from '../i18n';
 import type { Box } from '../stage/geometry';
+import { LANGUAGE_NAMES } from '../translation/gaps';
 import { textExtensions } from './extensions';
 
 const JUSTIFY: Record<BoxStyle['verticalAlign'], string> = {
@@ -39,6 +41,7 @@ export function TextEditor(props: TextEditorProps) {
     class: 'haoua-text-content haoua-editing outline-none',
     dir: props.dir,
     lang: props.language,
+    'data-placeholder': t('text.placeholder', { language: t(LANGUAGE_NAMES[props.language]) }),
     style: `font-family: ${fontStack(props.font)}; font-size: ${style.text.size}px; color: ${style.text.color};`,
   };
   const editor = useEditor(

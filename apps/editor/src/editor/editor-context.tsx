@@ -1,5 +1,5 @@
 import type { Course, Language } from '@haoua/course-format';
-import type { CourseDoc } from '@haoua/schema';
+import type { CourseDoc, TranslationGap } from '@haoua/schema';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
 import type { OpenedProject } from '../app/projects';
@@ -24,8 +24,11 @@ export interface Editor {
   /** Selected objects on the stage, in the order they were picked. */
   selection: string[];
   select(objectIds: string[]): void;
-  /** The language being edited and previewed. */
+  /** The language being edited and previewed (F8 or the EN | ع toggle switches it). */
   language: Language;
+  setLanguage(language: Language): void;
+  /** What one language has and the other doesn't yet, for the missing-translation markers. */
+  gaps: TranslationGap[];
   /** URL of an asset of the open project; the same function for the whole session. */
   assetUrl(key: string): string;
   /**

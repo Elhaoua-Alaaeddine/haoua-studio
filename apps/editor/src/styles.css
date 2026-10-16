@@ -99,3 +99,16 @@ body {
   outline: 1px dashed rgb(100 116 139 / 0.7);
   outline-offset: -1px;
 }
+
+/* An empty text box being edited says which language to type. */
+.haoua-editing {
+  position: relative;
+}
+
+.haoua-editing:has(> p:only-child > br:only-child)::before {
+  content: attr(data-placeholder);
+  position: absolute;
+  inset-inline-start: 0;
+  color: rgb(100 116 139);
+  pointer-events: none;
+}

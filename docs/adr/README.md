@@ -39,3 +39,4 @@ What gets easier, what gets harder, and what to watch.
 - [0006. LMS session, resume data and exit](0006-lms-session-and-resume.md)
 - [0007. Quiz questions and feedback in the player](0007-quiz-feedback.md)
 - [0008. Player chrome](0008-player-chrome.md)
+- [0009. Editing both languages](0009-bilingual-editing.md)

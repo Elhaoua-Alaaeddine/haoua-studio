@@ -1,0 +1,45 @@
+import type { Language } from '@haoua/course-format';
+import type { GapField, TranslationGap } from '@haoua/schema';
+import { t } from '../i18n';
+
+export const LANGUAGE_NAMES: Record<Language, Parameters<typeof t>[0]> = {
+  en: 'language.en',
+  ar: 'language.ar',
+};
+
+/** Short tags for the slide list: EN, AR. */
+export const SHORT_NAMES: Record<Language, Parameters<typeof t>[0]> = {
+  en: 'language.shortEn',
+  ar: 'language.shortAr',
+};
+
+const FIELD_NAMES: Record<GapField, Parameters<typeof t>[0]> = {
+  courseTitle: 'gaps.courseTitle',
+  slideTitle: 'gaps.slideTitle',
+  text: 'gaps.text',
+  altText: 'gaps.altText',
+  choice: 'gaps.choice',
+  picture: 'gaps.picture',
+};
+
+/** The languages a slide still needs something in. */
+export function slideNeeds(gaps: TranslationGap[], slideId: string): Language[] {
+  const languages = new Set(gaps.filter((g) => g.slideId === slideId).map((g) => g.missing));
+  return [...languages].sort();
+}
+
+/** The gaps of one object in one language. */
+export function objectGaps(
+  gaps: TranslationGap[],
+  objectId: string,
+  language: Language,
+): TranslationGap[] {
+  return gaps.filter((g) => g.objectId === objectId && g.missing === language);
+}
+
+/** "No Arabic text yet, no Arabic alt text yet", for a marker's tooltip and screen readers. */
+export function describeGaps(gaps: TranslationGap[]): string {
+  return gaps
+    .map((gap) => t(FIELD_NAMES[gap.field], { language: t(LANGUAGE_NAMES[gap.missing]) }))
+    .join(', ');
+}

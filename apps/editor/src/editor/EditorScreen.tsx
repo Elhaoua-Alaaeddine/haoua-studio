@@ -1,6 +1,7 @@
-import { createUndoManager } from '@haoua/schema';
+import { LANGUAGES, type Language } from '@haoua/course-format';
+import { createUndoManager, translationGaps } from '@haoua/schema';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
-import { Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
+import { Columns2Icon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
@@ -11,6 +12,8 @@ import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
+import { ComparePanel } from '../translation/ComparePanel';
+import { LanguageToggle } from '../translation/LanguageToggle';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
@@ -57,6 +60,9 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     setSlideId(id);
     setSelection([]);
   }, []);
+  const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
+  const [compare, setCompare] = useState(false);
+  const gaps = useMemo(() => translationGaps(current), [current]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
@@ -87,7 +93,11 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     const flush = () => void session.flush();
     const onKey = (event: KeyboardEvent) => {
       const command = commandFor(event);
-      if (command === 'save') {
+      if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+        // F8 switches the language being edited (decided 16 Oct), even while typing.
+        event.preventDefault();
+        setLanguage((now) => LANGUAGES.find((l) => l !== now) ?? now);
+      } else if (command === 'save') {
         event.preventDefault();
         flush();
       } else if (command === 'newSlide') {
@@ -125,7 +135,9 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     selectLayer,
     selection,
     select: setSelection,
-    language: current.settings.defaultLanguage,
+    language,
+    setLanguage,
+    gaps,
     assetUrl,
     notify,
     commit: (change) => {
@@ -167,6 +179,17 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
             </Button>
           </div>
           <div className="ms-auto flex items-center gap-2">
+            <LanguageToggle language={language} onChange={setLanguage} />
+            <Button
+              size="sm"
+              variant={compare ? 'secondary' : 'ghost'}
+              aria-pressed={compare}
+              title={t('compare.hint')}
+              onClick={() => setCompare((on) => !on)}
+            >
+              <Columns2Icon aria-hidden="true" />
+              {t('compare.toggle')}
+            </Button>
             <CourseSettingsDialog />
             <Button size="sm" variant="ghost" onClick={onClose}>
               {t('editor.closeProject')}
@@ -201,7 +224,10 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
         <div className="flex min-h-0 flex-1">
           <SlideList />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <Stage />
+            <div className="flex min-h-0 flex-1">
+              <Stage />
+              {compare && <ComparePanel />}
+            </div>
             <LayersPanel />
           </div>
         </div>

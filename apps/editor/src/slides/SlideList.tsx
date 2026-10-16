@@ -16,6 +16,7 @@ import { useEditor } from '../editor/editor-context';
 import { commandFor } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
+import { LANGUAGE_NAMES, SHORT_NAMES, slideNeeds } from '../translation/gaps';
 import { SlideThumbnail } from './SlideThumbnail';
 import { addSlideAfter, deleteSlide, moveSlideBy, moveSlideOnto } from './slide-commands';
 
@@ -161,12 +162,21 @@ interface SlideItemProps {
 }
 
 function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
-  const { current, language, assetUrl } = useEditor();
+  const { current, language, assetUrl, gaps } = useEditor();
+  const needs = slideNeeds(gaps, slide.id);
+  const needsText = needs.length
+    ? t('gaps.slideNeeds', { languages: needs.map((l) => t(LANGUAGE_NAMES[l])).join(', ') })
+    : '';
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slide.id,
   });
   const title = slide.title[language] || slide.title.en || slide.title.ar;
-  const name = t('slides.itemName', { number: index + 1, title: title || t('slides.untitled') });
+  const name = [
+    t('slides.itemName', { number: index + 1, title: title || t('slides.untitled') }),
+    needsText,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys; focus selects
     <div
@@ -200,8 +210,20 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
           width={THUMBNAIL_WIDTH - 36}
           assetUrl={assetUrl}
         />
-        <span dir="auto" className="truncate text-xs">
-          {title || t('slides.untitled')}
+        <span className="flex items-center gap-1">
+          <span dir="auto" className="truncate text-xs">
+            {title || t('slides.untitled')}
+          </span>
+          {needs.map((missing) => (
+            <span
+              key={missing}
+              title={needsText}
+              data-needs={missing}
+              className="shrink-0 rounded-sm bg-warning/15 px-1 font-semibold text-[10px] text-warning"
+            >
+              {t(SHORT_NAMES[missing])}
+            </span>
+          ))}
         </span>
       </div>
     </div>

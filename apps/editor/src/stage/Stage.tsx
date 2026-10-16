@@ -7,7 +7,7 @@ import {
 } from '@haoua/course-format';
 import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
-import { MinusIcon, PlusIcon } from 'lucide-react';
+import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent,
@@ -28,6 +28,7 @@ import { insertPictures } from '../insert/insert-pictures';
 import { StageToolbar } from '../insert/StageToolbar';
 import { TextEditor } from '../text/TextEditor';
 import { TextToolbar } from '../text/TextToolbar';
+import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
 import { CropOverlay } from './CropOverlay';
 import {
   type Box,
@@ -97,6 +98,7 @@ export function Stage() {
     platform,
     notify,
     layerId,
+    gaps,
   } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const { stage } = current.settings;
@@ -627,6 +629,22 @@ export function Stage() {
                       <CropOverlay full={full} window={window} url={assetUrl(key)} scale={scale} />
                     ) : null;
                   })()}
+                {items.map(({ object, rect }) => {
+                  const missing = objectGaps(gaps, object.id, language);
+                  if (missing.length === 0) return null;
+                  return (
+                    <div
+                      key={`gap-${object.id}`}
+                      data-gap={object.id}
+                      aria-hidden="true"
+                      title={describeGaps(missing)}
+                      className="absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-warning font-bold text-[11px] text-white shadow-sm"
+                      style={{ left: (rect.x + rect.width) * scale, top: rect.y * scale }}
+                    >
+                      <LanguagesIcon className="size-3" aria-hidden="true" />
+                    </div>
+                  );
+                })}
                 {guides.map((guide) => (
                   <div
                     key={`${guide.axis}${guide.at}`}
@@ -694,6 +712,20 @@ export function Stage() {
         {names ? t('stage.selected', { names }) : ''}
       </p>
       <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-t bg-background px-2 text-sm">
+        {(() => {
+          const needing = items.filter(
+            ({ object }) => objectGaps(gaps, object.id, language).length > 0,
+          );
+          if (needing.length === 0) return null;
+          return (
+            <p className="me-auto truncate text-warning text-xs" data-gap-summary="">
+              {t('gaps.stageNeeds', {
+                language: t(LANGUAGE_NAMES[language]),
+                names: needing.map(({ object }) => object.name).join(', '),
+              })}
+            </p>
+          );
+        })()}
         <Button
           size="icon-sm"
           variant="ghost"

@@ -55,9 +55,9 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] SVG image import
 - [x] Shape, button and hotspot objects
 - [x] Layers: add, rename, reorder and edit per slide (basic, non-modal)
-- [ ] Language toggle in the editor to author and preview each language
+- [x] Language toggle in the editor to author and preview each language
 - [ ] "Mirror layout for Arabic" command
-- [ ] Missing-translation indicator per slide and per object
+- [x] Missing-translation indicator per slide and per object
 - [ ] Properties panel: geometry, style, alt text, tab order
 - [ ] Trigger panel: list, add, edit, reorder, delete
 - [ ] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
@@ -179,7 +179,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] (Every phase) Usability test with 2 to 3 teammates: 5 real tasks, watch without helping, fix the top issues before the next phase
 - [ ] (Phase 1) Timed benchmark: rebuild one existing course and compare against Storyline
 - [ ] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
-- [ ] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted
+- [x] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted (as decided at F9: one language on the stage with a Compare view, decision 31)
 - [ ] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators
 - [ ] (Phase 1) Instant preview from any slide, in either language
 - [ ] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
