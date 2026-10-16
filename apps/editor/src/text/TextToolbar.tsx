@@ -1,4 +1,8 @@
-import type { DirectionOverride, TextDirection } from '@haoua/course-format';
+import {
+  BUILT_IN_VARIABLES,
+  type DirectionOverride,
+  type TextDirection,
+} from '@haoua/course-format';
 import { type Editor, useEditorState } from '@tiptap/react';
 import {
   AlignCenterIcon,
@@ -6,13 +10,23 @@ import {
   AlignLeftIcon,
   AlignRightIcon,
   BoldIcon,
+  BracesIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
   UnderlineIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
 import { NativeSelect } from '../components/ui/native-select';
+import { useEditor } from '../editor/editor-context';
+import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 
@@ -82,6 +96,10 @@ export function TextToolbar({
     }),
   });
   const chain = () => editor.chain().focus();
+  const { current } = useEditor();
+  /** Score and progress read as percentages; other numbers as plain numbers. */
+  const insertVariable = (variableId: string, format: 'number' | 'percent' | null) =>
+    chain().insertContent({ type: 'variable', attrs: { variableId, format } }).run();
 
   return (
     <div
@@ -198,6 +216,41 @@ export function TextToolbar({
         <option value="ltr">{t('direction.ltr')}</option>
         <option value="rtl">{t('direction.rtl')}</option>
       </NativeSelect>
+      <span className="mx-1 h-5 w-px bg-border" />
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            title={t('text.insertVariableHint')}
+            onMouseDown={(event) => event.preventDefault()}
+            className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4"
+          >
+            <BracesIcon aria-hidden="true" />
+            {t('text.insertVariable')}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" onCloseAutoFocus={(event) => event.preventDefault()}>
+          {current.variables.map((variable) => (
+            <DropdownMenuItem
+              key={variable.id}
+              onSelect={() =>
+                insertVariable(variable.id, variable.type === 'number' ? 'number' : null)
+              }
+            >
+              {variable.name}
+            </DropdownMenuItem>
+          ))}
+          {current.variables.length > 0 && <DropdownMenuSeparator />}
+          {[BUILT_IN_VARIABLES.score, BUILT_IN_VARIABLES.progress].map((id) => (
+            <DropdownMenuItem key={id} onSelect={() => insertVariable(id, 'percent')}>
+              {variableLabel(current, id)}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuItem onSelect={() => insertVariable(BUILT_IN_VARIABLES.language, null)}>
+            {variableLabel(current, BUILT_IN_VARIABLES.language)}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <fieldset className="flex items-center gap-1">
         <legend className="sr-only">{t('text.paragraphDirection')}</legend>
         {(

@@ -14,6 +14,7 @@ import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
 import { ComparePanel } from '../translation/ComparePanel';
 import { LanguageToggle } from '../translation/LanguageToggle';
+import { VariablesDialog } from '../variables/VariablesDialog';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
@@ -191,6 +192,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               <Columns2Icon aria-hidden="true" />
               {t('compare.toggle')}
             </Button>
+            <VariablesDialog />
             <CourseSettingsDialog />
             <Button size="sm" variant="ghost" onClick={onClose}>
               {t('editor.closeProject')}

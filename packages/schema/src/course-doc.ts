@@ -301,6 +301,54 @@ export class CourseDoc {
     });
   }
 
+  private variable(variableId: string): YEntity {
+    const variable = this.roots.variables.get(variableId);
+    if (!variable) throw new Error('That variable no longer exists. It may have been deleted.');
+    return variable;
+  }
+
+  /** Renames a variable. Triggers and text refer to it by ID, so they follow the new name. */
+  renameVariable(variableId: string, name: string): void {
+    const trimmed = name.trim();
+    if (trimmed === '') throw new Error('Give the variable a name.');
+    const taken = [...this.roots.variables.entries()].some(
+      ([id, variable]) =>
+        id !== variableId && getString(variable, 'name').toLowerCase() === trimmed.toLowerCase(),
+    );
+    if (taken)
+      throw new Error(`A variable named "${trimmed}" already exists. Choose another name.`);
+    this.transact(() => this.variable(variableId).set('name', trimmed));
+  }
+
+  /** Changes a variable's type; its starting value goes back to that type's default. */
+  setVariableType(variableId: string, type: VariableType): void {
+    this.transact(() => {
+      const variable = this.variable(variableId);
+      variable.set('type', type);
+      variable.set('defaultValue', VARIABLE_DEFAULTS[type]);
+    });
+  }
+
+  /** The value a variable has when the course starts; it must match the variable's type. */
+  setVariableDefault(variableId: string, value: VariableValue): void {
+    this.transact(() => {
+      const variable = this.variable(variableId);
+      const type = getString(variable, 'type') as VariableType;
+      if (typeof value !== typeof VARIABLE_DEFAULTS[type]) {
+        throw new Error(`The starting value must be a ${type}.`);
+      }
+      variable.set('defaultValue', value);
+    });
+  }
+
+  /** Deletes a variable. What still refers to it shows as "Deleted variable" in the editor. */
+  removeVariable(variableId: string): void {
+    this.transact(() => {
+      this.roots.variables.delete(variableId);
+      removeId(this.roots.variableOrder, variableId);
+    });
+  }
+
   // Slides ------------------------------------------------------------------------------------
 
   slideIds(): string[] {

@@ -61,7 +61,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Properties panel: geometry, style, alt text, tab order
 - [x] Trigger panel: list, add, edit, reorder, delete
 - [x] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
-- [ ] Variable manager: create, rename, types, default values
+- [x] Variable manager: create, rename, types, default values
 - [ ] Course settings: stage size, default language, numerals, fonts, pass mark
 - [ ] Copy/paste of objects and slides within a project
 - [ ] Keyboard shortcuts for common actions
