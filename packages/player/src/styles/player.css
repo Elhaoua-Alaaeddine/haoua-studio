@@ -89,8 +89,14 @@ button.haoua-object {
 .haoua-player {
   /* The menu slides in from the inline-start side: left in English, right in Arabic. */
   --haoua-slide-from: -100%;
-  --haoua-accent: #0f766e;
+  /* Neutral: it marks what is selected or current, never right or wrong (decision 28). */
+  --haoua-accent: #1e40af;
+  --haoua-accent-soft: #eff6ff;
   --haoua-focus: #2563eb;
+  --haoua-correct: #15803d;
+  --haoua-correct-soft: #f0fdf4;
+  --haoua-incorrect: #b91c1c;
+  --haoua-incorrect-soft: #fef2f2;
 }
 
 .haoua-player[dir="rtl"] {
@@ -129,7 +135,8 @@ button.haoua-object {
 }
 
 .haoua-bar button:disabled,
-.haoua-menu button:disabled {
+.haoua-menu button:disabled,
+.haoua-bar:where([inert]) button {
   opacity: 0.45;
   cursor: default;
 }
@@ -255,7 +262,7 @@ button.haoua-object {
 }
 
 .haoua-menu .haoua-menu-item[aria-current="page"] {
-  background: #f0fdfa;
+  background: var(--haoua-accent-soft);
   border-color: var(--haoua-accent);
   font-weight: 700;
 }
@@ -310,7 +317,43 @@ fieldset.haoua-object {
 
 .haoua-choice:has(input:checked) {
   border-color: var(--haoua-accent);
-  background: #f0fdfa;
+  background: var(--haoua-accent-soft);
+}
+
+/* After Submit: the learner's answer, marked with an icon as well as a colour. The :has() part
+   matches the selection rule above, so the result colour wins over the selection colour. */
+.haoua-choice[data-result="correct"]:has(input:checked) {
+  border-color: var(--haoua-correct);
+  background: var(--haoua-correct-soft);
+}
+
+.haoua-choice[data-result="incorrect"]:has(input:checked) {
+  border-color: var(--haoua-incorrect);
+  background: var(--haoua-incorrect-soft);
+}
+
+.haoua-choice-mark {
+  flex: none;
+  display: inline-flex;
+  margin-inline-start: auto;
+}
+
+.haoua-choice-mark[hidden] {
+  display: none;
+}
+
+.haoua-choice-mark .haoua-icon {
+  inline-size: 28px;
+  block-size: 28px;
+  stroke-width: 3;
+}
+
+.haoua-choice-mark[data-result="correct"] {
+  color: var(--haoua-correct);
+}
+
+.haoua-choice-mark[data-result="incorrect"] {
+  color: var(--haoua-incorrect);
 }
 
 .haoua-choice input {

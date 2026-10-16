@@ -35,7 +35,8 @@ export interface SampleOptions {
 }
 
 const TITLE: StyleInit = { text: { size: 40 } };
-const PANEL: StyleInit = { fill: '#F0FDFA', stroke: '#0F766E', strokeWidth: 2, cornerRadius: 12 };
+// Neutral: the same panel frames correct and incorrect feedback, so it must not look like either.
+const PANEL: StyleInit = { fill: '#F8FAFC', stroke: '#1E40AF', strokeWidth: 2, cornerRadius: 12 };
 
 function paragraph(text: string, marks?: TextMarks, extra: Partial<Paragraph> = {}): Paragraph {
   return {
@@ -202,12 +203,12 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       geometryOverrides: mirrored(listRect),
       content: {
         en: list([
-          'Urgency or threats, such as "Act within 24 hours or lose access."',
+          'Urgency or threats, such as "Act within 24 hours or lose access."',
           "A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com.",
           'Unexpected links or attachments, especially ones that ask you to sign in.',
         ]),
         ar: list([
-          'الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك».',
+          'الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك».',
           'عنوان مرسل لا يطابق اسم المؤسسة، مثل it-support@examp1e-mail.com.',
           'روابط أو مرفقات غير متوقعة، وخاصةً تلك التي تطلب منك تسجيل الدخول.',
         ]),
@@ -221,8 +222,8 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       geometryOverrides: mirrored(imageRect),
       media: { base: SAMPLE_EMAIL_ASSET.key },
       altText: {
-        en: 'Example email from it-support@examp1e-mail.com that asks you to act within 24 hours',
-        ar: 'مثال على رسالة من it-support@examp1e-mail.com تطلب منك التصرف خلال 24 ساعة',
+        en: 'Example email from it-support@examp1e-mail.com that asks you to act within 24 hours',
+        ar: 'مثال على رسالة من it-support@examp1e-mail.com تطلب منك التصرف خلال 24 ساعة',
       },
     });
     // The hotspot sits over the address inside the image. The image itself is not mirrored,
@@ -276,8 +277,8 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       rect: { x: 80, y: 60, width: 1120, height: 130 },
       style: { text: { size: 30 } },
       content: bilingual(
-        'You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do?',
-        'تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟',
+        'You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do?',
+        'تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟',
       ),
     });
     add(question, questionBase, {

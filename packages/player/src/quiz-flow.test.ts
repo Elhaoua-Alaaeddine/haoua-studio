@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Player } from './player';
 import { decodeResume, encodeResume } from './runtime/resume';
 import { initialState } from './runtime/state';
-import { testCourse, textObject } from './test-course';
+import { objectCommon, testCourse, testStyle, text, textObject } from './test-course';
 
 /** Intro, a three-choice question (B is right) with feedback layers, and a result slide. */
 function quizCourse(): Course {
@@ -35,7 +35,29 @@ function quizCourse(): Course {
       ],
     },
     layers: [
-      { id: 'correct00001', name: 'Correct', objects: [], triggers: [] },
+      {
+        id: 'correct00001',
+        name: 'Correct',
+        objects: [
+          textObject('feedbackText', 'Correct.', 'إجابة صحيحة.'),
+          {
+            ...objectCommon('continue0001'),
+            type: 'button',
+            content: { en: text('Continue'), ar: text('متابعة') },
+            textDirection: {},
+            style: testStyle,
+          },
+        ],
+        triggers: [
+          {
+            id: 'continue',
+            enabled: true,
+            event: { type: 'click', target: { kind: 'object', objectId: 'continue0001' } },
+            conditions: [],
+            actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+          },
+        ],
+      },
       { id: 'incorrect001', name: 'Incorrect', objects: [], triggers: [] },
     ],
     question: {
@@ -50,6 +72,7 @@ function quizCourse(): Course {
       correctChoiceId: 'choiceB00001',
       shuffle: false,
       points: 1,
+      showResultOnChoices: true,
       feedback: { correctLayerId: 'correct00001', incorrectLayerId: 'incorrect001' },
     },
   };
@@ -241,6 +264,130 @@ describe('quiz with an LMS', () => {
     const methods = lms.calls.map((call) => call.method);
     expect(methods).toContain('commit');
     expect(methods.filter((method) => method === 'terminate')).toHaveLength(1);
+  });
+});
+
+describe('feedback layers', () => {
+  it('keep the learner inside until Continue: the slide and the bar go inert, focus moves in', () => {
+    const { player, radio, $ } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+
+    const layer = $('[data-layer-id="correct00001"]');
+    expect(player.feedbackOpen).toBe(true);
+    expect($('[data-layer-id="qbase0000001"]')?.hasAttribute('inert')).toBe(true);
+    expect($('.haoua-bar')?.hasAttribute('inert')).toBe(true);
+    expect(layer?.getAttribute('role')).toBe('dialog');
+    expect(document.activeElement).toBe($('[data-object-id="continue0001"]'));
+
+    // Tab and Shift+Tab stay on the layer's only control instead of leaving the course frame.
+    for (const shiftKey of [false, true]) {
+      const tab = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        shiftKey,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.activeElement?.dispatchEvent(tab);
+      expect(tab.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe($('[data-object-id="continue0001"]'));
+    }
+
+    $('[data-object-id="continue0001"]')?.click();
+    expect(player.currentSlideIndex).toBe(2);
+    expect(player.feedbackOpen).toBe(false);
+    expect($('.haoua-bar')?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('ignore clicks on the slide underneath', () => {
+    const course = quizCourse();
+    const question = course.slides[1] as Slide;
+    question.base.objects.push({ ...textObject('baseButton01', 'Hint', 'تلميح') });
+    question.base.triggers.push({
+      id: 'hint',
+      enabled: true,
+      event: { type: 'click', target: { kind: 'object', objectId: 'baseButton01' } },
+      conditions: [],
+      actions: [{ type: 'jumpToSlide', target: { kind: 'previous' } }],
+    });
+    const { player, radio, $ } = mount(course, new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    $('[data-object-id="baseButton01"]')?.click();
+    expect(player.currentSlideIndex).toBe(1);
+  });
+
+  it('come back focused and modal after a language switch', () => {
+    const { player, radio, $ } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    player.setLanguage('ar');
+    expect($('[data-layer-id="qbase0000001"]')?.hasAttribute('inert')).toBe(true);
+    expect(document.activeElement?.textContent).toBe('متابعة');
+  });
+});
+
+describe('answer marks on choices', () => {
+  const choice = (root: HTMLElement, id: string) =>
+    root.querySelector<HTMLElement>(`.haoua-choice:has(input[value="${id}"])`);
+  const visibleMarks = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLElement>('.haoua-choice-mark')].filter((mark) => !mark.hidden);
+
+  it('show nothing while choosing: selection is not a verdict', () => {
+    const { root, player, radio } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceA00001')?.click();
+    expect(visibleMarks(root)).toEqual([]);
+    expect(choice(root, 'choiceA00001')?.dataset.result).toBeUndefined();
+  });
+
+  it('mark a right answer with a tick and words for screen readers', () => {
+    const { root, player, radio, $ } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    expect(choice(root, 'choiceB00001')?.dataset.result).toBe('correct');
+    const [mark] = visibleMarks(root);
+    expect(mark?.querySelector('path')?.getAttribute('d')).toMatch(/^M5 12.5/);
+    expect(mark?.textContent).toBe('Correct answer');
+    expect(visibleMarks(root)).toHaveLength(1);
+  });
+
+  it('mark a wrong answer with a cross, in the learner’s language', () => {
+    const { root, player, radio, $ } = mount(quizCourse(), new MockAdapter(), 'ar');
+    player.goToSlide(1);
+    radio('choiceA00001')?.click();
+    $('.haoua-submit')?.click();
+    expect(choice(root, 'choiceA00001')?.dataset.result).toBe('incorrect');
+    expect(visibleMarks(root).map((mark) => mark.textContent)).toEqual(['إجابة غير صحيحة']);
+    // The right answer is not revealed.
+    expect(choice(root, 'choiceB00001')?.dataset.result).toBeUndefined();
+  });
+
+  it('can be turned off per question', () => {
+    const course = quizCourse();
+    (
+      course.slides[1] as Slide & { question: { showResultOnChoices: boolean } }
+    ).question.showResultOnChoices = false;
+    const { root, player, radio, $ } = mount(course, new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceA00001')?.click();
+    $('.haoua-submit')?.click();
+    expect(root.querySelector('.haoua-choice-mark')).toBeNull();
+    expect(choice(root, 'choiceA00001')?.dataset.result).toBeUndefined();
+  });
+
+  it('clear on retry', () => {
+    const { root, player, radio, $ } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceA00001')?.click();
+    $('.haoua-submit')?.click();
+    player.goToSlide(2);
+    player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'retryButton' } });
+    expect(visibleMarks(root)).toEqual([]);
   });
 });
 

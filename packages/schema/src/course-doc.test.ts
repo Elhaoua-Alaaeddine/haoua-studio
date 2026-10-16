@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { CourseDoc } from './course-doc';
 import { DEFAULT_SETTINGS } from './defaults';
+import { toCourseJson } from './export';
 import { isEntityId } from './ids';
 import { readLocalized } from './localized';
 import { getEntity, getString, type YEntity } from './roots';
@@ -132,7 +133,7 @@ describe('layers and objects', () => {
       }),
     );
     expect(button.get('style')).toMatchObject({
-      fill: '#0F766E',
+      fill: '#1E40AF',
       cornerRadius: 30,
       text: { size: 18, color: '#FFFFFF' },
     });
@@ -238,6 +239,17 @@ describe('quiz', () => {
       correctLayerId: correct,
       incorrectLayerId: null,
     });
+  });
+
+  it('shows correct/incorrect on choices by default, also for questions made before the setting', () => {
+    const { course, doc } = newTestCourse();
+    const slide = course.addSlide({ kind: 'question' });
+    const exported = () => toCourseJson(doc).slides.find((s) => s.id === slide)?.question;
+    expect(exported()?.showResultOnChoices).toBe(true);
+    course.updateQuestion(slide, { showResultOnChoices: false });
+    expect(exported()?.showResultOnChoices).toBe(false);
+    course.question(slide).delete('showResultOnChoices');
+    expect(exported()?.showResultOnChoices).toBe(true);
   });
 
   it('sets result layers only on result slides', () => {

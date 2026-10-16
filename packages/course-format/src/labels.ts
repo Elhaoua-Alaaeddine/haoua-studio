@@ -14,6 +14,8 @@ export const PLAYER_LABEL_KEYS = [
   'resumeTitle',
   'resumeYes',
   'resumeNo',
+  'answerCorrect',
+  'answerIncorrect',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -36,6 +38,8 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     resumeTitle: 'Do you want to continue where you left off?',
     resumeYes: 'Continue',
     resumeNo: 'Start over',
+    answerCorrect: 'Correct answer',
+    answerIncorrect: 'Incorrect answer',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -50,5 +54,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     resumeTitle: 'هل تريد المتابعة من حيث توقفت؟',
     resumeYes: 'متابعة',
     resumeNo: 'البدء من جديد',
+    answerCorrect: 'إجابة صحيحة',
+    answerIncorrect: 'إجابة غير صحيحة',
   },
 };

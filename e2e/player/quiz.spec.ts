@@ -68,11 +68,15 @@ test('English: a wrong answer fails, and Try again goes back to the question', a
   await expect(radio).not.toBeChecked();
 });
 
-test('switching language keeps the answer and its feedback', async ({ page }) => {
+test('switching language keeps the answer and its mark', async ({ page }) => {
   await page.goto('/dev/index.html?slide=4');
   await page.getByRole('radio', { name: /Report the email/ }).check();
   await page.getByRole('button', { name: 'Submit' }).click();
+  // The bar waits while the feedback is open (decision 29); come back to the answered question.
+  await page.locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Previous' }).click();
   await page.getByRole('button', { name: 'العربية' }).click();
-  await expect(page.locator('.haoua-stage')).toContainText('إجابة صحيحة');
-  await expect(page.getByRole('radio', { name: /الإبلاغ عن الرسالة/ })).toBeChecked();
+  const answer = page.getByRole('radio', { name: /الإبلاغ عن الرسالة.*إجابة صحيحة/ });
+  await expect(answer).toBeChecked();
+  await expect(answer).toBeDisabled();
 });

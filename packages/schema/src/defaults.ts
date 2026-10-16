@@ -43,7 +43,7 @@ export const DEFAULT_STYLES: Record<Exclude<ObjectType, 'image' | 'hotspot'>, Bo
   shape: { ...PLAIN_BOX, fill: '#E5E7EB', padding: 16, verticalAlign: 'middle' },
   button: {
     ...PLAIN_BOX,
-    fill: '#0F766E',
+    fill: '#1E40AF',
     cornerRadius: 8,
     padding: 12,
     verticalAlign: 'middle',

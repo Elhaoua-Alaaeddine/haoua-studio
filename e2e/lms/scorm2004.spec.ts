@@ -110,7 +110,7 @@ test('Arabic: starts in the language the LMS gives and reports the answer in Ara
     id: 'Q01',
     learner_response: 'Q01_C',
     description:
-      '{lang=ar}تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟',
+      '{lang=ar}تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟',
   });
   expect(await rejected(page)).toEqual([]);
 });

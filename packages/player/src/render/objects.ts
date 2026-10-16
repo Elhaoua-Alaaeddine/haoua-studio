@@ -11,6 +11,7 @@ import {
   type TextDirection,
   type TextObject,
 } from '@haoua/course-format';
+import { icon } from '../chrome/icons';
 import { renderRichText, type TextContext } from './rich-text';
 
 export interface RenderContext extends TextContext {
@@ -29,6 +30,8 @@ export interface RenderContext extends TextContext {
     /** Submitted: the answer can't change until a retry. */
     locked: boolean;
     select(choiceId: string): void;
+    /** Words read out with the ✓ or ✗ mark on the submitted answer, in the current language. */
+    resultLabels: { correct: string; incorrect: string };
   };
 }
 
@@ -160,10 +163,29 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
     const text = document.createElement('span');
     text.textContent = choice.text[context.language] || choice.text.en;
     label.append(input, text);
+    if (choices.question.showResultOnChoices !== false) {
+      label.append(resultMark(choice.id === choices.question.correctChoiceId, choices));
+    }
     items.append(label);
   }
   list.append(legend, items);
   return list;
+}
+
+/**
+ * The ✓ or ✗ shown on the submitted answer (decision 28): an icon and a colour, never colour
+ * alone, and words for screen readers. Hidden until syncChoices shows it on the chosen choice.
+ */
+function resultMark(correct: boolean, choices: NonNullable<RenderContext['choices']>): HTMLElement {
+  const mark = document.createElement('span');
+  mark.className = 'haoua-choice-mark';
+  mark.dataset.result = correct ? 'correct' : 'incorrect';
+  mark.hidden = true;
+  const words = document.createElement('span');
+  words.className = 'haoua-visually-hidden';
+  words.textContent = correct ? choices.resultLabels.correct : choices.resultLabels.incorrect;
+  mark.append(icon(correct ? 'check' : 'cross'), words);
+  return mark;
 }
 
 export function fontStack(font: string): string {

@@ -209,7 +209,7 @@
             },
             "textDirection": {},
             "style": {
-              "fill": "#0F766E",
+              "fill": "#1E40AF",
               "stroke": null,
               "strokeWidth": 0,
               "cornerRadius": 8,
@@ -273,7 +273,7 @@
             },
             "textDirection": {},
             "style": {
-              "fill": "#0F766E",
+              "fill": "#1E40AF",
               "stroke": null,
               "strokeWidth": 0,
               "cornerRadius": 8,
@@ -543,7 +543,7 @@
             },
             "textDirection": {},
             "style": {
-              "fill": "#0F766E",
+              "fill": "#1E40AF",
               "stroke": null,
               "strokeWidth": 0,
               "cornerRadius": 8,
@@ -638,8 +638,8 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#F0FDFA",
-                "stroke": "#0F766E",
+                "fill": "#F8FAFC",
+                "stroke": "#1E40AF",
                 "strokeWidth": 2,
                 "cornerRadius": 12,
                 "padding": 16,
@@ -772,7 +772,7 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#0F766E",
+                "fill": "#1E40AF",
                 "stroke": null,
                 "strokeWidth": 0,
                 "cornerRadius": 8,
@@ -930,7 +930,7 @@
                         "content": [
                           {
                             "type": "text",
-                            "text": "Urgency or threats, such as \"Act within 24 hours or lose access.\""
+                            "text": "Urgency or threats, such as \"Act within 24 hours or lose access.\""
                           }
                         ]
                       }
@@ -970,7 +970,7 @@
                         "content": [
                           {
                             "type": "text",
-                            "text": "الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك»."
+                            "text": "الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك»."
                           }
                         ]
                       }
@@ -1032,8 +1032,8 @@
               }
             },
             "altText": {
-              "en": "Example email from it-support@examp1e-mail.com that asks you to act within 24 hours",
-              "ar": "مثال على رسالة من it-support@examp1e-mail.com تطلب منك التصرف خلال 24 ساعة"
+              "en": "Example email from it-support@examp1e-mail.com that asks you to act within 24 hours",
+              "ar": "مثال على رسالة من it-support@examp1e-mail.com تطلب منك التصرف خلال 24 ساعة"
             },
             "decorative": false,
             "tabOrder": null,
@@ -1256,7 +1256,7 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#0F766E",
+                "fill": "#1E40AF",
                 "stroke": null,
                 "strokeWidth": 0,
                 "cornerRadius": 8,
@@ -1337,7 +1337,7 @@
                   "content": [
                     {
                       "type": "text",
-                      "text": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?"
+                      "text": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?"
                     }
                   ]
                 }
@@ -1348,7 +1348,7 @@
                   "content": [
                     {
                       "type": "text",
-                      "text": "تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟"
+                      "text": "تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟"
                     }
                   ]
                 }
@@ -1466,8 +1466,8 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#F0FDFA",
-                "stroke": "#0F766E",
+                "fill": "#F8FAFC",
+                "stroke": "#1E40AF",
                 "strokeWidth": 2,
                 "cornerRadius": 12,
                 "padding": 16,
@@ -1594,7 +1594,7 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#0F766E",
+                "fill": "#1E40AF",
                 "stroke": null,
                 "strokeWidth": 0,
                 "cornerRadius": 8,
@@ -1667,8 +1667,8 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#F0FDFA",
-                "stroke": "#0F766E",
+                "fill": "#F8FAFC",
+                "stroke": "#1E40AF",
                 "strokeWidth": 2,
                 "cornerRadius": 12,
                 "padding": 16,
@@ -1795,7 +1795,7 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#0F766E",
+                "fill": "#1E40AF",
                 "stroke": null,
                 "strokeWidth": 0,
                 "cornerRadius": 8,
@@ -1837,8 +1837,8 @@
         "reportingId": "Q01",
         "type": "multipleChoice",
         "prompt": {
-          "en": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?",
-          "ar": "تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟"
+          "en": "You receive an email from \"IT Support\" asking you to confirm your password through a link within 24 hours. What should you do?",
+          "ar": "تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟"
         },
         "choices": [
           {
@@ -1876,6 +1876,7 @@
         ],
         "correctChoiceId": "s00000000041",
         "shuffle": false,
+        "showResultOnChoices": true,
         "points": 1,
         "feedback": {
           "correctLayerId": "s00000000043",
@@ -2250,7 +2251,7 @@
               },
               "textDirection": {},
               "style": {
-                "fill": "#0F766E",
+                "fill": "#1E40AF",
                 "stroke": null,
                 "strokeWidth": 0,
                 "cornerRadius": 8,

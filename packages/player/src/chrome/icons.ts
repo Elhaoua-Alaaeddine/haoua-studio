@@ -5,6 +5,8 @@ const PATHS = {
   close: 'M6 6l12 12M18 6L6 18',
   chevronLeft: 'M15 5l-7 7 7 7',
   chevronRight: 'M9 5l7 7-7 7',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  cross: 'M7 7l10 10M17 7L7 17',
 } as const;
 
 export type IconName = keyof typeof PATHS;

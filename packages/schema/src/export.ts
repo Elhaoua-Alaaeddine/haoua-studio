@@ -271,6 +271,8 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
     })),
     correctChoiceId: typeof correct === 'string' ? correct : null,
     shuffle: getBoolean(question, 'shuffle', false),
+    // Questions made before the setting existed read as on, its default.
+    showResultOnChoices: getBoolean(question, 'showResultOnChoices', true),
     points: getNumber(question, 'points', 1),
     feedback:
       feedback && typeof feedback === 'object'

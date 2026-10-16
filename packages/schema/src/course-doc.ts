@@ -122,6 +122,7 @@ export interface QuestionPatch {
   promptObjectId?: string | null;
   correctChoiceId?: string | null;
   shuffle?: boolean;
+  showResultOnChoices?: boolean;
   points?: number;
   feedback?: { correctLayerId: string | null; incorrectLayerId: string | null };
 }
@@ -546,6 +547,7 @@ export class CourseDoc {
     question.set('choiceOrder', new Y.Array());
     question.set('correctChoiceId', null);
     question.set('shuffle', false);
+    question.set('showResultOnChoices', true);
     question.set('points', 1);
     question.set('feedback', { correctLayerId: null, incorrectLayerId: null });
     if (type === 'trueFalse') {

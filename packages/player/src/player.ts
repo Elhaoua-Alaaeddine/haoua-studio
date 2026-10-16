@@ -8,15 +8,19 @@ import {
 } from '@haoua/course-format';
 import type { LmsAdapter } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
+import { label } from './chrome/labels';
 import { fitStage } from './render/fit';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
 import {
+  focusInside,
   renderSlide,
   type SlideView,
   setLayerVisible,
+  setModalLayer,
   setObjectVisible,
   syncChoices,
+  wrapFocus,
 } from './render/slide';
 import {
   clickableObjects,
@@ -129,6 +133,14 @@ export class Player {
 
   get snapshot(): PlayerState {
     return this.state;
+  }
+
+  /**
+   * True while a question's feedback layer is open (decision 29): the rest of the slide and
+   * the bar wait until the learner leaves it, usually with Continue.
+   */
+  get feedbackOpen(): boolean {
+    return this.feedbackLayerId() !== null;
   }
 
   /** Called after every change, for the chrome. */
@@ -270,6 +282,10 @@ export class Player {
               selectedId: this.state.quiz.selected[slide.id] ?? null,
               locked: !!this.state.quiz.answers[slide.id],
               select: (choiceId: string) => this.selectChoice(choiceId),
+              resultLabels: {
+                correct: label(this.course, this.state.language, 'answerCorrect'),
+                incorrect: label(this.course, this.state.language, 'answerIncorrect'),
+              },
             },
           }
         : {}),
@@ -322,6 +338,18 @@ export class Player {
       this.state.quiz.selected[slide.id] ?? null,
       !!this.state.quiz.answers[slide.id],
     );
+    const feedback = setModalLayer(this.view, this.feedbackLayerId());
+    if (feedback && this.started) focusInside(feedback);
+  }
+
+  /** The open feedback layer of the slide's question; the last one shown if both are. */
+  private feedbackLayerId(): string | null {
+    const feedback = this.course.slides[this.state.slideIndex]?.question?.feedback;
+    if (!feedback) return null;
+    const open = this.state.visibleLayers.filter(
+      (id) => id === feedback.correctLayerId || id === feedback.incorrectLayerId,
+    );
+    return open.at(-1) ?? null;
   }
 
   private refreshVariables(): void {
@@ -336,12 +364,20 @@ export class Player {
 
   private readonly onStageClick = (event: MouseEvent) => {
     const target = (event.target as Element | null)?.closest<HTMLElement>('.haoua-clickable');
+    // Inert layers get no clicks in browsers; this also covers any that would not honour it.
+    if (target?.closest('[inert]')) return;
     const objectId = target?.dataset.objectId;
     if (objectId) this.dispatch({ type: 'click', target: { kind: 'object', objectId } });
   };
 
   private readonly onStageKey = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
+    if (event.key === 'Tab' && this.feedbackOpen) {
+      // Inside an LMS frame, Tab would otherwise leave for the LMS page's own controls.
+      const layer = target.closest<HTMLElement>('.haoua-layer');
+      if (layer && wrapFocus(layer, event.shiftKey)) event.preventDefault();
+      return;
+    }
     // Real buttons already turn Enter and Space into clicks.
     if (target.tagName === 'BUTTON' || !target.classList.contains('haoua-clickable')) return;
     if (event.key === 'Enter' || event.key === ' ') {

@@ -2,6 +2,8 @@
 
 Synthetic content written for testing Haoua Studio. It is not company course material. The app's first-launch sample, the golden-file tests and the first-milestone check (`docs/CHECKLIST.md`) are built from this script. The Arabic text was reviewed by a native speaker on 15 Oct 2026.
 
+A number and its unit are joined by a no-break space (written `&nbsp;` here, U+00A0 in the course), so "24 hours" and "24 ساعة" never break across two lines.
+
 ## Course settings
 
 | Setting | Value |
@@ -63,7 +65,7 @@ Triggers:
 | Object | Type | English | Arabic |
 | --- | --- | --- | --- |
 | Title | text | Three warning signs | ثلاث علامات تحذيرية |
-| Signs | text, numbered list | 1. Urgency or threats, such as "Act within 24 hours or lose access." 2. A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com. 3. Unexpected links or attachments, especially ones that ask you to sign in. | 1. الاستعجال أو التهديد، مثل «تصرّف خلال 24 ساعة وإلا ستفقد الوصول إلى حسابك». 2. عنوان مرسل لا يطابق اسم المؤسسة، مثل it-support@examp1e-mail.com. 3. روابط أو مرفقات غير متوقعة، وخاصةً تلك التي تطلب منك تسجيل الدخول. |
+| Signs | text, numbered list | 1. Urgency or threats, such as "Act within 24&nbsp;hours or lose access." 2. A sender address that doesn't match the organisation, such as it-support@examp1e-mail.com. 3. Unexpected links or attachments, especially ones that ask you to sign in. | 1. الاستعجال أو التهديد، مثل «تصرّف خلال 24&nbsp;ساعة وإلا ستفقد الوصول إلى حسابك». 2. عنوان مرسل لا يطابق اسم المؤسسة، مثل it-support@examp1e-mail.com. 3. روابط أو مرفقات غير متوقعة، وخاصةً تلك التي تطلب منك تسجيل الدخول. |
 | Email mockup | image (SVG) | A synthetic email header showing the sender it-support@examp1e-mail.com and the subject line | Same image. It shows only the address and a subject line, so it is language-neutral |
 | Sender hotspot | hotspot | Over the sender address in the image. Alt text: Sender address | Alt text: عنوان المرسل |
 
@@ -87,7 +89,7 @@ Reporting ID: `Q01`. Choice IDs are ASCII and are what the LMS receives. The dis
 
 | Object | English | Arabic |
 | --- | --- | --- |
-| Question | You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do? | تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24 ساعة. ماذا يجب أن تفعل؟ |
+| Question | You receive an email from "IT Support" asking you to confirm your password through a link within 24&nbsp;hours. What should you do? | تصلك رسالة بريد إلكتروني من «الدعم الفني» تطلب منك تأكيد كلمة المرور عبر رابط خلال 24&nbsp;ساعة. ماذا يجب أن تفعل؟ |
 | `Q01_A` | Click the link and confirm your password so you keep access. | النقر على الرابط وتأكيد كلمة المرور حتى لا تفقد الوصول إلى حسابك. |
 | `Q01_B` | Reply to the email with your password. | الرد على الرسالة وإرسال كلمة المرور. |
 | `Q01_C` (correct) | Report the email with the Report Phishing button, then delete it. | الإبلاغ عن الرسالة باستخدام زر «الإبلاغ عن التصيّد الاحتيالي»، ثم حذفها. |

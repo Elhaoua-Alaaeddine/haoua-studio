@@ -171,6 +171,8 @@ export class Chrome {
       part.style.fontFamily = fontStack(course.settings.fonts[language]);
     }
     this.bar.setAttribute('aria-label', t('controls'));
+    // An open quiz feedback layer keeps the learner inside it until it closes (decision 29).
+    this.bar.toggleAttribute('inert', this.player.feedbackOpen);
 
     this.menuButton.hidden = !course.settings.player.showMenu;
     this.menuButton.replaceChildren(icon('menu'), text(t('menu')));

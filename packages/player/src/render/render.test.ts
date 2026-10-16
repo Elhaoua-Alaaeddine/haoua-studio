@@ -4,7 +4,7 @@ import { objectCommon, testCourse, testStyle, text, textObject } from '../test-c
 import type { RenderContext } from './objects';
 import { renderObject } from './objects';
 import { updateVariables } from './rich-text';
-import { renderSlide, setLayerVisible } from './slide';
+import { renderSlide, setLayerVisible, setModalLayer } from './slide';
 
 function context(language: 'en' | 'ar' = 'en', values: Record<string, number> = {}): RenderContext {
   return {
@@ -143,6 +143,32 @@ describe('renderSlide', () => {
     expect(ids).toEqual(['second', 'first', 'third']);
     expect(view.objects.get('first')?.style.zIndex).toBe('0');
     expect(view.objects.get('third')?.style.zIndex).toBe('2');
+  });
+
+  it('makes each layer its own stacking context, above the layers before it', () => {
+    // An object's z-index then only competes inside its layer: the base layer's top object
+    // (z-index 2) can never cover a layer's bottom object (z-index 0).
+    const view = renderSlide(slide, context());
+    expect(view.layers.get('base00000001')?.style.zIndex).toBe('0');
+    expect(view.layers.get('layer0000001')?.style.zIndex).toBe('1');
+    expect(view.objects.get('feedback')?.style.zIndex).toBe('0');
+  });
+
+  it('turns a feedback layer into a modal dialog and the rest of the slide inert', () => {
+    const view = renderSlide(slide, context());
+    setLayerVisible(view, 'layer0000001', true);
+    const layer = setModalLayer(view, 'layer0000001');
+    const base = view.layers.get('base00000001');
+    expect(layer?.getAttribute('role')).toBe('dialog');
+    expect(layer?.getAttribute('aria-modal')).toBe('true');
+    expect(layer?.hasAttribute('inert')).toBe(false);
+    expect(base?.hasAttribute('inert')).toBe(true);
+    const label = layer?.getAttribute('aria-labelledby') ?? '';
+    expect(layer?.querySelector(`#${label}`)?.textContent).toBe('Well done');
+
+    setModalLayer(view, null);
+    expect(base?.hasAttribute('inert')).toBe(false);
+    expect(layer?.hasAttribute('role')).toBe(false);
   });
 });
 

@@ -265,6 +265,12 @@ export interface Question {
   correctChoiceId: string | null;
   shuffle: boolean;
   points: number;
+  /**
+   * After Submit, marks the learner's answer correct or incorrect with an icon and colour
+   * (decision 28). On by default.
+   */
+  showResultOnChoices: boolean;
+  /** Shown after Submit; the learner stays inside the layer until it closes (decision 29). */
   feedback: { correctLayerId: string | null; incorrectLayerId: string | null };
 }
 
