@@ -120,18 +120,33 @@ pub fn import_package(package: &Path, parent: &Path) -> Result<OpenedProject> {
         return Err(damaged());
     }
 
-    let target = parent.join(&project_name);
-    if target.exists() {
-        return Err(StoreError::AlreadyExists(project_name));
-    }
+    // Never overwrite: a folder that is already there makes this "Name (2)", "Name (3)", …
+    let folder = free_folder_name(parent, &project_name);
+    let manifest_file = format!("{folder}.{MANIFEST_EXTENSION}");
+    let manifest_bytes = if folder == project_name {
+        manifest_bytes.clone()
+    } else {
+        let renamed = ProjectManifest {
+            name: folder.clone(),
+            ..manifest
+        };
+        let mut json = serde_json::to_string_pretty(&renamed).map_err(|_| damaged())?;
+        json.push('\n');
+        json.into_bytes()
+    };
+    let target = parent.join(&folder);
     // Unpack beside the target first, so a failed import never leaves half a project behind.
-    let staging = parent.join(format!("{project_name}.importing.{TEMP_EXTENSION}"));
+    let staging = parent.join(format!("{folder}.importing.{TEMP_EXTENSION}"));
     let unpack = || -> std::io::Result<()> {
         if staging.exists() {
             fs::remove_dir_all(&staging)?;
         }
         for (name, bytes) in &entries {
-            let path = staging.join(name);
+            let (path, bytes) = if name == manifest_name {
+                (staging.join(&manifest_file), &manifest_bytes)
+            } else {
+                (staging.join(name), bytes)
+            };
             if let Some(dir) = path.parent() {
                 fs::create_dir_all(dir)?;
             }
@@ -143,7 +158,18 @@ pub fn import_package(package: &Path, parent: &Path) -> Result<OpenedProject> {
         let _ = fs::remove_dir_all(&staging);
         StoreError::io("import", &target, error)
     })?;
-    open_project(&target.join(manifest_name))
+    open_project(&target.join(&manifest_file))
+}
+
+/// `name` if `parent` has nothing by that name, else the first free `name (2)`, `name (3)`, …
+fn free_folder_name(parent: &Path, name: &str) -> String {
+    let mut candidate = name.to_owned();
+    let mut number = 2;
+    while parent.join(&candidate).exists() {
+        candidate = format!("{name} ({number})");
+        number += 1;
+    }
+    candidate
 }
 
 /// The only paths a package may contain: `<Name>.haoua`, `snapshots/<device>/<sha>.ysnap`,

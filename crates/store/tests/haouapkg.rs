@@ -54,15 +54,28 @@ fn exports_and_reopens_a_project_elsewhere() {
 }
 
 #[test]
-fn will_not_overwrite_a_project_that_is_already_there() {
+fn opens_beside_a_project_that_is_already_there_as_name_2_then_name_3() {
     let here = tempfile::tempdir().unwrap();
     let (root, snapshot) = project_with_content(here.path(), "Course");
     let package = here.path().join("Course.haouapkg");
     export_package(&root, DEVICE, &snapshot, &package).unwrap();
+    let original = fs::read(root.join("Course.haoua")).unwrap();
+
+    let second = import_package(&package, here.path()).unwrap();
+    assert_eq!(second.root, here.path().join("Course (2)"));
+    assert_eq!(second.manifest_path, second.root.join("Course (2).haoua"));
+    assert_eq!(second.manifest.name, "Course (2)");
+    assert_eq!(second.manifest.project_id, "project00001");
     assert_eq!(
-        import_package(&package, here.path()).unwrap_err(),
-        StoreError::AlreadyExists("Course".into())
+        read_project(&second.root).unwrap().snapshots,
+        vec![b"whole course".to_vec()]
     );
+
+    let third = import_package(&package, here.path()).unwrap();
+    assert_eq!(third.root, here.path().join("Course (3)"));
+    // The project that was already there is untouched.
+    assert_eq!(fs::read(root.join("Course.haoua")).unwrap(), original);
+    assert!(!second.root.join("Course.haoua").exists());
 }
 
 fn hostile_package(dir: &Path, entries: &[(&str, &[u8])]) -> std::path::PathBuf {
