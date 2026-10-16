@@ -255,6 +255,14 @@ export class CourseDoc {
   }
 
   /** A per-course player label; null goes back to the built-in text (decision 18). */
+  /** The course logo at the top of the player menu (decision 27); null removes it. */
+  setLogo(logo: MediaRef | null): void {
+    this.transact(() => {
+      if (logo) this.roots.settings.set('logo', plain(logo));
+      else this.roots.settings.delete('logo');
+    });
+  }
+
   setPlayerLabel(language: Language, key: string, text: string | null): void {
     this.transact(() => {
       const labels = requireEntity(this.roots.settings, 'labels', 'player labels');
@@ -414,22 +422,50 @@ export class CourseDoc {
       const source = this.slide(slideId);
       const ids = new Map(collectEntityIds(source).map((id) => [id, this.createId()]));
       const id = ids.get(slideId) ?? this.createId();
-      this.roots.slides.set(id, cloneWithIds(source, ids) as YEntity);
-      moveId(this.roots.slideOrder, this.roots.slides, id, this.slideIds().indexOf(slideId) + 1);
-      const question = getEntity(this.slide(id), 'question');
-      if (question) {
-        const old = getString(question, 'reportingId');
-        const fresh = this.nextQuestionReportingId();
-        question.set('reportingId', fresh);
-        for (const choice of requireEntity(question, 'choices', 'choices').values()) {
-          const entity = choice as YEntity;
-          const reporting = getString(entity, 'reportingId');
-          if (reporting.startsWith(`${old}_`)) {
-            entity.set('reportingId', `${fresh}${reporting.slice(old.length)}`);
-          }
+      this.insertSlideEntity(
+        id,
+        cloneWithIds(source, ids) as YEntity,
+        this.slideIds().indexOf(slideId) + 1,
+      );
+      this.renumberQuestion(id);
+      return id;
+    });
+  }
+
+  /** A new entity ID from this document's ID source (copy and paste use it). */
+  newEntityId(): string {
+    return this.createId();
+  }
+
+  /**
+   * Puts a slide entity (a copy, already with its own IDs) into the course at `index`. The
+   * ID is passed in: a copy not yet in a document can't be read.
+   */
+  insertSlideEntity(id: string, slide: YEntity, index: number): void {
+    this.transact(() => {
+      this.roots.slides.set(id, slide);
+      moveId(this.roots.slideOrder, this.roots.slides, id, index);
+    });
+  }
+
+  /**
+   * Gives a copied question slide the next reporting ID (`Q02`) and its choices the matching
+   * ones (`Q02_A`, …), so the LMS sees two questions. Slides without a question are left alone.
+   */
+  renumberQuestion(slideId: string): void {
+    this.transact(() => {
+      const question = getEntity(this.slide(slideId), 'question');
+      if (!question) return;
+      const old = getString(question, 'reportingId');
+      const fresh = this.nextQuestionReportingId();
+      question.set('reportingId', fresh);
+      for (const choice of requireEntity(question, 'choices', 'choices').values()) {
+        const entity = choice as YEntity;
+        const reporting = getString(entity, 'reportingId');
+        if (reporting.startsWith(`${old}_`)) {
+          entity.set('reportingId', `${fresh}${reporting.slice(old.length)}`);
         }
       }
-      return id;
     });
   }
 

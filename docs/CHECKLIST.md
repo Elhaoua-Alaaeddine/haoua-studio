@@ -62,7 +62,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Trigger panel: list, add, edit, reorder, delete
 - [x] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
 - [x] Variable manager: create, rename, types, default values
-- [ ] Course settings: stage size, default language, numerals, fonts, pass mark
+- [x] Course settings: stage size, default language, numerals, fonts, pass mark
 - [ ] Copy/paste of objects and slides within a project
 - [ ] Keyboard shortcuts for common actions
 
@@ -76,7 +76,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Variables, including references inside text rendered in `<bdi>`
 - [x] Player chrome: prev/next, menu, progress, language switch
 - [x] Full RTL mirroring of chrome via `dir="rtl"` and logical CSS properties
-- [ ] Arabic and English player labels, editable per course
+- [x] Arabic and English player labels, editable per course
 - [x] Player settings: restricted menu navigation, resume prompt
 - [x] Language switch keeps slide, variables and quiz state
 - [x] Numerals via `Intl.NumberFormat` with explicit `-u-nu-` extension

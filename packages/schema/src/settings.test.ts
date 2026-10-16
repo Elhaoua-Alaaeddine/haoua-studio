@@ -36,4 +36,21 @@ describe('course settings', () => {
     course.setSlideTitle(slideId, 'ar', 'مقدمة');
     expect(toCourseJson(doc).slides[0]?.title).toEqual({ en: 'Intro', ar: 'مقدمة' });
   });
+
+  it('set and remove the course logo, which then travels with the course', () => {
+    const { doc, course } = newTestCourse();
+    course.registerAsset({
+      key: 'logo.png',
+      sha256: 'x',
+      ext: 'png',
+      mime: 'image/png',
+      bytes: 1,
+      name: 'Logo.png',
+    });
+    course.setLogo({ base: 'logo.png' });
+    expect(toCourseJson(doc).settings.logo).toEqual({ base: 'logo.png' });
+    expect(toCourseJson(doc).assets.map((a) => a.key)).toEqual(['logo.png']);
+    course.setLogo(null);
+    expect(toCourseJson(doc).settings.logo).toBeUndefined();
+  });
 });
