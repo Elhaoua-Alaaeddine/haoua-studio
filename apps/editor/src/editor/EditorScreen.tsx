@@ -1,13 +1,14 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
 import { createUndoManager, translationGaps } from '@haoua/schema';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
-import { Columns2Icon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
+import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
+import { PreviewDialog, type PreviewStart } from '../preview/PreviewDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
@@ -66,6 +67,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   }, []);
   const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
   const [compare, setCompare] = useState(false);
+  const [preview, setPreview] = useState<PreviewStart | null>(null);
   const gaps = useMemo(() => translationGaps(current), [current]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -98,6 +100,8 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   useEffect(() => {
     const flush = () => void session.flush();
     const onKey = (event: KeyboardEvent) => {
+      // The preview handles its own keys; edits behind it would go unseen.
+      if (preview) return;
       const command = commandFor(event);
       if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
         // F8 switches the language being edited (decided 16 Oct), even while typing.
@@ -106,6 +110,10 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
       } else if (command === 'save') {
         event.preventDefault();
         flush();
+      } else if (command === 'previewFromStart' || command === 'previewSlide') {
+        // PowerPoint's keys; F5 would otherwise reload the editor.
+        event.preventDefault();
+        setPreview({ slideId: command === 'previewSlide' ? shownSlideId : null, language });
       } else if (command === 'newSlide') {
         event.preventDefault();
         selectSlide(addSlideAfter(course, shownSlideId));
@@ -121,7 +129,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, course, undo, shownSlideId, selectSlide]);
+  }, [session, course, undo, shownSlideId, selectSlide, preview, language]);
 
   const editor: Editor = {
     project,
@@ -185,6 +193,14 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
             </Button>
           </div>
           <div className="ms-auto flex items-center gap-2">
+            <Button
+              size="sm"
+              title={t('preview.openHint')}
+              onClick={() => setPreview({ slideId: shownSlideId, language })}
+            >
+              <PlayIcon aria-hidden="true" />
+              {t('preview.open')}
+            </Button>
             <LanguageToggle language={language} onChange={setLanguage} />
             <Button
               size="sm"
@@ -241,6 +257,18 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
           <SidePanel />
         </div>
       </div>
+      {preview && (
+        <PreviewDialog
+          start={preview}
+          onClose={(edit) => {
+            setPreview(null);
+            if (edit) {
+              selectSlide(edit.slideId);
+              setLanguage(edit.language);
+            }
+          }}
+        />
+      )}
     </EditorProvider>
   );
 }

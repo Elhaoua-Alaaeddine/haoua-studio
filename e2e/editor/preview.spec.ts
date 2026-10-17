@@ -1,0 +1,111 @@
+import { expect, type Page, test } from '@playwright/test';
+import { openEditor } from './helpers';
+
+// Preview (stage F16): the published player in a frame, from any slide and in either
+// language, with the LMS log beside it. On the sample course.
+
+const slides = (page: Page) =>
+  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview' });
+const player = (page: Page) => page.frameLocator('iframe[title="Course preview"]');
+const log = (page: Page) => page.getByRole('complementary', { name: 'LMS log' });
+
+async function openSlide(page: Page, title: string) {
+  await openEditor(page, { firstLaunch: true });
+  // By the slide's name: thumbnails show slide text too.
+  await slides(page)
+    .and(page.locator(`[aria-label*=": ${title}"]`))
+    .click();
+}
+
+test('Preview plays the course from this slide and logs what an LMS would get', async ({
+  page,
+}) => {
+  await openSlide(page, 'Spot the phishing email');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(preview(page)).toBeVisible();
+  await expect(player(page).locator('.haoua-stage')).toContainText('Spot the phishing email');
+  await expect(preview(page)).toContainText('Slide 2: Spot the phishing email');
+  await expect(log(page)).toContainText('Session started');
+  await expect(log(page)).toContainText(/Resume data saved: \d+ characters/);
+  await expect(log(page).locator('[data-preview="resume"]')).toHaveText(
+    /^\d+ of 4,096 characters$/,
+  );
+
+  await player(page).getByRole('button', { name: 'Next' }).click();
+  await expect(preview(page)).toContainText('Slide 3: Three warning signs');
+  await expect(log(page)).toContainText('Saved to the LMS');
+
+  // Edit this slide: back to the editor, on the slide the preview showed.
+  await page.getByRole('button', { name: 'Edit this slide' }).click();
+  await expect(preview(page)).toBeHidden();
+  await expect(slides(page).nth(2)).toHaveAttribute('aria-selected', 'true');
+});
+
+test('preview in Arabic, switch the start language, F5 from the first slide, Escape closes', async ({
+  page,
+}) => {
+  await openSlide(page, 'Spot the phishing email');
+  await page.keyboard.press('F8');
+  await page.keyboard.press('Shift+F5');
+  await expect(preview(page)).toBeVisible();
+  const html = player(page).locator('html');
+  await expect(html).toHaveAttribute('lang', 'ar');
+  await expect(html).toHaveAttribute('dir', 'rtl');
+  await expect(player(page).locator('.haoua-stage')).toContainText('اكتشف رسالة التصيّد الاحتيالي');
+
+  await page.getByRole('button', { name: 'Start in English' }).click();
+  await expect(html).toHaveAttribute('lang', 'en');
+  await expect(player(page).locator('.haoua-stage')).toContainText('Spot the phishing email');
+
+  // Keys work with focus in the player: F5 starts again from the first slide.
+  await player(page).getByRole('button', { name: 'Next' }).focus();
+  await page.keyboard.press('F5');
+  await expect(player(page).locator('.haoua-stage')).toContainText('Choose your language');
+  await expect(preview(page)).toContainText('Slide 1: Choose your language');
+
+  await player(page).locator('.haoua-stage button').first().focus();
+  await page.keyboard.press('Escape');
+  await expect(preview(page)).toBeHidden();
+  // Nothing changed in the editor: still on slide 2, editing Arabic.
+  await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('button', { name: 'Edit in Arabic' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('an answer reaches the log by its reporting IDs, with the score and status', async ({
+  page,
+}) => {
+  await openSlide(page, 'Question');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page)
+    .getByRole('radio', { name: /^Report the email/ })
+    .check();
+  await player(page).getByRole('button', { name: 'Submit' }).click();
+  await expect(log(page)).toContainText('Answer to Q01: Q01_C, correct (in English)');
+  await expect(log(page)).not.toContainText('Report the email');
+  // On to the result slide, which reports the score and the status.
+  await player(page).locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  await expect(log(page).locator('[data-preview="score"]')).toHaveText('100 of 100');
+  await expect(log(page).locator('[data-preview="status"]')).toHaveText('completed, passed');
+});
+
+test('"As a returning learner" starts again with the resume data saved so far', async ({
+  page,
+}) => {
+  await openSlide(page, 'Spot the phishing email');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page).getByRole('button', { name: 'Next' }).click();
+  await expect(preview(page)).toContainText('Slide 3: Three warning signs');
+
+  await page.getByRole('button', { name: 'As a returning learner' }).click();
+  const question = player(page).getByRole('dialog', {
+    name: 'Do you want to continue where you left off?',
+  });
+  await expect(question).toBeVisible();
+  await question.getByRole('button', { name: 'Continue' }).click();
+  await expect(player(page).locator('.haoua-stage')).toContainText('Three warning signs');
+  await expect(log(page)).toContainText('Resume data read');
+});

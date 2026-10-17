@@ -25,7 +25,9 @@ export type Command =
   | 'bringForward'
   | 'sendBackward'
   | 'bringToFront'
-  | 'sendToBack';
+  | 'sendToBack'
+  | 'previewFromStart'
+  | 'previewSlide';
 
 export interface KeyInput {
   key: string;
@@ -63,6 +65,8 @@ const BINDINGS: Binding[] = [
   { code: 'BracketRight', ctrl: true, shift: true, command: 'bringToFront' },
   { code: 'BracketLeft', ctrl: true, shift: true, command: 'sendToBack' },
   { key: 'Delete', command: 'delete' },
+  { key: 'F5', command: 'previewFromStart' },
+  { key: 'F5', shift: true, command: 'previewSlide' },
   { key: 'ArrowUp', alt: true, command: 'moveUp' },
   { key: 'ArrowDown', alt: true, command: 'moveDown' },
   { key: 'ArrowUp', command: 'previousItem' },
@@ -109,6 +113,8 @@ export const SHORTCUT_LIST: Array<{
       ['Ctrl+Y', 'keys.redo'],
       ['F8', 'keys.language'],
       ['Ctrl+M', 'keys.newSlide'],
+      ['Shift+F5', 'keys.previewSlide'],
+      ['F5', 'keys.previewStart'],
     ],
   },
   {

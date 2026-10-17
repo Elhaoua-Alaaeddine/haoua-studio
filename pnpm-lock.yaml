@@ -37,6 +37,9 @@ importers:
       '@haoua/course-format':
         specifier: workspace:*
         version: link:../../packages/course-format
+      '@haoua/lms':
+        specifier: workspace:*
+        version: link:../../packages/lms
       '@haoua/player':
         specifier: workspace:*
         version: link:../../packages/player

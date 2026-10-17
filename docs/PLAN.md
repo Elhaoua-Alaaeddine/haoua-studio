@@ -124,7 +124,7 @@ haoua-studio/
 - **CSP:** `default-src 'self'`. Scripts come only from `'self'`. Images and media come through the asset protocol, scoped at runtime to the open project folder.
 - **Capabilities:** only our own commands plus dialog open/save.
 - **Path checks:** every command canonicalizes paths and rejects anything outside the project root. Path-traversal tests cover this.
-- **Preview** runs in a sandboxed iframe.
+- **Preview** runs in a sandboxed iframe on the editor's own origin (ADR 0010).
 
 ### Editor
 - **Layout** follows Storyline/PowerPoint: slide list on the left, stage in the center, Properties and Triggers on the right, layers at the bottom.
@@ -318,3 +318,5 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - F9 decided: option A plus a Compare preview; F8 and an EN | ع toolbar toggle switch the language; the text editor honours Right Ctrl+Shift.
   - Opening a `.haouapkg` never overwrites: it creates "Name (2)", "Name (3)" and so on, and shows where.
   - Stage F starts once the package is rebuilt; stop at the end of F.
+- **17 Oct 2026 (stage F16):**
+  - The preview frame is sandboxed but keeps the editor's origin (`allow-scripts allow-same-origin`), because an opaque-origin frame can't load the editor's module scripts or its picture URLs. Recorded as decision 32 (Proposed) and ADR 0010.

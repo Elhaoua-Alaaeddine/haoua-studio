@@ -61,13 +61,14 @@ export class MockAdapter implements LmsAdapter {
   }
 
   setResume(data: string): void {
-    this.record('setResume', data.length);
     this.resume = data;
     if (data.length > this.suspendDataLimit) {
       this.errors.push(
         `Suspend data is ${data.length} characters; the limit is ${this.suspendDataLimit}.`,
       );
     }
+    // Recorded last, so a listener already sees the new data and any problem with it.
+    this.record('setResume', data.length);
   }
 
   setScore(score: Score): void {
