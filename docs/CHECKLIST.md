@@ -9,7 +9,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Settle decisions 2 and 10 (Windows, fonts)
 - [ ] Name the LMS we test on
 - [x] Confirm the app name (decision 15)
-- [ ] Get a SCORM Cloud account (free tier) for package testing
+- [x] Get a SCORM Cloud account (free tier) for package testing
 - [ ] Get a test course and test learner account on our real LMS
 - [ ] Export one existing Storyline course as SCORM and upload it, to see how our LMS shows Arabic interactions today
 - [x] Run the .story feature inventory

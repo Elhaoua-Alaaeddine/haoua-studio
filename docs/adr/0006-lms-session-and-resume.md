@@ -1,7 +1,7 @@
 # 0006. LMS session, resume data and exit
 
 Date: 2026-10-16
-Status: Proposed (the exit policy is confirmed in SCORM Cloud; our LMS is still to confirm it)
+Status: Decided (17 Oct 2026; how our LMS handles the exit is still to be checked)
 
 ## Context
 
