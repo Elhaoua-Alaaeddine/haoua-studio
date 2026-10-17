@@ -136,7 +136,7 @@ button.haoua-object {
 
 .haoua-bar button:disabled,
 .haoua-menu button:disabled,
-.haoua-bar:where([inert]) button {
+.haoua-bar button:where([inert]) {
   opacity: 0.45;
   cursor: default;
 }

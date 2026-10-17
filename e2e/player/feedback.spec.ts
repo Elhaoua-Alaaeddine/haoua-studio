@@ -55,17 +55,26 @@ for (const language of ['en', 'ar'] as const) {
     });
   }
 
-  test(`${language}: while feedback is open, only the layer can be used`, async ({ page }) => {
+  test(`${language}: while feedback is open, only the layer and the language switch can be used`, async ({
+    page,
+  }) => {
     const layer = await answer(page, language, 'incorrect');
     const next = layer.locator('button.haoua-button');
+    const languageSwitch = page.locator('.haoua-language');
     await expect(next).toBeFocused();
+    // Tab goes round Continue and the language switch, and never leaves for the page.
+    await page.keyboard.press('Tab');
+    await expect(languageSwitch).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(next).toBeFocused();
     await page.keyboard.press('Shift+Tab');
-    await expect(next).toBeFocused();
+    await expect(languageSwitch).toBeFocused();
 
     await expect(page.locator('.haoua-layer').first()).toHaveAttribute('inert', '');
-    await expect(page.locator('.haoua-bar')).toHaveAttribute('inert', '');
+    for (const control of ['.haoua-menu-button', '.haoua-previous', '.haoua-next']) {
+      await expect(page.locator(control)).toHaveAttribute('inert', '');
+    }
+    await expect(languageSwitch).not.toHaveAttribute('inert');
     // A click on another choice's radio button, outside the panel, changes nothing.
     // (Located by CSS: inert content is out of the accessibility tree, so roles can't find it.)
     const other = page
@@ -77,6 +86,29 @@ for (const language of ['en', 'ar'] as const) {
 
     await next.click();
     await expect(page.locator('.haoua-progress')).toHaveAttribute('aria-valuenow', '5');
+  });
+
+  test(`${language}: switching language keeps the feedback open, on top and modal`, async ({
+    page,
+  }) => {
+    const other: Language = language === 'en' ? 'ar' : 'en';
+    await answer(page, language, 'correct');
+    // From the keyboard, as every browser focuses the switch that way.
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('.haoua-language')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.haoua-player')).toHaveAttribute('lang', other);
+    const reopened = page.locator('.haoua-layer[role="dialog"]');
+    await expect(reopened).toBeVisible();
+    await expect(reopened.locator('button.haoua-button')).toHaveText(
+      other === 'ar' ? 'متابعة' : 'Continue',
+    );
+    await expect(page.locator('.haoua-language')).toBeFocused();
+    await expect(page.locator('.haoua-layer').first()).toHaveAttribute('inert', '');
+    expect(await drawnOnTop(page, reopened, reopened.locator('.haoua-text'))).toBe(true);
+    expect(await drawnOnTop(page, reopened, reopened.locator('button.haoua-button'))).toBe(true);
+    // The answer and its mark survive the switch.
+    await expect(page.locator('.haoua-choice[data-result="correct"] input')).toBeChecked();
   });
 
   for (const verdict of ['correct', 'incorrect'] as const) {

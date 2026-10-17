@@ -109,7 +109,8 @@ export function setModalLayer(view: SlideView, layerId: string | null): HTMLElem
   return modal;
 }
 
-function controls(container: HTMLElement): HTMLElement[] {
+/** The controls inside `container` that Tab can reach, in document order. */
+export function controls(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
     (element) => !element.closest('[hidden]'),
   );
@@ -128,18 +129,20 @@ export function focusInside(container: HTMLElement): void {
 }
 
 /**
- * Keeps Tab inside `container`: from its last control back to the first, and Shift+Tab the
- * other way. Returns true when it moved focus, so the caller cancels the browser's own move.
+ * Moves focus to the next control in `cycle` (the previous one with Shift+Tab), wrapping at
+ * the ends, so Tab never leaves it. Returns true when it moved focus, so the caller cancels
+ * the browser's own move.
  */
-export function wrapFocus(container: HTMLElement, backwards: boolean): boolean {
-  const all = controls(container);
-  const first = all[0];
-  const last = all.at(-1);
-  if (!first || !last) return false;
-  const active = document.activeElement;
-  const edge = backwards ? first : last;
-  if (active !== edge && container.contains(active) && active !== container) return false;
-  (backwards ? last : first).focus();
+export function cycleFocus(cycle: HTMLElement[], backwards: boolean): boolean {
+  if (cycle.length === 0) return false;
+  const index = cycle.indexOf(document.activeElement as HTMLElement);
+  const next =
+    index === -1
+      ? backwards
+        ? cycle.length - 1
+        : 0
+      : (index + (backwards ? -1 : 1) + cycle.length) % cycle.length;
+  cycle[next]?.focus();
   return true;
 }
 

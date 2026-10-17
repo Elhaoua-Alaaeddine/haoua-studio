@@ -16,9 +16,10 @@ Stage D added a minimal quiz path for the SCORM checkpoint: a choice list, Submi
 **Layers stack as layers (decision 29).** Each layer is its own stacking context with a z-index matching its order on the slide. An object's z-index then only competes inside its own layer, so a layer is always drawn above everything on the layers before it.
 
 **Feedback layers keep the learner inside (decision 29).** While a question's correct or incorrect feedback layer is open:
-- The rest of the slide and the player bar are `inert`: they can't be clicked or focused, and screen readers skip them. The bar's buttons are shown dimmed.
+- The rest of the slide and the player bar's buttons are `inert`: they can't be clicked or focused, and screen readers skip them. The bar's buttons are shown dimmed.
+- The language switch stays usable (decision 7: switch any time). Switching redraws the layer in the other language, still open, modal and on top, and keeps focus on the switch.
 - The layer becomes a modal dialog (`role="dialog"`, `aria-modal`), named by its text objects.
-- Focus moves to the layer's first control, usually Continue. Tab and Shift+Tab wrap inside the layer, so focus never escapes to the LMS page around the course frame.
+- Focus moves to the layer's first control, usually Continue. Tab and Shift+Tab go round the layer's controls and the language switch, so focus never escapes to the LMS page around the course frame.
 - This lasts until a trigger hides the layer or leaves the slide.
 
 **Answer marks (decision 28).**
@@ -30,7 +31,8 @@ Stage D added a minimal quiz path for the SCORM checkpoint: a choice list, Submi
 ## Consequences
 
 - Phase 2's modal layers can reuse this mechanism, with feedback layers modal by default.
-- The bar, including the language switch, is unavailable while feedback is open. Continue is always one Tab or click away.
+- The rest of the bar is unavailable while feedback is open; the language switch is the one exception. Continue is always one Tab or click away.
+- 17 Oct 2026: the language switch was first inert with the rest of the bar. At the user's request it now stays usable, so decision 7 holds without exception.
 - Focus after a layer closes without leaving the slide is Phase 3 work (focus management on layer open and close).
 - The unit tests run without layout, so they could not see the stacking bug. Playwright now checks with `document.elementFromPoint` that each feedback layer's panel, text and button are drawn on top, in both languages and all three browsers. Screenshot baselines cover each feedback layer open in both languages.
 - Playwright's default per-pixel tolerance lets a teal-to-blue change pass unnoticed, so colour rules are asserted with computed styles, not only screenshots.

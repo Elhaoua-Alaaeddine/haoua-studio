@@ -275,29 +275,55 @@ describe('feedback layers', () => {
     $('.haoua-submit')?.click();
 
     const layer = $('[data-layer-id="correct00001"]');
+    const continueButton = $('[data-object-id="continue0001"]');
+    const languageSwitch = $('.haoua-language');
+    const barButtons = ['.haoua-menu-button', '.haoua-previous', '.haoua-submit', '.haoua-next'];
     expect(player.feedbackOpen).toBe(true);
     expect($('[data-layer-id="qbase0000001"]')?.hasAttribute('inert')).toBe(true);
-    expect($('.haoua-bar')?.hasAttribute('inert')).toBe(true);
+    for (const selector of barButtons) expect($(selector)?.hasAttribute('inert')).toBe(true);
+    // The learner can still switch language any time (decision 7).
+    expect(languageSwitch?.hasAttribute('inert')).toBe(false);
     expect(layer?.getAttribute('role')).toBe('dialog');
-    expect(document.activeElement).toBe($('[data-object-id="continue0001"]'));
+    expect(document.activeElement).toBe(continueButton);
 
-    // Tab and Shift+Tab stay on the layer's only control instead of leaving the course frame.
-    for (const shiftKey of [false, true]) {
-      const tab = new KeyboardEvent('keydown', {
+    // Tab goes round the layer and the language switch instead of leaving the course frame.
+    const tab = (shiftKey: boolean) => {
+      const event = new KeyboardEvent('keydown', {
         key: 'Tab',
         shiftKey,
         bubbles: true,
         cancelable: true,
       });
-      document.activeElement?.dispatchEvent(tab);
-      expect(tab.defaultPrevented).toBe(true);
-      expect(document.activeElement).toBe($('[data-object-id="continue0001"]'));
-    }
+      document.activeElement?.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    };
+    tab(false);
+    expect(document.activeElement).toBe(languageSwitch);
+    tab(false);
+    expect(document.activeElement).toBe(continueButton);
+    tab(true);
+    expect(document.activeElement).toBe(languageSwitch);
 
-    $('[data-object-id="continue0001"]')?.click();
+    continueButton?.click();
     expect(player.currentSlideIndex).toBe(2);
     expect(player.feedbackOpen).toBe(false);
-    expect($('.haoua-bar')?.hasAttribute('inert')).toBe(false);
+    for (const selector of barButtons) expect($(selector)?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('stay open through a language switch from the bar, with focus left on the switch', () => {
+    const { player, radio, $ } = mount(quizCourse(), new MockAdapter());
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    const languageSwitch = $('.haoua-language');
+    languageSwitch?.focus();
+    languageSwitch?.click();
+    expect(player.currentLanguage).toBe('ar');
+    expect(player.feedbackOpen).toBe(true);
+    expect($('[data-layer-id="qbase0000001"]')?.hasAttribute('inert')).toBe(true);
+    expect($('[data-layer-id="correct00001"]')?.getAttribute('role')).toBe('dialog');
+    expect(document.activeElement).toBe(languageSwitch);
+    expect($('[data-object-id="continue0001"]')?.textContent).toBe('متابعة');
   });
 
   it('ignore clicks on the slide underneath', () => {

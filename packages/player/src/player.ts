@@ -13,6 +13,8 @@ import { fitStage } from './render/fit';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
 import {
+  controls,
+  cycleFocus,
   focusInside,
   renderSlide,
   type SlideView,
@@ -20,7 +22,6 @@ import {
   setModalLayer,
   setObjectVisible,
   syncChoices,
-  wrapFocus,
 } from './render/slide';
 import {
   clickableObjects,
@@ -99,6 +100,7 @@ export class Player {
     this.stage.style.height = `${course.settings.stage.height}px`;
     this.stage.addEventListener('click', this.onStageClick);
     this.stage.addEventListener('keydown', this.onStageKey);
+    root.addEventListener('keydown', this.onFeedbackTab);
     this.viewport.append(this.stage);
     root.replaceChildren(this.viewport);
 
@@ -213,6 +215,7 @@ export class Player {
   destroy(): void {
     this.lms?.terminate();
     this.chrome?.destroy();
+    this.root.removeEventListener('keydown', this.onFeedbackTab);
     clearTimeout(this.timelineTimer);
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onResize);
@@ -339,7 +342,11 @@ export class Player {
       !!this.state.quiz.answers[slide.id],
     );
     const feedback = setModalLayer(this.view, this.feedbackLayerId());
-    if (feedback && this.started) focusInside(feedback);
+    // Focus moves into the layer, unless the learner is on the language switch, which redraws
+    // the layer in the other language and keeps focus where the learner left it.
+    const onSwitch =
+      !!this.chrome?.languageSwitch && document.activeElement === this.chrome.languageSwitch;
+    if (feedback && this.started && !onSwitch) focusInside(feedback);
   }
 
   /** The open feedback layer of the slide's question; the last one shown if both are. */
@@ -370,14 +377,21 @@ export class Player {
     if (objectId) this.dispatch({ type: 'click', target: { kind: 'object', objectId } });
   };
 
+  /**
+   * While feedback is open, Tab goes round the layer's controls and the language switch only.
+   * Inside an LMS frame, it would otherwise leave for the LMS page's own controls.
+   */
+  private readonly onFeedbackTab = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab' || event.ctrlKey || event.altKey || !this.feedbackOpen) return;
+    const layer = this.view?.layers.get(this.feedbackLayerId() ?? '');
+    if (!layer) return;
+    const languageSwitch = this.chrome?.languageSwitch;
+    const cycle = [...controls(layer), ...(languageSwitch ? [languageSwitch] : [])];
+    if (cycleFocus(cycle, event.shiftKey)) event.preventDefault();
+  };
+
   private readonly onStageKey = (event: KeyboardEvent) => {
     const target = event.target as HTMLElement;
-    if (event.key === 'Tab' && this.feedbackOpen) {
-      // Inside an LMS frame, Tab would otherwise leave for the LMS page's own controls.
-      const layer = target.closest<HTMLElement>('.haoua-layer');
-      if (layer && wrapFocus(layer, event.shiftKey)) event.preventDefault();
-      return;
-    }
     // Real buttons already turn Enter and Space into clicks.
     if (target.tagName === 'BUTTON' || !target.classList.contains('haoua-clickable')) return;
     if (event.key === 'Enter' || event.key === ' ') {

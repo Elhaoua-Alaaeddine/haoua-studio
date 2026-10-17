@@ -99,6 +99,11 @@ export class Chrome {
     this.unsubscribe();
   }
 
+  /** The language switch, when the bar shows it: usable even while feedback is open. */
+  get languageSwitch(): HTMLElement | null {
+    return this.languageButton.hidden || this.bar.hidden ? null : this.languageButton;
+  }
+
   /**
    * Asks a returning learner whether to continue where they left off. Escape counts as
    * Continue, so dismissing the question never throws progress away.
@@ -171,8 +176,11 @@ export class Chrome {
       part.style.fontFamily = fontStack(course.settings.fonts[language]);
     }
     this.bar.setAttribute('aria-label', t('controls'));
-    // An open quiz feedback layer keeps the learner inside it until it closes (decision 29).
-    this.bar.toggleAttribute('inert', this.player.feedbackOpen);
+    // An open quiz feedback layer keeps the learner inside it until it closes; only the
+    // language switch still works, as everywhere else (decisions 7 and 29).
+    for (const control of [this.menuButton, this.previous, this.submit, this.next]) {
+      control.toggleAttribute('inert', this.player.feedbackOpen);
+    }
 
     this.menuButton.hidden = !course.settings.player.showMenu;
     this.menuButton.replaceChildren(icon('menu'), text(t('menu')));
