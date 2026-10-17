@@ -1,7 +1,7 @@
 import type { Course, Slide } from '@haoua/course-format';
 import { type Interaction, MockAdapter } from '@haoua/lms';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Player } from './player';
+import { Player, type PlayerOptions } from './player';
 import { decodeResume, encodeResume } from './runtime/resume';
 import { initialState } from './runtime/state';
 import { objectCommon, testCourse, testStyle, text, textObject } from './test-course';
@@ -122,10 +122,15 @@ afterEach(() => {
   for (const player of mounted.splice(0)) player.destroy();
 });
 
-function mount(course: Course, lms: MockAdapter, language?: 'en' | 'ar') {
+function mount(
+  course: Course,
+  lms: MockAdapter,
+  language?: 'en' | 'ar',
+  options: Partial<PlayerOptions> = {},
+) {
   const root = document.createElement('div');
   document.body.append(root);
-  const player = new Player(root, course, { lms, ...(language ? { language } : {}) });
+  const player = new Player(root, course, { lms, ...(language ? { language } : {}), ...options });
   mounted.push(player);
   const radio = (choiceId: string) =>
     root.querySelector<HTMLInputElement>(`.haoua-choice input[value="${choiceId}"]`);
@@ -429,6 +434,7 @@ describe('resume', () => {
       quiz: {
         selected: { question0001: 'choiceB00001' },
         answers: { question0001: { choiceId: 'choiceB00001', correct: true } },
+        order: { question0001: ['choiceC00001', 'choiceA00001', 'choiceB00001'] },
         score: null,
         passed: null,
       },
@@ -509,5 +515,75 @@ describe('resume prompt language', () => {
     mounted.push(player);
     expect(root.querySelector('.haoua-resume')?.getAttribute('lang')).toBe('ar');
     expect(root.querySelector('.haoua-resume-yes')?.textContent).toBe('متابعة');
+  });
+});
+
+describe('shuffled choices', () => {
+  function shuffledCourse(): Course {
+    const course = quizCourse();
+    const question = (course.slides[1] as Slide).question;
+    if (question) question.shuffle = true;
+    course.settings.player.resumePrompt = false;
+    return course;
+  }
+  const shown = (root: HTMLElement) =>
+    [...root.querySelectorAll<HTMLInputElement>('.haoua-choice input')].map((input) => input.value);
+  // With random() always 0, Fisher–Yates turns A B C into B C A; with 0.99 it changes nothing.
+  const SHUFFLED = ['choiceB00001', 'choiceC00001', 'choiceA00001'];
+  const AUTHORED = ['choiceA00001', 'choiceB00001', 'choiceC00001'];
+
+  it('give the attempt its own order, kept through a language switch and a resume', () => {
+    const course = shuffledCourse();
+    const lms = new MockAdapter();
+    const { player, root } = mount(course, lms, 'en', { random: () => 0 });
+    player.goToSlide(1);
+    expect(shown(root)).toEqual(SHUFFLED);
+    player.setLanguage('ar');
+    expect(shown(root)).toEqual(SHUFFLED);
+
+    // A new session from the saved data shows the same order, whatever the new randomness.
+    const resumed = mount(course, new MockAdapter({ resume: lms.resume }), undefined, {
+      random: () => 0.99,
+    });
+    expect(resumed.player.currentSlideIndex).toBe(1);
+    expect(shown(resumed.root)).toEqual(SHUFFLED);
+  });
+
+  it('shuffle again for a retry, and report the choice, never its place', () => {
+    const course = shuffledCourse();
+    const lms = new MockAdapter();
+    let value = 0;
+    const { player, root, radio, $ } = mount(course, lms, 'en', { random: () => value });
+    player.goToSlide(1);
+    expect(shown(root)).toEqual(SHUFFLED);
+    radio('choiceC00001')?.click();
+    $('.haoua-submit')?.click();
+    expect(interactions(lms)[0]?.learnerResponse).toBe('Q01_C');
+    player.goToSlide(2);
+    value = 0.99;
+    player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'retryButton' } });
+    expect(player.currentSlideIndex).toBe(1);
+    expect(shown(root)).toEqual(AUTHORED);
+  });
+
+  it('keep the authored order when the question does not shuffle', () => {
+    const { player, root } = mount(quizCourse(), new MockAdapter(), 'en', { random: () => 0 });
+    player.goToSlide(1);
+    expect(shown(root)).toEqual(AUTHORED);
+    expect(player.snapshot.quiz.order).toEqual({});
+  });
+
+  it('drop a saved order that no longer fits the republished choices', () => {
+    const course = shuffledCourse();
+    const state = {
+      ...initialState(course),
+      slideIndex: 1,
+      quiz: { ...initialState(course).quiz, order: { question0001: SHUFFLED } },
+    };
+    const saved = encodeResume(course, state);
+    expect(decodeResume(course, saved)?.quiz.order).toEqual({ question0001: SHUFFLED });
+    const changed = shuffledCourse();
+    changed.slides[1]?.question?.choices.pop();
+    expect(decodeResume(changed, saved)?.quiz.order).toEqual({});
   });
 });

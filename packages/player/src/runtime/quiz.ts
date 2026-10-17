@@ -10,12 +10,45 @@ export interface QuizState {
   selected: Record<string, string>;
   /** Submitted answers, by question slide ID. They can't change until a retry. */
   answers: Record<string, QuizAnswer>;
+  /**
+   * The choice IDs of each shuffled question in the order this attempt shows them, by slide
+   * ID: fixed once shown, kept for resume and across a language switch, new after a retry.
+   */
+  order: Record<string, string[]>;
   /** Percent, once results are submitted. */
   score: number | null;
   passed: boolean | null;
 }
 
-export const EMPTY_QUIZ: QuizState = { selected: {}, answers: {}, score: null, passed: null };
+export const EMPTY_QUIZ: QuizState = {
+  selected: {},
+  answers: {},
+  order: {},
+  score: null,
+  passed: null,
+};
+
+/**
+ * Gives a shuffled question its own choice order the first time this attempt shows it.
+ * `random` returns a number in [0, 1), as Math.random does; tests pass a fixed sequence.
+ */
+export function orderChoices(
+  quiz: QuizState,
+  slide: Slide | undefined,
+  random: () => number,
+): QuizState {
+  const question = slide?.question;
+  if (!slide || !question?.shuffle || quiz.order[slide.id]) return quiz;
+  const ids = question.choices.map((choice) => choice.id);
+  // Fisher–Yates: every order equally likely.
+  for (let i = ids.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    const held = ids[i] as string;
+    ids[i] = ids[j] as string;
+    ids[j] = held;
+  }
+  return { ...quiz, order: { ...quiz.order, [slide.id]: ids } };
+}
 
 export function questionSlides(course: Course): Array<Slide & { question: Question }> {
   return course.slides.filter((slide): slide is Slide & { question: Question } => !!slide.question);

@@ -32,7 +32,7 @@ import {
   type PlayerEvent,
 } from './runtime/interpreter';
 import { LmsBridge } from './runtime/lms-bridge';
-import { select } from './runtime/quiz';
+import { orderChoices, select } from './runtime/quiz';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
 
 export interface PlayerOptions {
@@ -48,6 +48,8 @@ export interface PlayerOptions {
   chrome?: boolean;
   /** Where progress, score and interactions are reported. None: the course just plays. */
   lms?: LmsAdapter;
+  /** Random numbers in [0, 1) for shuffled choices. Defaults to Math.random; tests fix it. */
+  random?: () => number;
 }
 
 export type PlayerListener = (state: PlayerState) => void;
@@ -83,10 +85,12 @@ export class Player {
     const launch = this.lms?.start();
     // A returning learner is asked, and continues, in the language they last used.
     const language = options.language ?? launch?.saved?.language ?? launch?.language;
-    this.state = initialState(course, {
-      ...(language ? { language } : {}),
-      ...(options.slideId ? { slideId: options.slideId } : {}),
-    });
+    this.state = this.withOrder(
+      initialState(course, {
+        ...(language ? { language } : {}),
+        ...(options.slideId ? { slideId: options.slideId } : {}),
+      }),
+    );
 
     root.classList.add('haoua-player');
     this.viewport = document.createElement('div');
@@ -242,8 +246,16 @@ export class Player {
     this.dispatch({ type: 'slideStart' });
   }
 
-  private update(next: PlayerState): void {
+  /** The current question's choices get their order before the slide is drawn. */
+  private withOrder(state: PlayerState): PlayerState {
+    const slide = this.course.slides[state.slideIndex];
+    const quiz = orderChoices(state.quiz, slide, this.options.random ?? Math.random);
+    return quiz === state.quiz ? state : { ...state, quiz };
+  }
+
+  private update(proposed: PlayerState): void {
     const previous = this.state;
+    const next = this.withOrder(proposed);
     if (next === previous) return;
     this.state = next;
     if (next.slideIndex !== previous.slideIndex || next.language !== previous.language) {
@@ -283,6 +295,9 @@ export class Player {
             choices: {
               question: slide.question,
               selectedId: this.state.quiz.selected[slide.id] ?? null,
+              ...(this.state.quiz.order[slide.id]
+                ? { order: this.state.quiz.order[slide.id] }
+                : {}),
               locked: !!this.state.quiz.answers[slide.id],
               select: (choiceId: string) => this.selectChoice(choiceId),
               resultLabels: {

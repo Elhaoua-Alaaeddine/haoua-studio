@@ -18,6 +18,8 @@ interface Saved {
     ans: Record<string, [string, 0 | 1]>;
     sc: number | null;
     ps: 0 | 1 | null;
+    /** Shuffled orders: each choice's place in the authored list, one base-36 digit each. */
+    o?: Record<string, string>;
   };
 }
 
@@ -39,6 +41,14 @@ export function encodeResume(course: Course, state: PlayerState): string {
       ),
       sc: state.quiz.score,
       ps: state.quiz.passed === null ? null : state.quiz.passed ? 1 : 0,
+      o: Object.fromEntries(
+        Object.entries(state.quiz.order).flatMap(([slideId, ids]) => {
+          const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices;
+          if (!choices) return [];
+          const places = ids.map((id) => choices.findIndex((choice) => choice.id === id));
+          return places.includes(-1) ? [] : [[slideId, places.map((p) => p.toString(36)).join('')]];
+        }),
+      ),
     },
   };
   return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
@@ -103,9 +113,20 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
       answers[slideId] = { choiceId: entry[0], correct: entry[1] === 1 };
     }
   }
+  // An order is kept only if it still fits the question: republishing may change the choices.
+  const order: Record<string, string[]> = {};
+  for (const [slideId, code] of Object.entries(saved.o ?? {})) {
+    const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices;
+    if (!choices || typeof code !== 'string' || code.length !== choices.length) continue;
+    const ids = [...code].map((digit) => choices[Number.parseInt(digit, 36)]?.id);
+    if (ids.every((id): id is string => !!id) && new Set(ids).size === ids.length) {
+      order[slideId] = ids;
+    }
+  }
   return {
     selected,
     answers,
+    order,
     score: typeof saved.sc === 'number' ? saved.sc : null,
     passed: saved.ps === 1 ? true : saved.ps === 0 ? false : null,
   };
