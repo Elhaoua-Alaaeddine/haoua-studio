@@ -29,20 +29,32 @@ export default defineConfig({
         'harness=e2e/lms',
         'scorm-again=node_modules/scorm-again/dist',
         'package=e2e/.output/sample-scorm2004',
+        // The editor's preview page, on an origin other than the editor's (ADR 0010).
+        'preview=e2e/.output/preview',
       ].join(' '),
       url: `${TEST_LMS}/harness/harness.html`,
       reuseExistingServer: !process.env.CI,
     },
     {
       command: 'pnpm --filter @haoua/editor exec vite --port 5176 --strictPort',
+      env: { VITE_HAOUA_PREVIEW_URL: `${TEST_LMS}/preview/index.html` },
       url: EDITOR,
       reuseExistingServer: !process.env.CI,
     },
   ],
   // Courses play in every browser; the editor only ever runs in WebView2, which is Chromium.
+  // e2e/app drives the real desktop app instead: pnpm test:app (playwright.app.config.ts).
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: /editor[\\/]/ },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: /editor[\\/]/ },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /e2e[\\/]app[\\/]/ },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testIgnore: /e2e[\\/](editor|app)[\\/]/,
+    },
+    {
+      name: 'webkit',
+      use: { ...devices['Desktop Safari'] },
+      testIgnore: /e2e[\\/](editor|app)[\\/]/,
+    },
   ],
 });

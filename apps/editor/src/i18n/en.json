@@ -498,5 +498,6 @@
   "preview.callCommit": "Saved to the LMS",
   "preview.callTerminate": "Session ended",
   "preview.link": "Link: {url}. The preview does not open links; learners get it in a new tab.",
-  "preview.seconds": "{seconds} s"
+  "preview.seconds": "{seconds} s",
+  "preview.unavailable": "The preview needs the Haoua Studio app."
 }

@@ -1,51 +1,63 @@
 # 0010. Preview
 
 Date: 2026-10-17
-Status: Proposed
+Status: Decided (17 Oct 2026; replaces a first version that shared the editor's origin)
 
 ## Context
 
-Authors need to try a course as learners get it, from any slide and in either language, without publishing (stage F16). The plan says the preview runs the published player in a sandboxed iframe, with the mock LMS log beside it. ADR 0002 keeps the editor window's Rust commands away from course content.
+Authors need to try a course as learners get it, from any slide and in either language, without publishing (stage F16). The plan says the preview runs the published player in a sandboxed iframe, with the mock LMS log beside it.
 
-A fully sandboxed frame (`sandbox="allow-scripts"` only) gets an opaque origin, and then it can't load the player:
-- The editor's scripts are ES modules, and those load with CORS. Neither Tauri's asset server nor the Vite dev server answers a request from a `null` origin.
-- Pictures the editor shows by `blob:` URL (in tests) belong to the editor's origin.
+The first version loaded the preview from the editor's own origin (`sandbox="allow-scripts allow-same-origin"`), which gives the frame the same reach as the editor. The user rejected it. The preview will play content from other people's `.haouapkg` files and imported `.story` files. So it must not reach the editor's commands, even if the player one day had a bug that ran content as code. ADR 0002 keeps those commands to the editor window.
 
 ## Decision
 
-**Same-origin frame with sandbox flags.** The preview is a page of the editor itself, `preview.html`, loaded in an iframe with `sandbox="allow-scripts allow-same-origin"`:
-- It plays the course with `@haoua/player` and `MockAdapter`, as a published package does, and keeps `<html lang dir>` in step.
-- The sandbox still blocks top-level navigation, pop-ups, forms, `alert` and downloads.
-- The player never runs course content as code. Text is built with DOM calls, SVG shows as `<img>`, and the CSP allows no inline script. So the same origin gives course content nothing to run with. The editor's stage already draws the same content with the same renderers in the editor's own page.
+**An origin of its own.** A Tauri protocol, `haoua-preview` (`http://haoua-preview.localhost/` on Windows), serves only these files (the list is in `haoua_packager::preview`):
+- `index.html`: a package's index.html with the player started in preview mode (`data-lms="preview"`).
+- `haoua-player.js`, `haoua-player.css` and `fonts/`: the same files a package ships. Debug builds read them from `packages/player`; release builds from the resources bundled by `pnpm build:app` (`tauri.release.conf.json`).
+- `assets/<sha256>.<ext>`: the open project's pictures, nothing else from it.
 
-**Messages, not shared state.** The editor waits for the frame's `load` event, then posts a `start` message with:
-- the course JSON as it is at that moment;
-- the start slide and language;
-- a URL for each picture;
-- any resume data.
+**Fully sandboxed.**
+- The frame has `sandbox="allow-scripts"`, and nothing more.
+- Every response, errors included, carries `Content-Security-Policy: sandbox allow-scripts; default-src 'none'; … connect-src 'none' …`. So the page has an opaque origin even when loaded outside the frame.
+- It can't reach the editor's page or storage, and it can't send requests. It also can't navigate the editor or open pop-ups, forms or downloads.
+- Font requests from an opaque origin use CORS, so font responses alone allow any origin.
+- The editor's CSP allows frames from the preview origin only.
 
-The frame posts back:
-- every LMS call, with the resume data and its problems;
-- the slide on screen;
-- any link the course tries to open;
-- F5 and Escape.
+**What Tauri leaves in the frame.** WebView2 runs the scripts Tauri injects in every frame, so the preview frame does have `__TAURI_INTERNALS__` and `window.ipc`. They give it nothing:
+- Tauri's command channel (requests to `http://ipc.localhost`) is blocked by `connect-src 'none'`.
+- Tauri doesn't handle what a frame sends through WebView2's message channel, so an `invoke` from the frame never gets an answer.
+- `pnpm test:app` shows this in the real app. From the preview frame it tries to create a project in all three ways, and no project appears. As a control, the same call from the editor window creates one.
 
-Both sides accept only messages from the other window on the editor's origin. The editor also ignores frames from earlier runs.
+**Messages, not shared state.**
+- When the frame has loaded, the editor posts a `start` message with the course JSON as it is then, the start slide and language, and any resume data. The editor can't name an opaque origin, so it posts to `*`.
+- The frame accepts the course only from its parent window, and sends everything back to the origin the course came from.
+- The editor accepts messages only from its current frame's window, and only with origin `null`. That keeps out frames from earlier runs, and anything not sandboxed.
+- The frame posts back every LMS call (with the resume data and its problems), the slide on screen, any link the course tries to open, and the keys F5 and Escape.
 
-**One page per run.** Restart, From the first slide, a new start language and "As a returning learner" each make a new frame. So every run starts as a fresh browser page with a fresh LMS session, and the old page's `terminate` can't mix into the new log.
+**Pictures.** In the app, the protocol serves the open project's pictures. In the plain-browser tests there is no protocol, so the editor hands the pictures over as files (`Blob`) in the start message and the frame makes `blob:` URLs.
 
-**Links aren't followed.** An "open URL" action is logged ("Link: …") instead of opened. Opening the system browser from the editor needs a new permission (ADR 0002), left for later.
+**One page per run.** Restart, From the first slide, a new start language and "As a returning learner" each make a new frame. So every run starts as a fresh page with a fresh LMS session, and the old page's `terminate` can't mix into the new log.
+
+**Links aren't followed.** An "open URL" action is logged ("Link: …") instead of opened. Opening the system browser needs a new permission (ADR 0002), left for later.
 
 **LMS log.**
 - It lists every call in words, with the method name and the seconds since the run started.
-- It shows status, score and resume data size. Answers show their ASCII reporting IDs and the language they were given in, never the choice text.
-- The resume data limit is SCORM 1.2's 4,096 characters, the stricter of the two standards Haoua publishes. The log warns when the data is longer.
+- It shows the status, score and resume data size. Answers show their ASCII reporting IDs and the language they were given in, never the choice text.
+- Resume data is checked against SCORM 1.2's 4,096 characters, the stricter of the two standards Haoua publishes.
 
-**Keys.** F5 previews from the first slide, Shift+F5 from the current one (PowerPoint's keys), and the toolbar button previews from the current slide. In the preview, F5 and Shift+F5 restart from the first slide and from the start slide, and Escape closes the preview unless the player's own menu or question is open. Editing keys (Ctrl+Z and the rest) are off while the preview is open.
+**Keys.**
+- In the editor, F5 previews from the first slide and Shift+F5 from the current one (PowerPoint's keys). The toolbar button previews from the current slide.
+- In the preview, F5 and Shift+F5 restart. Escape closes the preview unless the player's own menu or question is open.
+- Editing keys are off while the preview is open.
+
+**Tests.**
+- Rust: the route list, the headers on every answer, 404 and 405 answers, and path tricks.
+- Playwright in Chromium: the same page and headers, served by the test LMS server from another origin (`haoua-preview` writes them). The frame's origin is opaque, the editor page and storage are out of reach, requests are refused, and fonts and pictures still load.
+- `pnpm test:app` in the real app, as above. It uses a throwaway projects folder and WebView2 profile.
 
 ## Consequences
 
-- The preview is exactly the player learners get, rebuilt by Vite from the same source, so a fix shows in both at once.
-- `preview.html` is a second entry in the editor's Vite build.
-- Restarting reloads the player page, about a tenth of a second on this machine. That is the price of a clean session each time.
-- If the player ever renders untrusted HTML or runs course scripts (decision 16 keeps JavaScript out until Phase 4), the frame must move to an opaque origin. That needs a classic-script bundle and asset URLs the frame can load.
+- The preview plays exactly the bundle learners get. Preview mode is a few hundred bytes in every package and stays dormant unless `data-lms="preview"`.
+- Release builds must bundle the player and fonts (`pnpm build:app`). A plain `tauri build` would leave the preview without its player.
+- Audio and video in the preview (Phase 3) need routes and CSP sources here.
+- `pnpm test:app` needs the desktop app, so it isn't in CI or the pre-push hook. Run it after changing the preview, its protocol, the CSP or Tauri. A change in WebView2 or Tauri that let frame messages through would show up as a created project.

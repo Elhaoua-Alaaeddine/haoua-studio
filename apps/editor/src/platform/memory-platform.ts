@@ -133,6 +133,19 @@ export class MemoryPlatform implements Platform {
     return url;
   }
 
+  /** Set by the end-to-end tests, which serve the preview page from another origin. */
+  readonly previewUrl: string | null = import.meta.env.VITE_HAOUA_PREVIEW_URL ?? null;
+
+  previewAssets(keys: string[]): Record<string, Blob> {
+    const files: Record<string, Blob> = {};
+    for (const key of keys) {
+      const bytes = this.open?.assets.get(key);
+      const type = MIME[key.split('.').pop() ?? ''] ?? 'application/octet-stream';
+      if (bytes) files[key] = new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
+    }
+    return files;
+  }
+
   async importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset> {
     const project = this.open;
     if (!project) throw new Error('No project is open. Open or create one first.');

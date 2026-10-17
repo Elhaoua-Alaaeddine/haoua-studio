@@ -8,6 +8,7 @@
   },
   "scripts": {
     "editor": "pnpm --filter @haoua/editor tauri dev",
+    "build:app": "pnpm --filter @haoua/editor tauri build --config src-tauri/tauri.release.conf.json",
     "lint": "biome check . && node scripts/check-editor-strings.mjs && node scripts/check-sample-assets.mjs && node scripts/check-logical-css.mjs",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
@@ -15,6 +16,7 @@
     "test:watch": "vitest",
     "test:rust": "cargo test --workspace",
     "e2e": "playwright test --pass-with-no-tests",
+    "test:app": "playwright test --config playwright.app.config.ts",
     "prepare": "node scripts/install-hooks.mjs",
     "package:sample": "pnpm --filter @haoua/player build && cargo run -q -p haoua-packager --bin haoua-pack -- --course packages/schema/src/__golden__/sample-course.json --assets samples/assets --player packages/player/dist --fonts packages/player/fonts --out out/phishing-basics-sample-scorm2004.zip"
   },

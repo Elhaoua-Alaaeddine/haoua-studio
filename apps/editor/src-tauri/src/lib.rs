@@ -3,6 +3,7 @@
 
 mod frames;
 mod launch;
+mod preview;
 mod project;
 
 use tauri::{Runtime, Url, plugin::TauriPlugin};
@@ -16,6 +17,14 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(navigation_guard())
+        // The preview's own origin (ADR 0010), answered off the main thread: pictures can be big.
+        .register_asynchronous_uri_scheme_protocol(
+            preview::SCHEME,
+            |context, request, responder| {
+                let app = context.app_handle().clone();
+                std::thread::spawn(move || responder.respond(preview::handle(&app, &request)));
+            },
+        )
         .manage(project::AppState::default())
         .invoke_handler(tauri::generate_handler![
             project::device_id,

@@ -34,6 +34,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Never force push or rewrite pushed history.
 - The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.
 - The hook does not run Playwright. Before pushing a change to the player, the LMS layer or `e2e/`, run the whole `pnpm e2e` suite, not just the spec you touched.
+- Run `pnpm test:app` before pushing a change to the preview, its protocol, the CSP or the Tauri setup.
 - Close or kill only processes you started yourself, by PID. Never match processes or windows by title.
 - Real-app checks use a throwaway project in a temp folder. Never modify projects in Documents, or anywhere outside the repo and temp folders.
 - At the end of each phase, give the user a usability test script with 5 real tasks.
@@ -54,5 +55,7 @@ Stop and wait for the user's answer. Don't work around these:
 | `pnpm test` | Vitest for all packages and the editor |
 | `pnpm test:rust` | `cargo test --workspace` |
 | `pnpm e2e` | Playwright |
+| `pnpm test:app` | Playwright against the real desktop app on a throwaway folder (not in CI or the hook) |
+| `pnpm build:app` | Release build with the player and fonts bundled for the preview |
 | `pnpm editor` | Runs the editor (`tauri dev`) |
 | `pnpm install` | Also points git at `.githooks`, enabling the pre-push checks |

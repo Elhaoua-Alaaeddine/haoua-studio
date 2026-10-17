@@ -8,7 +8,7 @@ import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
-import { PreviewDialog, type PreviewStart } from '../preview/PreviewDialog';
+import { PreviewDialog, type PreviewFrom } from '../preview/PreviewDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
@@ -67,7 +67,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   }, []);
   const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
   const [compare, setCompare] = useState(false);
-  const [preview, setPreview] = useState<PreviewStart | null>(null);
+  const [preview, setPreview] = useState<PreviewFrom | null>(null);
   const gaps = useMemo(() => translationGaps(current), [current]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);

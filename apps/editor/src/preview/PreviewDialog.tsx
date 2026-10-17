@@ -1,5 +1,6 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
 import type { Score } from '@haoua/lms';
+import { PREVIEW_RESUME_LIMIT, type PreviewMessage, type PreviewStart } from '@haoua/player';
 import { HistoryIcon, PencilIcon, RotateCcwIcon, SkipBackIcon, XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
@@ -9,12 +10,11 @@ import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { describeCall, elapsed } from './describe-call';
-import { type FrameMessage, PREVIEW_RESUME_LIMIT, type StartMessage } from './protocol';
 
 /** How each language names itself, as on the editor's and the player's switches. */
 const OWN_NAME: Record<Language, string> = { en: 'EN', ar: 'ع' };
 
-export interface PreviewStart {
+export interface PreviewFrom {
   /** The slide to start on; null for the first. */
   slideId: string | null;
   language: Language;
@@ -36,7 +36,7 @@ interface LogEntry {
 }
 
 interface PreviewDialogProps {
-  start: PreviewStart;
+  start: PreviewFrom;
   /** Closes the preview; with a slide, the author goes on to edit that slide. */
   onClose(edit?: { slideId: string; language: Language }): void;
 }
@@ -44,10 +44,11 @@ interface PreviewDialogProps {
 /**
  * The preview (stage F16): the course as learners get it, played by the published player in a
  * frame, from any slide and in either language, beside a log of what an LMS would receive.
- * See ADR 0010.
+ * The frame comes from an origin of its own and is fully sandboxed; the two talk only by
+ * message. See ADR 0010.
  */
 export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
-  const { current, assetUrl } = useEditor();
+  const { current, platform } = useEditor();
   const frame = useRef<HTMLIFrameElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const logHeading = useId();
@@ -91,23 +92,26 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
   const send = () => {
     const target = frame.current;
     if (!target?.contentWindow) return;
-    const message: StartMessage = {
+    const message: PreviewStart = {
       type: 'start',
       course: current,
       language: run.language,
       slideId: run.slideId,
-      assets: Object.fromEntries(current.assets.map((asset) => [asset.key, assetUrl(asset.key)])),
+      assets: platform.previewAssets(current.assets.map((asset) => asset.key)),
       resume: run.resume,
     };
-    target.contentWindow.postMessage(message, window.location.origin);
+    // The sandboxed page's origin is opaque, so no origin can be named here; only that page
+    // is in the frame, and it accepts the course only from this window.
+    target.contentWindow.postMessage(message, '*');
     target.focus();
   };
 
   useEffect(() => {
-    const onMessage = (event: MessageEvent<FrameMessage>) => {
-      // Only the frame of this run: a page being replaced still says goodbye to its LMS.
+    const onMessage = (event: MessageEvent<PreviewMessage>) => {
+      // Only the frame of this run (a page being replaced still says goodbye to its LMS),
+      // and only while it is sandboxed: its origin is then opaque.
       if (event.source !== frame.current?.contentWindow) return;
-      if (event.origin !== window.location.origin) return;
+      if (event.origin !== 'null') return;
       const message = event.data;
       if (message.type === 'call') {
         const { call } = message;
@@ -255,17 +259,22 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
             </div>
           </header>
           <div className="flex min-h-0 flex-1">
-            {/* Same origin, so the frame can load the player and the editor's picture URLs;
-                the sandbox still stops navigation, pop-ups and forms. See ADR 0010. */}
-            <iframe
-              key={run.id}
-              ref={frame}
-              src="/preview.html"
-              title={t('preview.frame')}
-              sandbox="allow-scripts allow-same-origin"
-              onLoad={send}
-              className="min-w-0 flex-1 border-0 bg-[#111827]"
-            />
+            {platform.previewUrl ? (
+              // Scripts only: no same origin, no navigation, pop-ups or forms (ADR 0010).
+              <iframe
+                key={run.id}
+                ref={frame}
+                src={platform.previewUrl}
+                title={t('preview.frame')}
+                sandbox="allow-scripts"
+                onLoad={send}
+                className="min-w-0 flex-1 border-0 bg-[#111827]"
+              />
+            ) : (
+              <p className="flex min-w-0 flex-1 items-center justify-center p-6 text-muted-foreground">
+                {t('preview.unavailable')}
+              </p>
+            )}
             <aside
               aria-labelledby={logHeading}
               className="flex w-80 shrink-0 flex-col border-s bg-muted/40"

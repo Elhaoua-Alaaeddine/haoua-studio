@@ -1,6 +1,7 @@
 import type { Course } from '@haoua/course-format';
 import { findScorm2004Api, Scorm2004Adapter } from '@haoua/lms';
 import { Player } from './player';
+import { previewLaunch } from './preview';
 import { canPlay } from './version';
 
 export type LaunchStandard = 'scorm2004' | 'none';
@@ -60,16 +61,19 @@ function showMessage(root: HTMLElement, message: { en: string; ar: string }): vo
 
 /**
  * Starts the course when the bundle is loaded by a package's index.html as
- * `<script src="haoua-player.js" data-lms="scorm2004">`. Loaded any other way (editor preview,
- * tests), it does nothing.
+ * `<script src="haoua-player.js" data-lms="scorm2004">`. `data-lms="preview"` is the editor's
+ * preview page (ADR 0010), which gets its course by message. Loaded any other way (tests), it
+ * does nothing.
  */
 export function autoLaunch(): void {
   const script = document.currentScript as HTMLScriptElement | null;
   const value = script?.dataset.lms;
-  if (value !== 'scorm2004' && value !== 'none') return;
+  if (value !== 'scorm2004' && value !== 'none' && value !== 'preview') return;
   const start = () => {
     const root = document.getElementById('haoua-course');
-    if (root) void launch(root, value);
+    if (!root) return;
+    if (value === 'preview') previewLaunch(root);
+    else void launch(root, value);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

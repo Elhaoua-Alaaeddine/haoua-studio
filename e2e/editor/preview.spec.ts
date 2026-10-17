@@ -109,3 +109,63 @@ test('"As a returning learner" starts again with the resume data saved so far', 
   await expect(player(page).locator('.haoua-stage')).toContainText('Three warning signs');
   await expect(log(page)).toContainText('Resume data read');
 });
+
+test('the preview runs on an origin of its own, fully sandboxed, and can send nothing', async ({
+  page,
+}) => {
+  await openSlide(page, 'Three warning signs');
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(player(page).locator('.haoua-stage')).toContainText('Three warning signs');
+  const frame = page.frames().find((candidate) => candidate.url().endsWith('/preview/index.html'));
+  if (!frame) throw new Error('preview frame not found');
+  const probe = await frame.evaluate(async () => {
+    const attempt = async (action: () => unknown) => {
+      try {
+        await action();
+        return 'allowed';
+      } catch {
+        return 'blocked';
+      }
+    };
+    return {
+      origin: self.origin,
+      editorPage: await attempt(() => window.parent.document.title),
+      storage: await attempt(() => window.localStorage.length),
+      request: await attempt(() => fetch('/preview/index.html')),
+      appCommands: typeof (window as unknown as { __TAURI_INTERNALS__?: unknown })
+        .__TAURI_INTERNALS__,
+    };
+  });
+  expect(probe).toEqual({
+    origin: 'null',
+    editorPage: 'blocked',
+    storage: 'blocked',
+    request: 'blocked',
+    appCommands: 'undefined',
+  });
+  // Every course font loads from the preview's own address, despite its opaque origin (the
+  // font files carry a CORS header). load() fails if a font file doesn't arrive.
+  const fonts = await frame.evaluate(async () => {
+    const results: Record<string, string> = {};
+    for (const [family, sample] of [
+      ['Tajawal', 'ب'],
+      ['Raleway', 'a'],
+      ['Montserrat', 'a'],
+    ] as const) {
+      try {
+        const faces = await document.fonts.load(`16px "${family}"`, sample);
+        results[family] =
+          faces.length > 0 && faces.every((face) => face.status === 'loaded') ? 'loaded' : 'none';
+      } catch {
+        results[family] = 'failed';
+      }
+    }
+    return results;
+  });
+  expect(fonts).toEqual({ Tajawal: 'loaded', Raleway: 'loaded', Montserrat: 'loaded' });
+  // Pictures still arrive: the editor hands them over as files.
+  const picture = player(page).locator('.haoua-stage img').first();
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0);
+});

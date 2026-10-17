@@ -11,15 +11,22 @@ use tauri::{AppHandle, Emitter, Manager};
 /// Event the window receives when a second launch asks to open a project file.
 pub const OPEN_REQUESTED: &str = "open-requested";
 
+/// Environment variable that points the projects folder somewhere else (tests, support).
+pub const PROJECTS_DIR_VARIABLE: &str = "HAOUA_PROJECTS_DIR";
+
 /// `Documents\Haoua Studio`, created if needed: where new projects and the sample go unless
-/// the author picks another folder.
+/// the author picks another folder. `HAOUA_PROJECTS_DIR` replaces it, so checks of the real
+/// app work in a throwaway folder and never touch the author's projects.
 #[tauri::command]
 pub fn projects_folder(app: AppHandle) -> Result<String, String> {
-    let documents = app
-        .path()
-        .document_dir()
-        .map_err(|error| error.to_string())?;
-    let folder = documents.join("Haoua Studio");
+    let folder = match std::env::var_os(PROJECTS_DIR_VARIABLE) {
+        Some(folder) if !folder.is_empty() => PathBuf::from(folder),
+        _ => app
+            .path()
+            .document_dir()
+            .map_err(|error| error.to_string())?
+            .join("Haoua Studio"),
+    };
     fs::create_dir_all(&folder).map_err(|error| {
         format!(
             "Haoua Studio could not create the folder {} ({error}). Choose another folder.",

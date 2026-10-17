@@ -21,6 +21,13 @@ export interface Platform {
   closeProject(): Promise<void>;
   /** URL the webview can load an asset of the open project from, by its key. */
   assetUrl(key: string): string;
+  /**
+   * The preview page, served from an origin of its own and fully sandboxed (ADR 0010); null
+   * where there is none (a plain browser without the test server).
+   */
+  readonly previewUrl: string | null;
+  /** Picture files the preview page can't load from its own origin, by asset key. */
+  previewAssets(keys: string[]): Record<string, Blob>;
   /** Copies a file the author picked or dropped into the open project's assets. */
   importAsset(source: string): Promise<ImportedAsset>;
   /** Stores picture bytes in the open project's assets, as a file called `name` would be. */

@@ -25,6 +25,14 @@ pub struct AppState {
     project: Mutex<Option<OpenProject>>,
 }
 
+impl AppState {
+    /// The open project's folder, if any: the preview serves its pictures (ADR 0010).
+    pub fn project_root(&self) -> Option<PathBuf> {
+        let project = self.project.lock().ok()?;
+        project.as_ref().map(|open| open.root.clone())
+    }
+}
+
 struct OpenProject {
     root: PathBuf,
     session_id: String,

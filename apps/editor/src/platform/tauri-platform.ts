@@ -49,6 +49,14 @@ export class TauriPlatform implements Platform {
     return this.root ? convertFileSrc(joinPath(this.root, 'assets', key)) : '';
   }
 
+  /** The `haoua-preview` protocol (http://haoua-preview.localhost/ on Windows). */
+  readonly previewUrl = convertFileSrc('index.html', 'haoua-preview');
+
+  previewAssets(): Record<string, Blob> {
+    // The preview protocol serves the open project's pictures itself.
+    return {};
+  }
+
   private async opened(opening: Promise<ProjectInfo>): Promise<ProjectInfo> {
     const info = await opening;
     this.root = info.root;

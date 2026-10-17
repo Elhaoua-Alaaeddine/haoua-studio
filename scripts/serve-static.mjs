@@ -1,7 +1,9 @@
 // A tiny static file server for end-to-end tests: no dependencies, read-only, localhost only.
 // Usage: node scripts/serve-static.mjs <port> <name>=<folder> [...]   serves <folder> at /<name>/
 // (No leading slash in the arguments: Git Bash would rewrite it into a Windows path.)
-import { createReadStream, statSync } from 'node:fs';
+// A folder with a _headers.json ({ "all": {...}, "fonts": {...} }) gets those headers on every
+// response, plus the "fonts" ones on .woff2 files: the preview page's sandbox (ADR 0010).
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 
@@ -22,7 +24,13 @@ const TYPES = {
 const [port, ...mounts] = process.argv.slice(2);
 const routes = mounts.map((mount) => {
   const [name, folder] = mount.split('=');
-  return { prefix: `/${name}/`, folder: resolve(folder) };
+  const headersFile = join(resolve(folder), '_headers.json');
+  // Read on each request: the folder may be written after the server starts.
+  const headers = () =>
+    existsSync(headersFile)
+      ? JSON.parse(readFileSync(headersFile, 'utf8'))
+      : { all: {}, fonts: {} };
+  return { prefix: `/${name}/`, folder: resolve(folder), headers };
 });
 
 createServer((request, response) => {
@@ -33,9 +41,12 @@ createServer((request, response) => {
     if (file.startsWith(route.folder + sep)) {
       try {
         if (statSync(file).isFile()) {
+          const extra = route.headers();
           response.writeHead(200, {
             'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream',
             'Cache-Control': 'no-store',
+            ...extra.all,
+            ...(extname(file) === '.woff2' ? extra.fonts : {}),
           });
           createReadStream(file).pipe(response);
           return;

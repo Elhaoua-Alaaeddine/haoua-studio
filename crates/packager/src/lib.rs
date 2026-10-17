@@ -3,6 +3,7 @@
 
 pub mod manifest;
 pub mod package;
+pub mod preview;
 
 pub use package::{
     AssetFile, CourseInfo, PackageError, PackageFiles, PackageInput, Standard, build_package,

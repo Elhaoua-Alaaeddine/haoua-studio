@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "build": {
+    "beforeBuildCommand": "pnpm --filter @haoua/player build && pnpm build"
+  },
+  "bundle": {
+    "resources": {
+      "../../../packages/player/dist/haoua-player.js": "player/haoua-player.js",
+      "../../../packages/player/dist/haoua-player.css": "player/haoua-player.css",
+      "../../../packages/player/fonts/": "fonts/"
+    }
+  }
+}
