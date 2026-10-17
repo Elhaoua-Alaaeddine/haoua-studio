@@ -1,3 +1,4 @@
+import { parseNumber } from '@haoua/course-format';
 import { type ComponentProps, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { cn } from '../../lib/utils';
 
@@ -39,8 +40,9 @@ export function NumberField(props: NumberFieldProps) {
       if (value !== null) onCommit(null);
       return;
     }
-    const parsed = Number(trimmed.replace(',', '.'));
-    if (!Number.isFinite(parsed)) {
+    // Arabic-Indic digits typed with the Arabic keyboard count too.
+    const parsed = parseNumber(trimmed);
+    if (parsed === null) {
       setDraft(value === null ? '' : String(value));
       return;
     }

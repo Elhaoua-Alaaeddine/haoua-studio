@@ -92,7 +92,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Feedback correct/incorrect per language
 - [x] Result slide: score, pass/fail, retry
 - [x] Shuffle answers option
-- [ ] Input normalization helper for Western, Arabic-Indic and Persian digits (ready for numeric questions)
+- [x] Input normalization helper for Western, Arabic-Indic and Persian digits (ready for numeric questions)
 
 ## Phase 1f: LMS and export
 
