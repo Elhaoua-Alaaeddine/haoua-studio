@@ -32,6 +32,13 @@ export interface RenderContext extends TextContext {
     select(choiceId: string): void;
     /** Words read out with the ✓ or ✗ mark on the submitted answer, in the current language. */
     resultLabels: { correct: string; incorrect: string };
+    /** A shuffled question's choice IDs in the order to show them. */
+    order?: readonly string[];
+    /**
+     * The editor's stage only: what to show for a choice with no text in the language shown,
+     * instead of falling back to English, so the gap is visible.
+     */
+    emptyText?: (index: number) => string;
   };
 }
 
@@ -150,7 +157,11 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
   items.style.fontFamily = fontStack(context.font);
   items.style.fontSize = `${object.style.text.size}px`;
   items.style.color = object.style.text.color;
-  for (const choice of choices.question.choices) {
+  const authored = choices.question.choices;
+  const byId = new Map(authored.map((choice) => [choice.id, choice]));
+  const shuffled = choices.order?.flatMap((id) => byId.get(id) ?? []) ?? [];
+  const shown = shuffled.length === authored.length ? shuffled : authored;
+  for (const choice of shown) {
     const label = document.createElement('label');
     label.className = 'haoua-choice';
     const input = document.createElement('input');
@@ -161,7 +172,11 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
     input.disabled = choices.locked;
     input.addEventListener('change', () => choices.select(choice.id));
     const text = document.createElement('span');
-    text.textContent = choice.text[context.language] || choice.text.en;
+    text.textContent = choice.text[context.language] || (choices.emptyText ? '' : choice.text.en);
+    if (!text.textContent && choices.emptyText) {
+      text.textContent = choices.emptyText(authored.indexOf(choice));
+      text.className = 'haoua-choice-placeholder';
+    }
     label.append(input, text);
     if (choices.question.showResultOnChoices !== false) {
       label.append(resultMark(choice.id === choices.question.correctChoiceId, choices));

@@ -8,6 +8,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import type { RenderContext } from '@haoua/player/render';
+import { t } from '../i18n';
 
 const BUILT_INS: Record<
   string,
@@ -40,6 +41,8 @@ export function editorRenderContext(
             locked: false,
             select: () => {},
             resultLabels: { correct: labels.answerCorrect, incorrect: labels.answerIncorrect },
+            emptyText: (index: number) =>
+              t('quiz.emptyChoice', { letter: String.fromCharCode(65 + index) }),
           },
         }
       : {}),

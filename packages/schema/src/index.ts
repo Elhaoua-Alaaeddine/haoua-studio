@@ -12,6 +12,7 @@ export * from './read';
 export * from './rich-text';
 export * from './roots';
 export * from './sample';
+export * from './templates';
 export * from './translation';
 export * from './undo';
 export * from './version';

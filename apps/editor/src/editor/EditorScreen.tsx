@@ -18,7 +18,7 @@ import { LanguageToggle } from '../translation/LanguageToggle';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
-import { type Editor, EditorProvider } from './editor-context';
+import { type Editor, EditorProvider, type SideTab } from './editor-context';
 import { SaveStatus } from './SaveStatus';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { SidePanel } from './SidePanel';
@@ -67,6 +67,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   }, []);
   const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
   const [compare, setCompare] = useState(false);
+  const [sideTab, setSideTab] = useState<SideTab>('properties');
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
   const gaps = useMemo(() => translationGaps(current), [current]);
   const [canUndo, setCanUndo] = useState(false);
@@ -154,6 +155,8 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     gaps,
     assetUrl,
     notify,
+    sideTab,
+    setSideTab,
     commit: (change) => {
       undo.stopCapturing();
       const result = change();

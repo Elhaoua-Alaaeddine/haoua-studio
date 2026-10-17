@@ -38,7 +38,12 @@ export interface Editor {
   commit<T>(change: () => T): T;
   /** Tells the author something in the bar under the header; problems are announced. */
   notify(text: string, kind?: 'info' | 'problem'): void;
+  /** The side panel's tab: properties, triggers, or the quiz form of a quiz slide. */
+  sideTab: SideTab;
+  setSideTab(tab: SideTab): void;
 }
+
+export type SideTab = 'properties' | 'triggers' | 'quiz';
 
 const EditorContext = createContext<Editor | null>(null);
 

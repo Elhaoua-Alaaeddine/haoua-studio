@@ -324,3 +324,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - Answers: the language switch stays usable while a feedback layer is open (decision 7 stands; decision 29 amended); `cmi.exit` is `suspend` after a fail and `normal` only after a pass (decision 30 Decided); the Arabic answer-mark labels, the blue accent and the neutral sample panel are approved (per-course themes come in Phase 2); `y-protocols` stays out.
   - Decision 32 reworked before stage G: the preview must not share the editor's origin. It is served from its own Tauri protocol, cross-origin and fully sandboxed, with no access to editor commands.
   - New working rules in CLAUDE.md: stop only processes started in the session, by PID; real-app checks use a throwaway project in a temp folder.
+- **17 Oct 2026 (stage G):**
+  - Quiz authoring as decided in ADR 0011 (decisions 33 to 35): quiz slides from the New slide split button, a Question or Result tab in the side panel, reporting IDs under Advanced, one result slide per course in Phase 1.
+  - Shuffle keeps the order for the attempt (resume, language switch) and shuffles again for a retry.
+  - Added to H7: the pre-publish check also flags empty choices, a question without a right answer and an empty question text.

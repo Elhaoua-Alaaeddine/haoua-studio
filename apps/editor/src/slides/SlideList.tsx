@@ -9,15 +9,21 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Slide } from '@haoua/course-format';
+import { addQuestionSlide, addResultSlide, type QuestionType } from '@haoua/schema';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  ChevronDownIcon,
   ClipboardPasteIcon,
   CopyIcon,
   CopyPlusIcon,
+  FileIcon,
+  ListChecksIcon,
   PlusIcon,
   ScissorsIcon,
+  ToggleLeftIcon,
   Trash2Icon,
+  TrophyIcon,
 } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { Button } from '../components/ui/button';
@@ -29,6 +35,12 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from '../components/ui/context-menu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
 import { copySlide, cutSlide, hasClip, paste } from '../editor/commands';
 import { useEditor } from '../editor/editor-context';
 import { commandFor, KEY_NAMES } from '../editor/shortcuts';
@@ -46,7 +58,7 @@ const THUMBNAIL_WIDTH = 176;
  */
 export function SlideList() {
   const editor = useEditor();
-  const { course, current, slideId, selectSlide, commit } = editor;
+  const { course, current, slideId, selectSlide, commit, setSideTab } = editor;
   const slides = current.slides;
   const list = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -62,6 +74,16 @@ export function SlideList() {
   }, [slideId, slides.length]);
 
   const add = () => selectSlide(commit(() => addSlideAfter(course, slideId)));
+  /** A quiz slide after this one, opened on its form in the side panel. */
+  const addQuiz = (make: () => string) => {
+    selectSlide(commit(make));
+    setSideTab('quiz');
+  };
+  const addQuestion = (type: QuestionType) =>
+    addQuiz(() => addQuestionSlide(course, slideId, type));
+  const addResult = () => addQuiz(() => addResultSlide(course, slideId));
+  // Phase 1 courses have one result slide (more come in Phase 2).
+  const hasResult = slides.some((slide) => slide.kind === 'result');
   const duplicate = () => slideId && selectSlide(commit(() => course.duplicateSlide(slideId)));
   const remove = () => slideId && selectSlide(commit(() => deleteSlide(course, slideId)));
 
@@ -100,10 +122,55 @@ export function SlideList() {
       className="flex w-56 shrink-0 flex-col border-e bg-muted/40"
     >
       <div className="flex items-center gap-1 border-b p-2">
-        <Button size="sm" variant="outline" onClick={add} title={t('slides.newHint')}>
-          <PlusIcon aria-hidden="true" />
-          {t('slides.new')}
-        </Button>
+        {/* A split button, as PowerPoint's: one click adds a blank slide, the arrow offers kinds. */}
+        <div className="flex">
+          <Button
+            size="sm"
+            variant="outline"
+            className="rounded-e-none"
+            onClick={add}
+            title={t('slides.newHint')}
+          >
+            <PlusIcon aria-hidden="true" />
+            {t('slides.new')}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                className="rounded-s-none border-s-0 px-1.5"
+                aria-label={t('slides.newKinds')}
+                title={t('slides.newKinds')}
+              >
+                <ChevronDownIcon aria-hidden="true" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onSelect={add}>
+                <FileIcon aria-hidden="true" />
+                {t('slides.newBlank')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
+                <ListChecksIcon aria-hidden="true" />
+                {t('slides.newMultipleChoice')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addQuestion('trueFalse')}>
+                <ToggleLeftIcon aria-hidden="true" />
+                {t('slides.newTrueFalse')}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={hasResult} onSelect={addResult}>
+                <TrophyIcon aria-hidden="true" />
+                <span className="grid">
+                  {t('slides.newResult')}
+                  {hasResult && (
+                    <span className="text-muted-foreground text-xs">{t('slides.oneResult')}</span>
+                  )}
+                </span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
         <Button
           size="icon-sm"
           variant="ghost"

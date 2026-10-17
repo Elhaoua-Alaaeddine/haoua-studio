@@ -1,0 +1,149 @@
+import { expect, type Page, test } from '@playwright/test';
+import { openEditor } from './helpers';
+
+// Quiz authoring (stage G): question and result slides from the New slide menu, the
+// Question and Result forms in the side panel, reporting IDs, and a check in the preview.
+
+const slides = (page: Page) =>
+  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+const form = (page: Page) => page.locator('[data-question-panel]');
+const choice = (page: Page, letter: string) =>
+  form(page).getByRole('group', { name: `Choice ${letter}` });
+const player = (page: Page) => page.frameLocator('iframe[title="Course preview"]');
+const log = (page: Page) => page.getByRole('complementary', { name: 'LMS log' });
+
+async function newSlide(page: Page, kind: string) {
+  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  await page.getByRole('menuitem', { name: kind }).click();
+}
+
+/** Types into a field and leaves it, which is when the editor saves it. */
+async function type(field: ReturnType<Page['getByLabel']>, text: string) {
+  await field.fill(text);
+  await field.press('Tab');
+}
+
+test('a multiple-choice question: write the choices in both languages and pick the right one', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Multiple choice question');
+  // After the sample's question, with the next reporting ID, open on its form.
+  await expect(slides(page)).toHaveCount(6);
+  await expect(slides(page).nth(4)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Question' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(form(page).getByRole('group', { name: /^Choice / })).toHaveCount(4);
+  // Empty choices say so on the stage, rather than looking broken.
+  await expect(page.locator('.haoua-editor-stage .haoua-choice-placeholder').first()).toHaveText(
+    'Choice A: type it in the Question tab',
+  );
+  await expect(form(page)).toContainText('Pick the right answer');
+
+  await type(choice(page, 'A').getByLabel('Text in English'), 'Delete it');
+  await type(choice(page, 'A').getByLabel('Text in Arabic'), 'احذفها');
+  await type(choice(page, 'B').getByLabel('Text in English'), 'Report it');
+  await type(choice(page, 'B').getByLabel('Text in Arabic'), 'أبلغ عنها');
+  await choice(page, 'B').getByRole('radio', { name: 'Right answer' }).check();
+  await expect(form(page)).not.toContainText('Pick the right answer');
+  // Two choices are enough: delete C and D.
+  await choice(page, 'D').getByRole('button', { name: 'Delete Choice D' }).click();
+  await choice(page, 'C').getByRole('button', { name: 'Delete Choice C' }).click();
+  await expect(form(page).getByRole('group', { name: /^Choice / })).toHaveCount(2);
+  await expect(choice(page, 'B').getByRole('button', { name: 'Delete Choice B' })).toBeDisabled();
+  // The text of each choice, without the hidden words of its ✓/✗ mark.
+  await expect(
+    page.locator('.haoua-editor-stage .haoua-choice > span:not(.haoua-choice-mark)'),
+  ).toHaveText(['Delete it', 'Report it']);
+
+  // In the preview, the right answer is reported by its reporting IDs.
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page).getByRole('radio', { name: 'Report it' }).check();
+  await player(page).getByRole('button', { name: 'Submit' }).click();
+  await expect(log(page)).toContainText('Answer to Q02: Q02_B, correct (in English)');
+  await expect(player(page).locator('.haoua-layer[role="dialog"]')).toContainText('Correct.');
+});
+
+test('a true/false question keeps True and False, reported as true and false', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'True/false question');
+  await expect(form(page)).toContainText('True/false question');
+  await expect(choice(page, 'A').getByLabel('Text in English')).toHaveValue('True');
+  await expect(choice(page, 'B').getByLabel('Text in Arabic')).toHaveValue('خطأ');
+  await expect(form(page).getByRole('button', { name: 'Add a choice' })).toHaveCount(0);
+  await expect(form(page).getByLabel('Shuffle the choices')).toHaveCount(0);
+  await form(page).getByText('Reporting IDs (advanced)').click();
+  await expect(form(page).getByLabel('Choice A ID')).toHaveValue('true');
+  await expect(form(page).getByLabel('Choice A ID')).toBeDisabled();
+});
+
+test('reporting IDs: renaming the question carries its choices; bad IDs are explained', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await page.getByRole('tab', { name: 'Question' }).click();
+  await form(page).getByText('Reporting IDs (advanced)').click();
+  const questionId = form(page).getByLabel('Question ID');
+  await expect(questionId).toHaveValue('Q01');
+
+  await type(questionId, 'سؤال');
+  await expect(form(page).getByRole('alert')).toContainText('Use only letters A to Z');
+  await type(questionId, 'PHISH-01');
+  await expect(form(page).getByRole('alert')).toHaveCount(0);
+  await expect(form(page).getByLabel('Choice C ID')).toHaveValue('PHISH-01_C');
+
+  await type(form(page).getByLabel('Choice A ID'), 'PHISH-01_C');
+  await expect(form(page).getByRole('alert')).toContainText('already uses this ID');
+});
+
+test('feedback layers are picked from the slide, and a deleted one is forgotten', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await page.getByRole('tab', { name: 'Question' }).click();
+  const whenRight = form(page).getByLabel('When the answer is right, show');
+  await expect(whenRight.locator('option:checked')).toHaveText('Correct');
+  await page.getByRole('option', { name: /^Correct,/ }).click();
+  await page.getByRole('button', { name: 'Delete layer' }).click();
+  await expect(whenRight.locator('option:checked')).toHaveText('No layer');
+  await page.keyboard.press('Control+z');
+  await expect(whenRight.locator('option:checked')).toHaveText('Correct');
+});
+
+test('a result slide: one per course, with its pass mark and its layers', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  // The sample has its result slide already.
+  await expect(page.getByRole('menuitem', { name: /^Result slide/ })).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  await slides(page).nth(4).click();
+  await page.getByRole('tab', { name: 'Result' }).click();
+  const panel = page.locator('[data-result-panel]');
+  await expect(panel).toContainText('Scores the 1 questions of the course');
+  await expect(
+    panel.getByLabel('When the learner fails, show').locator('option:checked'),
+  ).toHaveText('Failed');
+
+  // Delete it, and a new one can be added, with the Passed and Failed layers made for it.
+  await slides(page).nth(4).focus();
+  await page.keyboard.press('Delete');
+  await expect(slides(page)).toHaveCount(4);
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Result slide');
+  await expect(slides(page)).toHaveCount(5);
+  await expect(page.getByRole('tab', { name: 'Result' })).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page
+      .locator('[data-result-panel]')
+      .getByLabel('When the learner passes, show')
+      .locator('option:checked'),
+  ).toHaveText('Passed');
+  await expect(page.locator('.haoua-editor-stage')).toContainText('Your score:');
+});

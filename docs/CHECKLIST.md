@@ -87,10 +87,10 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ## Phase 1e: quiz
 
-- [ ] Multiple choice (single answer) and true/false
-- [ ] ASCII IDs for questions and choices
-- [ ] Feedback correct/incorrect per language
-- [ ] Result slide: score, pass/fail, retry
+- [x] Multiple choice (single answer) and true/false
+- [x] ASCII IDs for questions and choices
+- [x] Feedback correct/incorrect per language
+- [x] Result slide: score, pass/fail, retry
 - [ ] Shuffle answers option
 - [ ] Input normalization helper for Western, Arabic-Indic and Persian digits (ready for numeric questions)
 

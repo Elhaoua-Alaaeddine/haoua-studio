@@ -246,6 +246,13 @@ export class CourseDoc {
     });
   }
 
+  /** The slide size, as course.json gives it. */
+  stageSize(): { width: number; height: number } {
+    const stored = this.roots.settings.get('stage');
+    const saved = stored && typeof stored === 'object' ? plain(stored as object) : {};
+    return { ...DEFAULT_SETTINGS.stage, ...saved };
+  }
+
   /** The course title in one language; an empty title means it still needs translating. */
   setCourseTitle(language: Language, title: string): void {
     this.transact(() => {
@@ -533,6 +540,24 @@ export class CourseDoc {
       const slide = this.slide(slideId);
       requireEntity(slide, 'layers', 'layers').delete(layerId);
       removeId(requireArray(slide, 'layerOrder', 'layer order'), layerId);
+      // A question or result that showed this layer now shows none.
+      const question = getEntity(slide, 'question');
+      const feedback = question?.get('feedback');
+      if (question && feedback && typeof feedback === 'object') {
+        const links = plain(
+          feedback as { correctLayerId: string | null; incorrectLayerId: string | null },
+        );
+        if (links.correctLayerId === layerId) links.correctLayerId = null;
+        if (links.incorrectLayerId === layerId) links.incorrectLayerId = null;
+        question.set('feedback', links);
+      }
+      const result = slide.get('result');
+      if (result && typeof result === 'object') {
+        const links = plain(result as ResultSettings);
+        if (links.passedLayerId === layerId) links.passedLayerId = null;
+        if (links.failedLayerId === layerId) links.failedLayerId = null;
+        slide.set('result', links);
+      }
     });
   }
 
@@ -883,6 +908,12 @@ export class CourseDoc {
     return question;
   }
 
+  /** The text box that asks the question; its text is the LMS description. */
+  promptObjectId(slideId: string): string | null {
+    const id = this.question(slideId).get('promptObjectId');
+    return typeof id === 'string' ? id : null;
+  }
+
   choiceIds(slideId: string): string[] {
     const question = this.question(slideId);
     return orderedIds(
@@ -913,6 +944,93 @@ export class CourseDoc {
     this.transact(() => {
       const question = this.question(slideId);
       for (const [key, value] of Object.entries(patch)) question.set(key, plain(value));
+    });
+  }
+
+  /** Removes an answer choice; if it was the right answer, the question has none until one is picked. */
+  removeChoice(slideId: string, choiceId: string): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      if (getString(question, 'type') === 'trueFalse') {
+        throw new Error('A true/false question keeps its two answers.');
+      }
+      requireEntity(question, 'choices', 'choices').delete(choiceId);
+      removeId(requireArray(question, 'choiceOrder', 'choice order'), choiceId);
+      if (question.get('correctChoiceId') === choiceId) question.set('correctChoiceId', null);
+    });
+  }
+
+  moveChoice(slideId: string, choiceId: string, index: number): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      moveId(
+        requireArray(question, 'choiceOrder', 'choice order'),
+        requireEntity(question, 'choices', 'choices'),
+        choiceId,
+        index,
+      );
+    });
+  }
+
+  /** A choice's text in one language; empty means it still needs writing or translating. */
+  setChoiceText(slideId: string, choiceId: string, language: Language, text: string): void {
+    this.transact(() => {
+      const choice = requireEntity(
+        requireEntity(this.question(slideId), 'choices', 'choices'),
+        choiceId,
+        'choice',
+      );
+      requireEntity(choice, 'text', 'choice text').set(language, text);
+    });
+  }
+
+  /**
+   * The question's ASCII ID for the LMS. Choice IDs made from the old one (`Q01_A`) follow it,
+   * so they keep matching. Refuses an ID that is not ASCII or that another question uses.
+   */
+  setQuestionReportingId(slideId: string, reportingId: string): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      const old = getString(question, 'reportingId');
+      if (old === reportingId) return;
+      const problem = reportingIdProblem(reportingId, this.questionReportingIds(slideId));
+      if (problem) throw new Error(REPORTING_ID_MESSAGES[problem]);
+      question.set('reportingId', reportingId);
+      for (const choice of requireEntity(question, 'choices', 'choices').values()) {
+        const entity = choice as YEntity;
+        const current = getString(entity, 'reportingId');
+        if (current.startsWith(`${old}_`)) {
+          entity.set('reportingId', `${reportingId}${current.slice(old.length)}`);
+        }
+      }
+    });
+  }
+
+  /** Reporting IDs of every question but the one on `exceptSlideId`. */
+  questionReportingIds(exceptSlideId?: string): string[] {
+    const ids: string[] = [];
+    for (const [id, slide] of this.roots.slides.entries()) {
+      const question = id === exceptSlideId ? undefined : getEntity(slide, 'question');
+      if (question) ids.push(getString(question, 'reportingId'));
+    }
+    return ids;
+  }
+
+  /** A choice's ASCII ID for the LMS. True/false keep `true` and `false`, as SCORM requires. */
+  setChoiceReportingId(slideId: string, choiceId: string, reportingId: string): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      if (getString(question, 'type') === 'trueFalse') {
+        throw new Error('True/false answers are reported as true and false.');
+      }
+      const choices = requireEntity(question, 'choices', 'choices');
+      const choice = requireEntity(choices, choiceId, 'choice');
+      const taken = [...choices.entries()]
+        .filter(([id]) => id !== choiceId)
+        .map(([, other]) => getString(other as YEntity, 'reportingId'));
+      const problem = reportingIdProblem(reportingId, taken);
+      if (problem) throw new Error(REPORTING_ID_MESSAGES[problem]);
+      choice.set('reportingId', reportingId);
     });
   }
 
@@ -982,6 +1100,31 @@ function nextChoiceReportingId(question: YEntity): string {
     if (!used.has(candidate)) return candidate;
   }
 }
+
+/** Letters, digits, `_`, `-` and `.`: safe as an LMS identifier in SCORM 1.2 and 2004. */
+const REPORTING_ID = /^[A-Za-z0-9_.-]+$/;
+export const REPORTING_ID_MAX = 64;
+
+export type ReportingIdProblem = 'empty' | 'characters' | 'long' | 'taken';
+
+/** What is wrong with a reporting ID, or null. `taken` lists the IDs it must differ from. */
+export function reportingIdProblem(
+  id: string,
+  taken: readonly string[],
+): ReportingIdProblem | null {
+  if (id === '') return 'empty';
+  if (!REPORTING_ID.test(id)) return 'characters';
+  if (id.length > REPORTING_ID_MAX) return 'long';
+  if (taken.includes(id)) return 'taken';
+  return null;
+}
+
+const REPORTING_ID_MESSAGES: Record<ReportingIdProblem, string> = {
+  empty: 'A reporting ID can’t be empty.',
+  characters: 'A reporting ID uses only letters A to Z, digits, _, - and dots.',
+  long: `A reporting ID has at most ${REPORTING_ID_MAX} characters.`,
+  taken: 'Another question or choice already uses this reporting ID.',
+};
 
 function letterCode(index: number): string {
   let code = '';
