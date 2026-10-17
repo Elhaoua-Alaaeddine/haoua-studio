@@ -15,9 +15,11 @@ import { Stage } from '../stage/Stage';
 import { ComparePanel } from '../translation/ComparePanel';
 import { LanguageToggle } from '../translation/LanguageToggle';
 import { VariablesDialog } from '../variables/VariablesDialog';
+import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider } from './editor-context';
 import { SaveStatus } from './SaveStatus';
+import { ShortcutsDialog } from './ShortcutsDialog';
 import { SidePanel } from './SidePanel';
 import { commandFor, isTyping } from './shortcuts';
 
@@ -70,6 +72,8 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
 
   useEffect(() => session.onStatus((status) => setFailing(status === 'failed')), [session]);
+  // What was copied belongs to this project: its pictures and variables are not in another.
+  useEffect(() => clearClipboard, []);
 
   // The selected slide may disappear (deleted, undone, removed on another computer).
   const shownSlideId = current.slides.some((slide) => slide.id === slideId)
@@ -194,6 +198,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
             </Button>
             <VariablesDialog />
             <CourseSettingsDialog />
+            <ShortcutsDialog />
             <Button size="sm" variant="ghost" onClick={onClose}>
               {t('editor.closeProject')}
             </Button>

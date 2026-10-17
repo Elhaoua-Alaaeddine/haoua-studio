@@ -75,6 +75,15 @@ describe('keyboard shortcuts', () => {
     expect(key('ArrowDown')).toBe('nextItem');
   });
 
+  it('work with the Arabic keyboard layout on, by physical key', () => {
+    expect(
+      commandFor({ key: 'ؤ', code: 'KeyC', ctrlKey: true, shiftKey: false, altKey: false }),
+    ).toBe('copy');
+    expect(
+      commandFor({ key: 'ج', code: 'BracketRight', ctrlKey: true, shiftKey: true, altKey: false }),
+    ).toBe('bringToFront');
+  });
+
   it('need the exact modifiers', () => {
     expect(key('s')).toBeNull();
     expect(key('d', { ctrl: true, alt: true })).toBeNull();

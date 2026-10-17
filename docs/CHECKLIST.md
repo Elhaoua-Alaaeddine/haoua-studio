@@ -63,8 +63,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Trigger enabled/disabled toggle (57 disabled triggers in the current courses)
 - [x] Variable manager: create, rename, types, default values
 - [x] Course settings: stage size, default language, numerals, fonts, pass mark
-- [ ] Copy/paste of objects and slides within a project
-- [ ] Keyboard shortcuts for common actions
+- [x] Copy/paste of objects and slides within a project
+- [x] Keyboard shortcuts for common actions
 
 ## Phase 1d: player
 

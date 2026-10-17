@@ -1,3 +1,4 @@
+export * from './clipboard';
 export * from './clone';
 export * from './course-doc';
 export * from './defaults';

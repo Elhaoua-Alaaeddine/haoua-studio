@@ -9,11 +9,29 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Slide } from '@haoua/course-format';
-import { CopyIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ClipboardPasteIcon,
+  CopyIcon,
+  CopyPlusIcon,
+  PlusIcon,
+  ScissorsIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { Button } from '../components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from '../components/ui/context-menu';
+import { copySlide, cutSlide, hasClip, paste } from '../editor/commands';
 import { useEditor } from '../editor/editor-context';
-import { commandFor } from '../editor/shortcuts';
+import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { LANGUAGE_NAMES, SHORT_NAMES, slideNeeds } from '../translation/gaps';
@@ -58,6 +76,9 @@ export function SlideList() {
       moveDown: () => commit(() => moveSlideBy(course, slideId, 1)),
       duplicate,
       delete: remove,
+      copy: () => copySlide(editor),
+      cut: () => cutSlide(editor),
+      paste: () => paste(editor),
     };
     const action = command ? actions[command] : undefined;
     if (action) {
@@ -117,25 +138,80 @@ export function SlideList() {
           }}
         >
           <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <div
-              ref={list}
-              role="listbox"
-              aria-label={t('slides.list')}
-              aria-orientation="vertical"
-              tabIndex={-1}
-              onKeyDown={onKeyDown}
-              className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
-            >
-              {slides.map((slide, index) => (
-                <SlideItem
-                  key={slide.id}
-                  slide={slide}
-                  index={index}
-                  selected={slide.id === slideId}
-                  onSelect={() => selectSlide(slide.id)}
-                />
-              ))}
-            </div>
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <div
+                  ref={list}
+                  role="listbox"
+                  aria-label={t('slides.list')}
+                  aria-orientation="vertical"
+                  tabIndex={-1}
+                  onKeyDown={onKeyDown}
+                  className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
+                >
+                  {slides.map((slide, index) => (
+                    <SlideItem
+                      key={slide.id}
+                      slide={slide}
+                      index={index}
+                      selected={slide.id === slideId}
+                      onSelect={() => selectSlide(slide.id)}
+                    />
+                  ))}
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent aria-label={t('menu.slides')}>
+                <ContextMenuItem onSelect={add}>
+                  <PlusIcon aria-hidden="true" />
+                  {t('menu.newSlide')}
+                  <ContextMenuShortcut>{KEY_NAMES.newSlide}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={duplicate}>
+                  <CopyPlusIcon aria-hidden="true" />
+                  {t('menu.duplicateSlide')}
+                  <ContextMenuShortcut>{KEY_NAMES.duplicate}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={() => cutSlide(editor)}>
+                  <ScissorsIcon aria-hidden="true" />
+                  {t('menu.cut')}
+                  <ContextMenuShortcut>{KEY_NAMES.cut}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuItem onSelect={() => copySlide(editor)}>
+                  <CopyIcon aria-hidden="true" />
+                  {t('menu.copy')}
+                  <ContextMenuShortcut>{KEY_NAMES.copy}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuItem disabled={!hasClip()} onSelect={() => paste(editor)}>
+                  <ClipboardPasteIcon aria-hidden="true" />
+                  {hasClip('objects') ? t('menu.pasteObjects') : t('menu.paste')}
+                  <ContextMenuShortcut>{KEY_NAMES.paste}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  disabled={slides[0]?.id === slideId}
+                  onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, -1))}
+                >
+                  <ArrowUpIcon aria-hidden="true" />
+                  {t('menu.moveSlideUp')}
+                  <ContextMenuShortcut>{KEY_NAMES.moveUp}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuItem
+                  disabled={slides.at(-1)?.id === slideId}
+                  onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, 1))}
+                >
+                  <ArrowDownIcon aria-hidden="true" />
+                  {t('menu.moveSlideDown')}
+                  <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
+                </ContextMenuItem>
+                <ContextMenuSeparator />
+                <ContextMenuItem onSelect={remove}>
+                  <Trash2Icon aria-hidden="true" />
+                  {t('menu.deleteSlide')}
+                  <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
           </SortableContext>
         </DndContext>
       )}
@@ -189,6 +265,7 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
       tabIndex={selected ? 0 : -1}
       onClick={onSelect}
       onFocus={onSelect}
+      onContextMenu={onSelect}
       style={{
         transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
         transition,

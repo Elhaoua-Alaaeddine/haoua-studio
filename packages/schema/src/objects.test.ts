@@ -97,3 +97,27 @@ describe('object fields and style', () => {
     });
   });
 });
+
+describe('stacking order', () => {
+  it('brings objects forward or to the front, and sends them back', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide();
+    const layerId = course.baseLayerId(slideId);
+    const [a, b, c] = ['A', 'B', 'C'].map((name) =>
+      course.addObject(slideId, layerId, {
+        type: 'shape',
+        name,
+        rect: { x: 0, y: 0, width: 10, height: 10 },
+      }),
+    ) as [string, string, string];
+    const names = () => toCourseJson(doc).slides[0]?.base.objects.map((o) => o.name);
+    course.arrangeObject({ slideId, layerId, objectId: a }, 'front');
+    expect(names()).toEqual(['B', 'C', 'A']);
+    course.arrangeObject({ slideId, layerId, objectId: a }, 'backward');
+    expect(names()).toEqual(['B', 'A', 'C']);
+    course.arrangeObject({ slideId, layerId, objectId: c }, 'back');
+    expect(names()).toEqual(['C', 'B', 'A']);
+    course.arrangeObject({ slideId, layerId, objectId: b }, 'forward');
+    expect(names()).toEqual(['C', 'A', 'B']);
+  });
+});

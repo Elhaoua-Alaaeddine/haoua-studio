@@ -20,8 +20,18 @@ import {
 } from 'react';
 import type * as Y from 'yjs';
 import { Button } from '../components/ui/button';
+import { ContextMenu, ContextMenuTrigger } from '../components/ui/context-menu';
+import {
+  arrange,
+  copySelection,
+  cutSelection,
+  deleteSelection,
+  duplicateSelection,
+  paste,
+} from '../editor/commands';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
+import { commandFor } from '../editor/shortcuts';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { insertPictures } from '../insert/insert-pictures';
@@ -47,6 +57,7 @@ import {
   stepZoom,
 } from './geometry';
 import { cropTo, fullPicture } from './pictures';
+import { StageMenu } from './StageMenu';
 
 /** Snapping reaches this far, in screen pixels, whatever the zoom. */
 const SNAP_PX = 6;
@@ -290,6 +301,16 @@ export function Stage() {
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button === 2 && slide) {
+      // A right-click acts on what is under it, as in PowerPoint: an object outside the
+      // selection becomes the selection, empty space clears it. The menu opens after.
+      if (editing) setEditing(null);
+      event.currentTarget.focus();
+      const hit = hitTest(items, toStage(event));
+      if (!hit) select([]);
+      else if (!selection.includes(hit.object.id)) select([hit.object.id]);
+      return;
+    }
     if (event.button !== 0 || !slide) return;
     if (editing) setEditing(null);
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -477,19 +498,11 @@ export function Stage() {
           });
         }
       });
-    } else if ((event.key === 'Delete' || event.key === 'Backspace') && selection.length > 0) {
+    } else if (stageCommand(event)) {
       event.preventDefault();
-      course.transact(() => {
-        for (const id of selection)
-          course.removeObject({ slideId: slide.id, layerId, objectId: id });
-      });
-      select([]);
     } else if (event.key === 'Escape' && selection.length > 0) {
       event.preventDefault();
       select([]);
-    } else if (event.key === 'a' && event.ctrlKey) {
-      event.preventDefault();
-      select(items.map((item) => item.object.id));
     } else if (event.key === 'Tab' && selection.length > 0 && items.length > 0) {
       // Tab steps through the objects while one is selected; Escape, then Tab, leaves.
       event.preventDefault();
@@ -507,6 +520,27 @@ export function Stage() {
       event.preventDefault();
       setZoom('fit');
     }
+  };
+
+  /** Clipboard, delete, select all and arrange, from the shared table. True when handled. */
+  const stageCommand = (event: KeyboardEvent<HTMLDivElement>): boolean => {
+    const command = event.key === 'Backspace' ? 'delete' : commandFor(event);
+    const actions: Partial<Record<NonNullable<typeof command>, () => void>> = {
+      copy: () => copySelection(editor),
+      cut: () => cutSelection(editor),
+      paste: () => paste(editor),
+      duplicate: () => duplicateSelection(editor),
+      delete: () => deleteSelection(editor),
+      selectAll: () => select(items.map((item) => item.object.id)),
+      bringForward: () => arrange(editor, 'forward'),
+      sendBackward: () => arrange(editor, 'backward'),
+      bringToFront: () => arrange(editor, 'front'),
+      sendToBack: () => arrange(editor, 'back'),
+    };
+    const action = command ? actions[command] : undefined;
+    if (!action) return false;
+    action();
+    return true;
   };
 
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
@@ -577,102 +611,123 @@ export function Stage() {
                 }}
               />
               {/* Selection, handles, guides and the selection box, in screen pixels. */}
-              <div
-                role="application"
-                aria-label={t('stage.region', { title: slide.title[language] || slide.title.en })}
-                aria-describedby={instructions}
-                // biome-ignore lint/a11y/noNoninteractiveTabindex: a custom keyboard widget, which is what the application role is for
-                tabIndex={0}
-                className="absolute inset-0 select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={onPointerUp}
-                onKeyDown={onKeyDown}
-                onDoubleClick={onDoubleClick}
-                ref={surface}
-              >
-                {selectedBoxes.map(({ id, box }) => (
+              <ContextMenu>
+                <ContextMenuTrigger asChild>
                   <div
-                    key={id}
-                    data-selected={id}
-                    className="pointer-events-none absolute outline-2 outline-primary"
-                    style={{
-                      left: box.x * scale,
-                      top: box.y * scale,
-                      width: box.width * scale,
-                      height: box.height * scale,
-                    }}
-                  />
-                ))}
-                {only &&
-                  HANDLES.map((handle) => (
-                    <div
-                      key={handle}
-                      data-handle={handle}
-                      className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-primary bg-white"
-                      style={{
-                        ...handlePosition(handle, only.box, scale),
-                        cursor: `${handle}-resize`,
-                      }}
-                    />
-                  ))}
-                {croppedItem &&
-                  croppedItem.object.type === 'image' &&
-                  (() => {
-                    const image = croppedItem.object as ImageObject;
-                    const key = resolveMedia(image.media, language);
-                    const window = drag?.kind === 'crop' ? drag.preview : croppedItem.rect;
-                    const full =
-                      drag?.kind === 'crop' ? drag.full : fullPicture(croppedItem.rect, image.crop);
-                    return key ? (
-                      <CropOverlay full={full} window={window} url={assetUrl(key)} scale={scale} />
-                    ) : null;
+                    role="application"
+                    aria-label={t('stage.region', {
+                      title: slide.title[language] || slide.title.en,
+                    })}
+                    aria-describedby={instructions}
+                    // biome-ignore lint/a11y/noNoninteractiveTabindex: a custom keyboard widget, which is what the application role is for
+                    tabIndex={0}
+                    className="absolute inset-0 select-none outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                    onPointerDown={onPointerDown}
+                    onPointerMove={onPointerMove}
+                    onPointerUp={onPointerUp}
+                    onPointerCancel={onPointerUp}
+                    onKeyDown={onKeyDown}
+                    onDoubleClick={onDoubleClick}
+                    ref={surface}
+                  >
+                    {selectedBoxes.map(({ id, box }) => (
+                      <div
+                        key={id}
+                        data-selected={id}
+                        className="pointer-events-none absolute outline-2 outline-primary"
+                        style={{
+                          left: box.x * scale,
+                          top: box.y * scale,
+                          width: box.width * scale,
+                          height: box.height * scale,
+                        }}
+                      />
+                    ))}
+                    {only &&
+                      HANDLES.map((handle) => (
+                        <div
+                          key={handle}
+                          data-handle={handle}
+                          className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border border-primary bg-white"
+                          style={{
+                            ...handlePosition(handle, only.box, scale),
+                            cursor: `${handle}-resize`,
+                          }}
+                        />
+                      ))}
+                    {croppedItem &&
+                      croppedItem.object.type === 'image' &&
+                      (() => {
+                        const image = croppedItem.object as ImageObject;
+                        const key = resolveMedia(image.media, language);
+                        const window = drag?.kind === 'crop' ? drag.preview : croppedItem.rect;
+                        const full =
+                          drag?.kind === 'crop'
+                            ? drag.full
+                            : fullPicture(croppedItem.rect, image.crop);
+                        return key ? (
+                          <CropOverlay
+                            full={full}
+                            window={window}
+                            url={assetUrl(key)}
+                            scale={scale}
+                          />
+                        ) : null;
+                      })()}
+                    {items.map(({ object, rect }) => {
+                      const missing = objectGaps(gaps, object.id, language);
+                      if (missing.length === 0) return null;
+                      return (
+                        <div
+                          key={`gap-${object.id}`}
+                          data-gap={object.id}
+                          aria-hidden="true"
+                          title={describeGaps(missing)}
+                          className="absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-warning font-bold text-[11px] text-white shadow-sm"
+                          style={{ left: (rect.x + rect.width) * scale, top: rect.y * scale }}
+                        >
+                          <LanguagesIcon className="size-3" aria-hidden="true" />
+                        </div>
+                      );
+                    })}
+                    {guides.map((guide) => (
+                      <div
+                        key={`${guide.axis}${guide.at}`}
+                        data-guide={guide.axis}
+                        className="pointer-events-none absolute bg-pink-500"
+                        style={
+                          guide.axis === 'x'
+                            ? { left: guide.at * scale, top: 0, width: 1, height: '100%' }
+                            : { top: guide.at * scale, left: 0, height: 1, width: '100%' }
+                        }
+                      />
+                    ))}
+                    {drag?.kind === 'marquee' && (
+                      <div
+                        data-marquee=""
+                        className="pointer-events-none absolute border border-primary bg-primary/10"
+                        style={(() => {
+                          const box = boxFrom(drag.start, drag.current);
+                          return {
+                            left: box.x * scale,
+                            top: box.y * scale,
+                            width: box.width * scale,
+                            height: box.height * scale,
+                          };
+                        })()}
+                      />
+                    )}
+                  </div>
+                </ContextMenuTrigger>
+                <StageMenu
+                  onEditText={(() => {
+                    const id = selection.length === 1 ? selection[0] : undefined;
+                    const object = items.find((item) => item.object.id === id)?.object;
+                    return id && hasText(object) ? () => startEditing(id) : null;
                   })()}
-                {items.map(({ object, rect }) => {
-                  const missing = objectGaps(gaps, object.id, language);
-                  if (missing.length === 0) return null;
-                  return (
-                    <div
-                      key={`gap-${object.id}`}
-                      data-gap={object.id}
-                      aria-hidden="true"
-                      title={describeGaps(missing)}
-                      className="absolute flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-warning font-bold text-[11px] text-white shadow-sm"
-                      style={{ left: (rect.x + rect.width) * scale, top: rect.y * scale }}
-                    >
-                      <LanguagesIcon className="size-3" aria-hidden="true" />
-                    </div>
-                  );
-                })}
-                {guides.map((guide) => (
-                  <div
-                    key={`${guide.axis}${guide.at}`}
-                    data-guide={guide.axis}
-                    className="pointer-events-none absolute bg-pink-500"
-                    style={
-                      guide.axis === 'x'
-                        ? { left: guide.at * scale, top: 0, width: 1, height: '100%' }
-                        : { top: guide.at * scale, left: 0, height: 1, width: '100%' }
-                    }
-                  />
-                ))}
-                {drag?.kind === 'marquee' && (
-                  <div
-                    data-marquee=""
-                    className="pointer-events-none absolute border border-primary bg-primary/10"
-                    style={(() => {
-                      const box = boxFrom(drag.start, drag.current);
-                      return {
-                        left: box.x * scale,
-                        top: box.y * scale,
-                        width: box.width * scale,
-                        height: box.height * scale,
-                      };
-                    })()}
-                  />
-                )}
-              </div>
+                  onSelectAll={() => select(items.map((item) => item.object.id))}
+                />
+              </ContextMenu>
               {editingItem &&
                 hasText(editingItem.object) &&
                 (() => {

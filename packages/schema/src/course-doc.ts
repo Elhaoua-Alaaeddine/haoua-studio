@@ -626,6 +626,25 @@ export class CourseDoc {
     });
   }
 
+  /** Moves an object in its layer's stacking order: to the front or back, or one step. */
+  arrangeObject(address: ObjectAddress, where: 'front' | 'forward' | 'backward' | 'back'): void {
+    this.transact(() => {
+      const layer = this.layer(address.slideId, address.layerId);
+      const order = requireArray<string>(layer, 'objectOrder', 'object order');
+      const objects = requireEntity(layer, 'objects', 'objects');
+      const ids = orderedIds(order, objects);
+      const index = ids.indexOf(address.objectId);
+      if (index === -1) return;
+      const target = {
+        front: ids.length - 1,
+        forward: Math.min(ids.length - 1, index + 1),
+        backward: Math.max(0, index - 1),
+        back: 0,
+      }[where];
+      if (target !== index) moveId(order, objects, address.objectId, target);
+    });
+  }
+
   removeObject(address: ObjectAddress): void {
     this.transact(() => {
       const layer = this.layer(address.slideId, address.layerId);
