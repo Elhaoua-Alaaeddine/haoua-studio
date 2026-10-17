@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 /** The editor in a plain browser, on its in-memory platform (see playwright.config.ts). */
 export const EDITOR = 'http://localhost:5176';
@@ -24,6 +24,12 @@ export async function openEditor(page: Page, { firstLaunch = false } = {}): Prom
     await page.addInitScript(() => window.localStorage.setItem('haoua.sampleShown', '1'));
   }
   await page.goto(EDITOR);
+  if (firstLaunch) {
+    // The first launch builds the sample from scratch, which takes seconds on a busy machine.
+    await expect(
+      page.getByRole('listbox', { name: 'Slides in course order' }).getByRole('option').first(),
+    ).toBeVisible({ timeout: 30_000 });
+  }
 }
 
 export function answerDialogs(page: Page, ...answers: Array<string | null>): Promise<void> {
