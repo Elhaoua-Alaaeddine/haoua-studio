@@ -189,6 +189,8 @@ test('a right-click on a slide picks it and offers slide commands', async ({ pag
   const menu = page.getByRole('menu', { name: 'Slide' });
   await menu.getByRole('menuitem', { name: /^Duplicate slide/ }).click();
   await expect(slides(page)).toHaveCount(6);
+  // Focus lands on the copy once the menu is gone, so the selection stays there.
+  await expect(slides(page).nth(3)).toBeFocused();
   await expect(slides(page).nth(3)).toHaveAttribute('aria-selected', 'true');
 
   await slides(page).nth(3).click({ button: 'right' });

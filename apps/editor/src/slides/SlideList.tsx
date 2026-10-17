@@ -160,7 +160,15 @@ export function SlideList() {
                   ))}
                 </div>
               </ContextMenuTrigger>
-              <ContextMenuContent aria-label={t('menu.slides')}>
+              <ContextMenuContent
+                aria-label={t('menu.slides')}
+                // Focus goes to the slide selected now, not back to the one focused before:
+                // focusing a slide selects it, which would undo what the command picked.
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+                }}
+              >
                 <ContextMenuItem onSelect={add}>
                   <PlusIcon aria-hidden="true" />
                   {t('menu.newSlide')}
