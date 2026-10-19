@@ -1,0 +1,236 @@
+// Local Moodle for testing packages (docs/verification/moodle.md). Uses the official
+// moodlehq/moodle-docker setup, cloned into private/moodle (never committed), and a shallow
+// clone of Moodle kept in a Docker volume per version. One version runs at a time.
+//
+//   node scripts/moodle/moodle.mjs get                 clone moodle-docker
+//   node scripts/moodle/moodle.mjs up <4.5|5.3>        start, install if needed, set up, upload the package
+//   node scripts/moodle/moodle.mjs test [4.5|5.3|all]  up, run e2e/moodle, stop (pnpm test:moodle)
+//   node scripts/moodle/moodle.mjs report <4.5|5.3> [activity]   what Moodle recorded, as JSON
+//   node scripts/moodle/moodle.mjs stop <4.5|5.3>      stop the containers, keep the site
+//   node scripts/moodle/moodle.mjs down <4.5|5.3>      remove the containers, database and code
+//   node scripts/moodle/moodle.mjs remove              down both, delete the images and private/moodle
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+const HOME = join(ROOT, 'private', 'moodle');
+const DOCKER = join(HOME, 'moodle-docker');
+const SCRIPTS = join(ROOT, 'scripts', 'moodle');
+const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
+
+const VERSIONS = {
+  4.5: { branch: 'MOODLE_405_STABLE', project: 'haoua-moodle-405', port: 8045, public: false },
+  5.3: { branch: 'MOODLE_503_STABLE', project: 'haoua-moodle-503', port: 8053, public: true },
+};
+const IMAGES = ['moodlehq/moodle-php-apache:8.3', 'postgres:17', 'alpine/git'];
+
+function version(name) {
+  const found = VERSIONS[name];
+  if (!found) throw new Error(`Unknown Moodle version "${name}". Use 4.5 or 5.3.`);
+  return { name, ...found };
+}
+
+function run(command, args, options = {}) {
+  console.log(`> ${command} ${args.join(' ')}`);
+  return execFileSync(command, args, { stdio: 'inherit', ...options });
+}
+
+/** docker compose for one version, with moodle-docker's files and ours. */
+function compose(v, args, options = {}) {
+  const files = ['base.yml', 'db.pgsql.yml', 'webserver.port.yml'].map((f) => join(DOCKER, f));
+  files.push(join(SCRIPTS, 'compose.haoua.yml'));
+  if (v.public) files.push(join(SCRIPTS, 'compose.public.yml'));
+  const env = {
+    ...process.env,
+    COMPOSE_PROJECT_NAME: v.project,
+    // base.yml needs a folder here; compose.haoua.yml mounts the code volume over it.
+    MOODLE_DOCKER_WWWROOT: HOME,
+    ASSETDIR: join(DOCKER, 'assets'),
+    MOODLE_DOCKER_DB: 'pgsql',
+    MOODLE_DOCKER_PHP_VERSION: '8.3',
+    MOODLE_DOCKER_WEB_HOST: 'localhost',
+    MOODLE_DOCKER_WEB_PORT: String(v.port),
+    MOODLE_DOCKER_BROWSER_TAG: 'unused',
+    MOODLE_DOCKER_TIMEOUT_FACTOR: '1',
+    HAOUA_MOODLE_SCRIPTS: join(SCRIPTS, 'php'),
+    HAOUA_MOODLE_SCRIPTS_ROOT: SCRIPTS,
+    HAOUA_MOODLE_PACKAGE_DIR: join(ROOT, 'out'),
+  };
+  const fileArgs = files.flatMap((file) => ['-f', file]);
+  return execFileSync('docker', ['compose', ...fileArgs, ...args], {
+    stdio: 'inherit',
+    env,
+    ...options,
+  });
+}
+
+/** Runs PHP in the web server, from Moodle's folder. */
+function php(v, args, options = {}) {
+  return compose(v, ['exec', '-T', 'webserver', 'php', ...args], options);
+}
+
+function get() {
+  mkdirSync(HOME, { recursive: true });
+  if (!existsSync(DOCKER)) {
+    run('git', ['clone', '--depth', '1', 'https://github.com/moodlehq/moodle-docker.git', DOCKER]);
+  }
+}
+
+/** Runs a shell command in a throwaway container with the version's code volume at /code. */
+function inCodeVolume(v, script, input) {
+  return execFileSync(
+    'docker',
+    [
+      'run',
+      '--rm',
+      '-i',
+      '--entrypoint',
+      'sh',
+      '-v',
+      `${v.project}_code:/code`,
+      'alpine/git',
+      '-c',
+      script,
+    ],
+    {
+      input,
+      encoding: 'utf8',
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'inherit'],
+    },
+  );
+}
+
+/** A shallow clone of the version's Moodle branch in its code volume, made once. */
+function cloneCode(v) {
+  const present = inCodeVolume(v, 'test -f /code/composer.json && echo yes || echo no').trim();
+  if (present === 'yes') return;
+  console.log(`Cloning Moodle ${v.name} (${v.branch}) into the volume ${v.project}_code…`);
+  inCodeVolume(
+    v,
+    `git clone --quiet --depth 1 --single-branch --branch ${v.branch} https://github.com/moodle/moodle.git /tmp/moodle && cp -a /tmp/moodle/. /code/`,
+  );
+}
+
+/** config.php from moodle-docker's template; mail is off, as there is no mail service. */
+function writeConfig(v) {
+  const template = readFileSync(join(DOCKER, 'config.docker-template.php'), 'utf8');
+  const setup = "require_once(__DIR__ . '/lib/setup.php');";
+  if (!template.includes(setup)) throw new Error('moodle-docker config template changed');
+  // No developer footer or debugging messages either: pages look as on a real site.
+  const ours = [
+    '$CFG->noemailever = true;',
+    '$CFG->perfdebug = 7;',
+    '$CFG->debugpageinfo = 0;',
+    '$CFG->debugdisplay = 0;',
+  ].join('\n');
+  const config = template.replace(setup, `${ours}\n\n${setup}`);
+  inCodeVolume(v, 'cat > /code/config.php', config);
+}
+
+function waitForDatabase(v) {
+  for (let i = 0; i < 60; i++) {
+    const ready = spawnSync('docker', ['exec', `${v.project}-db-1`, 'pg_isready', '-U', 'moodle']);
+    if (ready.status === 0) return;
+    spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 2000)']);
+  }
+  throw new Error('The Moodle database did not start.');
+}
+
+function installed(v) {
+  const probe = spawnSync(
+    'docker',
+    ['exec', `${v.project}-webserver-1`, 'php', 'admin/cli/cfg.php', '--name=release'],
+    { encoding: 'utf8' },
+  );
+  return probe.status === 0 && probe.stdout.trim() !== '';
+}
+
+function up(name) {
+  const v = version(name);
+  get();
+  for (const other of Object.keys(VERSIONS).filter((n) => n !== name)) stop(other, true);
+  // Compose makes the code volume; it is filled before the web server starts.
+  compose(v, ['create', 'webserver']);
+  cloneCode(v);
+  writeConfig(v);
+  compose(v, ['up', '-d', 'webserver']);
+  waitForDatabase(v);
+  if (!installed(v)) {
+    php(v, [
+      'admin/cli/install_database.php',
+      '--agree-license',
+      '--fullname=Haoua test Moodle',
+      '--shortname=haoua',
+      '--summary=Local test site for Haoua Studio packages',
+      '--adminpass=test',
+      '--adminemail=admin@example.com',
+    ]);
+  }
+  if (!existsSync(PACKAGE)) run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
+  php(v, ['/haoua/setup.php', `--package=/haoua-package/${PACKAGE.split(/[\\/]/).pop()}`]);
+  console.log(`Moodle ${name} is ready at http://localhost:${v.port}/ (admin / test).`);
+}
+
+function stop(name, quiet = false) {
+  if (!existsSync(DOCKER)) return;
+  compose(version(name), ['stop'], quiet ? { stdio: 'ignore' } : {});
+}
+
+/** Removes the containers, the database and the code volume of one version. */
+function down(name) {
+  if (!existsSync(DOCKER)) return;
+  compose(version(name), ['down', '--volumes']);
+}
+
+function report(name, activity = 'haoua-main') {
+  const out = php(version(name), ['/haoua/report.php', `--activity=${activity}`], {
+    stdio: 'pipe',
+  });
+  process.stdout.write(out);
+}
+
+function test(names) {
+  run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
+  let failed = false;
+  for (const name of names) {
+    up(name);
+    const result = spawnSync(
+      'pnpm',
+      ['exec', 'playwright', 'test', '--config', 'playwright.moodle.config.ts'],
+      { cwd: ROOT, stdio: 'inherit', shell: true, env: { ...process.env, HAOUA_MOODLE: name } },
+    );
+    if (result.status !== 0) failed = true;
+    stop(name);
+  }
+  if (failed) process.exit(1);
+}
+
+function remove() {
+  for (const name of Object.keys(VERSIONS)) down(name);
+  spawnSync('docker', ['image', 'rm', ...IMAGES], { stdio: 'inherit' });
+  rmSync(HOME, { recursive: true, force: true });
+  console.log('Removed the local Moodle sites, their images and private/moodle.');
+}
+
+const all = (arg) => (!arg || arg === 'all' ? Object.keys(VERSIONS) : [arg]);
+const [command, arg, extra] = process.argv.slice(2);
+const commands = {
+  get,
+  up: () => up(arg),
+  test: () => test(all(arg)),
+  report: () => report(arg, extra),
+  stop: () => stop(arg),
+  down: () => down(arg),
+  remove,
+};
+if (!commands[command]) {
+  console.error(
+    readFileSync(new URL(import.meta.url), 'utf8')
+      .split('\n')
+      .slice(0, 12)
+      .join('\n'),
+  );
+  process.exit(1);
+}
+commands[command]();

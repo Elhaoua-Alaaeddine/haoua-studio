@@ -334,3 +334,9 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - H7 pre-publish check: text missing in one language is a warning; text missing in both, an empty question or no right answer is an error that blocks publishing.
   - Shuffle: a new order on every retry (decision 34 Decided). The Arabic failed-result message is approved.
   - A release checklist (`docs/verification/release.md`) runs `pnpm test:app` before every release.
+- **20 Oct 2026 (local Moodle harness):**
+  - `pnpm test:moodle` runs checkpoint scenarios 1 to 7 and relaunch after a pass in local Moodle 4.5 and 5.3 (`docs/verification/moodle.md`). Both pass, apart from one bug it found.
+  - Stage H inputs from it:
+    - H2: relaunching after a pass in the same attempt ("Force new attempt: No") reports incomplete over Moodle's completed. The player must not lower a status the LMS already holds; the Moodle test is marked as an expected failure until then.
+    - H1: Moodle doesn't pass the learner's profile language (`cmi.learner_preference.language` is empty on a first launch).
+    - H4: Moodle's Interactions report shows only SCORM 1.2 interactions; our 2004 data is stored correctly and readable on each attempt's details page.

@@ -8,6 +8,12 @@ A manual check of the first package in SCORM Cloud and in our LMS, before the ed
 - Rebuild it any time with `pnpm package:sample`.
 - Automated tests already play this exact package in a test LMS (scorm-again) in Chromium, Firefox and WebKit. This checklist covers what only a real LMS can show: its import, its player frame and its reports.
 
+## Our LMS: local Moodle for now
+
+Our LMS is a customised Moodle 4.5 LTS, moving to 5.3 LTS (decision 36), and it can't be reached for testing yet. Until it can, `pnpm test:moodle` replaces the manual LMS runs below. It runs scenarios 1 to 7 and relaunch after a pass in local copies of Moodle 4.5 and 5.3, reads the results back from Moodle, and saves the report screenshots (`moodle.md`).
+
+"Package passes our LMS" stays unticked: it needs our real LMS or its 5.3 test site, because our customisations aren't in the local copies. SCORM Cloud is still run by hand.
+
 ## Run in SCORM Cloud, then in our LMS
 
 Upload the zip as a new course, then launch it once for each scenario. Note anything that looks wrong, with a screenshot.

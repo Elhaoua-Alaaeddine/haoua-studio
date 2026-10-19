@@ -1,0 +1,5 @@
+# Moodle 5.1 and later serve from public/, with r.php routing everything else.
+services:
+  webserver:
+    volumes:
+      - "${HAOUA_MOODLE_SCRIPTS_ROOT}/apache-public.conf:/etc/apache2/sites-enabled/000-default.conf:ro"

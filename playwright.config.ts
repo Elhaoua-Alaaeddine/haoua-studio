@@ -43,18 +43,23 @@ export default defineConfig({
     },
   ],
   // Courses play in every browser; the editor only ever runs in WebView2, which is Chromium.
-  // e2e/app drives the real desktop app instead: pnpm test:app (playwright.app.config.ts).
+  // e2e/app drives the real desktop app (pnpm test:app) and e2e/moodle a local Moodle
+  // (pnpm test:moodle), each with its own config.
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /e2e[\\/]app[\\/]/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /e2e[\\/](app|moodle)[\\/]/,
+    },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testIgnore: /e2e[\\/](editor|app)[\\/]/,
+      testIgnore: /e2e[\\/](editor|app|moodle)[\\/]/,
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: /e2e[\\/](editor|app)[\\/]/,
+      testIgnore: /e2e[\\/](editor|app|moodle)[\\/]/,
     },
   ],
 });

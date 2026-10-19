@@ -1,0 +1,13 @@
+# Haoua's additions to moodle-docker's base.yml (docs/verification/moodle.md).
+services:
+  webserver:
+    volumes:
+      # Moodle's code, shallow-cloned into a Docker volume: PHP reads it many times faster
+      # than files shared from Windows (an install took minutes instead of about an hour).
+      - "code:/var/www/html"
+      # Our setup and report scripts, and the folder with the package to upload.
+      - "${HAOUA_MOODLE_SCRIPTS}:/haoua:ro"
+      - "${HAOUA_MOODLE_PACKAGE_DIR}:/haoua-package:ro"
+
+volumes:
+  code:
