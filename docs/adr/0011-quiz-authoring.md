@@ -55,6 +55,9 @@ The Result tab holds the Passed and Failed layers, and points to Course settings
 ## Consequences
 
 - Authors build a question by filling a form, and design its look on the stage as on any slide.
-- Empty choices and questions without a right answer can still be published. The pre-publish check (stage H) must flag them, along with empty question text.
+- The pre-publish check (stage H) sorts quiz problems as the user decided on 19 Oct:
+  - **Warning:** text missing in one language. Learners then get the other language, as the player falls back to it.
+  - **Error, blocks publishing:** text missing in both languages, an empty question, or a question with no right answer.
+- 19 Oct 2026: the user confirmed a new choice order on every retry (decision 34 Decided).
 - A course with two result slides (one current course has two) waits for Phase 2.
 - Changing a reporting ID after learners have answered splits the LMS report. Keeping the IDs under Advanced, with a warning in their help text, is the guard for now.

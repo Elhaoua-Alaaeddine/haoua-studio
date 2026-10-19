@@ -328,3 +328,9 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - Quiz authoring as decided in ADR 0011 (decisions 33 to 35): quiz slides from the New slide split button, a Question or Result tab in the side panel, reporting IDs under Advanced, one result slide per course in Phase 1.
   - Shuffle keeps the order for the attempt (resume, language switch) and shuffles again for a retry.
   - Added to H7: the pre-publish check also flags empty choices, a question without a right answer and an empty question text.
+- **19 Oct 2026 (after stage G):**
+  - Our LMS is a customised, self-hosted Moodle 4.5 LTS, moving to 5.3 LTS; packages must work on both (decision 36). Moodle supports SCORM 2004 only partly and 1.2 fully: stage H keeps that in mind.
+  - Before stage H: a local Moodle harness (moodle-docker, Moodle 4.5 and 5.3 one at a time, `pnpm test:moodle`) runs checkpoint scenarios 1 to 7 and reads the results back. It replaces manual LMS runs until the real LMS can be reached; "Package passes our LMS" stays unticked until then. Approved by the user; moodle-docker and Moodle are run as tools outside the repo, not dependencies.
+  - H7 pre-publish check: text missing in one language is a warning; text missing in both, an empty question or no right answer is an error that blocks publishing.
+  - Shuffle: a new order on every retry (decision 34 Decided). The Arabic failed-result message is approved.
+  - A release checklist (`docs/verification/release.md`) runs `pnpm test:app` before every release.

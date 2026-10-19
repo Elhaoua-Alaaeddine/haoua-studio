@@ -50,13 +50,16 @@ Done when the slide order and the copied button are right, and the undo removed 
 
 Watch: do they use Ctrl+D, Alt+↑/↓, right-click menus or drag? Does Ctrl+C/Ctrl+V work for them with the Arabic layout on?
 
-### 5. Check the quiz like a learner
+### 5. Build a question and check it like a learner
 
-"Preview the question slide in Arabic. Give a wrong answer and check what an LMS would record. Then go straight back to edit that slide."
+"After slide 3 of the sample, add a multiple-choice question: 'What should you do with an unexpected attachment?', with three answers, in English and Arabic, and mark the right one. Change the feedback so the Incorrect layer explains why, in both languages. Then preview the question in Arabic, give a wrong answer, check what an LMS would record, and go straight back to edit the slide."
 
-Done when they answered in the preview, found the incorrect answer (`Q01_…, incorrect`) in the LMS log, and used "Edit this slide".
+Done when:
+- the question, its three answers and both feedback messages exist in both languages, and one answer is marked right;
+- they answered wrongly in the Arabic preview and saw the ✗ and their own Incorrect message;
+- they found the incorrect answer (`Q02_…, incorrect`) in the LMS log and used "Edit this slide".
 
-Watch: do they find Preview (or Shift+F5)? Do they understand the LMS log? Do they notice the ✗ mark on their answer?
+Watch: do they find "New slide ▾" and the Question tab? Do they type the question on the slide or look for it in the form? Do they find the feedback layers? Do they understand the LMS log?
 
 ## After the session
 

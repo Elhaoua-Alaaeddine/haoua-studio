@@ -7,7 +7,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 ## Phase 0: before writing code
 
 - [x] Settle decisions 2 and 10 (Windows, fonts)
-- [ ] Name the LMS we test on
+- [x] Name the LMS we test on
 - [x] Confirm the app name (decision 15)
 - [x] Get a SCORM Cloud account (free tier) for package testing
 - [ ] Get a test course and test learner account on our real LMS
