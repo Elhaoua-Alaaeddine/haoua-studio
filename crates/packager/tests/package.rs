@@ -96,7 +96,9 @@ fn compresses_jpeg_photos_and_leaves_other_pictures_as_they_are() {
     });
     let mut bytes = Vec::new();
     image::DynamicImage::ImageRgb8(picture)
-        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 98))
+        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut bytes, 98,
+        ))
         .unwrap();
     fs::write(&photo, &bytes).unwrap();
     input.assets.push(AssetFile {
