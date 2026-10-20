@@ -7,25 +7,31 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
 ## What it does
 
 `pnpm test:moodle` does the following for Moodle 4.5, then 5.3, one at a time to save memory:
-1. Builds the current package (`pnpm package:sample`).
+1. Builds the current package both ways (decision 37): `pnpm package:sample` (SCORM 2004) and `pnpm package:sample12` (SCORM 1.2).
 2. Starts Moodle with the official [moodlehq/moodle-docker](https://github.com/moodlehq/moodle-docker) setup, and installs it the first time.
 3. Sets it up with `scripts/moodle/php/setup.php`:
    - the Arabic language pack;
    - a course;
-   - learners: `en1`–`en5` and `relno`, `relnew` in English, and `ar1` with Arabic as profile language;
-   - two SCORM activities made from the current package, both with "Display course structure in player: Hidden", "Show navigation: No" and the current window:
-     - one with "Force new attempt: No";
-     - one with "When previous attempt completed, passed or failed".
+   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, and `ar1` with Arabic as profile language;
+   - SCORM activities, all with "Display course structure in player: Hidden", "Show navigation: No" and the current window:
+     - the 2004 package with "Force new attempt: No";
+     - the 2004 package with "When previous attempt completed, passed or failed";
+     - the 1.2 package with "Force new attempt: No";
+     - a Storyline export, only if one is at `private/storyline-comparison.zip` (see below).
 
    The activities are made again on every run, so each run starts with no attempts. That is how the current package is uploaded.
-4. Runs `e2e/moodle/checkpoint.spec.ts` in Chromium. It covers checkpoint scenarios 1 to 7 (`scorm-checkpoint.md`) and relaunch after a pass in both modes. It logs in as each learner, presses Enter, plays the course in Moodle's player and leaves with "Exit activity".
+4. Runs `e2e/moodle/` in Chromium:
+   - `checkpoint.spec.ts`: checkpoint scenarios 1 to 7 (`scorm-checkpoint.md`) and relaunch after a pass in both modes, with the 2004 package;
+   - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package.
+
+   Each test logs in as each learner, presses Enter, plays the course in Moodle's player and leaves with "Exit activity".
 5. Reads each result back from Moodle's own tables (`scripts/moodle/php/report.php`): every SCORM element exactly as stored, the activity completion and the gradebook grade.
 6. Stops that Moodle.
 
 Screenshots for review go to `out/moodle/<version>/`:
-- `interactions-report.png`: the Interactions report, every column on.
-- `learner-interactions-ar.png`: one learner's interactions page.
-- `attempt-details-ar.png`: that attempt's stored elements, including the Arabic description.
+- `scorm2004-interactions-report.png` and `scorm12-interactions-report.png`: the Interactions report, every column on.
+- `scorm2004-learner-interactions-ar.png` and `scorm12-learner-interactions.png`: one learner's interactions page.
+- `scorm2004-attempt-details-ar.png` and `scorm12-attempt-details.png`: that attempt's stored elements. The 2004 one includes the Arabic description; SCORM 1.2 has no description field.
 - Arabic result, Arabic-profile launch and the two relaunches.
 
 It isn't in CI or the pre-push hook: it needs Docker and takes a few minutes per version. The release checklist runs it (`release.md`).
@@ -71,8 +77,23 @@ pnpm moodle remove
 
 It takes down both versions, with their code and database volumes, deletes the three images and deletes `private/moodle`. Other Docker projects on the machine are not touched: everything here is named `haoua-moodle-405` or `haoua-moodle-503`. If another project uses `postgres:17` or `alpine/git`, Docker keeps that image and says so.
 
+## Comparing a Storyline export
+
+To see how today's Storyline courses look in the same reports, put a SCORM 2004 export at `private/storyline-comparison.zip`. `private/` is gitignored: never commit the export, its screenshots or anything else made from it.
+
+1. `pnpm moodle up 5.3` (or `4.5`). Setup adds a "Storyline comparison" activity from the export.
+2. Log in as `story` / `Learner-1!` and take the course once, answering a question or two.
+3. Log in as `admin` / `test` and open the activity's Reports: the Interactions report, then the learner's attempt (its interactions page and its tracks page).
+4. Save the screenshots under `private/`, not `out/`.
+5. `pnpm moodle stop 5.3`.
+
+It is a manual run: a Storyline course can't be played by a generic script.
+
 ## What it found (19–20 Oct 2026)
 
-- **SCORM 2004 interactions don't appear in Moodle's Interactions report**, in either version. The report reads only SCORM 1.2 element names (`cmi.interactions_N.id`, `.student_response`). Moodle stores our 2004 data correctly (`cmi.interactions.0.id = Q01`, `learner_response = Q01_C`, `result = correct`, the `{lang=ar}` description). It shows on each attempt's details page, and the Arabic is readable there. A SCORM 1.2 package (stage H) would fill the report's response and result columns; SCORM 1.2 has no description field, so the question text can't appear there either way.
-- **Moodle doesn't pass the learner's profile language** (`cmi.learner_preference.language` is empty on a first launch), so an Arabic-profile learner starts in the course's default language.
-- **Relaunch after a pass with "Force new attempt: No" downgrades completed to incomplete.** Moodle reopens the same attempt, and the player starts afresh and reports "incomplete". Moodle keeps the activity complete and the grade at 100, but the SCORM status is wrong. To be fixed in stage H; the test is marked as an expected failure until then.
+- **SCORM 2004 interactions don't appear in Moodle's Interactions report**, in either version. The report reads only SCORM 1.2 element names (`cmi.interactions_N.id`, `.student_response`). Moodle stores our 2004 data correctly (`cmi.interactions.0.id = Q01`, `learner_response = Q01_C`, `result = correct`, the `{lang=ar}` description). It shows on each attempt's details page, and the Arabic is readable there.
+- **SCORM 1.2 fills the report** (stage H, 20 Oct): response `c`, right answer `c`, result `correct` (and `b`, `wrong` for the failed try). The answers are letters by authored position. SCORM 1.2 has no description field, so the question text can't appear either way; the admins choose the standard at Publish (decision 37).
+- **Moodle doesn't pass the learner's profile language** (`cmi.learner_preference.language` is empty on a first launch). Since stage H the player takes the language of the top-most page it can read, which is Moodle's and follows the profile, so an Arabic-profile learner starts in Arabic (ADR 0006).
+- **Relaunch after a pass with "Force new attempt: No"** reopened the same attempt, and the player reported "incomplete" over "completed". Since stage H the player never lowers what the LMS holds (ADR 0006):
+  - **SCORM 1.2:** fixed. Moodle hands the relaunch its stored data, so the pass stays, and a worse retake keeps the score at 100.
+  - **SCORM 2004: still open.** After a normal exit, Moodle follows the standard (RTE 4.2.8) and hands the relaunch a blank data model, so the course can't see the pass. The player then writes "incomplete" again. The fix is to exit with "suspend" after a pass too, which changes decision 30, so it waits for the user. The test stays marked as an expected failure.

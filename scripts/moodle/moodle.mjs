@@ -18,6 +18,9 @@ const HOME = join(ROOT, 'private', 'moodle');
 const DOCKER = join(HOME, 'moodle-docker');
 const SCRIPTS = join(ROOT, 'scripts', 'moodle');
 const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
+const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
+/** A Storyline export to compare, if the user put one there (never committed). */
+const STORYLINE = join(ROOT, 'private', 'storyline-comparison.zip');
 
 const VERSIONS = {
   4.5: { branch: 'MOODLE_405_STABLE', project: 'haoua-moodle-405', port: 8045, public: false },
@@ -56,6 +59,7 @@ function compose(v, args, options = {}) {
     HAOUA_MOODLE_SCRIPTS: join(SCRIPTS, 'php'),
     HAOUA_MOODLE_SCRIPTS_ROOT: SCRIPTS,
     HAOUA_MOODLE_PACKAGE_DIR: join(ROOT, 'out'),
+    HAOUA_MOODLE_PRIVATE_DIR: join(ROOT, 'private'),
   };
   const fileArgs = files.flatMap((file) => ['-f', file]);
   return execFileSync('docker', ['compose', ...fileArgs, ...args], {
@@ -167,8 +171,14 @@ function up(name) {
       '--adminemail=admin@example.com',
     ]);
   }
-  if (!existsSync(PACKAGE)) run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
-  php(v, ['/haoua/setup.php', `--package=/haoua-package/${PACKAGE.split(/[\\/]/).pop()}`]);
+  if (!existsSync(PACKAGE) || !existsSync(PACKAGE_12)) packageSample();
+  const fileName = (file) => file.split(/[\\/]/).pop();
+  php(v, [
+    '/haoua/setup.php',
+    `--package=/haoua-package/${fileName(PACKAGE)}`,
+    `--package12=/haoua-package/${fileName(PACKAGE_12)}`,
+    ...(existsSync(STORYLINE) ? [`--storyline=/haoua-private/${fileName(STORYLINE)}`] : []),
+  ]);
   console.log(`Moodle ${name} is ready at http://localhost:${v.port}/ (admin / test).`);
 }
 
@@ -190,8 +200,14 @@ function report(name, activity = 'haoua-main') {
   process.stdout.write(out);
 }
 
-function test(names) {
+/** The sample, published both ways (decision 37), for the admins to compare. */
+function packageSample() {
   run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
+  run('pnpm', ['package:sample12'], { cwd: ROOT, shell: true });
+}
+
+function test(names) {
+  packageSample();
   let failed = false;
   for (const name of names) {
     up(name);

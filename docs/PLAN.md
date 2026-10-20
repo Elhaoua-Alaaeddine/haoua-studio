@@ -340,3 +340,9 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
     - H2: relaunching after a pass in the same attempt ("Force new attempt: No") reports incomplete over Moodle's completed. The player must not lower a status the LMS already holds; the Moodle test is marked as an expected failure until then.
     - H1: Moodle doesn't pass the learner's profile language (`cmi.learner_preference.language` is empty on a first launch).
     - H4: Moodle's Interactions report shows only SCORM 1.2 interactions; our 2004 data is stored correctly and readable on each attempt's details page.
+- **20 Oct 2026 (stage H):**
+  - SCORM Cloud passes scenarios 1 to 3 in both languages with the rebuilt package; the checklist item is ticked.
+  - The player never lowers what the LMS already holds: a passed learner stays passed and completed, and a retake reports the best score (ADR 0006). It works with SCORM 1.2 in Moodle; with SCORM 2004, Moodle hands a relaunch after a normal exit a blank data model, so the pass is invisible. Exiting with `suspend` after a pass would fix it but changes decision 30, so it waits for the user, and that Moodle test stays an expected failure.
+  - Decision 1 stays: SCORM 2004 is the default, and the standard (2004 or 1.2) is chosen at Publish (decision 37, ADR 0012). The Moodle harness publishes the sample both ways and saves the Interactions report and attempt details for each.
+  - Starting language: the LMS learner preference, then the `lang` of the top-most readable page (inside try/catch), then the course default (ADR 0006).
+  - The Storyline comparison runs in the local Moodle once the user puts an export at `private/storyline-comparison.zip`; nothing from it is committed.

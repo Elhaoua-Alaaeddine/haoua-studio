@@ -1,0 +1,74 @@
+import { expect, type FrameLocator, type Page } from '@playwright/test';
+import { type LearnerReport, MOODLE_URL } from './moodle-cli.mjs';
+
+// What every Moodle spec does as a learner: log in, launch, play, leave, and read results.
+
+export const PASSWORD = 'Learner-1!';
+export const WORDS = {
+  en: { start: 'English', next: 'Next', submit: 'Submit', go: 'Continue' },
+  ar: { start: 'العربية', next: 'التالي', submit: 'إرسال', go: 'متابعة' },
+};
+export const ANSWERS = {
+  en: { right: /Report the email/, wrong: /Reply to the email/ },
+  ar: { right: /الإبلاغ عن الرسالة/, wrong: /الرد على الرسالة/ },
+};
+
+export async function login(page: Page, username: string, password = PASSWORD) {
+  await page.context().clearCookies();
+  await page.goto(`${MOODLE_URL}/login/index.php`);
+  await page.locator('#username').fill(username);
+  await page.locator('#password').fill(password);
+  await page.locator('#loginbtn').click();
+  await expect(page.locator('#loginbtn')).toHaveCount(0);
+}
+
+/** Opens the activity and presses Enter; returns the course inside Moodle's player frame. */
+export async function launch(page: Page, cmid: number): Promise<FrameLocator> {
+  await page.goto(`${MOODLE_URL}/mod/scorm/view.php?id=${cmid}`);
+  // Enter (mode normal), not Preview (mode browse), which records nothing.
+  await page.locator('#scormviewform button[value="normal"]').click();
+  const course = page.frameLocator('#scorm_object');
+  await expect(course.locator('.haoua-bar')).toBeVisible({ timeout: 30_000 });
+  return course;
+}
+
+/** Leaves with Moodle's "Exit activity" button, as a learner would. */
+export async function exitActivity(page: Page) {
+  // 4.5: a button back to the course. 5.3: a link back to the activity's page.
+  await page
+    .locator('a.btn-secondary[href*="/course/view.php"], a[href*="preventskip=1"]')
+    .first()
+    // Fails fast if a Moodle version changes the markup again.
+    .click({ timeout: 15_000 });
+  await page.waitForURL(/\/(course|mod\/scorm)\/view\.php/);
+}
+
+export async function playToResult(course: FrameLocator, language: 'en' | 'ar', right: boolean) {
+  const words = WORDS[language];
+  await course.locator('.haoua-stage').getByRole('button', { name: words.start }).click();
+  await course.getByRole('button', { name: words.next }).click();
+  await course.getByRole('button', { name: words.next }).click();
+  await answer(course, language, right);
+}
+
+export async function answer(course: FrameLocator, language: 'en' | 'ar', right: boolean) {
+  const words = WORDS[language];
+  await course.getByRole('radio', { name: ANSWERS[language][right ? 'right' : 'wrong'] }).check();
+  await course.getByRole('button', { name: words.submit }).click();
+  await course.locator('.haoua-stage').getByRole('button', { name: words.go }).click();
+}
+
+/** The learner's elements in one attempt, with interactions as a list. */
+export function attempt(report: LearnerReport | undefined, number = 1) {
+  const elements = report?.attempts[String(number)] ?? {};
+  const interactions: Array<Record<string, string>> = [];
+  for (const [key, value] of Object.entries(elements)) {
+    // Moodle stores cmi.interactions.0.id as cmi.interactions_0.id.
+    const match = /^cmi\.interactions[._](\d+)\.(.+)$/.exec(key);
+    if (match?.[1] && match[2]) {
+      const index = Number(match[1]);
+      interactions[index] = { ...interactions[index], [match[2]]: value };
+    }
+  }
+  return { elements, interactions };
+}

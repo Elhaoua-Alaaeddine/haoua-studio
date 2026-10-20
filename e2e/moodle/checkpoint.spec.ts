@@ -1,27 +1,12 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
-import {
-  type LearnerReport,
-  MOODLE_URL,
-  MOODLE_VERSION,
-  moodleReport,
-  screenshotPath,
-} from './moodle-cli.mjs';
+import { expect, test } from '@playwright/test';
+import { ANSWERS, answer, attempt, exitActivity, launch, login, playToResult } from './moodle';
+import { MOODLE_URL, MOODLE_VERSION, moodleReport, screenshotPath } from './moodle-cli.mjs';
 
 // Checkpoint scenarios 1 to 7 (docs/verification/scorm-checkpoint.md) and relaunch after a
 // pass, in a local Moodle (docs/verification/moodle.md). Each scenario has its own learner,
 // so attempts never mix; the results are read back from Moodle's own tables.
 
 // One worker runs them in file order: scenario 6 reads what scenario 2 recorded.
-
-const PASSWORD = 'Learner-1!';
-const WORDS = {
-  en: { start: 'English', next: 'Next', submit: 'Submit', go: 'Continue' },
-  ar: { start: 'العربية', next: 'التالي', submit: 'إرسال', go: 'متابعة' },
-};
-const ANSWERS = {
-  en: { right: /Report the email/, wrong: /Reply to the email/ },
-  ar: { right: /الإبلاغ عن الرسالة/, wrong: /الرد على الرسالة/ },
-};
 
 let main: number;
 let newAttempt: number;
@@ -30,66 +15,6 @@ test.beforeAll(() => {
   main = moodleReport('haoua-main').cmid;
   newAttempt = moodleReport('haoua-newattempt').cmid;
 });
-
-async function login(page: Page, username: string, password = PASSWORD) {
-  await page.context().clearCookies();
-  await page.goto(`${MOODLE_URL}/login/index.php`);
-  await page.locator('#username').fill(username);
-  await page.locator('#password').fill(password);
-  await page.locator('#loginbtn').click();
-  await expect(page.locator('#loginbtn')).toHaveCount(0);
-}
-
-/** Opens the activity and presses Enter; returns the course inside Moodle's player frame. */
-async function launch(page: Page, cmid: number): Promise<FrameLocator> {
-  await page.goto(`${MOODLE_URL}/mod/scorm/view.php?id=${cmid}`);
-  // Enter (mode normal), not Preview (mode browse), which records nothing.
-  await page.locator('#scormviewform button[value="normal"]').click();
-  const course = page.frameLocator('#scorm_object');
-  await expect(course.locator('.haoua-bar')).toBeVisible({ timeout: 30_000 });
-  return course;
-}
-
-/** Leaves with Moodle's "Exit activity" button, as a learner would. */
-async function exitActivity(page: Page) {
-  // 4.5: a button back to the course. 5.3: a link back to the activity's page.
-  await page
-    .locator('a.btn-secondary[href*="/course/view.php"], a[href*="preventskip=1"]')
-    .first()
-    // Fails fast if a Moodle version changes the markup again.
-    .click({ timeout: 15_000 });
-  await page.waitForURL(/\/(course|mod\/scorm)\/view\.php/);
-}
-
-async function playToResult(course: FrameLocator, language: 'en' | 'ar', right: boolean) {
-  const words = WORDS[language];
-  await course.locator('.haoua-stage').getByRole('button', { name: words.start }).click();
-  await course.getByRole('button', { name: words.next }).click();
-  await course.getByRole('button', { name: words.next }).click();
-  await answer(course, language, right);
-}
-
-async function answer(course: FrameLocator, language: 'en' | 'ar', right: boolean) {
-  const words = WORDS[language];
-  await course.getByRole('radio', { name: ANSWERS[language][right ? 'right' : 'wrong'] }).check();
-  await course.getByRole('button', { name: words.submit }).click();
-  await course.locator('.haoua-stage').getByRole('button', { name: words.go }).click();
-}
-
-/** The learner's elements in one attempt, with interactions as a list. */
-function attempt(report: LearnerReport | undefined, number = 1) {
-  const elements = report?.attempts[String(number)] ?? {};
-  const interactions: Array<Record<string, string>> = [];
-  for (const [key, value] of Object.entries(elements)) {
-    // Moodle stores cmi.interactions.0.id as cmi.interactions_0.id.
-    const match = /^cmi\.interactions[._](\d+)\.(.+)$/.exec(key);
-    if (match?.[1] && match[2]) {
-      const index = Number(match[1]);
-      interactions[index] = { ...interactions[index], [match[2]]: value };
-    }
-  }
-  return { elements, interactions };
-}
 
 const learner = (cmid: number, username: string) => {
   const report = moodleReport(cmid === main ? 'haoua-main' : 'haoua-newattempt');
@@ -230,14 +155,20 @@ test('6. Moodle reports: the Arabic question text is readable in the attempt det
   // SCORM 2004 package's answers leave them empty; the screenshot shows what an admin sees.
   await page.goto(`${MOODLE_URL}/mod/scorm/report.php?id=${main}&mode=interactions`);
   await expect(page.locator('table#attempts')).toContainText('en2@example.com');
-  await page.screenshot({ path: screenshotPath('interactions-report.png'), fullPage: true });
+  await page.screenshot({
+    path: screenshotPath('scorm2004-interactions-report.png'),
+    fullPage: true,
+  });
 
   // One learner's attempt: the interactions page, then every stored element.
   const attempt = `id=${main}&user=${en2.userid}&scoid=${report.scoid}&attempt=1`;
   await page.goto(
     `${MOODLE_URL}/mod/scorm/report/userreportinteractions.php?${attempt}&mode=interactions`,
   );
-  await page.screenshot({ path: screenshotPath('learner-interactions-ar.png'), fullPage: true });
+  await page.screenshot({
+    path: screenshotPath('scorm2004-learner-interactions-ar.png'),
+    fullPage: true,
+  });
   await page.goto(
     `${MOODLE_URL}/mod/scorm/report/userreporttracks.php?${attempt}&mode=interactions`,
   );
@@ -245,7 +176,10 @@ test('6. Moodle reports: the Arabic question text is readable in the attempt det
   await expect(tracks).toContainText('cmi.interactions.0.description');
   await expect(tracks).toContainText('{lang=ar}تصلك رسالة بريد إلكتروني من «الدعم الفني»');
   await expect(tracks).toContainText('Q01_C');
-  await page.screenshot({ path: screenshotPath('attempt-details-ar.png'), fullPage: true });
+  await page.screenshot({
+    path: screenshotPath('scorm2004-attempt-details-ar.png'),
+    fullPage: true,
+  });
 });
 
 test('7. A learner whose profile language is Arabic starts in Arabic', async ({ page }) => {

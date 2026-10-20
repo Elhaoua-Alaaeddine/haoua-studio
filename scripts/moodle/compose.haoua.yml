@@ -8,6 +8,8 @@ services:
       # Our setup and report scripts, and the folder with the package to upload.
       - "${HAOUA_MOODLE_SCRIPTS}:/haoua:ro"
       - "${HAOUA_MOODLE_PACKAGE_DIR}:/haoua-package:ro"
+      # private/, for a Storyline export to compare (never committed).
+      - "${HAOUA_MOODLE_PRIVATE_DIR}:/haoua-private:ro"
 
 volumes:
   code:
