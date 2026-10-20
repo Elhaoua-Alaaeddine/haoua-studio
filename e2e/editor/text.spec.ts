@@ -104,3 +104,11 @@ test('Enter edits the selected box from the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('application', { name: /^Stage:/ })).toBeFocused();
 });
+
+test('lists on the stage show their numbers and bullets, as in the published course', async ({
+  page,
+}) => {
+  await openSlide(page, /^Slide 3:/);
+  const list = page.locator('.haoua-editor-stage ol.haoua-list').first();
+  await expect(list).toHaveCSS('list-style-type', 'decimal');
+});

@@ -77,6 +77,19 @@ button.haoua-object {
   padding-inline-start: 1.4em;
 }
 
+/* Said outright, as the browser's defaults: the editor's stage resets list markers away. */
+ul.haoua-list {
+  list-style-type: disc;
+}
+
+ul.haoua-list ul.haoua-list {
+  list-style-type: circle;
+}
+
+ol.haoua-list {
+  list-style-type: decimal;
+}
+
 /* Email addresses and links: one left-to-right unit that wraps only when it can't fit a line. */
 .haoua-token {
   display: inline-block;
