@@ -189,8 +189,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] (Phase 1) Empty states explain the next step; first launch opens a sample course
 - [ ] (Phase 1) Editor is keyboard-navigable and sharp at 125 to 150% Windows display scaling
 - [ ] (Phase 1) Editor opens in under 3 s; anything slower than 100 ms shows progress
-- [ ] (Phase 1) Security-awareness starter template: language choice, intro, content, scenario, quiz, results
-- [ ] (Phase 1 to 2) Slide templates: click-to-reveal with layers, scrolling policy panel, narrated content slide, multiple choice question, results slide
+- [x] (Phase 1) Security-awareness starter template: language choice, intro, content, scenario, quiz, results (New project, Start from; ADR 0014. Its Arabic text awaits a native-speaker review)
+- [ ] (Phase 1 to 2) Slide templates: click-to-reveal with layers, scrolling policy panel, narrated content slide, multiple choice question, results slide (Phase 1 part done 20 Oct: click-to-reveal, multiple choice, results. The scrolling panel comes in Phase 2, narration in Phase 3)
 - [ ] (Phase 3) Pre-publish check extended to missing captions per language
 
 ## Cross-cutting, check every phase

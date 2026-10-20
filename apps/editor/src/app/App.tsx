@@ -139,8 +139,10 @@ export function App({ platform, storage }: AppProps) {
       busy={busy}
       error={error}
       projectsFolder={projectsFolder}
-      onCreate={(parent, name) =>
-        open(() => createNewProject(platform, parent, name, setSaveError), { inline: true })
+      onCreate={(parent, name, start) =>
+        open(() => createNewProject(platform, parent, name, start, setSaveError), {
+          inline: true,
+        })
       }
       onPickFolder={(start) => platform.pickFolder(start)}
       onOpenFile={async () => {

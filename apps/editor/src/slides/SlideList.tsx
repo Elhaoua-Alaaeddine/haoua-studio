@@ -9,7 +9,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Slide } from '@haoua/course-format';
-import { addQuestionSlide, addResultSlide, type QuestionType } from '@haoua/schema';
+import { addQuestionSlide, addResultSlide, addRevealSlide, type QuestionType } from '@haoua/schema';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -19,6 +19,7 @@ import {
   CopyPlusIcon,
   FileIcon,
   ListChecksIcon,
+  MousePointerClickIcon,
   PlusIcon,
   ScissorsIcon,
   ToggleLeftIcon,
@@ -82,6 +83,7 @@ export function SlideList() {
   const addQuestion = (type: QuestionType) =>
     addQuiz(() => addQuestionSlide(course, slideId, type));
   const addResult = () => addQuiz(() => addResultSlide(course, slideId));
+  const addReveal = () => selectSlide(commit(() => addRevealSlide(course, slideId)));
   // Phase 1 courses have one result slide (more come in Phase 2).
   const hasResult = slides.some((slide) => slide.kind === 'result');
   const duplicate = () => slideId && selectSlide(commit(() => course.duplicateSlide(slideId)));
@@ -150,6 +152,10 @@ export function SlideList() {
               <DropdownMenuItem onSelect={add}>
                 <FileIcon aria-hidden="true" />
                 {t('slides.newBlank')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={addReveal}>
+                <MousePointerClickIcon aria-hidden="true" />
+                {t('slides.newReveal')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
                 <ListChecksIcon aria-hidden="true" />

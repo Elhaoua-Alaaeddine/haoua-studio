@@ -1,4 +1,5 @@
 import {
+  addStarterSlides,
   buildSampleCourse,
   CourseDoc,
   readSchemaVersion,
@@ -6,6 +7,7 @@ import {
   SCHEMA_VERSION,
 } from '@haoua/schema';
 import sampleEmailSvg from '../../../../samples/assets/email-mockup.svg?raw';
+import type { ProjectStart } from '../home/NewProjectDialog';
 import { t } from '../i18n';
 import { extension, joinPath, parentFolder } from '../platform/paths';
 import type { Platform, ProjectInfo } from '../platform/platform';
@@ -31,6 +33,7 @@ export async function createNewProject(
   platform: Platform,
   parent: string,
   name: string,
+  start: ProjectStart,
   onError: ErrorListener,
 ): Promise<OpenedProject> {
   const info = await platform.createProject(parent, name.trim(), SCHEMA_VERSION);
@@ -42,7 +45,8 @@ export async function createNewProject(
     course.initialize({
       title: ARABIC.test(title) ? { en: '', ar: title } : { en: title, ar: '' },
     });
-    course.addSlide();
+    if (start === 'starter') addStarterSlides(course);
+    else course.addSlide();
   });
   await session.flush();
   return { info, session, course, notice: null };

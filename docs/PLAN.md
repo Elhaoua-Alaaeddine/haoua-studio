@@ -353,3 +353,8 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - The user runs the Storyline comparison in the local Moodle as learner `story`.
   - Stage I order: translation table (I1), then starter templates (I2). The polish pass (I3) waits for the user's usability test results; stop after I2 if they haven't arrived.
   - I1: Excel cells use real formatting (bold, italic, underline), with variables as `{Name}` in a distinct colour and in-cell line breaks between paragraphs. Import reads the formatting back from the xlsx XML; it lists rows whose variables differ from the other language instead of importing them, and shows a summary of changed rows to confirm or cancel.
+- **20 Oct 2026 (stage I1 and I2):**
+  - I1: the translation table and its Excel round trip (decision 38, ADR 0013). The checklist item waits for a round trip through real Excel (`docs/verification/translation-table.md`).
+  - I2: New project's "Start from" (the user's choice: in the dialog, starter selected by default), the security-awareness starter and the Click to reveal slide template (decision 39, ADR 0014). The starter's Arabic text needs a native-speaker review.
+  - Found while checking the starter: lists on the editor's stage had no bullets or numbers, because the editor's CSS reset removes list markers. The player now sets them itself.
+  - I3 (polish) waits for the user's usability test results.

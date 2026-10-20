@@ -1,7 +1,7 @@
 import { BookOpenIcon, FilePlusIcon, FolderOpenIcon, XIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
-import { NewProjectDialog } from './NewProjectDialog';
+import { NewProjectDialog, type ProjectStart } from './NewProjectDialog';
 import type { RecentProject } from './recent';
 
 export interface HomeError {
@@ -15,7 +15,7 @@ interface HomeScreenProps {
   busy: boolean;
   error: HomeError | null;
   projectsFolder: string;
-  onCreate(parent: string, name: string): Promise<string | null>;
+  onCreate(parent: string, name: string, start: ProjectStart): Promise<string | null>;
   onPickFolder(start: string): Promise<string | null>;
   onOpenFile(): void;
   onOpenRecent(project: RecentProject): void;

@@ -82,7 +82,7 @@ describe('opening projects', () => {
   it('creates a project with one slide, titled in the language of its name', async () => {
     const platform = new MemoryPlatform();
     const folder = await platform.projectsFolder();
-    const english = await createNewProject(platform, folder, ' Phishing 2027 ', ignore);
+    const english = await createNewProject(platform, folder, ' Phishing 2027 ', 'blank', ignore);
     expect(english.info.root).toBe(`${folder}\\Phishing 2027`);
     const course = toCourseJson(english.session.doc);
     expect(course.title).toEqual({ en: 'Phishing 2027', ar: '' });
@@ -90,18 +90,37 @@ describe('opening projects', () => {
     expect(platform.current?.folder.logs.size).toBe(1);
     await closeOpenedProject(platform, english);
 
-    const arabic = await createNewProject(platform, folder, 'التصيّد', ignore);
+    const arabic = await createNewProject(platform, folder, 'التصيّد', 'blank', ignore);
     expect(toCourseJson(arabic.session.doc).title).toEqual({ en: '', ar: 'التصيّد' });
+  });
+
+  it('starts from the security-awareness starter, saved like any edit', async () => {
+    const platform = new MemoryPlatform();
+    const folder = await platform.projectsFolder();
+    const opened = await createNewProject(platform, folder, 'Password safety', 'starter', ignore);
+    const course = toCourseJson(opened.session.doc);
+    expect(course.title).toEqual({ en: 'Password safety', ar: '' });
+    expect(course.slides.map((slide) => slide.kind)).toEqual([
+      'content',
+      'content',
+      'content',
+      'content',
+      'question',
+      'result',
+    ]);
+    await closeOpenedProject(platform, opened);
+    const reopened = await openProjectFile(platform, opened.info.manifestPath, ignore);
+    expect(toCourseJson(reopened.session.doc).slides).toHaveLength(6);
   });
 
   it('says why a name or place is refused', async () => {
     const platform = new MemoryPlatform();
     const folder = await platform.projectsFolder();
-    await createNewProject(platform, folder, 'Course', ignore);
-    await expect(createNewProject(platform, folder, 'Course', ignore)).rejects.toThrow(
+    await createNewProject(platform, folder, 'Course', 'blank', ignore);
+    await expect(createNewProject(platform, folder, 'Course', 'blank', ignore)).rejects.toThrow(
       /already exists in this folder/,
     );
-    await expect(createNewProject(platform, folder, 'A/B', ignore)).rejects.toThrow(
+    await expect(createNewProject(platform, folder, 'A/B', 'blank', ignore)).rejects.toThrow(
       /can't be used as a name/,
     );
   });
@@ -122,7 +141,7 @@ describe('opening projects', () => {
   it('opens a .haouapkg next to it, as "Name (2)" when Name is taken, and says where', async () => {
     const platform = new MemoryPlatform();
     const folder = await platform.projectsFolder();
-    const original = await createNewProject(platform, folder, 'Course', ignore);
+    const original = await createNewProject(platform, folder, 'Course', 'blank', ignore);
     await closeOpenedProject(platform, original);
     const packagePath = joinPath(folder, 'Course.haouapkg');
     platform.exportPackage(original.info.manifestPath, packagePath);

@@ -108,3 +108,23 @@ test('a project file from Explorer opens straight away', async ({ page }) => {
   );
   await expect(page.getByRole('heading', { name: 'Phishing basics (sample)' })).toBeVisible();
 });
+
+test('a new project starts from the security-awareness starter, or blank', async ({ page }) => {
+  await openEditor(page);
+  const slides = page.getByRole('listbox', { name: 'Slides in course order' }).getByRole('option');
+  await page.getByRole('button', { name: 'New project…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
+  await expect(dialog.getByRole('radio', { name: /Security-awareness starter/ })).toBeChecked();
+  await dialog.getByLabel('Project name').fill('Password safety');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(slides).toHaveCount(6);
+  await expect(slides.first()).toContainText('Choose your language');
+  await expect(slides.last()).toContainText('Your result');
+
+  await page.getByRole('button', { name: 'Close project' }).click();
+  await page.getByRole('button', { name: 'New project…' }).click();
+  await dialog.getByLabel('Project name').fill('Blank one');
+  await dialog.getByRole('radio', { name: /Blank course/ }).check();
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(slides).toHaveCount(1);
+});

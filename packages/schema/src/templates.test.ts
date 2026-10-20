@@ -1,0 +1,95 @@
+import type { Slide } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { checkCourse } from './check';
+import { toCourseJson } from './export';
+import { addRevealSlide, addStarterSlides } from './templates';
+import { newTestCourse } from './test-utils';
+import { translationGaps } from './translation';
+import { createUndoManager } from './undo';
+
+function slideOf(doc: Parameters<typeof toCourseJson>[0], id: string): Slide {
+  const slide = toCourseJson(doc).slides.find((candidate) => candidate.id === id);
+  if (!slide) throw new Error('slide missing');
+  return slide;
+}
+
+describe('click to reveal', () => {
+  it('makes three buttons, each showing its own layer that its Close button hides', () => {
+    const { doc, course } = newTestCourse();
+    const first = course.addSlide();
+    const undo = createUndoManager(doc, { captureTimeoutMs: 0 });
+    const id = addRevealSlide(course, first);
+    expect(course.slideIds()).toEqual([first, id]);
+
+    const slide = slideOf(doc, id);
+    expect(slide.title).toEqual({ en: 'Key points', ar: 'نقاط أساسية' });
+    expect(slide.layers.map((layer) => layer.name)).toEqual(['Point 1', 'Point 2', 'Point 3']);
+    const buttons = slide.base.objects.filter((object) => object.type === 'button');
+    expect(buttons).toHaveLength(3);
+    // The first point is on the left in English and on the right in Arabic.
+    const [one, , three] = buttons;
+    expect(one?.geometry.ar?.x).toBe(three?.geometry.base.x);
+
+    slide.layers.forEach((layer, index) => {
+      const show = slide.base.triggers.find(
+        (trigger) =>
+          trigger.event.type === 'click' &&
+          trigger.event.target.kind === 'object' &&
+          trigger.event.target.objectId === buttons[index]?.id,
+      );
+      expect(show?.actions).toEqual([{ type: 'showLayer', layerId: layer.id }]);
+      expect(layer.triggers[0]?.actions).toEqual([{ type: 'hideLayer', layerId: layer.id }]);
+      expect(JSON.stringify(layer.objects)).toContain('إغلاق');
+    });
+
+    // One undo step.
+    undo.undo();
+    expect(course.slideIds()).toEqual([first]);
+  });
+});
+
+describe('security-awareness starter', () => {
+  it('builds the current courses’ structure in both languages', () => {
+    const { doc, course } = newTestCourse();
+    course.setCourseTitle('en', 'Password safety');
+    course.setCourseTitle('ar', '');
+    addStarterSlides(course);
+    const json = toCourseJson(doc);
+    expect(json.slides.map((slide) => slide.title.en)).toEqual([
+      'Choose your language',
+      'Introduction',
+      'Key points',
+      'What would you do?',
+      'Question',
+      'Your result',
+    ]);
+    expect(json.slides.map((slide) => slide.kind)).toEqual([
+      'content',
+      'content',
+      'content',
+      'content',
+      'question',
+      'result',
+    ]);
+    // The language buttons pick a language and go on; that slide has no Next trigger.
+    const choose = json.slides[0];
+    expect(choose?.base.triggers.map((trigger) => trigger.actions)).toEqual([
+      [
+        { type: 'changeLanguage', language: 'en' },
+        { type: 'jumpToSlide', target: { kind: 'next' } },
+      ],
+      [
+        { type: 'changeLanguage', language: 'ar' },
+        { type: 'jumpToSlide', target: { kind: 'next' } },
+      ],
+    ]);
+
+    // Every slide text is in both languages; only the course title (one language, from the
+    // project name) waits for a translation.
+    expect(translationGaps(json)).toEqual([{ field: 'courseTitle', missing: 'ar' }]);
+    // The question is still to be written, so publishing waits for it.
+    const errors = checkCourse(json).filter((issue) => issue.severity === 'error');
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.every((issue) => issue.slideId === json.slides[4]?.id)).toBe(true);
+  });
+});

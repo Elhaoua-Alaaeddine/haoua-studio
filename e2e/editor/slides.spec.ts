@@ -127,3 +127,24 @@ test('deleting every slide leaves a hint on what to do next', async ({ page }) =
   );
   await expect(page.getByText('Add a slide to start building your course.')).toBeVisible();
 });
+
+test('Click to reveal adds a slide whose buttons each open their own layer', async ({ page }) => {
+  await openSample(page);
+  await slideList(page).getByRole('option').nth(1).click();
+  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  await page.getByRole('menuitem', { name: 'Click to reveal' }).click();
+  await expect.poll(async () => (await names(page))[2]).toBe('Slide 3: Key points');
+  await expect(slideList(page).getByRole('option').nth(2)).toHaveAttribute('aria-selected', 'true');
+  for (const layer of ['Point 1', 'Point 2', 'Point 3']) {
+    await expect(page.getByRole('option', { name: new RegExp(`^${layer},`) })).toBeVisible();
+  }
+
+  // In the preview, a button opens its layer and Close shuts it.
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = page.frameLocator('iframe[title="Course preview"]');
+  await player.getByRole('button', { name: 'Point 2' }).click();
+  const shown = player.getByText('Write what this point explains.').filter({ visible: true });
+  await expect(shown).toHaveCount(1);
+  await player.getByRole('button', { name: 'Close' }).click();
+  await expect(shown).toHaveCount(0);
+});

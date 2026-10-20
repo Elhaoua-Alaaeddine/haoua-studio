@@ -12,12 +12,15 @@ import {
 import { Input, Label } from '../components/ui/input';
 import { t } from '../i18n';
 
+/** What a new project starts with (ADR 0014). */
+export type ProjectStart = 'starter' | 'blank';
+
 interface NewProjectDialogProps {
   children: ReactNode;
   disabled: boolean;
   defaultFolder: string;
   /** Creates and opens the project; returns an error message to show, or null. */
-  onCreate(parent: string, name: string): Promise<string | null>;
+  onCreate(parent: string, name: string, start: ProjectStart): Promise<string | null>;
   onPickFolder(start: string): Promise<string | null>;
 }
 
@@ -28,12 +31,14 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
   const [folder, setFolder] = useState(props.defaultFolder);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [start, setStart] = useState<ProjectStart>('starter');
   const nameId = useId();
   const errorId = useId();
 
   useEffect(() => {
     if (!open) return;
     setName('');
+    setStart('starter');
     setError(null);
     setFolder(props.defaultFolder);
   }, [open, props.defaultFolder]);
@@ -42,7 +47,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     event.preventDefault();
     if (!name.trim() || working) return;
     setWorking(true);
-    const problem = await props.onCreate(folder, name);
+    const problem = await props.onCreate(folder, name, start);
     setWorking(false);
     if (problem) setError(problem);
     else setOpen(false);
@@ -94,6 +99,26 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               </Button>
             </div>
           </div>
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
+            {(['starter', 'blank'] as const).map((option) => (
+              <label key={option} className="flex items-start gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="project-start"
+                  className="mt-0.5 size-4 accent-primary"
+                  checked={start === option}
+                  onChange={() => setStart(option)}
+                />
+                <span className="grid">
+                  {t(option === 'starter' ? 'newProject.starter' : 'newProject.blank')}
+                  <span className="text-muted-foreground text-xs">
+                    {t(option === 'starter' ? 'newProject.starterHelp' : 'newProject.blankHelp')}
+                  </span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
               {t('common.cancel')}

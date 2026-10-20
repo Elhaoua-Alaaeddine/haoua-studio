@@ -123,6 +123,239 @@ export function addQuestionSlide(
   });
 }
 
+/** A title box across the top of the slide. */
+function addTitle(course: CourseDoc, slideId: string, en: string, ar: string): void {
+  const at = scaler(course);
+  course.addObject(slideId, course.baseLayerId(slideId), {
+    type: 'text',
+    name: 'Title',
+    rect: at({ x: 80, y: 60, width: 1120, height: 90 }),
+    style: { text: { size: 40 } },
+    content: bilingual(en, ar, true),
+  });
+}
+
+/**
+ * A layer that opens over the slide: a panel, its text and a button that closes it, or that
+ * goes to the next slide when `next`. Centred, so the Arabic layout needs no change.
+ */
+function addPanelLayer(
+  course: CourseDoc,
+  slideId: string,
+  name: string,
+  text: { en: string; ar: string },
+  button: { en: string; ar: string; next?: boolean },
+): string {
+  const at = scaler(course);
+  const layer = course.addLayer(slideId, name);
+  course.addObject(slideId, layer, {
+    type: 'shape',
+    name: 'Panel',
+    rect: at({ x: 240, y: 300, width: 800, height: 320 }),
+    decorative: true,
+    style: PANEL,
+  });
+  course.addObject(slideId, layer, {
+    type: 'text',
+    name: 'Text',
+    rect: at({ x: 280, y: 330, width: 720, height: 190 }),
+    content: bilingual(text.en, text.ar),
+  });
+  const close = course.addObject(slideId, layer, {
+    type: 'button',
+    name: button.next ? 'Continue button' : 'Close button',
+    rect: at({ x: 560, y: 540, width: 160, height: 56 }),
+    content: bilingual(button.en, button.ar),
+  });
+  course.addTrigger(slideId, layer, {
+    event: { type: 'click', target: { kind: 'object', objectId: close } },
+    actions: [
+      button.next
+        ? { type: 'jumpToSlide', target: { kind: 'next' } }
+        : { type: 'hideLayer', layerId: layer },
+    ],
+  });
+  return layer;
+}
+
+/**
+ * Click to reveal (ADR 0014) after `afterId`: a title and three buttons in a row, each
+ * showing its own layer with a panel, text and a Close button. Authors delete the buttons they
+ * don't need, with their layers. Returns the slide's ID.
+ */
+export function addRevealSlide(course: CourseDoc, afterId: string | null): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const slideId = course.addSlide({
+      title: { en: 'Key points', ar: 'نقاط أساسية' },
+      index: insertAt(course, afterId),
+    });
+    const base = course.baseLayerId(slideId);
+    addTitle(course, slideId, 'Key points', 'نقاط أساسية');
+    for (let point = 1; point <= 3; point++) {
+      // In Arabic the first point is on the right.
+      const rect = at({ x: 160 + (point - 1) * 360, y: 190, width: 240, height: 64 });
+      const button = course.addObject(slideId, base, {
+        type: 'button',
+        name: `Point ${point} button`,
+        rect,
+        geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
+        content: bilingual(`Point ${point}`, `النقطة ${point}`),
+      });
+      const layer = addPanelLayer(
+        course,
+        slideId,
+        `Point ${point}`,
+        { en: 'Write what this point explains.', ar: 'اكتب ما توضّحه هذه النقطة.' },
+        { en: 'Close', ar: 'إغلاق' },
+      );
+      course.addTrigger(slideId, base, {
+        event: { type: 'click', target: { kind: 'object', objectId: button } },
+        actions: [{ type: 'showLayer', layerId: layer }],
+      });
+    }
+    return slideId;
+  });
+}
+
+/**
+ * A scenario after `afterId`: a situation and two options, each showing its own feedback
+ * layer that closes again, so the learner can try both. Not scored. Returns its ID.
+ */
+export function addScenarioSlide(course: CourseDoc, afterId: string | null): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const slideId = course.addSlide({
+      title: { en: 'What would you do?', ar: 'ماذا ستفعل؟' },
+      index: insertAt(course, afterId),
+    });
+    const base = course.baseLayerId(slideId);
+    addTitle(course, slideId, 'What would you do?', 'ماذا ستفعل؟');
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Situation',
+      rect: at({ x: 80, y: 170, width: 1120, height: 120 }),
+      content: bilingual(
+        'Describe a situation the learner might face at work.',
+        'صِف موقفاً قد يواجهه المتعلّم في العمل.',
+      ),
+    });
+    const options = [
+      { en: 'Option A', ar: 'الخيار أ' },
+      { en: 'Option B', ar: 'الخيار ب' },
+    ];
+    options.forEach((option, index) => {
+      const rect = at({ x: 280 + index * 400, y: 310, width: 320, height: 64 });
+      const button = course.addObject(slideId, base, {
+        type: 'button',
+        name: `${option.en} button`,
+        rect,
+        geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
+        content: bilingual(option.en, option.ar),
+      });
+      const layer = addPanelLayer(
+        course,
+        slideId,
+        option.en,
+        {
+          en: 'Explain what happens if the learner chooses this.',
+          ar: 'اشرح ما يحدث إذا اختار المتعلّم هذا الخيار.',
+        },
+        { en: 'Close', ar: 'إغلاق' },
+      );
+      course.addTrigger(slideId, base, {
+        event: { type: 'click', target: { kind: 'object', objectId: button } },
+        actions: [{ type: 'showLayer', layerId: layer }],
+      });
+    });
+    return slideId;
+  });
+}
+
+/**
+ * The security-awareness starter (ADR 0014): language choice, intro, key points, scenario,
+ * question and result, in English and Arabic, added to an empty course. Text the author must
+ * replace says so; the question starts empty, so the pre-publish check asks for it.
+ */
+export function addStarterSlides(course: CourseDoc): void {
+  course.transact(() => {
+    const at = scaler(course);
+    // 1. Both languages on one slide; each button picks one and goes on.
+    const choose = course.addSlide({
+      title: { en: 'Choose your language', ar: 'اختر لغتك' },
+      defaultTrigger: false,
+    });
+    const chooseBase = course.baseLayerId(choose);
+    const both: RichText = [
+      {
+        type: 'paragraph',
+        align: 'center',
+        dir: 'auto',
+        content: [{ type: 'text', text: 'Choose your language', marks: { bold: true } }],
+      },
+      {
+        type: 'paragraph',
+        align: 'center',
+        dir: 'auto',
+        content: [{ type: 'text', text: 'اختر لغتك', marks: { bold: true } }],
+      },
+    ];
+    course.addObject(choose, chooseBase, {
+      type: 'text',
+      name: 'Title',
+      rect: at({ x: 140, y: 180, width: 1000, height: 160 }),
+      style: { text: { size: 44 } },
+      content: { en: both, ar: both },
+    });
+    for (const [label, language, x] of [
+      ['English', 'en', 380],
+      ['العربية', 'ar', 660],
+    ] as const) {
+      const button = course.addObject(choose, chooseBase, {
+        type: 'button',
+        name: language === 'en' ? 'English button' : 'Arabic button',
+        rect: at({ x, y: 400, width: 240, height: 72 }),
+        content: { en: paragraphs(label), ar: paragraphs(label) },
+      });
+      course.addTrigger(choose, chooseBase, {
+        event: { type: 'click', target: { kind: 'object', objectId: button } },
+        actions: [
+          { type: 'changeLanguage', language },
+          { type: 'jumpToSlide', target: { kind: 'next' } },
+        ],
+      });
+    }
+
+    // 2. What the course is about.
+    const intro = course.addSlide({ title: { en: 'Introduction', ar: 'مقدمة' } });
+    addTitle(course, intro, 'Write the course title', 'اكتب عنوان الدورة');
+    const objectives = (lead: string, item: string): RichText => [
+      { type: 'paragraph', content: [{ type: 'text', text: lead }] },
+      {
+        type: 'bulletList',
+        items: [1, 2, 3].map(() => [
+          { type: 'paragraph', content: [{ type: 'text', text: item }] },
+        ]),
+      },
+    ];
+    course.addObject(intro, course.baseLayerId(intro), {
+      type: 'text',
+      name: 'Objectives',
+      rect: at({ x: 80, y: 170, width: 1120, height: 400 }),
+      content: {
+        en: objectives('In this course you will learn to:', 'Write a learning objective.'),
+        ar: objectives('في هذه الدورة ستتعلّم:', 'اكتب هدفاً تعليمياً.'),
+      },
+    });
+
+    // 3 to 6. The templates the New slide menu offers.
+    const points = addRevealSlide(course, intro);
+    const scenario = addScenarioSlide(course, points);
+    const question = addQuestionSlide(course, scenario, 'multipleChoice');
+    addResultSlide(course, question);
+  });
+}
+
 /**
  * The result slide after `afterId`: the score, a Passed layer and a Failed layer with a Try
  * again button. The player shows one of the layers when the results are in. Returns its ID.
