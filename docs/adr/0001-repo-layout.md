@@ -32,7 +32,7 @@ Other rules:
 - Each package's `tsconfig.json` sets its own `lib`. `course-format` and `schema` get no DOM types, so browser-only code can't creep into them. `types` defaults to `[]`, so Node globals are opt-in.
 - The editor's stage draws objects with the player's own renderers, so what authors see is what learners get.
 - Biome does linting and formatting in one tool, in place of ESLint and Prettier.
-- CI guards the player boundary: the bundle must not contain Yjs, the player's production dependencies must be MIT, Apache, BSD, ISC or OFL, and the bundle size is tracked.
+- CI guards the player boundary (`scripts/check-player-boundary.mjs`, in `pnpm lint`, and with `--bundle` after the Playwright run): the bundle must not contain Yjs, and the player's production dependencies must be MIT, Apache, BSD, ISC or OFL. The editor and Rust dependencies may also be Zlib or Unicode-3.0 (20 Oct 2026). Tracking the bundle size is still to come (checklist, Performance budget).
 
 ## Consequences
 

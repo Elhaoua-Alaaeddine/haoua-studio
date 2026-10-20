@@ -29,7 +29,10 @@ Stop and wait for the user's answer. Don't work around these:
 - Write tests alongside the code.
 - A new design decision not covered by `docs/DECISIONS.md` gets a short ADR in `docs/adr/NNNN-title.md` (context, decision, consequences) and a one-line row in DECISIONS.md. Tell the user about it.
 - When a UX choice is unclear, describe two options and ask. Don't guess.
-- Only MIT, Apache, BSD, ISC or OFL dependencies. Never GPL or AGPL code in the player runtime.
+- Dependency licences:
+  - Player runtime (anything that ships inside a course): only MIT, Apache, BSD, ISC or OFL. `pnpm lint` checks it (`scripts/check-player-boundary.mjs`).
+  - Editor and Rust dependencies: those, plus Zlib and Unicode-3.0 (approved 20 Oct).
+  - Never GPL or AGPL code in the player runtime.
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.
 - The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.

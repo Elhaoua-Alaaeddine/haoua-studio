@@ -110,7 +110,7 @@ haoua-studio/
 - One player bundle holds all adapters, and `index.html` tells it which one to use.
 - **suspend_data** is versioned compact JSON, compressed with lz-string to ASCII. It uses short stable keys and stores visited slides as a bitset.
 - **Budget test.** It enforces the 4096-character SCORM 1.2 limit against a synthetic course larger than any you have: 60 slides, 40 variables, 15 questions.
-- **Exit.** The player commits on pagehide and when the page is hidden, and terminates exactly once. `cmi.exit` is `normal` once the learner passes and `suspend` otherwise (ADR 0006).
+- **Exit.** The player commits on pagehide and when the page is hidden, and terminates exactly once. `cmi.exit` is always `suspend`, even after a pass (ADR 0006, changed 20 Oct).
 - **Interactions.**
   - SCORM 2004: id is the question's reporting ID, learner_response is the choice's reporting ID, and the description carries `{lang=ar}` or `{lang=en}`.
   - SCORM 1.2: choices report as letters.
@@ -346,3 +346,10 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - Decision 1 stays: SCORM 2004 is the default, and the standard (2004 or 1.2) is chosen at Publish (decision 37, ADR 0012). The Moodle harness publishes the sample both ways and saves the Interactions report and attempt details for each.
   - Starting language: the LMS learner preference, then the `lang` of the top-most readable page (inside try/catch), then the course default (ADR 0006).
   - The Storyline comparison runs in the local Moodle once the user puts an export at `private/storyline-comparison.zip`; nothing from it is committed.
+- **20 Oct 2026 (after stage H):**
+  - Decision 30 changed: `cmi.exit` is always `suspend`, even after a pass, so Moodle hands a SCORM 2004 relaunch its data and the pass stays. The Moodle relaunch test passes on 4.5 and 5.3.
+  - Licences: Zlib and Unicode-3.0 are allowed for editor and Rust dependencies; the player runtime list is unchanged. `scripts/check-player-boundary.mjs` now does the player checks ADR 0001 promised (allowed licences, no Yjs in the bundle), in `pnpm lint` and in CI after the Playwright run.
+  - Reporting IDs: a new question's ID gets a short ASCII label from its English text (`Q01_receive_email_technical`), made once when the author first leaves the question text box with English in it, and never changed automatically afterwards. Choices stay `Q01_A` (letters in SCORM 1.2). Existing IDs stay.
+  - The user runs the Storyline comparison in the local Moodle as learner `story`.
+  - Stage I order: translation table (I1), then starter templates (I2). The polish pass (I3) waits for the user's usability test results; stop after I2 if they haven't arrived.
+  - I1: Excel cells use real formatting (bold, italic, underline), with variables as `{Name}` in a distinct colour and in-cell line breaks between paragraphs. Import reads the formatting back from the xlsx XML; it lists rows whose variables differ from the other language instead of importing them, and shows a summary of changed rows to confirm or cancel.
