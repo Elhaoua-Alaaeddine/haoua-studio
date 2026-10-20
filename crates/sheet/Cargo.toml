@@ -1,0 +1,19 @@
+[package]
+name = "haoua-sheet"
+version = "0.0.0"
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+quick-xml = "0.42"
+rust_xlsxwriter = "=0.99.1"
+serde = { version = "1", features = ["derive"] }
+thiserror = "2"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

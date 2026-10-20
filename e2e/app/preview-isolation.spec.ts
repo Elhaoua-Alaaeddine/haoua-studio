@@ -1,42 +1,22 @@
-import { type Browser, chromium, expect, type Frame, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Frame, type Page, test } from '@playwright/test';
+import { command, connectToApp, editorWindow } from './app';
 
 // The real desktop app (pnpm test:app): the preview frame (ADR 0010) can't call any app
 // command. The app runs on a throwaway projects folder (playwright.app.config.ts).
 
-/** Set in playwright.app.config.ts. */
-const DEBUG_PORT = 9223;
 /** The prefix of the throwaway folder the config makes. */
 const THROWAWAY = 'haoua-app-test-';
 
 let browser: Browser;
 
 test.beforeAll(async () => {
-  browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`);
+  browser = await connectToApp();
 });
 
 test.afterAll(async () => {
   // Disconnects only; Playwright stops the app it started.
   await browser?.close();
 });
-
-/** Calls an app command from the editor window; the rejection message if it fails. */
-function command(editor: Page, name: string, args: Record<string, unknown> = {}) {
-  return editor.evaluate(
-    async ({ name, args }) => {
-      const tauri = (
-        window as unknown as {
-          __TAURI_INTERNALS__: { invoke(command: string, args: unknown): Promise<unknown> };
-        }
-      ).__TAURI_INTERNALS__;
-      try {
-        return { ok: true, value: await tauri.invoke(name, args) };
-      } catch (error) {
-        return { ok: false, value: String(error) };
-      }
-    },
-    { name, args },
-  );
-}
 
 /** True when a project called `name` exists in `folder`: it opens. */
 async function projectExists(editor: Page, folder: string, name: string): Promise<boolean> {
@@ -45,18 +25,6 @@ async function projectExists(editor: Page, folder: string, name: string): Promis
     sessionId: 'probe0000002',
   });
   return opened.ok;
-}
-
-async function editorWindow(): Promise<Page> {
-  const find = () =>
-    browser
-      .contexts()[0]
-      ?.pages()
-      .find((page) => page.url().startsWith('http://localhost:1420'));
-  await expect.poll(() => find()?.url() ?? '', { timeout: 60_000 }).toContain('localhost:1420');
-  const page = find();
-  if (!page) throw new Error('The editor window was not found.');
-  return page;
 }
 
 /**
@@ -136,7 +104,7 @@ function tryCreateProject(target: Page | Frame, parent: string, name: string) {
 }
 
 test('the preview frame cannot call any app command; the editor window can', async () => {
-  const editor = await editorWindow();
+  const editor = await editorWindow(browser);
   // A fresh WebView2 profile opens the sample on first launch; otherwise open it from home.
   const sample = editor.getByRole('button', { name: 'Open the sample course' });
   const slide3 = editor.getByRole('option', { name: /^Slide 3:/ });

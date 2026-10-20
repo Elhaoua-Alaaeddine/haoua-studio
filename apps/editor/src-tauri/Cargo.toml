@@ -14,6 +14,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 haoua-store = { version = "0.0.0", path = "../../../crates/store" }
 haoua-packager = { version = "0.0.0", path = "../../../crates/packager" }
+haoua-sheet = { version = "0.0.0", path = "../../../crates/sheet" }
 tauri-plugin-dialog = "2.8"
 
 [dev-dependencies]

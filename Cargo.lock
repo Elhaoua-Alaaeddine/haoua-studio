@@ -1412,6 +1412,7 @@ name = "haoua-editor"
 version = "0.1.0"
 dependencies = [
  "haoua-packager",
+ "haoua-sheet",
  "haoua-store",
  "serde",
  "serde_json",
@@ -1430,7 +1431,20 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
- "zip",
+ "zip 9.0.3",
+]
+
+[[package]]
+name = "haoua-sheet"
+version = "0.0.0"
+dependencies = [
+ "quick-xml",
+ "rust_xlsxwriter",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.3",
 ]
 
 [[package]]
@@ -1442,7 +1456,7 @@ dependencies = [
  "sha2",
  "tempfile",
  "thiserror 2.0.21",
- "zip",
+ "zip 9.0.3",
 ]
 
 [[package]]
@@ -2882,6 +2896,15 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
  "windows-sys 0.60.2",
+]
+
+[[package]]
+name = "rust_xlsxwriter"
+version = "0.99.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34f2d2cda7223168a14fb86bc7411dbc3379bd7d49749ecc53b91ed98585b6b0"
+dependencies = [
+ "zip 8.6.0",
 ]
 
 [[package]]
@@ -4967,6 +4990,20 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "zip"
+version = "8.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d04a6b5381502aa6087c94c669499eb1602eb9c5e8198e534de571f7154809b"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "indexmap 2.14.2",
+ "memchr",
+ "typed-path",
+ "zopfli",
 ]
 
 [[package]]

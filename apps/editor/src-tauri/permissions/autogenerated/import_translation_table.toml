@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-import-translation-table"
+description = "Enables the import_translation_table command without any pre-configured scope."
+commands.allow = ["import_translation_table"]
+
+[[permission]]
+identifier = "deny-import-translation-table"
+description = "Denies the import_translation_table command without any pre-configured scope."
+commands.deny = ["import_translation_table"]

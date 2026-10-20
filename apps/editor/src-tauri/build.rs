@@ -16,6 +16,8 @@ const COMMANDS: &[&str] = &[
     "projects_folder",
     "launch_path",
     "publish_package",
+    "export_translation_table",
+    "import_translation_table",
 ];
 
 fn main() {
