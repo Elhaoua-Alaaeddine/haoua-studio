@@ -109,7 +109,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Packager crate: imsmanifest.xml (2004 and 1.2), player bundle, course.json, assets, fonts, zip; image compression (current courses use JPEG quality 80)
 - [ ] Golden-file tests for manifests and course.json
 - [x] Playwright harness with an open-source SCORM API in a test page, both languages
-- [ ] Package passes SCORM Cloud in en and ar
+- [x] Package passes SCORM Cloud in en and ar
 - [ ] Package passes our LMS in en and ar, and an admin report shows Arabic correctly
 - [ ] **First milestone signed off**
 

@@ -43,6 +43,15 @@ The first run in SCORM Cloud passed scenarios 1 to 6, with two bugs in the quest
 
 Scenario 5 changed slightly: the language switch waits while a feedback layer is open, so switch before Submit or after Continue.
 
+## Results
+
+| Where | When | Result |
+| --- | --- | --- |
+| SCORM Cloud, first package | 16 Oct 2026 | Scenarios 1 to 6 passed, apart from two quiz feedback bugs: the layer under the choices, and a green selection |
+| SCORM Cloud, rebuilt package | 20 Oct 2026 | **Passed.** Scenarios 1 to 3 in both languages: the feedback layer on top, the choices locked during feedback, a neutral selection then ✓/✗, and the language switch working during feedback. Scenarios 4 to 6 had passed on 16 Oct. Scenario 7 can't be tested in SCORM Cloud. "Package passes SCORM Cloud in en and ar" is ticked |
+| Local Moodle 4.5 and 5.3 (`pnpm test:moodle`) | 20 Oct 2026 | Scenarios 1 to 7 pass. One bug found (relaunch after a pass lowers completed to incomplete), fixed in stage H; see `moodle.md` |
+| Our LMS | not yet | Needs the real LMS or its 5.3 test site |
+
 ## What to send back
 
 - The LMS name and version (Phase 0 item).
