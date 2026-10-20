@@ -248,20 +248,23 @@ test('6. Moodle reports: the Arabic question text is readable in the attempt det
   await page.screenshot({ path: screenshotPath('attempt-details-ar.png'), fullPage: true });
 });
 
-test('7. A learner whose profile language is Arabic: what Moodle passes to the course', async ({
+test('7. A learner whose profile language is Arabic starts in Arabic', async ({
   page,
 }) => {
   await login(page, 'ar1');
   const course = await launch(page, main);
   // Moodle fills cmi.learner_preference.language only from data the course saved before, not
-  // from the profile (mod/scorm/datamodels/scorm_13lib.php), so a first launch can't know it.
+  // from the profile (mod/scorm/datamodels/scorm_13lib.php). The player then takes the
+  // language of Moodle's own page, which follows the profile.
   const preference = await page.evaluate(() => {
     const api = (window as unknown as { API_1484_11?: { GetValue(e: string): string } })
       .API_1484_11;
     return api?.GetValue('cmi.learner_preference.language') ?? null;
   });
   expect(preference).toBe('');
-  await expect(course.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(course.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(course.locator('html')).toHaveAttribute('dir', 'rtl');
   await page.screenshot({ path: screenshotPath('scenario-7-arabic-profile.png') });
   await exitActivity(page);
 });

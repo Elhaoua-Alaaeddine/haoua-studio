@@ -2,11 +2,12 @@ import {
   BUILT_IN_VARIABLES,
   type ClickTarget,
   type Course,
+  LANGUAGES,
   type Language,
   type VariableType,
   type VariableValue,
 } from '@haoua/course-format';
-import type { LmsAdapter } from '@haoua/lms';
+import { type LmsAdapter, matchLanguage } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { label } from './chrome/labels';
 import { fitStage } from './render/fit';
@@ -23,6 +24,7 @@ import {
   setObjectVisible,
   syncChoices,
 } from './render/slide';
+import { hostPageLanguage } from './runtime/host-language';
 import {
   clickableObjects,
   dispatch,
@@ -83,8 +85,14 @@ export class Player {
   ) {
     this.lms = options.lms ? new LmsBridge(course, options.lms) : undefined;
     const launch = this.lms?.start();
-    // A returning learner is asked, and continues, in the language they last used.
-    const language = options.language ?? launch?.saved?.language ?? launch?.language;
+    // A returning learner is asked, and continues, in the language they last used. Otherwise:
+    // the LMS's learner preference, then the hosting page's language, then the course default.
+    const language =
+      options.language ??
+      launch?.saved?.language ??
+      launch?.language ??
+      matchLanguage(hostPageLanguage(window), LANGUAGES) ??
+      undefined;
     this.state = this.withOrder(
       initialState(course, {
         ...(language ? { language } : {}),

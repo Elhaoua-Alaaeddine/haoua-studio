@@ -13,6 +13,12 @@ Every current course publishes SCORM 2004 4th edition with Passed/Failed reporti
 
 **Start.** `Initialize`, then read `cmi.entry` and the learner's language preference. A new attempt is marked `incomplete`. A resumed one restores the saved state, asking first if the course has the resume prompt.
 
+**Starting language** (20 Oct 2026, the user's order):
+1. A resumed attempt continues in the language the learner last used.
+2. Otherwise, the LMS's learner preference (`cmi.learner_preference.language`, or `cmi.student_preference.language` in SCORM 1.2).
+3. If that is empty, the `lang` of the top-most page above the course that it may read (same origin). The course's own page never counts, as its `lang` comes from the package template. Reading another origin's page throws; the search stops there, quietly, so LMSs on another origin are unaffected. Moodle needs this: it doesn't pass the profile language, but its own page carries it.
+4. Otherwise, the course default.
+
 **Resume data.** `cmi.suspend_data` is `H1` followed by versioned JSON with short keys, compressed with lz-string to URI-safe ASCII. It holds the language, current slide, visited slides, open layers, variables and quiz state. Reading tolerates a republished course: slides, layers and variables that no longer exist are dropped. Unreadable data or an unknown prefix starts fresh.
 
 **Saving.** Resume data is written whenever it changes. The player commits on every slide change, after each answer, after the results, and when the page is hidden. It terminates exactly once, when the page goes away; later calls are ignored.
