@@ -68,6 +68,9 @@ mod tests {
 
         let text = dir.path().join("notes.txt");
         std::fs::write(&text, "hello").unwrap();
-        assert_eq!(import(&text).unwrap_err(), "Choose an Excel workbook (.xlsx).");
+        assert_eq!(
+            import(&text).unwrap_err(),
+            "Choose an Excel workbook (.xlsx)."
+        );
     }
 }
