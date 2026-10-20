@@ -54,7 +54,6 @@ export class Scorm2004Adapter implements LmsAdapter {
   readonly errors: string[] = [];
   private connected = false;
   private terminated = false;
-  private finished = false;
   private readonly startedAt: number;
 
   constructor(
@@ -85,8 +84,7 @@ export class Scorm2004Adapter implements LmsAdapter {
       passed: this.get('cmi.success_status') === 'passed',
       score: Number.isFinite(raw) ? raw : null,
     };
-    this.finished = held.completed && held.passed;
-    // Keep the attempt open for resume until the learner passes.
+    // Always suspend, even after a pass, so the LMS hands the attempt back on relaunch (ADR 0006).
     this.set('cmi.exit', 'suspend');
     return {
       connected: true,
@@ -114,7 +112,6 @@ export class Scorm2004Adapter implements LmsAdapter {
   setCompletion(completion: CompletionStatus, success: SuccessStatus): void {
     this.set('cmi.completion_status', completion);
     this.set('cmi.success_status', success);
-    this.finished = completion === 'completed' && success === 'passed';
   }
 
   recordInteraction(interaction: Interaction): void {
@@ -143,7 +140,7 @@ export class Scorm2004Adapter implements LmsAdapter {
 
   terminate(): void {
     if (!this.connected || this.terminated) return;
-    this.set('cmi.exit', this.finished ? 'normal' : 'suspend');
+    this.set('cmi.exit', 'suspend');
     this.set('cmi.session_time', isoDuration(this.now() - this.startedAt));
     this.call(() => this.api?.Commit(''), 'Commit');
     this.call(() => this.api?.Terminate(''), 'Terminate');

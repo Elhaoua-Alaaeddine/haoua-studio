@@ -77,7 +77,7 @@ test('English: passing reports score, Passed, completion and the interaction', a
   expect(data).toMatchObject({
     completion_status: 'completed',
     success_status: 'passed',
-    exit: 'normal',
+    exit: 'suspend',
     score: { raw: '100', scaled: '1', min: '0', max: '100' },
   });
   expect(data.interactions['0']).toMatchObject({
@@ -147,13 +147,13 @@ test('an attempt the LMS holds as passed stays passed, with its best score, afte
   expect(await cmi(page)).toMatchObject({
     completion_status: 'completed',
     success_status: 'passed',
-    exit: 'normal',
+    exit: 'suspend',
     score: { raw: '100' },
   });
   expect(await rejected(page)).toEqual([]);
 });
 
-test('a retry adds a new interaction and the later pass closes the attempt', async ({ page }) => {
+test('a retry adds a new interaction and the later pass is recorded', async ({ page }) => {
   const course = await launch(page);
   await playToResult(course, 'en', false);
   await expect(course.locator('.haoua-stage')).toContainText('You need 80% to pass');
@@ -180,7 +180,7 @@ test('a retry adds a new interaction and the later pass closes the attempt', asy
   expect(data).toMatchObject({
     completion_status: 'completed',
     success_status: 'passed',
-    exit: 'normal',
+    exit: 'suspend',
     score: { raw: '100' },
   });
   expect(await rejected(page)).toEqual([]);

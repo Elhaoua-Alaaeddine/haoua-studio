@@ -1,7 +1,7 @@
 # 0006. LMS session, resume data and exit
 
 Date: 2026-10-16
-Status: Decided (17 Oct 2026; how our LMS handles the exit is still to be checked)
+Status: Decided (17 Oct 2026; exit policy changed 20 Oct 2026 after the local Moodle runs)
 
 ## Context
 
@@ -35,15 +35,23 @@ Every current course publishes SCORM 2004 4th edition with Passed/Failed reporti
 - A failed attempt can still rise to passed.
 - Why: Moodle with "Force new attempt: No" reopens the same attempt after a pass. The player started afresh and reported "incomplete" over Moodle's "completed". SCORM Cloud starts a new attempt instead, which hid it.
 
-**Exit policy.**
-- At `Initialize`, `cmi.exit` is set to `suspend`.
-- At `Terminate`, `cmi.exit` is `normal` once the learner has passed (completed and passed), in this session or before it, and `suspend` otherwise.
-- That includes after a fail: the learner comes back to the result slide with Try again, and the LMS keeps the failed status until a later pass.
+**Exit policy** (changed 20 Oct 2026, the user's decision):
+- `cmi.exit` (`cmi.core.exit` in SCORM 1.2) is always `suspend`. It is set at `Initialize` and again at `Terminate`.
+- That includes after a pass. Until 20 Oct the exit was `normal` once the learner had passed.
+- After a fail, the learner comes back to the result slide with Try again, and the LMS keeps the failed status until a later pass.
+- After a pass, the LMS hands the same attempt back, with its status, score and resume data. The player keeps the pass (above) and offers to resume where the learner left off.
+
+**Why the change** (local Moodle 4.5 and 5.3, `pnpm test:moodle`, 20 Oct):
+- With "Force new attempt: No", Moodle reopens the same attempt after a pass.
+- After a `normal` exit, Moodle follows SCORM 2004 (RTE 4.2.8, `get_scorm_default` in `mod/scorm/datamodels/scorm_13lib.php`): the relaunch gets a blank data model. `cmi.completion_status` reads `unknown` and `cmi.success_status` reads `unknown`, so the course can't see the pass it already reported. It marked the attempt `incomplete` again.
+- After a `suspend` exit, Moodle hands back the stored data, so the never-lower rule can work.
+- SCORM 1.2 was never affected: Moodle hands its data back either way.
 
 ## Consequences
 
-- SCORM Cloud (16 Oct): after a pass, a relaunch still shows completed and passed. If our LMS instead starts a new attempt and loses the pass on `normal`, the fallback is to always exit with `suspend`. That would supersede this ADR.
-- Local Moodle 4.5 and 5.3 (`pnpm test:moodle`) check a relaunch after a pass with "Force new attempt" set to No and to "When previous attempt completed, passed or failed".
+- SCORM Cloud (16 Oct): after a pass, a relaunch still shows completed and passed.
+- Local Moodle 4.5 and 5.3 (`pnpm test:moodle`) check a relaunch after a pass with "Force new attempt" set to No and to "When previous attempt completed, passed or failed", for both standards.
+- Every attempt stays open in the LMS's eyes. The learner gets a new attempt only when the LMS's own settings start one (for example Moodle's "Force new attempt").
 - A learner who failed can't start a clean attempt from the course. Only the LMS can offer a new attempt.
 - Interaction records grow with each retry. SCORM 2004 requires LMSs to keep at least 250, far more than 15 questions with a few retries.
 - Tested in a real browser against scorm-again (`e2e/lms/scorm2004.spec.ts`): pass, fail, retry, resume, start over, the language switch, and no requests outside the LMS.

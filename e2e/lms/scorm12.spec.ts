@@ -66,7 +66,7 @@ test('SCORM 1.2, English: a pass reports passed, the score and the answer as a l
   await expect(course.locator('.haoua-stage')).toContainText('Well done, you passed.');
   await closeCourse(page);
   const data = await cmi(page);
-  expect(data.core).toMatchObject({ lesson_status: 'passed', exit: '' });
+  expect(data.core).toMatchObject({ lesson_status: 'passed', exit: 'suspend' });
   expect(data.core.score).toMatchObject({ raw: '100', min: '0', max: '100' });
   // The third choice in the authored list is c; SCORM 1.2 choice answers are letters.
   expect(data.interactions['0']).toMatchObject({
@@ -113,7 +113,7 @@ test('SCORM 1.2: resume, and a held pass is never lowered', async ({ page }) => 
   await playToResult(passed, 'en', false);
   await closeCourse(page);
   const data = await cmi(page);
-  expect(data.core).toMatchObject({ lesson_status: 'passed', exit: '' });
+  expect(data.core).toMatchObject({ lesson_status: 'passed', exit: 'suspend' });
   expect(data.core.score.raw).toBe('100');
   expect(await rejected(page)).toEqual([]);
 });

@@ -94,7 +94,7 @@ describe('Scorm2004Adapter', () => {
     expect(lms.data['cmi.exit']).toBe('suspend');
   });
 
-  it('reads what the LMS already holds, and keeps a passed attempt closed on exit', () => {
+  it('reads what the LMS already holds, and still exits with suspend (decision 30)', () => {
     const lms = fakeLms({
       'cmi.completion_status': 'completed',
       'cmi.success_status': 'passed',
@@ -103,7 +103,7 @@ describe('Scorm2004Adapter', () => {
     const adapter = new Scorm2004Adapter(lms.api);
     expect(adapter.initialize().held).toEqual({ completed: true, passed: true, score: 80 });
     adapter.terminate();
-    expect(lms.data['cmi.exit']).toBe('normal');
+    expect(lms.data['cmi.exit']).toBe('suspend');
   });
 
   it('records an interaction with ASCII IDs and a language-tagged description', () => {
@@ -134,7 +134,7 @@ describe('Scorm2004Adapter', () => {
     expect(lms.data['cmi.interactions.0.description']?.length).toBe(250);
   });
 
-  it('reports score and Passed/Failed, and closes the attempt only after a pass', () => {
+  it('reports score and Passed/Failed, and exits with suspend even after a pass', () => {
     const lms = fakeLms();
     let now = 1_000;
     const adapter = new Scorm2004Adapter(lms.api, () => now);
@@ -148,7 +148,7 @@ describe('Scorm2004Adapter', () => {
       'cmi.score.scaled': '1',
       'cmi.completion_status': 'completed',
       'cmi.success_status': 'passed',
-      'cmi.exit': 'normal',
+      'cmi.exit': 'suspend',
       'cmi.session_time': 'PT1M30S',
     });
   });
@@ -278,7 +278,7 @@ describe('Scorm12Adapter', () => {
     expect(lms.data['cmi.core.exit']).toBe('suspend');
   });
 
-  it('reports the status as one field, the score without scaled, and closes after a pass', () => {
+  it('reports the status as one field, the score without scaled, and suspends after a pass too', () => {
     const lms = fakeLms12();
     const adapter = new Scorm12Adapter(lms.api, () => 0);
     adapter.initialize();
@@ -291,7 +291,7 @@ describe('Scorm12Adapter', () => {
       'cmi.core.lesson_status': 'passed',
       'cmi.core.score.raw': '80',
       'cmi.core.score.max': '100',
-      'cmi.core.exit': '',
+      'cmi.core.exit': 'suspend',
       'cmi.core.session_time': '0000:00:00.00',
     });
     expect(lms.calls).toEqual(['LMSInitialize', 'LMSCommit', 'LMSFinish']);

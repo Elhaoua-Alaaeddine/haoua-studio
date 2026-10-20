@@ -204,12 +204,10 @@ test('7. A learner whose profile language is Arabic starts in Arabic', async ({ 
 test('Relaunch after a pass, Force new attempt: No: still completed and passed', async ({
   page,
 }) => {
-  // Found here on 19 Oct: Moodle reopens the same attempt and the player reports "incomplete"
-  // over Moodle's "completed". The player now never lowers what the LMS holds (ADR 0006), but
-  // after a normal exit Moodle follows SCORM 2004 (RTE 4.2.8) and hands the relaunch a blank
-  // data model, so the course can't see the pass. Fixing it means exiting with "suspend" after
-  // a pass too, which changes decision 30: waiting for the user. Remove this line once fixed.
-  test.fail(true, 'Blocked on decision 30: Moodle hides the held pass after a normal exit');
+  // Found here on 19 Oct: Moodle reopens the same attempt and the player reported "incomplete"
+  // over Moodle's "completed". After a normal exit Moodle hands a SCORM 2004 relaunch a blank
+  // data model (RTE 4.2.8), so the course now always exits with suspend and never lowers what
+  // the LMS holds (decision 30, ADR 0006).
   await login(page, 'relno');
   let course = await launch(page, main);
   await playToResult(course, 'en', true);
