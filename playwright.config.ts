@@ -29,6 +29,7 @@ export default defineConfig({
         'harness=e2e/lms',
         'scorm-again=node_modules/scorm-again/dist',
         'package=e2e/.output/sample-scorm2004',
+        'package12=e2e/.output/sample-scorm12',
         // The editor's preview page, on an origin other than the editor's (ADR 0010).
         'preview=e2e/.output/preview',
       ].join(' '),

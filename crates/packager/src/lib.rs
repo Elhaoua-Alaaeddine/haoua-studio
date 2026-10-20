@@ -1,6 +1,7 @@
 //! Builds the SCORM zip for a published course: manifest, player bundle, course.json,
 //! assets and fonts.
 
+pub mod images;
 pub mod manifest;
 pub mod package;
 pub mod preview;

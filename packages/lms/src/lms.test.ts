@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Interaction } from './adapter';
 import { matchLanguage } from './adapter';
 import { MockAdapter } from './mock';
+import { findScorm12Api, Scorm12Adapter, type Scorm12Api } from './scorm12';
 import { findScorm2004Api, Scorm2004Adapter, type Scorm2004Api } from './scorm2004';
 import { isoDuration, isoTimestamp, scorm12Duration } from './time';
 
@@ -48,6 +49,8 @@ const ANSWER: Interaction = {
   type: 'choice',
   learnerResponse: 'Q01_C',
   correctResponse: 'Q01_C',
+  responseIndex: 2,
+  correctIndex: 2,
   result: 'correct',
   description: 'تصلك رسالة بريد إلكتروني من «الدعم الفني» ماذا يجب أن تفعل؟',
   language: 'ar',
@@ -82,8 +85,25 @@ describe('Scorm2004Adapter', () => {
   it('starts the session, keeps the attempt resumable and reads the learner language', () => {
     const lms = fakeLms({ 'cmi.entry': 'resume', 'cmi.learner_preference.language': 'ar' });
     const result = new Scorm2004Adapter(lms.api).initialize();
-    expect(result).toEqual({ connected: true, entry: 'resume', learnerLanguage: 'ar' });
+    expect(result).toEqual({
+      connected: true,
+      entry: 'resume',
+      learnerLanguage: 'ar',
+      held: { completed: false, passed: false, score: null },
+    });
     expect(lms.data['cmi.exit']).toBe('suspend');
+  });
+
+  it('reads what the LMS already holds, and keeps a passed attempt closed on exit', () => {
+    const lms = fakeLms({
+      'cmi.completion_status': 'completed',
+      'cmi.success_status': 'passed',
+      'cmi.score.raw': '80',
+    });
+    const adapter = new Scorm2004Adapter(lms.api);
+    expect(adapter.initialize().held).toEqual({ completed: true, passed: true, score: 80 });
+    adapter.terminate();
+    expect(lms.data['cmi.exit']).toBe('normal');
   });
 
   it('records an interaction with ASCII IDs and a language-tagged description', () => {
@@ -160,6 +180,7 @@ describe('Scorm2004Adapter', () => {
       connected: false,
       entry: 'unknown',
       learnerLanguage: null,
+      held: { completed: false, passed: false, score: null },
     });
     adapter.setResume('x');
     adapter.terminate();
@@ -206,5 +227,118 @@ describe('MockAdapter', () => {
     mock.terminate();
     expect(seen).toEqual(['initialize', 'setResume', 'terminate']);
     expect(mock.suspendDataSize).toBe(3);
+  });
+});
+
+/** A minimal SCORM 1.2 LMS that records what the course sends. */
+function fakeLms12(initial: Record<string, string> = {}) {
+  const data: Record<string, string> = { 'cmi.interactions._count': '0', ...initial };
+  const calls: string[] = [];
+  const api: Scorm12Api = {
+    LMSInitialize: () => {
+      calls.push('LMSInitialize');
+      return 'true';
+    },
+    LMSFinish: () => {
+      calls.push('LMSFinish');
+      return 'true';
+    },
+    LMSCommit: () => {
+      calls.push('LMSCommit');
+      return 'true';
+    },
+    LMSGetValue: (element) => data[element] ?? '',
+    LMSSetValue: (element, value) => {
+      data[element] = value;
+      const match = /^cmi\.interactions\.(\d+)\.id$/.exec(element);
+      if (match) data['cmi.interactions._count'] = String(Number(match[1]) + 1);
+      return 'true';
+    },
+    LMSGetLastError: () => '0',
+    LMSGetErrorString: () => '',
+  };
+  return { api, data, calls };
+}
+
+describe('Scorm12Adapter', () => {
+  it('starts the session, reads the language and what the attempt holds', () => {
+    const lms = fakeLms12({
+      'cmi.core.entry': 'resume',
+      'cmi.student_preference.language': 'ar',
+      'cmi.core.lesson_status': 'failed',
+      'cmi.core.score.raw': '40',
+    });
+    const result = new Scorm12Adapter(lms.api).initialize();
+    expect(result).toEqual({
+      connected: true,
+      entry: 'resume',
+      learnerLanguage: 'ar',
+      held: { completed: true, passed: false, score: 40 },
+    });
+    expect(lms.data['cmi.core.exit']).toBe('suspend');
+  });
+
+  it('reports the status as one field, the score without scaled, and closes after a pass', () => {
+    const lms = fakeLms12();
+    const adapter = new Scorm12Adapter(lms.api, () => 0);
+    adapter.initialize();
+    adapter.setCompletion('incomplete', 'unknown');
+    expect(lms.data['cmi.core.lesson_status']).toBe('incomplete');
+    adapter.setScore({ raw: 80, min: 0, max: 100, scaled: 0.8 });
+    adapter.setCompletion('completed', 'passed');
+    adapter.terminate();
+    expect(lms.data).toMatchObject({
+      'cmi.core.lesson_status': 'passed',
+      'cmi.core.score.raw': '80',
+      'cmi.core.score.max': '100',
+      'cmi.core.exit': '',
+      'cmi.core.session_time': '0000:00:00.00',
+    });
+    expect(lms.calls).toEqual(['LMSInitialize', 'LMSCommit', 'LMSFinish']);
+  });
+
+  it('records answers in the 1.2 formats: letters, t and f, correct or wrong', () => {
+    const lms = fakeLms12();
+    const adapter = new Scorm12Adapter(lms.api);
+    adapter.initialize();
+    adapter.recordInteraction({ ...ANSWER, result: 'incorrect', responseIndex: 1 });
+    adapter.recordInteraction({
+      ...ANSWER,
+      id: 'Q02',
+      type: 'true-false',
+      learnerResponse: 'false',
+      correctResponse: 'true',
+      result: 'incorrect',
+    });
+    expect(lms.data).toMatchObject({
+      'cmi.interactions.0.id': 'Q01',
+      'cmi.interactions.0.type': 'choice',
+      'cmi.interactions.0.student_response': 'b',
+      'cmi.interactions.0.correct_responses.0.pattern': 'c',
+      'cmi.interactions.0.result': 'wrong',
+      'cmi.interactions.0.latency': '0000:00:12.30',
+      'cmi.interactions.1.student_response': 'f',
+      'cmi.interactions.1.correct_responses.0.pattern': 't',
+    });
+    expect(lms.data['cmi.interactions.0.time']).toMatch(/^\d\d:\d\d:\d\d$/);
+    // SCORM 1.2 has no description; nothing is invented for it.
+    expect(Object.keys(lms.data).some((key) => key.endsWith('.description'))).toBe(false);
+  });
+
+  it('warns when resume data is over the 4096 characters SCORM 1.2 keeps', () => {
+    const lms = fakeLms12();
+    const adapter = new Scorm12Adapter(lms.api);
+    adapter.initialize();
+    adapter.setResume('H1'.padEnd(4097, 'x'));
+    expect(adapter.errors[0]).toMatch(/4097 characters; SCORM 1.2 keeps 4096/);
+  });
+
+  it('finds the API named API, not the 2004 one', () => {
+    const lms = fakeLms12();
+    const top = { API: lms.api } as unknown as Window;
+    const frame = { parent: top } as unknown as Window;
+    Object.assign(top, { parent: top });
+    expect(findScorm12Api(frame)).toBe(lms.api);
+    expect(findScorm12Api({ parent: null } as unknown as Window)).toBeNull();
   });
 });

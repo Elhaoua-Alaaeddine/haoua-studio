@@ -27,14 +27,23 @@ Every current course publishes SCORM 2004 4th edition with Passed/Failed reporti
 
 **Results.** On the result slide: the score (raw, min 0, max 100, scaled), `completion_status` completed, and `success_status` passed or failed.
 
+**Never lower what the LMS holds** (20 Oct 2026, the user's rule, after the local Moodle harness found the bug):
+- At `Initialize` the player reads what the attempt already holds: completion, success and score (`cmi.completion_status`, `cmi.success_status`, `cmi.score.raw`; `cmi.core.lesson_status` and `cmi.core.score.raw` in SCORM 1.2).
+- An attempt held as completed is not marked `incomplete` again.
+- A passed learner stays passed and completed. If they retake the quiz and do worse, they see this try's result, but the LMS keeps the pass.
+- The score reported is the best one: never lower than the score held or one reported earlier in the session.
+- A failed attempt can still rise to passed.
+- Why: Moodle with "Force new attempt: No" reopens the same attempt after a pass. The player started afresh and reported "incomplete" over Moodle's "completed". SCORM Cloud starts a new attempt instead, which hid it.
+
 **Exit policy.**
 - At `Initialize`, `cmi.exit` is set to `suspend`.
-- At `Terminate`, `cmi.exit` is `normal` once the learner has passed (completed and passed), and `suspend` otherwise.
+- At `Terminate`, `cmi.exit` is `normal` once the learner has passed (completed and passed), in this session or before it, and `suspend` otherwise.
 - That includes after a fail: the learner comes back to the result slide with Try again, and the LMS keeps the failed status until a later pass.
 
 ## Consequences
 
 - SCORM Cloud (16 Oct): after a pass, a relaunch still shows completed and passed. If our LMS instead starts a new attempt and loses the pass on `normal`, the fallback is to always exit with `suspend`. That would supersede this ADR.
+- Local Moodle 4.5 and 5.3 (`pnpm test:moodle`) check a relaunch after a pass with "Force new attempt" set to No and to "When previous attempt completed, passed or failed".
 - A learner who failed can't start a clean attempt from the course. Only the LMS can offer a new attempt.
 - Interaction records grow with each retry. SCORM 2004 requires LMSs to keep at least 250, far more than 15 questions with a few retries.
 - Tested in a real browser against scorm-again (`e2e/lms/scorm2004.spec.ts`): pass, fail, retry, resume, start over, the language switch, and no requests outside the LMS.

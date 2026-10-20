@@ -25,6 +25,8 @@ describe('the preview log', () => {
       type: 'choice',
       learnerResponse: 'Q01_C',
       correctResponse: 'Q01_C',
+      responseIndex: 2,
+      correctIndex: 2,
       result: 'correct',
       description: 'أي رسالة هي رسالة تصيّد؟',
       language: 'ar',

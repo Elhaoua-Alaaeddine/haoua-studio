@@ -131,6 +131,28 @@ test('a wrong answer reports Failed and keeps the attempt open for resume', asyn
   expect(await rejected(page)).toEqual([]);
 });
 
+test('an attempt the LMS holds as passed stays passed, with its best score, after a worse retake', async ({
+  page,
+}) => {
+  // As Moodle relaunches with "Force new attempt: No": the same attempt, with no resume entry.
+  const course = await launch(page, {
+    'cmi.completion_status': 'completed',
+    'cmi.success_status': 'passed',
+    'cmi.score.raw': '100',
+  });
+  expect((await cmi(page)).completion_status).toBe('completed');
+  await playToResult(course, 'en', false);
+  await expect(course.locator('.haoua-stage')).toContainText('You need 80% to pass');
+  await closeCourse(page);
+  expect(await cmi(page)).toMatchObject({
+    completion_status: 'completed',
+    success_status: 'passed',
+    exit: 'normal',
+    score: { raw: '100' },
+  });
+  expect(await rejected(page)).toEqual([]);
+});
+
 test('a retry adds a new interaction and the later pass closes the attempt', async ({ page }) => {
   const course = await launch(page);
   await playToResult(course, 'en', false);

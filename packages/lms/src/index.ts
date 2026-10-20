@@ -5,5 +5,6 @@ export type LmsStandard = (typeof LMS_STANDARDS)[number];
 
 export * from './adapter';
 export * from './mock';
+export * from './scorm12';
 export * from './scorm2004';
 export * from './time';

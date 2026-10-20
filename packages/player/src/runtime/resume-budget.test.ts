@@ -1,0 +1,122 @@
+import type { Course, Slide, Variable } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { testCourse } from '../test-course';
+import { decodeResume, encodeResume } from './resume';
+import type { PlayerState } from './state';
+
+// SCORM 1.2 keeps at most 4096 characters of suspend_data (ADR 0006). The five current courses
+// have 187 slides, 72 variables and 44 questions between them (docs/INVENTORY.md). This one course
+// has 60 slides, 40 variables and 15 shuffled questions, the size the plan set, in its fullest
+// state and with random IDs like the editor makes.
+
+const SCORM_12_LIMIT = 4096;
+
+/** Repeatable "random" 12-character IDs: real ones don't compress, and neither do these. */
+function ids(seed: number) {
+  const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  let state = seed;
+  return () => {
+    let id = '';
+    for (let i = 0; i < 12; i++) {
+      state = (state * 1103515245 + 12345) % 2 ** 31;
+      id += alphabet[state % alphabet.length];
+    }
+    return id;
+  };
+}
+
+function biggestCourse(): Course {
+  const id = ids(7);
+  const base = testCourse();
+  const slides: Slide[] = [];
+  for (let n = 0; n < 60; n++) {
+    const question = n % 4 === 1 && slides.filter((s) => s.question).length < 15;
+    const choices = Array.from({ length: 4 }, (_, c) => ({
+      id: id(),
+      reportingId: `Q${String(n).padStart(2, '0')}_${'ABCD'[c]}`,
+      text: { en: `Choice ${c}`, ar: `خيار ${c}` },
+    }));
+    slides.push({
+      id: id(),
+      kind: question ? 'question' : 'content',
+      title: { en: `Slide ${n}`, ar: `شريحة ${n}` },
+      durationMs: 5000,
+      base: { id: id(), name: '', objects: [], triggers: [] },
+      layers: [
+        { id: id(), name: 'One', objects: [], triggers: [] },
+        { id: id(), name: 'Two', objects: [], triggers: [] },
+      ],
+      ...(question
+        ? {
+            question: {
+              reportingId: `Q${String(n).padStart(2, '0')}`,
+              type: 'multipleChoice' as const,
+              prompt: { en: 'Question', ar: 'سؤال' },
+              choices,
+              correctChoiceId: choices[0]?.id ?? null,
+              shuffle: true,
+              points: 1,
+              showResultOnChoices: true,
+              feedback: { correctLayerId: null, incorrectLayerId: null },
+            },
+          }
+        : {}),
+    });
+  }
+  const variables: Variable[] = Array.from({ length: 40 }, (_, v) => {
+    const kind = v % 3;
+    return kind === 0
+      ? { id: id(), name: `Count ${v}`, type: 'number', defaultValue: 0 }
+      : kind === 1
+        ? { id: id(), name: `Seen ${v}`, type: 'boolean', defaultValue: false }
+        : { id: id(), name: `Name ${v}`, type: 'text', defaultValue: '' };
+  });
+  return { ...base, slides, variables };
+}
+
+/** Everything a learner can fill in: every slide seen, every question answered and shuffled. */
+function fullestState(course: Course): PlayerState {
+  const questions = course.slides.filter((slide) => slide.question);
+  const last = course.slides.at(-1) as Slide;
+  return {
+    language: 'ar',
+    slideIndex: course.slides.length - 1,
+    visited: course.slides.map((slide) => slide.id),
+    visibleLayers: last.layers.map((layer) => layer.id),
+    objectVisibility: {},
+    variables: Object.fromEntries(
+      course.variables.map((variable) => [
+        variable.id,
+        variable.type === 'number' ? 12_345 : variable.type === 'boolean' ? true : 'نص قصير',
+      ]),
+    ),
+    quiz: {
+      selected: Object.fromEntries(questions.map((s) => [s.id, s.question?.choices[2]?.id ?? ''])),
+      answers: Object.fromEntries(
+        questions.map((s) => [
+          s.id,
+          { choiceId: s.question?.choices[2]?.id ?? '', correct: false },
+        ]),
+      ),
+      order: Object.fromEntries(
+        questions.map((s) => [s.id, [...(s.question?.choices ?? [])].reverse().map((c) => c.id)]),
+      ),
+      score: 0,
+      passed: false,
+    },
+  };
+}
+
+describe('resume data budget', () => {
+  it('fits SCORM 1.2 for a course bigger than any we have, in its fullest state', () => {
+    const course = biggestCourse();
+    expect(course.slides).toHaveLength(60);
+    expect(course.slides.filter((slide) => slide.question)).toHaveLength(15);
+    const state = fullestState(course);
+    const data = encodeResume(course, state);
+    // ASCII only, as SCORM 1.2 requires.
+    expect(data).toMatch(/^[\x20-\x7e]+$/);
+    expect(data.length).toBeLessThan(SCORM_12_LIMIT);
+    expect(decodeResume(course, data)).toEqual(state);
+  });
+});

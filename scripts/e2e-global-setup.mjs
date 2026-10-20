@@ -22,6 +22,18 @@ export default function globalSetup() {
   );
   run(
     [
+      'cargo run -q -p haoua-packager --bin haoua-pack --',
+      '--course packages/schema/src/__golden__/sample-course.json',
+      '--assets samples/assets',
+      '--player packages/player/dist',
+      '--fonts packages/player/fonts',
+      '--standard 1.2',
+      '--out e2e/.output/sample-scorm12.zip',
+      '--out-dir e2e/.output/sample-scorm12',
+    ].join(' '),
+  );
+  run(
+    [
       'cargo run -q -p haoua-packager --bin haoua-preview --',
       '--player packages/player/dist',
       '--fonts packages/player/fonts',

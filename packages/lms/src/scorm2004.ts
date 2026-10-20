@@ -1,10 +1,11 @@
-import type {
-  CompletionStatus,
-  InitResult,
-  Interaction,
-  LmsAdapter,
-  Score,
-  SuccessStatus,
+import {
+  type CompletionStatus,
+  type InitResult,
+  type Interaction,
+  type LmsAdapter,
+  NOTHING_HELD,
+  type Score,
+  type SuccessStatus,
 } from './adapter';
 import { isoDuration, isoTimestamp } from './time';
 
@@ -64,19 +65,34 @@ export class Scorm2004Adapter implements LmsAdapter {
   }
 
   initialize(): InitResult {
+    const offline: InitResult = {
+      connected: false,
+      entry: 'unknown',
+      learnerLanguage: null,
+      held: NOTHING_HELD,
+    };
     if (!this.api) {
       this.errors.push('No SCORM 2004 LMS was found, so progress will not be saved.');
-      return { connected: false, entry: 'unknown', learnerLanguage: null };
+      return offline;
     }
     this.connected = this.call(() => this.api?.Initialize(''), 'Initialize') === 'true';
-    if (!this.connected) return { connected: false, entry: 'unknown', learnerLanguage: null };
+    if (!this.connected) return offline;
     const entry = this.get('cmi.entry');
+    // What this attempt already holds, for example when an LMS reopens a passed attempt.
+    const raw = Number.parseFloat(this.get('cmi.score.raw'));
+    const held = {
+      completed: this.get('cmi.completion_status') === 'completed',
+      passed: this.get('cmi.success_status') === 'passed',
+      score: Number.isFinite(raw) ? raw : null,
+    };
+    this.finished = held.completed && held.passed;
     // Keep the attempt open for resume until the learner passes.
     this.set('cmi.exit', 'suspend');
     return {
       connected: true,
       entry: entry === 'resume' ? 'resume' : entry === 'ab-initio' ? 'ab-initio' : 'unknown',
       learnerLanguage: this.get('cmi.learner_preference.language') || null,
+      held,
     };
   }
 

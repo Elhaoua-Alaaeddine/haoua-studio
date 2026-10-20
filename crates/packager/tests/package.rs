@@ -76,6 +76,40 @@ fn launch_page_matches_the_golden_file() {
 }
 
 #[test]
+fn scorm_12_manifest_and_launch_page_match_the_golden_files() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Scorm12;
+    let files = package_files(&input).unwrap();
+    golden("imsmanifest-12.xml", &text(&files, "imsmanifest.xml"));
+    golden("index-12.html", &text(&files, "index.html"));
+    // No mastery score: the course decides passed or failed itself.
+    assert!(!text(&files, "imsmanifest.xml").contains("masteryscore"));
+}
+
+#[test]
+fn compresses_jpeg_photos_and_leaves_other_pictures_as_they_are() {
+    let (dir, mut input) = fixture();
+    let photo = dir.path().join("photo.jpg");
+    let picture = image::RgbImage::from_fn(320, 200, |x, y| {
+        let n = (x * 7919 + y * 104729) % 251;
+        image::Rgb([n as u8, ((x + n) % 256) as u8, ((y * 3 + n) % 256) as u8])
+    });
+    let mut bytes = Vec::new();
+    image::DynamicImage::ImageRgb8(picture)
+        .write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 98))
+        .unwrap();
+    fs::write(&photo, &bytes).unwrap();
+    input.assets.push(AssetFile {
+        key: "photo00001.jpg".into(),
+        name: "photo.jpg".into(),
+        source: photo,
+    });
+    let files = package_files(&input).unwrap();
+    assert!(files["assets/photo00001.jpg"].len() < bytes.len());
+    assert_eq!(files["assets/0274bddb.svg"], b"<svg/>");
+}
+
+#[test]
 fn ships_everything_the_course_needs_and_lists_it_in_the_manifest() {
     let (_dir, input) = fixture();
     let files = package_files(&input).unwrap();

@@ -248,9 +248,7 @@ test('6. Moodle reports: the Arabic question text is readable in the attempt det
   await page.screenshot({ path: screenshotPath('attempt-details-ar.png'), fullPage: true });
 });
 
-test('7. A learner whose profile language is Arabic starts in Arabic', async ({
-  page,
-}) => {
+test('7. A learner whose profile language is Arabic starts in Arabic', async ({ page }) => {
   await login(page, 'ar1');
   const course = await launch(page, main);
   // Moodle fills cmi.learner_preference.language only from data the course saved before, not
@@ -272,10 +270,12 @@ test('7. A learner whose profile language is Arabic starts in Arabic', async ({
 test('Relaunch after a pass, Force new attempt: No: still completed and passed', async ({
   page,
 }) => {
-  // Found here on 19 Oct: Moodle reopens the same attempt, the player starts afresh after its
-  // normal exit and reports "incomplete" over Moodle's "completed". Fixed in stage H (H2), when
-  // this test starts passing and the next line goes.
-  test.fail(true, 'Known: relaunch after a pass downgrades completed to incomplete (stage H)');
+  // Found here on 19 Oct: Moodle reopens the same attempt and the player reports "incomplete"
+  // over Moodle's "completed". The player now never lowers what the LMS holds (ADR 0006), but
+  // after a normal exit Moodle follows SCORM 2004 (RTE 4.2.8) and hands the relaunch a blank
+  // data model, so the course can't see the pass. Fixing it means exiting with "suspend" after
+  // a pass too, which changes decision 30: waiting for the user. Remove this line once fixed.
+  test.fail(true, 'Blocked on decision 30: Moodle hides the held pass after a normal exit');
   await login(page, 'relno');
   let course = await launch(page, main);
   await playToResult(course, 'en', true);

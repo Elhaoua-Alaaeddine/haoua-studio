@@ -1,5 +1,11 @@
 import { type Course, LANGUAGES, type Language } from '@haoua/course-format';
-import { type Interaction, type LmsAdapter, matchLanguage } from '@haoua/lms';
+import {
+  type HeldResult,
+  type Interaction,
+  type LmsAdapter,
+  matchLanguage,
+  NOTHING_HELD,
+} from '@haoua/lms';
 import type { Effect } from './interpreter';
 import { decodeResume, encodeResume } from './resume';
 import type { PlayerState } from './state';
@@ -11,6 +17,8 @@ import type { PlayerState } from './state';
  */
 export class LmsBridge {
   private lastSaved = '';
+  /** The best the LMS holds or has been told: never lowered (ADR 0006). */
+  private best: HeldResult = NOTHING_HELD;
   private slideStartedAt = Date.now();
   private readonly onPageHide = () => this.terminate();
   private readonly onVisibility = () => {
@@ -25,10 +33,14 @@ export class LmsBridge {
   /** Starts the LMS session. Returns the learner's language and any state to resume. */
   start(): { language: Language | undefined; saved: PlayerState | null } {
     const init = this.lms.initialize();
+    this.best = init.held;
     const language = matchLanguage(init.learnerLanguage, LANGUAGES) ?? undefined;
     const saved =
       init.entry === 'ab-initio' ? null : decodeResume(this.course, this.lms.getResume());
-    if (init.connected && !saved) this.lms.setCompletion('incomplete', 'unknown');
+    // A new attempt starts incomplete; one the LMS already holds as completed stays completed.
+    if (init.connected && !saved && !init.held.completed) {
+      this.lms.setCompletion('incomplete', 'unknown');
+    }
     window.addEventListener('pagehide', this.onPageHide);
     document.addEventListener('visibilitychange', this.onVisibility);
     return { language, saved };
@@ -53,8 +65,13 @@ export class LmsBridge {
       if (interaction) this.lms.recordInteraction(interaction);
       this.lms.commit();
     } else if (effect.type === 'resultsSubmitted') {
-      this.lms.setScore({ raw: effect.score, min: 0, max: 100, scaled: effect.score / 100 });
-      this.lms.setCompletion('completed', effect.passed ? 'passed' : 'failed');
+      // The best result counts: a passed learner who retakes the quiz stays passed, and the
+      // score reported is never lower than one reported before.
+      const score = Math.max(effect.score, this.best.score ?? 0);
+      const passed = effect.passed || this.best.passed;
+      this.best = { completed: true, passed, score };
+      this.lms.setScore({ raw: score, min: 0, max: 100, scaled: score / 100 });
+      this.lms.setCompletion('completed', passed ? 'passed' : 'failed');
       this.lms.commit();
     }
   }
@@ -78,6 +95,8 @@ export class LmsBridge {
       type: question.type === 'trueFalse' ? 'true-false' : 'choice',
       learnerResponse: chosen.reportingId,
       correctResponse: correct?.reportingId ?? '',
+      responseIndex: question.choices.indexOf(chosen),
+      correctIndex: correct ? question.choices.indexOf(correct) : null,
       result: effect.correct ? 'correct' : 'incorrect',
       description: question.prompt[state.language] || question.prompt.en,
       language: state.language,

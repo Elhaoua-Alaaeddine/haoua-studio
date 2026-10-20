@@ -1,10 +1,10 @@
 import type { Course } from '@haoua/course-format';
-import { findScorm2004Api, Scorm2004Adapter } from '@haoua/lms';
+import { findScorm12Api, findScorm2004Api, Scorm12Adapter, Scorm2004Adapter } from '@haoua/lms';
 import { Player } from './player';
 import { previewLaunch } from './preview';
 import { canPlay } from './version';
 
-export type LaunchStandard = 'scorm2004' | 'none';
+export type LaunchStandard = 'scorm2004' | 'scorm12' | 'none';
 
 const MESSAGES = {
   unavailable: {
@@ -32,7 +32,12 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
     showMessage(root, MESSAGES.tooNew);
     return null;
   }
-  const lms = standard === 'scorm2004' ? new Scorm2004Adapter(findScorm2004Api(window)) : undefined;
+  const lms =
+    standard === 'scorm2004'
+      ? new Scorm2004Adapter(findScorm2004Api(window))
+      : standard === 'scorm12'
+        ? new Scorm12Adapter(findScorm12Api(window))
+        : undefined;
   const player = new Player(root, course, lms ? { lms } : {});
   // Keep <html lang dir> in step, for screen readers and form controls.
   const syncDocument = () => {
@@ -68,7 +73,9 @@ function showMessage(root: HTMLElement, message: { en: string; ar: string }): vo
 export function autoLaunch(): void {
   const script = document.currentScript as HTMLScriptElement | null;
   const value = script?.dataset.lms;
-  if (value !== 'scorm2004' && value !== 'none' && value !== 'preview') return;
+  if (value !== 'scorm2004' && value !== 'scorm12' && value !== 'none' && value !== 'preview') {
+    return;
+  }
   const start = () => {
     const root = document.getElementById('haoua-course');
     if (!root) return;

@@ -10,7 +10,19 @@ export interface InitResult {
   entry: 'ab-initio' | 'resume' | 'unknown';
   /** The learner's language preference as the LMS reports it (e.g. "ar", "en-US"), if any. */
   learnerLanguage: string | null;
+  /** What the LMS already holds for this attempt, which the course must never lower. */
+  held: HeldResult;
 }
+
+/** Results an LMS already holds when the course starts (ADR 0006: never lowered). */
+export interface HeldResult {
+  completed: boolean;
+  passed: boolean;
+  /** 0 to 100, or null when none was reported. */
+  score: number | null;
+}
+
+export const NOTHING_HELD: HeldResult = { completed: false, passed: false, score: null };
 
 export interface Score {
   /** 0 to 100. */
@@ -28,6 +40,9 @@ export interface Interaction {
   /** ASCII choice reporting ID, e.g. Q01_C, or true/false. Display text is never sent. */
   learnerResponse: string;
   correctResponse: string;
+  /** Places of the chosen and the right choice in the authored list: SCORM 1.2 reports letters. */
+  responseIndex: number;
+  correctIndex: number | null;
   result: 'correct' | 'incorrect';
   /** The question text in the language the learner answered in. */
   description: string;

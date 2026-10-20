@@ -8,11 +8,14 @@ use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipWriter};
 
-use crate::manifest::{index_html, scorm2004_manifest};
+use crate::images::compress_jpeg;
+use crate::manifest::{index_html, scorm12_manifest, scorm2004_manifest};
 
+/// The SCORM version a package is published for (chosen at Publish; 2004 by default).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Standard {
     Scorm2004,
+    Scorm12,
 }
 
 impl Standard {
@@ -20,6 +23,16 @@ impl Standard {
     fn lms_attribute(self) -> &'static str {
         match self {
             Standard::Scorm2004 => "scorm2004",
+            Standard::Scorm12 => "scorm12",
+        }
+    }
+
+    /// Reads "2004" or "1.2", as the CLI and the editor name them.
+    pub fn parse(name: &str) -> Option<Self> {
+        match name {
+            "2004" | "scorm2004" => Some(Standard::Scorm2004),
+            "1.2" | "scorm12" => Some(Standard::Scorm12),
+            _ => None,
         }
     }
 }
@@ -84,13 +97,28 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
     for asset in &input.assets {
         let bytes =
             fs::read(&asset.source).map_err(|_| PackageError::MissingAsset(asset.name.clone()))?;
+        // Photos are smaller at JPEG quality 80, as the current courses publish them.
+        let bytes = if is_jpeg(&asset.key) {
+            compress_jpeg(&bytes)
+        } else {
+            bytes
+        };
         files.insert(format!("assets/{}", asset.key), bytes);
     }
 
     let listed: Vec<String> = files.keys().cloned().collect();
-    let manifest = scorm2004_manifest(&format!("haoua-{}", input.course_id), &input.title, &listed);
+    let identifier = format!("haoua-{}", input.course_id);
+    let manifest = match input.standard {
+        Standard::Scorm2004 => scorm2004_manifest(&identifier, &input.title, &listed),
+        Standard::Scorm12 => scorm12_manifest(&identifier, &input.title, &listed),
+    };
     files.insert("imsmanifest.xml".into(), manifest.into_bytes());
     Ok(files)
+}
+
+fn is_jpeg(key: &str) -> bool {
+    let key = key.to_ascii_lowercase();
+    key.ends_with(".jpg") || key.ends_with(".jpeg")
 }
 
 /// Every file under `dir`, except the README, at `prefix/<relative path>` with `/` separators.

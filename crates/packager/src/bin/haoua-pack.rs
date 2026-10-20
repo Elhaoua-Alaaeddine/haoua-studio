@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use haoua_packager::{AssetFile, CourseInfo, PackageInput, Standard, package_files, write_zip};
 
-const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip> [--out-dir <folder>]";
+const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip> [--out-dir <folder>] [--standard 2004|1.2]";
 
 fn main() -> ExitCode {
     match run() {
@@ -28,6 +28,7 @@ fn run() -> Result<String, String> {
     let mut fonts = None;
     let mut out = None;
     let mut out_dir = None;
+    let mut standard = None;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         let value = args
@@ -40,6 +41,7 @@ fn run() -> Result<String, String> {
             "--fonts" => &mut fonts,
             "--out" => &mut out,
             "--out-dir" => &mut out_dir,
+            "--standard" => &mut standard,
             _ => return Err(format!("Unknown option {flag}. {USAGE}")),
         };
         *slot = Some(PathBuf::from(value));
@@ -68,11 +70,16 @@ fn run() -> Result<String, String> {
             AssetFile { key, name, source }
         })
         .collect();
+    let standard = match standard {
+        None => Standard::Scorm2004,
+        Some(name) => Standard::parse(&name.to_string_lossy())
+            .ok_or_else(|| format!("--standard must be 2004 or 1.2. {USAGE}"))?,
+    };
     let input = PackageInput {
         course_json,
         course_id: info.id,
         title: info.title,
-        standard: Standard::Scorm2004,
+        standard,
         player_dir: required(player, "--player")?,
         fonts_dir: required(fonts, "--fonts")?,
         assets,

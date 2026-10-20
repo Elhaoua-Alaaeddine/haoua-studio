@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Test LMS (SCORM 1.2)</title>
+    <script src="/scorm-again/scorm12.js"></script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+      iframe {
+        border: 0;
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      // A SCORM 1.2 LMS made of scorm-again, hosting the SCORM 1.2 build of the course in an
+      // iframe. ?cmi=<flattened JSON> preloads an earlier attempt or learner settings.
+      const params = new URLSearchParams(location.search);
+      const api = new Scorm12API({ logLevel: 5, autocommit: false });
+      const initial = JSON.parse(params.get('cmi') || '{}');
+      if (Object.keys(initial).length > 0) api.loadFromFlattenedJSON(initial);
+      const log = [];
+      // Every value the LMS rejects, with its SCORM error code: tests expect none.
+      const rejected = [];
+      const setValue = api.LMSSetValue.bind(api);
+      api.LMSSetValue = (element, value) => {
+        const result = setValue(element, value);
+        const code = String(api.LMSGetLastError());
+        if (code !== '0') rejected.push({ element, value, code });
+        return result;
+      };
+      api.on('LMSInitialize', () => log.push(['LMSInitialize']));
+      api.on('LMSSetValue.cmi.*', (element, value) => log.push(['LMSSetValue', element, value]));
+      api.on('LMSCommit', () => log.push(['LMSCommit']));
+      api.on('LMSFinish', () => log.push(['LMSFinish']));
+      window.API = api;
+      window.harness = {
+        log,
+        rejected,
+        cmi: () => JSON.parse(JSON.stringify(api.cmi)),
+        close: () => document.querySelector('iframe').remove(),
+      };
+      const frame = document.createElement('iframe');
+      frame.title = 'Course';
+      frame.src = '/package12/index.html';
+      document.body.append(frame);
+    </script>
+  </body>
+</html>

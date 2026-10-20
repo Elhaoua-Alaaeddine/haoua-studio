@@ -587,3 +587,56 @@ describe('shuffled choices', () => {
     expect(decodeResume(changed, saved)?.quiz.order).toEqual({});
   });
 });
+
+describe('what the LMS already holds (ADR 0006: never lowered)', () => {
+  const completions = (lms: MockAdapter) =>
+    lms.calls.filter((call) => call.method === 'setCompletion').map((call) => call.args);
+  const scores = (lms: MockAdapter) =>
+    lms.calls
+      .filter((call) => call.method === 'setScore')
+      .map((call) => (call.args[0] as { raw: number }).raw);
+
+  it('leaves a completed attempt completed on relaunch, and a pass a pass after a worse retake', () => {
+    const lms = new MockAdapter({ held: { completed: true, passed: true, score: 100 } });
+    const { player, radio, $ } = mount(quizCourse(), lms);
+    // Not marked incomplete on the way in.
+    expect(completions(lms)).toEqual([]);
+    player.goToSlide(1);
+    radio('choiceC00001')?.click();
+    $('.haoua-submit')?.click();
+    player.goToSlide(2);
+    // The learner sees this attempt's fail, but the LMS keeps the pass and the best score.
+    expect(player.snapshot.visibleLayers).toEqual(['failed000001']);
+    expect(completions(lms)).toEqual([['completed', 'passed']]);
+    expect(scores(lms)).toEqual([100]);
+  });
+
+  it('reports the best score, never a lower one, and the pass once it comes', () => {
+    const lms = new MockAdapter({ held: { completed: true, passed: false, score: 40 } });
+    const { player, radio, $ } = mount(quizCourse(), lms);
+    player.goToSlide(1);
+    radio('choiceC00001')?.click();
+    $('.haoua-submit')?.click();
+    player.goToSlide(2);
+    // This try scored 0; the LMS keeps the 40 it had.
+    expect(scores(lms)).toEqual([40]);
+    expect(completions(lms)).toEqual([['completed', 'failed']]);
+    player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'retryButton' } });
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    player.goToSlide(2);
+    expect(scores(lms)).toEqual([40, 100]);
+    expect(completions(lms).at(-1)).toEqual(['completed', 'passed']);
+  });
+
+  it('still raises a failed attempt to passed', () => {
+    const lms = new MockAdapter({ held: { completed: true, passed: false, score: 0 } });
+    const { player, radio, $ } = mount(quizCourse(), lms);
+    expect(completions(lms)).toEqual([]);
+    player.goToSlide(1);
+    radio('choiceB00001')?.click();
+    $('.haoua-submit')?.click();
+    player.goToSlide(2);
+    expect(completions(lms)).toEqual([['completed', 'passed']]);
+  });
+});

@@ -1,10 +1,12 @@
-import type {
-  CompletionStatus,
-  InitResult,
-  Interaction,
-  LmsAdapter,
-  Score,
-  SuccessStatus,
+import {
+  type CompletionStatus,
+  type HeldResult,
+  type InitResult,
+  type Interaction,
+  type LmsAdapter,
+  NOTHING_HELD,
+  type Score,
+  type SuccessStatus,
 } from './adapter';
 
 export interface MockCall {
@@ -23,13 +25,21 @@ export class MockAdapter implements LmsAdapter {
   readonly calls: MockCall[] = [];
   readonly errors: string[] = [];
   resume: string | null;
+  private readonly held: HeldResult;
   private readonly learnerLanguage: string | null;
   private terminated = false;
 
   constructor(
-    options: { resume?: string | null; learnerLanguage?: string | null; limit?: number } = {},
+    options: {
+      resume?: string | null;
+      learnerLanguage?: string | null;
+      limit?: number;
+      /** What the pretend LMS already holds for the attempt. */
+      held?: HeldResult;
+    } = {},
     private readonly listener?: (call: MockCall) => void,
   ) {
+    this.held = options.held ?? NOTHING_HELD;
     this.resume = options.resume ?? null;
     this.learnerLanguage = options.learnerLanguage ?? null;
     this.suspendDataLimit = options.limit ?? 64000;
@@ -52,6 +62,7 @@ export class MockAdapter implements LmsAdapter {
       connected: true,
       entry: this.resume ? 'resume' : 'ab-initio',
       learnerLanguage: this.learnerLanguage,
+      held: this.held,
     };
   }
 
