@@ -1,3 +1,4 @@
+import type { SheetTable } from '@haoua/schema';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -95,6 +96,33 @@ export class TauriPlatform implements Platform {
 
   publish(request: PublishRequest): Promise<Published> {
     return invoke<Published>('publish_package', { request });
+  }
+
+  async pickTranslationExport(suggested: string): Promise<string | null> {
+    const picked = await save({
+      title: t('translations.saveTitle'),
+      defaultPath: suggested,
+      filters: [{ name: t('translations.files'), extensions: ['xlsx'] }],
+    });
+    return picked ?? null;
+  }
+
+  async pickTranslationImport(): Promise<string | null> {
+    const picked = await open({
+      title: t('translations.openTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('translations.files'), extensions: ['xlsx'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  exportTranslationTable(table: SheetTable, path: string): Promise<string> {
+    return invoke<string>('export_translation_table', { table, path });
+  }
+
+  importTranslationTable(path: string): Promise<SheetTable> {
+    return invoke<SheetTable>('import_translation_table', { path });
   }
 
   async pickPictures(): Promise<string[]> {

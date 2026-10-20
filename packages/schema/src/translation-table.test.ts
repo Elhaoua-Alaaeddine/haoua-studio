@@ -1,0 +1,352 @@
+import { BUILT_IN_VARIABLES, type Course, type RichText } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { CourseDoc } from './course-doc';
+import { toCourseJson } from './export';
+import { buildSampleCourse } from './sample';
+import {
+  applyTranslationImport,
+  cellText,
+  type ImportContext,
+  type ImportPlan,
+  planTranslationImport,
+  richTextCell,
+  type SheetCell,
+  type SheetTable,
+  type TranslationRow,
+  translationRows,
+  translationTable,
+  VARIABLE_COLOUR,
+} from './translation-table';
+import { createUndoManager } from './undo';
+
+const LABELS = {
+  sheet: 'Translations',
+  where: 'Where',
+  language: { en: 'English', ar: 'Arabic' },
+  key: 'Key',
+  exported: 'Exported',
+  describe: (row: TranslationRow) => `${row.field} ${row.slideIndex ?? ''}`.trim(),
+};
+
+function contextFor(course: Course): ImportContext {
+  const name = (id: string) =>
+    id === BUILT_IN_VARIABLES.score
+      ? 'Score'
+      : (course.variables.find((v) => v.id === id)?.name ?? '?');
+  return {
+    labels: LABELS,
+    fonts: course.settings.fonts,
+    variableName: name,
+    variableId: (wanted) =>
+      wanted === 'Score'
+        ? BUILT_IN_VARIABLES.score
+        : course.variables.find((v) => v.name === wanted)?.id,
+  };
+}
+
+function sample() {
+  const doc = new Y.Doc();
+  buildSampleCourse(doc);
+  const course = new CourseDoc(doc);
+  const json = () => toCourseJson(doc);
+  return { doc, course, json };
+}
+
+function exported(course: Course): SheetTable {
+  return translationTable(translationRows(course), contextFor(course));
+}
+
+const ENGLISH = 1;
+const ARABIC = 2;
+
+/** The row of the sheet whose key starts with `key`. */
+function sheetRow(table: SheetTable, key: string): SheetCell[] {
+  const row = table.rows.find((cells) => cellText(cells[3] ?? []).startsWith(key));
+  if (!row) throw new Error(`no row ${key}`);
+  return row;
+}
+
+function plan(course: Course, table: SheetTable): ImportPlan {
+  const result = planTranslationImport(course, table, contextFor(course));
+  if (typeof result === 'string') throw new Error(result);
+  return result;
+}
+
+const paragraph = (text: string): RichText => [
+  { type: 'paragraph', content: [{ type: 'text', text }] },
+];
+
+describe('translationRows', () => {
+  it('lists every text a learner sees, in course order, and leaves out empty boxes', () => {
+    const { json } = sample();
+    const rows = translationRows(json());
+    expect(rows[0]).toMatchObject({ key: 'courseTitle', rich: false });
+    expect(rows[0]?.value.en).toBe('Phishing basics (sample)');
+    const fields = rows.map((row) => row.field);
+    expect(fields.filter((f) => f === 'slideTitle')).toHaveLength(5);
+    expect(fields.filter((f) => f === 'choice')).toHaveLength(4);
+    // The sample's panels are decorative shapes with no text: not listed.
+    expect(rows.some((row) => row.rich && row.objectName === 'Panel')).toBe(false);
+    const body = rows.find((row) => row.rich && row.objectName === 'Body');
+    expect(body?.key).toMatch(/^text:/);
+    // Slide by slide.
+    const slides = rows.map((row) => row.slideIndex ?? -1);
+    expect(slides).toEqual([...slides].sort((a, b) => a - b));
+  });
+});
+
+describe('cells', () => {
+  it('writes formatting as runs, variables as {Name} in purple, lists and lines', () => {
+    const rich: RichText = [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Your ' },
+          { type: 'text', text: 'score', marks: { bold: true, color: '#c00000', size: 40 } },
+          { type: 'text', text: ': ' },
+          { type: 'variable', variableId: BUILT_IN_VARIABLES.score, format: 'percent' },
+          { type: 'lineBreak' },
+          { type: 'text', text: 'Well done' },
+        ],
+      },
+      {
+        type: 'bulletList',
+        items: [
+          [paragraph('One')[0] as never],
+          [
+            paragraph('Two')[0] as never,
+            { type: 'orderedList', items: [[paragraph('Inner')[0] as never]] },
+          ],
+        ],
+      },
+    ];
+    const cell = richTextCell(
+      rich,
+      { size: 24, color: '#1E293B' },
+      {
+        font: 'Raleway',
+        variableName: () => 'Score',
+      },
+    );
+    expect(cellText(cell)).toBe('Your score: {Score}\nWell done\n• One\n• Two\n  1. Inner');
+    expect(cell[0]).toEqual({ text: 'Your ', font: 'Raleway', size: 18 });
+    expect(cell[1]).toEqual({
+      text: 'score',
+      bold: true,
+      color: '#C00000',
+      font: 'Raleway',
+      size: 30,
+    });
+    expect(cell.find((run) => run.text === '{Score}')?.color).toBe(VARIABLE_COLOUR);
+  });
+
+  it('exports a sheet with the hidden key and fingerprint columns, Arabic right to left', () => {
+    const { json } = sample();
+    const table = exported(json());
+    expect(table.columns.map((c) => c.header)).toEqual([
+      'Where',
+      'English',
+      'Arabic',
+      'Key',
+      'Exported',
+    ]);
+    expect(table.columns[ARABIC]?.rightToLeft).toBe(true);
+    expect(table.columns.slice(3).every((c) => c.hidden)).toBe(true);
+    const title = sheetRow(table, 'courseTitle');
+    expect(cellText(title[ARABIC] ?? [])).toBe('أساسيات التصيّد الاحتيالي (نسخة تجريبية)');
+    expect(title[ARABIC]?.[0]?.font).toBe('Tajawal');
+    expect(cellText(title[4] ?? [])).toMatch(/^[0-9a-f]{8} [0-9a-f]{8}$/);
+  });
+});
+
+describe('planTranslationImport', () => {
+  it('finds nothing to change in the file as exported, even after Excel adds black and fonts', () => {
+    const { json } = sample();
+    const table = exported(json());
+    // Excel gives every run a colour and font when it saves.
+    for (const cells of table.rows) {
+      for (const run of cells.flat()) {
+        run.color ??= '#000000';
+        run.font ??= 'Calibri';
+      }
+    }
+    expect(plan(json(), table)).toEqual({
+      changes: [],
+      conflicts: [],
+      variableMismatches: [],
+      gone: [],
+    });
+  });
+
+  it('brings in changed text with bold, italic, underline and colour; drops font and size', () => {
+    const { course, json } = sample();
+    const table = exported(json());
+    const body = sheetRow(table, 'text:');
+    const style = translationRows(json()).find((r) => r.key === cellText(body[3] ?? []));
+    if (!style?.rich) throw new Error('rich row');
+    body[ARABIC] = [
+      { text: 'نص ', font: 'Arial', size: 9, color: style.style.color },
+      { text: 'مهم', bold: true, underline: true, color: '#FF0000', size: 30 },
+      { text: ' جداً', italic: true, color: '#000000' },
+    ];
+    const result = plan(json(), table);
+    expect(result.changes).toHaveLength(1);
+    const [change] = result.changes;
+    expect(change).toMatchObject({ language: 'ar', after: 'نص مهم جداً' });
+    expect(change?.value).toMatchObject([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'نص ' },
+          { type: 'text', text: 'مهم', marks: { bold: true, underline: true, color: '#FF0000' } },
+          { type: 'text', text: ' جداً', marks: { italic: true } },
+        ],
+      },
+    ]);
+
+    // One undo step makes the change and takes it back.
+    const undo = createUndoManager(course.doc, { captureTimeoutMs: 0 });
+    applyTranslationImport(course, result.changes);
+    const after = translationRows(json()).find((r) => r.key === change?.row.key);
+    expect(after?.rich && after.value.ar).toEqual(change?.value);
+    undo.undo();
+    const back = translationRows(json()).find((r) => r.key === change?.row.key);
+    expect(back?.value).toEqual(change?.row.value);
+  });
+
+  it('imports plain fields as text, one line', () => {
+    const { course, json } = sample();
+    const table = exported(json());
+    sheetRow(table, 'courseTitle')[ENGLISH] = [{ text: 'Phishing\nbasics', bold: true }];
+    const choice = sheetRow(table, 'choice:');
+    choice[ARABIC] = [{ text: 'احذف الرسالة' }];
+    const result = plan(json(), table);
+    expect(result.changes.map((c) => [c.row.field, c.language, c.value])).toEqual([
+      ['courseTitle', 'en', 'Phishing basics'],
+      ['choice', 'ar', 'احذف الرسالة'],
+    ]);
+    applyTranslationImport(course, result.changes);
+    expect(json().title.en).toBe('Phishing basics');
+  });
+
+  it('leaves a cell changed in the course since the export, and imports the other language', () => {
+    const { course, json } = sample();
+    const table = exported(json());
+    const choice = sheetRow(table, 'choice:');
+    const key = cellText(choice[3] ?? []);
+    const [, slideId, choiceId] = key.split(':') as [string, string, string];
+    course.setChoiceText(slideId, choiceId, 'en', 'Author’s newer English');
+    choice[ENGLISH] = [{ text: 'Translator’s English' }];
+    choice[ARABIC] = [{ text: 'عربي جديد' }];
+    const result = plan(json(), table);
+    expect(result.conflicts.map((c) => c.language)).toEqual(['en']);
+    expect(result.changes.map((c) => [c.language, c.value])).toEqual([['ar', 'عربي جديد']]);
+  });
+
+  it('refuses a row whose variables differ between the languages, and keeps a variable’s format', () => {
+    const { json } = sample();
+    const table = exported(json());
+    const score = table.rows.find((cells) => cellText(cells[ENGLISH] ?? []).includes('{Score}'));
+    if (!score) throw new Error('the sample shows the score');
+    score[ARABIC] = [{ text: 'النتيجة: {Scor}' }];
+    expect(plan(json(), table).variableMismatches).toHaveLength(1);
+
+    score[ARABIC] = [{ text: 'النتيجة: ' }, { text: '{Score}', color: VARIABLE_COLOUR }];
+    const [change] = plan(json(), table).changes;
+    expect(change?.value).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'النتيجة: ' },
+          { type: 'variable', variableId: BUILT_IN_VARIABLES.score, format: 'percent' },
+        ],
+      },
+    ]);
+  });
+
+  it('reads lists back, nested by two spaces, and keeps paragraph alignment and direction', () => {
+    const { course, json } = sample();
+    const rows = translationRows(json());
+    const body = rows.find((row) => row.rich && row.objectName === 'Body');
+    if (!body?.rich || !body.layerId || !body.objectId || !body.slideId) throw new Error('body');
+    course.setRichText(
+      { slideId: body.slideId, layerId: body.layerId, objectId: body.objectId },
+      'en',
+      [
+        {
+          type: 'paragraph',
+          align: 'center',
+          dir: 'ltr',
+          content: [{ type: 'text', text: 'Signs:' }],
+        },
+      ],
+    );
+    const table = exported(json());
+    const cells = sheetRow(table, body.key);
+    cells[ENGLISH] = [
+      { text: 'Warning signs:\n• Urgency\n  1. Deadlines\n  2. Threats\n• Odd links' },
+    ];
+    const [change] = plan(json(), table).changes;
+    expect(change?.value).toEqual([
+      {
+        type: 'paragraph',
+        align: 'center',
+        dir: 'ltr',
+        content: [{ type: 'text', text: 'Warning signs:' }],
+      },
+      {
+        type: 'bulletList',
+        items: [
+          [
+            { type: 'paragraph', content: [{ type: 'text', text: 'Urgency' }] },
+            {
+              type: 'orderedList',
+              items: [
+                [{ type: 'paragraph', content: [{ type: 'text', text: 'Deadlines' }] }],
+                [{ type: 'paragraph', content: [{ type: 'text', text: 'Threats' }] }],
+              ],
+            },
+          ],
+          [{ type: 'paragraph', content: [{ type: 'text', text: 'Odd links' }] }],
+        ],
+      },
+    ]);
+  });
+
+  it('says which changed texts lose a font or size set on part of them', () => {
+    const { course, json } = sample();
+    const body = translationRows(json()).find((row) => row.rich && row.objectName === 'Body');
+    if (!body?.rich || !body.layerId || !body.objectId || !body.slideId) throw new Error('body');
+    const address = { slideId: body.slideId, layerId: body.layerId, objectId: body.objectId };
+    course.setRichText(address, 'en', [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Big', marks: { size: 60 } }] },
+    ]);
+    const table = exported(json());
+    sheetRow(table, body.key)[ENGLISH] = [{ text: 'Bigger' }];
+    expect(plan(json(), table).changes[0]?.loosesFontOrSize).toBe(true);
+  });
+
+  it('lists rows that are gone, ignores repeated rows, and refuses a sheet without keys', () => {
+    const { json } = sample();
+    const table = exported(json());
+    const title = sheetRow(table, 'courseTitle');
+    table.rows.push([[], [{ text: 'Old' }], [], [{ text: 'text:gone:gone:gone' }], []]);
+    table.rows.push([title[0] ?? [], [{ text: 'Repeated' }], ...title.slice(2)]);
+    const result = plan(json(), table);
+    expect(result.gone).toEqual(['text:gone:gone:gone']);
+    expect(result.changes).toHaveLength(0);
+
+    const withoutKeys = { ...table, columns: table.columns.slice(0, 3) };
+    expect(planTranslationImport(json(), withoutKeys, contextFor(json()))).toBe('notExported');
+  });
+
+  it('compares with the course when the sheet has no fingerprints', () => {
+    const { json } = sample();
+    const table = exported(json());
+    table.columns = table.columns.slice(0, 4);
+    for (const cells of table.rows) cells.pop();
+    sheetRow(table, 'courseTitle')[ENGLISH] = [{ text: 'New title' }];
+    expect(plan(json(), table).changes.map((c) => c.after)).toEqual(['New title']);
+  });
+});

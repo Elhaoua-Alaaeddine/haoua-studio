@@ -1,3 +1,4 @@
+import type { SheetTable } from '@haoua/schema';
 import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
@@ -198,6 +199,30 @@ export class MemoryPlatform implements Platform {
       ? request.output
       : `${request.output}.zip`;
     return { path, files: 7 + course.assets.length, bytes: request.courseJson.length };
+  }
+
+  async pickTranslationExport(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickTranslationImport(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  /** Workbooks on the pretend disk: tests edit one as a translator would, then import it. */
+  readonly workbooks = new Map<string, SheetTable>();
+
+  async exportTranslationTable(table: SheetTable, path: string): Promise<string> {
+    const saved = path.toLowerCase().endsWith('.xlsx') ? path : `${path}.xlsx`;
+    this.workbooks.set(saved, structuredClone(table));
+    return saved;
+  }
+
+  async importTranslationTable(path: string): Promise<SheetTable> {
+    if (!path.toLowerCase().endsWith('.xlsx')) throw new Error('Choose an Excel workbook (.xlsx).');
+    const table = [...this.workbooks].find(([saved]) => samePath(saved, path))?.[1];
+    if (!table) throw new Error(`The file could not be read or written: ${path} was not found.`);
+    return structuredClone(table);
   }
 
   async launchPath(): Promise<string | null> {

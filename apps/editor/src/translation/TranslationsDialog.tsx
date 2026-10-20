@@ -1,0 +1,504 @@
+import { type Inline, LANGUAGES, type Language, type RichText } from '@haoua/course-format';
+import {
+  applyTranslationImport,
+  type ImportPlan,
+  planTranslationImport,
+  richTextHasContent,
+  type TranslationChange,
+  type TranslationRow,
+  translationRows,
+  translationTable,
+} from '@haoua/schema';
+import { DownloadIcon, LanguagesIcon, UploadIcon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Button } from '../components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '../components/ui/dialog';
+import { Input } from '../components/ui/input';
+import { useEditor } from '../editor/editor-context';
+import { variableLabel } from '../editor/variables';
+import { t } from '../i18n';
+import { fileName, joinPath } from '../platform/paths';
+import { LANGUAGE_NAMES } from './gaps';
+import { describeRow, tableContext } from './table';
+
+type View =
+  | { kind: 'table' }
+  | { kind: 'review'; plan: ImportPlan; file: string }
+  | { kind: 'reapply'; changes: TranslationChange[] };
+
+/**
+ * The translation table (ADR 0013): every text learners see, English and Arabic side by side.
+ * Titles, alt text and answers are edited here; text on the slide opens on the stage. Export
+ * saves it for a translator as Excel; import shows what would change before it does.
+ */
+export function TranslationsDialog() {
+  const editor = useEditor();
+  const { course, current, platform, notify } = editor;
+  const [open, setOpen] = useState(false);
+  const [missingOnly, setMissingOnly] = useState(false);
+  const [view, setView] = useState<View>({ kind: 'table' });
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const rows = useMemo(() => (open ? translationRows(current) : []), [open, current]);
+  const shown = missingOnly ? rows.filter((row) => missing(row).length > 0) : rows;
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) {
+      setView({ kind: 'table' });
+      setProblem(null);
+    }
+  };
+
+  const show = (row: TranslationRow, language: Language) => {
+    onOpenChange(false);
+    if (!row.slideId) return;
+    editor.selectSlide(row.slideId);
+    const slide = current.slides.find((s) => s.id === row.slideId);
+    if (row.layerId && row.layerId !== slide?.base.id) editor.selectLayer(row.layerId);
+    if (row.objectId) editor.select([row.objectId]);
+    editor.setLanguage(language);
+  };
+
+  const run = async (work: () => Promise<void>) => {
+    setProblem(null);
+    setBusy(true);
+    try {
+      await work();
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const exportTable = () =>
+    run(async () => {
+      const folder = await platform.projectsFolder().catch(() => '');
+      const title = current.title.en || current.title.ar || t('publish.untitled');
+      const suggested = joinPath(folder, `${safeName(title)} (${t('translations.sheet')}).xlsx`);
+      const path = await platform.pickTranslationExport(suggested);
+      if (!path) return;
+      const saved = await platform.exportTranslationTable(
+        translationTable(rows, tableContext(current)),
+        path,
+      );
+      notify(t('translations.exported', { path: saved }));
+    });
+
+  const importTable = () =>
+    run(async () => {
+      const path = await platform.pickTranslationImport();
+      if (!path) return;
+      const table = await platform.importTranslationTable(path);
+      const plan = planTranslationImport(current, table, tableContext(current));
+      if (plan === 'notExported') {
+        setProblem(t('translations.notExported'));
+        return;
+      }
+      setView({ kind: 'review', plan, file: fileName(path) });
+    });
+
+  const apply = (plan: ImportPlan) => {
+    applyTranslationImport(course, plan.changes);
+    notify(t('translations.imported', { count: plan.changes.length }));
+    const reapply = plan.changes.filter((change) => change.loosesFontOrSize);
+    if (reapply.length > 0) setView({ kind: 'reapply', changes: reapply });
+    else onOpenChange(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogTrigger asChild>
+        <Button size="sm" variant="ghost" title={t('translations.hint')}>
+          <LanguagesIcon aria-hidden="true" />
+          {t('translations.open')}
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-6xl">
+        {view.kind === 'table' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t('translations.title')}</DialogTitle>
+              <DialogDescription>{t('translations.description')}</DialogDescription>
+            </DialogHeader>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-primary"
+                  checked={missingOnly}
+                  onChange={(event) => setMissingOnly(event.target.checked)}
+                />
+                {t('translations.missingOnly')}
+              </label>
+              <span className="text-muted-foreground text-xs" role="status">
+                {t('translations.count', { shown: shown.length, total: rows.length })}
+              </span>
+              <div className="ms-auto flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void exportTable()}
+                >
+                  <DownloadIcon aria-hidden="true" />
+                  {t('translations.export')}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void importTable()}
+                >
+                  <UploadIcon aria-hidden="true" />
+                  {t('translations.import')}
+                </Button>
+              </div>
+            </div>
+            {problem && (
+              <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm">
+                {problem}
+              </p>
+            )}
+            <div className="min-h-0 flex-1 overflow-y-auto rounded-md border">
+              {shown.length === 0 ? (
+                <p className="p-4 text-muted-foreground text-sm">
+                  {rows.length === 0 ? t('translations.empty') : t('translations.noneMissing')}
+                </p>
+              ) : (
+                <table className="w-full table-fixed border-collapse text-sm">
+                  <thead className="sticky top-0 bg-muted text-start">
+                    <tr>
+                      <th scope="col" className="w-48 p-2 text-start font-medium">
+                        {t('translations.where')}
+                      </th>
+                      {LANGUAGES.map((language) => (
+                        <th key={language} scope="col" className="p-2 text-start font-medium">
+                          {t(LANGUAGE_NAMES[language])}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shown.map((row) => (
+                      <TableRow key={row.key} row={row} onShow={show} />
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </>
+        )}
+
+        {view.kind === 'review' && (
+          <Review
+            plan={view.plan}
+            file={view.file}
+            onBack={() => setView({ kind: 'table' })}
+            onApply={() => apply(view.plan)}
+          />
+        )}
+
+        {view.kind === 'reapply' && (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t('translations.title')}</DialogTitle>
+              <DialogDescription>{t('translations.reapply')}</DialogDescription>
+            </DialogHeader>
+            <ul className="grid gap-1 overflow-y-auto">
+              {view.changes.map((change) => (
+                <li
+                  key={`${change.row.key}-${change.language}`}
+                  className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm"
+                >
+                  <span className="min-w-0 flex-1">{whereIn(change.row, change.language)}</span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7"
+                    onClick={() => show(change.row, change.language)}
+                  >
+                    {t('translations.show')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            <DialogFooter>
+              <Button onClick={() => onOpenChange(false)}>{t('translations.done')}</Button>
+            </DialogFooter>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The languages a row lacks while the other has something. */
+function missing(row: TranslationRow): Language[] {
+  const has = (language: Language) =>
+    row.rich ? richTextHasContent(row.value[language]) : row.value[language].trim() !== '';
+  return LANGUAGES.filter((language) => !has(language) && LANGUAGES.some(has));
+}
+
+function TableRow({
+  row,
+  onShow,
+}: {
+  row: TranslationRow;
+  onShow(row: TranslationRow, language: Language): void;
+}) {
+  const where = describeRow(row);
+  const lacking = missing(row);
+  return (
+    <tr className="border-t align-top" data-translation-row={row.key}>
+      <th scope="row" className="p-2 text-start font-normal text-muted-foreground">
+        {where}
+      </th>
+      {LANGUAGES.map((language) => (
+        <td
+          key={language}
+          className={lacking.includes(language) ? 'bg-warning/10 p-1.5' : 'p-1.5'}
+          data-missing={lacking.includes(language) || undefined}
+        >
+          {row.rich ? (
+            <button
+              type="button"
+              className="w-full rounded-md px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+              aria-label={`${t('translations.editOnSlide', { language: t(LANGUAGE_NAMES[language]) })}: ${where}`}
+              onClick={() => onShow(row, language)}
+            >
+              <RichPreview rich={row.value[language]} language={language} />
+            </button>
+          ) : (
+            <PlainCell row={row} language={language} label={where} />
+          )}
+          {lacking.includes(language) && (
+            <span className="ms-1.5 text-warning text-xs">{t('translations.missing')}</span>
+          )}
+        </td>
+      ))}
+    </tr>
+  );
+}
+
+/** A title, alt text or answer, saved when the author leaves the field or presses Enter. */
+function PlainCell({
+  row,
+  language,
+  label,
+}: {
+  row: TranslationRow & { rich: false };
+  language: Language;
+  label: string;
+}) {
+  const { course } = useEditor();
+  const value = row.value[language];
+  const [draft, setDraft] = useState(value);
+  const [last, setLast] = useState(value);
+  if (value !== last) {
+    setLast(value);
+    setDraft(value);
+  }
+  const commit = () => {
+    if (draft === value) return;
+    const { slideId, layerId, objectId, choiceId } = row;
+    if (row.field === 'courseTitle') course.setCourseTitle(language, draft);
+    else if (row.field === 'slideTitle' && slideId) course.setSlideTitle(slideId, language, draft);
+    else if (row.field === 'choice' && slideId && choiceId) {
+      course.setChoiceText(slideId, choiceId, language, draft);
+    } else if (row.field === 'altText' && slideId && layerId && objectId) {
+      course.setAltText({ slideId, layerId, objectId }, language, draft);
+    }
+  };
+  return (
+    <Input
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      lang={language}
+      className="h-8"
+      aria-label={t('translations.fieldIn', {
+        where: label,
+        language: t(LANGUAGE_NAMES[language]),
+      })}
+      value={draft}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') commit();
+        else if (event.key === 'Escape') setDraft(value);
+      }}
+    />
+  );
+}
+
+/** Rich text as it reads, with its bold, italic, underline and colour; variables by name. */
+function RichPreview({ rich, language }: { rich: RichText; language: Language }) {
+  const { current } = useEditor();
+  const lines: Inline[][] = [];
+  const walk = (blocks: RichText) => {
+    for (const block of blocks) {
+      if (block.type === 'paragraph') lines.push(block.content);
+      else for (const item of block.items) walk(item);
+    }
+  };
+  walk(rich);
+  return (
+    <span lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'} className="grid">
+      {lines.map((inlines, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: lines have no identity of their own
+        <span key={index} className="min-h-5">
+          {inlines.map((inline, at) =>
+            inline.type === 'text' ? (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: runs have no identity of their own
+                key={at}
+                style={{
+                  fontWeight: inline.marks?.bold ? 700 : undefined,
+                  fontStyle: inline.marks?.italic ? 'italic' : undefined,
+                  textDecoration: inline.marks?.underline ? 'underline' : undefined,
+                  color: inline.marks?.color,
+                }}
+              >
+                {inline.text}
+              </span>
+            ) : inline.type === 'variable' ? (
+              <bdi
+                // biome-ignore lint/suspicious/noArrayIndexKey: runs have no identity of their own
+                key={at}
+                className="rounded bg-violet-100 px-1 text-violet-800 dark:bg-violet-950 dark:text-violet-200"
+              >
+                {`{${variableLabel(current, inline.variableId)}}`}
+              </bdi>
+            ) : null,
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Review({
+  plan,
+  file,
+  onBack,
+  onApply,
+}: {
+  plan: ImportPlan;
+  file: string;
+  onBack(): void;
+  onApply(): void;
+}) {
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t('translations.review')}</DialogTitle>
+        <DialogDescription>{t('translations.reviewDescription', { file })}</DialogDescription>
+      </DialogHeader>
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto">
+        <section aria-label={t('translations.changes', { count: plan.changes.length })}>
+          <h3 className="mb-1.5 font-semibold text-sm">
+            {t('translations.changes', { count: plan.changes.length })}
+          </h3>
+          {plan.changes.length === 0 ? (
+            <p className="text-muted-foreground text-sm">{t('translations.nothing')}</p>
+          ) : (
+            <table className="w-full table-fixed border-collapse text-sm">
+              <thead className="text-start">
+                <tr>
+                  <th scope="col" className="w-56 p-1.5 text-start font-medium">
+                    {t('translations.where')}
+                  </th>
+                  <th scope="col" className="p-1.5 text-start font-medium">
+                    {t('translations.before')}
+                  </th>
+                  <th scope="col" className="p-1.5 text-start font-medium">
+                    {t('translations.after')}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {plan.changes.map((change) => (
+                  <tr key={`${change.row.key}-${change.language}`} className="border-t align-top">
+                    <th scope="row" className="p-1.5 text-start font-normal text-muted-foreground">
+                      {whereIn(change.row, change.language)}
+                    </th>
+                    <td className="whitespace-pre-wrap p-1.5" dir="auto" lang={change.language}>
+                      {change.before || t('translations.emptyText')}
+                    </td>
+                    <td className="whitespace-pre-wrap p-1.5" dir="auto" lang={change.language}>
+                      {change.after || t('translations.emptyText')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+        {plan.conflicts.length > 0 && (
+          <LeftOut
+            heading={t('translations.conflicts', { count: plan.conflicts.length })}
+            help={t('translations.conflictsHelp')}
+            items={plan.conflicts.map((c) => whereIn(c.row, c.language))}
+          />
+        )}
+        {plan.variableMismatches.length > 0 && (
+          <LeftOut
+            heading={t('translations.mismatches', { count: plan.variableMismatches.length })}
+            help={t('translations.mismatchesHelp')}
+            items={plan.variableMismatches.map(describeRow)}
+          />
+        )}
+        {plan.gone.length > 0 && (
+          <p className="text-muted-foreground text-sm">
+            {t('translations.gone', { count: plan.gone.length })}
+          </p>
+        )}
+      </div>
+      <DialogFooter>
+        <Button variant="ghost" onClick={onBack}>
+          {t('translations.back')}
+        </Button>
+        <Button disabled={plan.changes.length === 0} onClick={onApply}>
+          {t('translations.apply', { count: plan.changes.length })}
+        </Button>
+      </DialogFooter>
+    </>
+  );
+}
+
+function LeftOut({ heading, help, items }: { heading: string; help: string; items: string[] }) {
+  return (
+    <section aria-label={heading}>
+      <h3 className="font-semibold text-sm">{heading}</h3>
+      <p className="mb-1.5 text-muted-foreground text-xs">{help}</p>
+      <ul className="grid gap-1">
+        {items.map((item) => (
+          <li key={item} className="rounded-md border px-2 py-1 text-sm">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A file name Windows accepts. */
+function safeName(title: string): string {
+  return title.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Course';
+}
+
+/** "Slide 2 · Body · Arabic". */
+function whereIn(row: TranslationRow, language: Language): string {
+  return t('translations.whereIn', {
+    where: describeRow(row),
+    language: t(LANGUAGE_NAMES[language]),
+  });
+}

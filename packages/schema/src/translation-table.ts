@@ -1,0 +1,712 @@
+import {
+  type Block,
+  type Course,
+  type CourseObject,
+  type Inline,
+  LANGUAGES,
+  type Language,
+  type LocalizedText,
+  type Paragraph,
+  plainText,
+  type RichText,
+  type TextMarks,
+  type TextStyle,
+  type VariableFormat,
+} from '@haoua/course-format';
+import type { CourseDoc } from './course-doc';
+import { richTextHasContent } from './translation';
+
+/**
+ * The translation table (ADR 0013): every text a learner sees, one row each, with the Excel
+ * round trip. The editor shows the rows, `translationTable` turns them into a sheet of
+ * formatted cells for `haoua-sheet` to save, and `planTranslationImport` reads a sheet back
+ * into changes the author confirms before `applyTranslationImport` makes them.
+ */
+
+// The sheet, as haoua-sheet writes and reads it -----------------------------------------------
+
+export interface SheetRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  /** `#RRGGBB`; none for Excel's automatic colour. */
+  color?: string;
+  font?: string;
+  /** Points. */
+  size?: number;
+}
+
+export type SheetCell = SheetRun[];
+
+export interface SheetColumn {
+  header: string;
+  width?: number;
+  rightToLeft?: boolean;
+  hidden?: boolean;
+}
+
+export interface SheetTable {
+  sheet: string;
+  columns: SheetColumn[];
+  rows: SheetCell[][];
+}
+
+// Rows ----------------------------------------------------------------------------------------
+
+export type TranslationField = 'courseTitle' | 'slideTitle' | 'text' | 'altText' | 'choice';
+
+interface RowPlace {
+  /** Stable address of the text, kept in the sheet to find it again on import. */
+  key: string;
+  field: TranslationField;
+  slideId?: string;
+  /** 0-based position of the slide in the course. */
+  slideIndex?: number;
+  layerId?: string;
+  /** The layer's name; null for the base layer. */
+  layerName?: string | null;
+  objectId?: string;
+  objectName?: string;
+  choiceId?: string;
+  /** 0-based position of the choice in its question. */
+  choiceIndex?: number;
+}
+
+/** Rich text of a text box, shape or button, with the box's own text style. */
+export interface RichRow extends RowPlace {
+  rich: true;
+  value: Record<Language, RichText>;
+  style: TextStyle;
+}
+
+/** Titles, alt text and choices: plain text. */
+export interface PlainRow extends RowPlace {
+  rich: false;
+  value: LocalizedText;
+}
+
+export type TranslationRow = RichRow | PlainRow;
+
+const RICH_TYPES = new Set<CourseObject['type']>(['text', 'shape', 'button']);
+
+/**
+ * Every text a learner sees, in course order: the course title; then for each slide its title,
+ * the text of its boxes, shapes and buttons on every layer, their alt text, and its answer
+ * choices. Boxes with no text in either language are left out, as is the alt text of
+ * anything but a picture unless one language has some. Player labels aren't here: they ship
+ * in both languages and are changed in Course settings.
+ */
+export function translationRows(course: Course): TranslationRow[] {
+  const rows: TranslationRow[] = [
+    { key: 'courseTitle', field: 'courseTitle', rich: false, value: course.title },
+  ];
+  course.slides.forEach((slide, slideIndex) => {
+    const at = { slideId: slide.id, slideIndex };
+    rows.push({
+      key: `slideTitle:${slide.id}`,
+      field: 'slideTitle',
+      rich: false,
+      value: slide.title,
+      ...at,
+    });
+    for (const layer of [slide.base, ...slide.layers]) {
+      const layerName = layer.id === slide.base.id ? null : layer.name;
+      for (const object of layer.objects) {
+        const place = {
+          ...at,
+          layerId: layer.id,
+          layerName,
+          objectId: object.id,
+          objectName: object.name,
+        };
+        const address = `${slide.id}:${layer.id}:${object.id}`;
+        if (
+          RICH_TYPES.has(object.type) &&
+          'content' in object &&
+          LANGUAGES.some((language) => richTextHasContent(object.content[language]))
+        ) {
+          rows.push({
+            key: `text:${address}`,
+            field: 'text',
+            rich: true,
+            value: object.content,
+            style: object.style.text,
+            ...place,
+          });
+        }
+        const hasAlt = LANGUAGES.some((language) => object.altText[language].trim() !== '');
+        if (!object.decorative && (object.type === 'image' || hasAlt)) {
+          rows.push({
+            key: `altText:${address}`,
+            field: 'altText',
+            rich: false,
+            value: object.altText,
+            ...place,
+          });
+        }
+      }
+    }
+    slide.question?.choices.forEach((choice, choiceIndex) => {
+      rows.push({
+        key: `choice:${slide.id}:${choice.id}`,
+        field: 'choice',
+        rich: false,
+        value: choice.text,
+        ...at,
+        choiceId: choice.id,
+        choiceIndex,
+      });
+    });
+  });
+  return rows;
+}
+
+// Cells ---------------------------------------------------------------------------------------
+
+/** Variables in a cell, so translators see them and keep them. */
+export const VARIABLE_COLOUR = '#7C3AED';
+/** Slide pixels to Excel points. */
+const POINTS_PER_PIXEL = 0.75;
+const BLACK = '#000000';
+
+export interface CellContext {
+  /** The course's font for the cell's language. */
+  font: string;
+  /** How `{Name}` names a variable: the author's name, or the built-in's. */
+  variableName(variableId: string): string;
+}
+
+/** A plain text in one run, in the language's font. */
+export function plainCell(text: string, context: CellContext): SheetCell {
+  return text === '' ? [] : [{ text, font: context.font }];
+}
+
+/**
+ * Rich text as Excel runs: one line per paragraph (and per line break), list items starting
+ * `• ` or `1. ` (two spaces deeper per level), variables as `{Name}` in purple. Every run has
+ * the font and size it has on the slide.
+ */
+export function richTextCell(rich: RichText, style: TextStyle, context: CellContext): SheetCell {
+  const runs: SheetRun[] = [];
+  const base = (marks?: TextMarks): SheetRun => ({
+    text: '',
+    font: marks?.font ?? context.font,
+    size: round((marks?.size ?? style.size) * POINTS_PER_PIXEL),
+  });
+  lines(rich).forEach((line, index) => {
+    if (index > 0) runs.push({ ...base(), text: '\n' });
+    if (line.prefix) runs.push({ ...base(), text: line.prefix });
+    for (const inline of line.content) {
+      if (inline.type === 'text') {
+        const marks = inline.marks;
+        runs.push({
+          ...base(marks),
+          text: inline.text,
+          ...(marks?.bold ? { bold: true } : {}),
+          ...(marks?.italic ? { italic: true } : {}),
+          ...(marks?.underline ? { underline: true } : {}),
+          ...(marks?.color ? { color: marks.color.toUpperCase() } : {}),
+        });
+      } else if (inline.type === 'variable') {
+        runs.push({
+          ...base(),
+          text: `{${context.variableName(inline.variableId)}}`,
+          color: VARIABLE_COLOUR,
+        });
+      }
+    }
+  });
+  return mergeRuns(runs.filter((run) => run.text !== ''));
+}
+
+interface Line {
+  prefix: string;
+  content: Inline[];
+  paragraph?: Paragraph;
+}
+
+/** Rich text as lines: paragraphs split at line breaks, list items with their prefix. */
+function lines(blocks: RichText, depth = 0): Line[] {
+  return blocks.flatMap((block): Line[] => {
+    if (block.type === 'paragraph') {
+      const out: Line[] = [{ prefix: '', content: [], paragraph: block }];
+      for (const inline of block.content) {
+        if (inline.type === 'lineBreak') out.push({ prefix: '', content: [], paragraph: block });
+        else out[out.length - 1]?.content.push(inline);
+      }
+      return out;
+    }
+    return block.items.flatMap((item, index) => {
+      const marker = block.type === 'bulletList' ? '•' : `${index + 1}.`;
+      const inner = lines(item, depth + 1);
+      const first = inner[0];
+      if (first && first.prefix === '') first.prefix = `${'  '.repeat(depth)}${marker} `;
+      return inner;
+    });
+  });
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+function sameFormat(a: SheetRun, b: SheetRun): boolean {
+  return (
+    !!a.bold === !!b.bold &&
+    !!a.italic === !!b.italic &&
+    !!a.underline === !!b.underline &&
+    a.color === b.color &&
+    a.font === b.font &&
+    a.size === b.size
+  );
+}
+
+function mergeRuns(runs: SheetRun[]): SheetCell {
+  const merged: SheetRun[] = [];
+  for (const run of runs) {
+    const last = merged[merged.length - 1];
+    if (last && sameFormat(last, run)) last.text += run.text;
+    else merged.push({ ...run });
+  }
+  return merged;
+}
+
+/** A cell's text without formatting. */
+export function cellText(cell: SheetCell): string {
+  return cell.map((run) => run.text).join('');
+}
+
+// What a cell means ---------------------------------------------------------------------------
+
+type Segment =
+  | { kind: 'text'; text: string; marks: TextMarks }
+  | { kind: 'variable'; name: string };
+
+const TOKEN = /\{([^{}\n]+)\}/g;
+
+/**
+ * A rich cell as the course sees it: text with bold, italic, underline and colour, and
+ * `{Name}` variables. Font and size don't count (ADR 0013). A colour equal to the box's own
+ * text colour, or black, or automatic, is no colour.
+ */
+function segments(cell: SheetCell, ownColour: string): Segment[] {
+  const own = ownColour.toUpperCase();
+  const out: Segment[] = [];
+  for (const run of cell) {
+    const colour = run.color?.toUpperCase();
+    const marks: TextMarks = {
+      ...(run.bold ? { bold: true } : {}),
+      ...(run.italic ? { italic: true } : {}),
+      ...(run.underline ? { underline: true } : {}),
+      ...(colour && colour !== own && colour !== BLACK && colour !== VARIABLE_COLOUR
+        ? { color: colour }
+        : {}),
+    };
+    let at = 0;
+    for (const match of run.text.matchAll(TOKEN)) {
+      if (match.index > at)
+        out.push({ kind: 'text', text: run.text.slice(at, match.index), marks });
+      out.push({ kind: 'variable', name: match[1] ?? '' });
+      at = match.index + match[0].length;
+    }
+    if (at < run.text.length) out.push({ kind: 'text', text: run.text.slice(at), marks });
+  }
+  // Neighbours with the same marks are one stretch of text.
+  const merged: Segment[] = [];
+  for (const segment of out) {
+    const last = merged[merged.length - 1];
+    if (
+      last?.kind === 'text' &&
+      segment.kind === 'text' &&
+      JSON.stringify(last.marks) === JSON.stringify(segment.marks)
+    ) {
+      last.text += segment.text;
+    } else merged.push(segment.kind === 'text' ? { ...segment } : segment);
+  }
+  return merged;
+}
+
+/** What a cell says, as a string that is equal for cells that mean the same. */
+function meaning(row: TranslationRow, cell: SheetCell): string {
+  if (!row.rich) return plainFromCell(cell);
+  return JSON.stringify(segments(cell, row.style.color));
+}
+
+/** A plain cell's text: lines joined with spaces, without trailing space. */
+function plainFromCell(cell: SheetCell): string {
+  return cellText(cell)
+    .replace(/\s*\n\s*/g, ' ')
+    .trimEnd();
+}
+
+/** FNV-1a: a short fingerprint of what a cell meant when it was exported. */
+function fingerprint(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+// The sheet -----------------------------------------------------------------------------------
+
+export interface TableLabels {
+  sheet: string;
+  where: string;
+  language: Record<Language, string>;
+  key: string;
+  exported: string;
+  /** Where a row's text is, for people: "Slide 2 · Body". */
+  describe(row: TranslationRow): string;
+}
+
+export interface TableContext {
+  labels: TableLabels;
+  /** The course's font per language. */
+  fonts: Record<Language, string>;
+  variableName(variableId: string): string;
+}
+
+function cellOf(row: TranslationRow, language: Language, context: TableContext): SheetCell {
+  const cell = { font: context.fonts[language], variableName: context.variableName };
+  return row.rich
+    ? richTextCell(row.value[language], row.style, cell)
+    : plainCell(row.value[language], cell);
+}
+
+/**
+ * The sheet to save: Where, English, Arabic (right to left), then two hidden columns the
+ * import needs: each row's key, and a fingerprint of both texts as exported.
+ */
+export function translationTable(rows: TranslationRow[], context: TableContext): SheetTable {
+  const { labels } = context;
+  return {
+    sheet: labels.sheet,
+    columns: [
+      { header: labels.where, width: 28 },
+      ...LANGUAGES.map((language) => ({
+        header: labels.language[language],
+        width: 60,
+        rightToLeft: language === 'ar',
+      })),
+      { header: labels.key, hidden: true },
+      { header: labels.exported, hidden: true },
+    ],
+    rows: rows.map((row) => {
+      const cells = LANGUAGES.map((language) => cellOf(row, language, context));
+      const prints = cells.map((cell) => fingerprint(meaning(row, cell)));
+      return [
+        plainCell(labels.describe(row), { font: 'Calibri', variableName: context.variableName }),
+        ...cells,
+        [{ text: row.key }],
+        [{ text: prints.join(' ') }],
+      ];
+    }),
+  };
+}
+
+// Import --------------------------------------------------------------------------------------
+
+export interface TranslationChange {
+  row: TranslationRow;
+  language: Language;
+  /** The text now and after the import, without formatting, for the summary. */
+  before: string;
+  after: string;
+  value: RichText | string;
+  /** The old text had a font or size on part of it, which the import drops. */
+  loosesFontOrSize: boolean;
+}
+
+export interface ImportPlan {
+  changes: TranslationChange[];
+  /** Changed in the file and, since the export, in the course too: left alone. */
+  conflicts: Array<{ row: TranslationRow; language: Language }>;
+  /** Changed rows whose variables differ from the other language's: left alone. */
+  variableMismatches: TranslationRow[];
+  /** Keys of rows whose text no longer exists in the course. */
+  gone: string[];
+}
+
+export type ImportProblem = 'notExported';
+
+export interface ImportContext extends TableContext {
+  /** The variable a `{Name}` means, if any. */
+  variableId(name: string): string | undefined;
+}
+
+/**
+ * What importing `table` would change. A cell counts as changed when it means something else
+ * than when it was exported; a change in the course since then makes it a conflict. Without
+ * fingerprints (a sheet made by hand), a cell is changed when it differs from the course.
+ */
+export function planTranslationImport(
+  course: Course,
+  table: SheetTable,
+  context: ImportContext,
+): ImportPlan | ImportProblem {
+  const { labels } = context;
+  const column = (header: string) => table.columns.findIndex((c) => c.header.trim() === header);
+  const keyColumn = column(labels.key);
+  if (keyColumn === -1) return 'notExported';
+  const exportedColumn = column(labels.exported);
+  const languageColumns = LANGUAGES.map((language) => column(labels.language[language]));
+
+  const current = new Map(translationRows(course).map((row) => [row.key, row]));
+  const plan: ImportPlan = { changes: [], conflicts: [], variableMismatches: [], gone: [] };
+  const seen = new Set<string>();
+  for (const cells of table.rows) {
+    const key = cellText(cells[keyColumn] ?? []).trim();
+    if (key === '' || seen.has(key)) continue;
+    seen.add(key);
+    const row = current.get(key);
+    if (!row) {
+      plan.gone.push(key);
+      continue;
+    }
+    const prints = cellText(cells[exportedColumn] ?? [])
+      .trim()
+      .split(/\s+/);
+    const rowChanges: TranslationChange[] = [];
+    LANGUAGES.forEach((language, i) => {
+      const at = languageColumns[i] ?? -1;
+      if (at === -1) return;
+      const theirs = meaning(row, cells[at] ?? []);
+      const ours = meaning(row, cellOf(row, language, context));
+      const base = exportedColumn === -1 ? undefined : prints[i];
+      const changedInFile = base ? fingerprint(theirs) !== base : theirs !== ours;
+      if (!changedInFile || theirs === ours) return;
+      if (base && fingerprint(ours) !== base) {
+        plan.conflicts.push({ row, language });
+        return;
+      }
+      rowChanges.push(change(row, language, cells[at] ?? [], context));
+    });
+    if (rowChanges.length === 0) continue;
+    if (row.rich && !sameVariables(row, rowChanges)) {
+      plan.variableMismatches.push(row);
+      continue;
+    }
+    plan.changes.push(...rowChanges);
+  }
+  return plan;
+}
+
+function change(
+  row: TranslationRow,
+  language: Language,
+  cell: SheetCell,
+  context: ImportContext,
+): TranslationChange {
+  if (!row.rich) {
+    const value = plainFromCell(cell);
+    return {
+      row,
+      language,
+      before: row.value[language],
+      after: value,
+      value,
+      loosesFontOrSize: false,
+    };
+  }
+  const other = LANGUAGES.find((l) => l !== language) ?? language;
+  const previous = row.value[language];
+  const value = richFromCell(cell, row.style, previous, row.value[other], context);
+  return {
+    row,
+    language,
+    before: plainText(previous).trimEnd(),
+    after: plainFromCell(cell),
+    value,
+    loosesFontOrSize: hasFontOrSize(previous),
+  };
+}
+
+/** Both languages of a row show the same variables, as many times each, after the import. */
+function sameVariables(row: RichRow, changes: TranslationChange[]): boolean {
+  const after = (language: Language): RichText =>
+    (changes.find((c) => c.language === language)?.value as RichText | undefined) ??
+    row.value[language];
+  const [first, ...others] = LANGUAGES.map((language) =>
+    variableIds(after(language)).sort().join(' '),
+  );
+  return others.every((ids) => ids === first);
+}
+
+function eachInline(blocks: RichText, visit: (inline: Inline) => void): void {
+  for (const block of blocks) {
+    if (block.type === 'paragraph') block.content.forEach(visit);
+    else for (const item of block.items) eachInline(item, visit);
+  }
+}
+
+function variableIds(rich: RichText): string[] {
+  const ids: string[] = [];
+  eachInline(rich, (inline) => {
+    if (inline.type === 'variable') ids.push(inline.variableId);
+  });
+  return ids;
+}
+
+function hasFontOrSize(rich: RichText): boolean {
+  let found = false;
+  eachInline(rich, (inline) => {
+    if (inline.type === 'text' && (inline.marks?.font || inline.marks?.size)) found = true;
+  });
+  return found;
+}
+
+const LIST_ITEM = /^( *)(•|\d+[.)])[  ]+/;
+
+/**
+ * A rich cell back as rich text. Each line is a paragraph, keeping the alignment and direction
+ * of the paragraph it replaces; lines starting `• ` or `1. ` are list items, nested by two
+ * spaces. `{Name}` of a variable becomes that variable, with the format it had (percent).
+ */
+function richFromCell(
+  cell: SheetCell,
+  style: TextStyle,
+  previous: RichText,
+  other: RichText,
+  context: ImportContext,
+): RichText {
+  const formats = variableFormats(previous, other);
+  const used = new Map<string, number>();
+  const oldLines = lines(previous);
+  const parsed = splitLines(segments(cell, style.color)).map((line, index) => {
+    const first = line[0];
+    const match = first?.kind === 'text' ? LIST_ITEM.exec(first.text) : null;
+    if (match && first?.kind === 'text') {
+      const rest = first.text.slice(match[0].length);
+      line = rest === '' ? line.slice(1) : [{ ...first, text: rest }, ...line.slice(1)];
+    }
+    const content: Inline[] = line.map((segment): Inline => {
+      if (segment.kind === 'text') {
+        return Object.keys(segment.marks).length > 0
+          ? { type: 'text', text: segment.text, marks: segment.marks }
+          : { type: 'text', text: segment.text };
+      }
+      const variableId = context.variableId(segment.name);
+      if (!variableId) return { type: 'text', text: `{${segment.name}}` };
+      const n = used.get(variableId) ?? 0;
+      used.set(variableId, n + 1);
+      const format = formats.get(variableId)?.[n] ?? formats.get(variableId)?.[0];
+      return format ? { type: 'variable', variableId, format } : { type: 'variable', variableId };
+    });
+    const old = oldLines[index]?.paragraph;
+    const paragraph: Paragraph = {
+      type: 'paragraph',
+      ...(old?.align ? { align: old.align } : {}),
+      ...(old?.dir ? { dir: old.dir } : {}),
+      content: mergeText(content),
+    };
+    const list = match
+      ? { depth: Math.floor((match[1]?.length ?? 0) / 2), ordered: match[2] !== '•' }
+      : null;
+    return { paragraph, list };
+  });
+  return buildBlocks(parsed);
+}
+
+function splitLines(segments: Segment[]): Segment[][] {
+  const out: Segment[][] = [[]];
+  for (const segment of segments) {
+    if (segment.kind !== 'text') {
+      out[out.length - 1]?.push(segment);
+      continue;
+    }
+    segment.text.split('\n').forEach((piece, index) => {
+      if (index > 0) out.push([]);
+      if (piece !== '') out[out.length - 1]?.push({ ...segment, text: piece });
+    });
+  }
+  return out;
+}
+
+function mergeText(content: Inline[]): Inline[] {
+  const out: Inline[] = [];
+  for (const inline of content) {
+    const last = out[out.length - 1];
+    if (
+      last?.type === 'text' &&
+      inline.type === 'text' &&
+      JSON.stringify(last.marks ?? {}) === JSON.stringify(inline.marks ?? {})
+    ) {
+      out[out.length - 1] = { ...last, text: last.text + inline.text };
+    } else out.push(inline);
+  }
+  return out;
+}
+
+/** The formats each variable is shown with, in order, from the old text then the other language. */
+function variableFormats(...texts: RichText[]): Map<string, VariableFormat[]> {
+  const formats = new Map<string, VariableFormat[]>();
+  for (const text of texts) {
+    const seen = new Map<string, VariableFormat[]>();
+    eachInline(text, (inline) => {
+      if (inline.type === 'variable' && inline.format) {
+        seen.set(inline.variableId, [...(seen.get(inline.variableId) ?? []), inline.format]);
+      }
+    });
+    for (const [id, list] of seen) if (!formats.has(id)) formats.set(id, list);
+  }
+  return formats;
+}
+
+interface ParsedLine {
+  paragraph: Paragraph;
+  list: { depth: number; ordered: boolean } | null;
+}
+
+/** Paragraphs and list items back into blocks, lists nested by depth. */
+function buildBlocks(parsed: ParsedLine[]): Block[] {
+  const blocks: Block[] = [];
+  // The open lists, outermost first, each with the blocks of its last item.
+  const open: Array<{ ordered: boolean; items: Block[][] }> = [];
+  for (const { paragraph, list } of parsed) {
+    if (!list) {
+      open.length = 0;
+      blocks.push(paragraph);
+      continue;
+    }
+    const depth = Math.min(list.depth, open.length);
+    open.length = Math.min(open.length, depth + 1);
+    let current = open[depth];
+    if (!current || current.ordered !== list.ordered) {
+      current = { ordered: list.ordered, items: [] };
+      const block: Block = {
+        type: list.ordered ? 'orderedList' : 'bulletList',
+        items: current.items,
+      };
+      const parent = open[depth - 1];
+      const parentItem = parent?.items[parent.items.length - 1];
+      if (parentItem) parentItem.push(block);
+      else blocks.push(block);
+      open[depth] = current;
+      open.length = depth + 1;
+    }
+    current.items.push([paragraph]);
+  }
+  return blocks;
+}
+
+/** Makes the planned changes, in one undo step. */
+export function applyTranslationImport(course: CourseDoc, changes: TranslationChange[]): void {
+  course.transact(() => {
+    for (const { row, language, value } of changes) {
+      const { slideId, layerId, objectId, choiceId } = row;
+      if (row.field === 'courseTitle') course.setCourseTitle(language, value as string);
+      else if (row.field === 'slideTitle' && slideId) {
+        course.setSlideTitle(slideId, language, value as string);
+      } else if (row.field === 'choice' && slideId && choiceId) {
+        course.setChoiceText(slideId, choiceId, language, value as string);
+      } else if (slideId && layerId && objectId) {
+        const address = { slideId, layerId, objectId };
+        if (row.field === 'altText') course.setAltText(address, language, value as string);
+        else course.setRichText(address, language, value as RichText);
+      }
+    }
+  });
+}

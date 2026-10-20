@@ -16,6 +16,7 @@ import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
 import { ComparePanel } from '../translation/ComparePanel';
 import { LanguageToggle } from '../translation/LanguageToggle';
+import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
@@ -217,6 +218,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               <Columns2Icon aria-hidden="true" />
               {t('compare.toggle')}
             </Button>
+            <TranslationsDialog />
             <VariablesDialog />
             <CourseSettingsDialog />
             <ShortcutsDialog />

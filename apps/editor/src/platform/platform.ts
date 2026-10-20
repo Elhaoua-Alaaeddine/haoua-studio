@@ -1,3 +1,4 @@
+import type { SheetTable } from '@haoua/schema';
 import type { ProjectBackend } from '../project/backend';
 import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
 
@@ -55,6 +56,14 @@ export interface Platform {
   pickPackageFile(suggested: string): Promise<string | null>;
   /** Builds the SCORM zip from course.json and the open project's pictures (stage H7). */
   publish(request: PublishRequest): Promise<Published>;
+  /** Asks where to save the translation table, suggesting `suggested`. Null when cancelled. */
+  pickTranslationExport(suggested: string): Promise<string | null>;
+  /** Asks for a translated workbook to import. Null when the author cancels. */
+  pickTranslationImport(): Promise<string | null>;
+  /** Saves the translation table as an Excel workbook (ADR 0013); returns where. */
+  exportTranslationTable(table: SheetTable, path: string): Promise<string>;
+  /** Reads a translated workbook back, with its formatting. */
+  importTranslationTable(path: string): Promise<SheetTable>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;
   /** Calls `listener` when a second launch asks the running window to open a project file. */

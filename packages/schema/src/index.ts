@@ -16,5 +16,6 @@ export * from './roots';
 export * from './sample';
 export * from './templates';
 export * from './translation';
+export * from './translation-table';
 export * from './undo';
 export * from './version';
