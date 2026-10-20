@@ -5,6 +5,7 @@ mod frames;
 mod launch;
 mod preview;
 mod project;
+mod publish;
 
 use tauri::{Runtime, Url, plugin::TauriPlugin};
 
@@ -40,6 +41,7 @@ pub fn run() {
             project::close_project,
             launch::projects_folder,
             launch::launch_path,
+            publish::publish_package,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

@@ -3,6 +3,19 @@ import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
 
 export type { ImportedAsset, ProjectInfo };
 
+export interface PublishRequest {
+  courseJson: string;
+  standard: 'scorm2004' | 'scorm12';
+  /** The .zip chosen in the save dialog. */
+  output: string;
+}
+
+export interface Published {
+  path: string;
+  files: number;
+  bytes: number;
+}
+
 /**
  * What the editor needs from the machine it runs on. On the desktop: the Tauri commands and
  * the Windows file dialogs. In a plain browser: everything in memory, for end-to-end tests.
@@ -38,6 +51,10 @@ export interface Platform {
   pickPictures(): Promise<string[]>;
   /** Asks for a folder, starting in `start`. Null when the author cancels. */
   pickFolder(start: string): Promise<string | null>;
+  /** Asks where to save a SCORM package, suggesting `suggested`. Null when the author cancels. */
+  pickPackageFile(suggested: string): Promise<string | null>;
+  /** Builds the SCORM zip from course.json and the open project's pictures (stage H7). */
+  publish(request: PublishRequest): Promise<Published>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;
   /** Calls `listener` when a second launch asks the running window to open a project file. */

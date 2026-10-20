@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-publish-package"
+description = "Enables the publish_package command without any pre-configured scope."
+commands.allow = ["publish_package"]
+
+[[permission]]
+identifier = "deny-publish-package"
+description = "Denies the publish_package command without any pre-configured scope."
+commands.deny = ["publish_package"]

@@ -22,8 +22,19 @@ export const DEFAULT_SETTINGS: Omit<CourseSettings, 'labels'> = {
   player: { restrictedNavigation: false, resumePrompt: true, showMenu: true, showProgress: true },
 };
 
+/** The SCORM versions Haoua publishes; chosen at Publish, 2004 by default (decision 1). */
+export type PublishStandard = 'scorm2004' | 'scorm12';
+
+export interface PublishSettings {
+  standard: PublishStandard;
+  reporting: 'passedFailed';
+}
+
 /** Publish defaults (decision 1). Stored with the project, not exported in course.json. */
-export const DEFAULT_PUBLISH = { standard: 'scorm2004', reporting: 'passedFailed' } as const;
+export const DEFAULT_PUBLISH: PublishSettings = {
+  standard: 'scorm2004',
+  reporting: 'passedFailed',
+};
 
 const BODY_TEXT: TextStyle = { size: 24, color: '#1F2937' };
 

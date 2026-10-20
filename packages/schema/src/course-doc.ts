@@ -29,6 +29,8 @@ import {
   DEFAULT_SLIDE_DURATION_MS,
   DEFAULT_STYLES,
   DEFAULT_TRIGGERS,
+  type PublishSettings,
+  type PublishStandard,
   TRUE_FALSE_CHOICES,
 } from './defaults';
 import { type IdGenerator, newId } from './ids';
@@ -244,6 +246,21 @@ export class CourseDoc {
         }
       }
     });
+  }
+
+  /** How the course was last published: the next Publish starts from it. */
+  publishSettings(): PublishSettings {
+    const stored = this.roots.settings.get('publish');
+    const saved =
+      stored && typeof stored === 'object' ? plain(stored as Partial<PublishSettings>) : {};
+    const standard = saved.standard === 'scorm12' ? 'scorm12' : 'scorm2004';
+    return { ...DEFAULT_PUBLISH, ...saved, standard };
+  }
+
+  setPublishStandard(standard: PublishStandard): void {
+    this.transact(() =>
+      this.roots.settings.set('publish', { ...this.publishSettings(), standard }),
+    );
   }
 
   /** The slide size, as course.json gives it. */

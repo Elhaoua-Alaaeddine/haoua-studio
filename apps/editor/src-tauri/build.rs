@@ -15,6 +15,7 @@ const COMMANDS: &[&str] = &[
     "close_project",
     "projects_folder",
     "launch_path",
+    "publish_package",
 ];
 
 fn main() {

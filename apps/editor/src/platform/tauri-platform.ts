@@ -2,7 +2,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import { t } from '../i18n';
 import {
   closeProject,
@@ -15,7 +15,7 @@ import {
   TauriBackend,
 } from '../project/tauri-backend';
 import { joinPath } from './paths';
-import type { Platform, ProjectInfo } from './platform';
+import type { Platform, ProjectInfo, Published, PublishRequest } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
 export class TauriPlatform implements Platform {
@@ -82,6 +82,19 @@ export class TauriPlatform implements Platform {
       filters: [{ name: t('home.projectFiles'), extensions: ['haoua', 'haouapkg'] }],
     });
     return typeof picked === 'string' ? picked : null;
+  }
+
+  async pickPackageFile(suggested: string): Promise<string | null> {
+    const picked = await save({
+      title: t('publish.saveTitle'),
+      defaultPath: suggested,
+      filters: [{ name: t('publish.files'), extensions: ['zip'] }],
+    });
+    return picked ?? null;
+  }
+
+  publish(request: PublishRequest): Promise<Published> {
+    return invoke<Published>('publish_package', { request });
   }
 
   async pickPictures(): Promise<string[]> {

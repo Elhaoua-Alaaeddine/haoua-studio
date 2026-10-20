@@ -18,4 +18,5 @@ permissions = [
   "allow-close-project",
   "allow-projects-folder",
   "allow-launch-path",
+  "allow-publish-package",
 ]

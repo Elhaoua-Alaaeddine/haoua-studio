@@ -1,0 +1,152 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { checkCourse, type Issue } from './check';
+import { toCourseJson } from './export';
+import { buildSampleCourse } from './sample';
+import { addQuestionSlide, addResultSlide } from './templates';
+import { newTestCourse } from './test-utils';
+
+const codes = (issues: Issue[]) => issues.map((issue) => `${issue.severity}:${issue.code}`);
+
+describe('the pre-publish check', () => {
+  it('finds no errors in the sample course', () => {
+    const doc = new Y.Doc();
+    buildSampleCourse(doc);
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues.filter((issue) => issue.severity === 'error')).toEqual([]);
+  });
+
+  it('blocks an empty course', () => {
+    const { doc } = newTestCourse();
+    expect(codes(checkCourse(toCourseJson(doc)))).toEqual(['error:noSlides']);
+  });
+
+  it('blocks a question that is empty, has an empty choice or no right answer', () => {
+    const { doc, course } = newTestCourse();
+    const id = addQuestionSlide(course, null, 'multipleChoice');
+    addResultSlide(course, null);
+    const issues = checkCourse(toCourseJson(doc));
+    expect(codes(issues).filter((code) => code.startsWith('error'))).toEqual([
+      'error:emptyQuestion',
+      'error:noRightAnswer',
+      'error:emptyChoice',
+      'error:emptyChoice',
+      'error:emptyChoice',
+      'error:emptyChoice',
+    ]);
+    expect(issues.every((issue) => issue.slideId === id || issue.severity === 'warning')).toBe(
+      true,
+    );
+  });
+
+  it('warns about text missing in one language, as the other one shows instead', () => {
+    const { doc, course } = newTestCourse();
+    const id = addQuestionSlide(course, null, 'trueFalse');
+    addResultSlide(course, null);
+    const [yes] = course.choiceIds(id) as [string];
+    course.updateQuestion(id, { correctChoiceId: yes });
+    course.setChoiceText(id, yes, 'ar', '');
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues).toContainEqual({
+      severity: 'warning',
+      code: 'missingInOneLanguage',
+      field: 'choice',
+      language: 'ar',
+      slideId: id,
+      choiceId: yes,
+    });
+    // Only the empty question is an error now.
+    expect(codes(issues).filter((code) => code.startsWith('error'))).toEqual([
+      'error:emptyQuestion',
+    ]);
+  });
+
+  it('blocks a trigger that points at a deleted layer, and warns about missing alt text', () => {
+    const { doc, course } = newTestCourse();
+    const slide = course.addSlide();
+    const base = course.baseLayerId(slide);
+    const layer = course.addLayer(slide, 'Tip');
+    const hotspot = course.addObject(slide, base, {
+      type: 'hotspot',
+      name: 'Sender',
+      rect: { x: 0, y: 0, width: 100, height: 40 },
+    });
+    course.addTrigger(slide, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: hotspot } },
+      actions: [{ type: 'showLayer', layerId: layer }],
+    });
+    course.removeLayer(slide, layer);
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues[0]).toMatchObject({
+      severity: 'error',
+      code: 'brokenTrigger',
+      slideId: slide,
+      layerId: base,
+      detail: 'layer',
+    });
+    expect(issues).toContainEqual({
+      severity: 'warning',
+      code: 'missingAltText',
+      slideId: slide,
+      layerId: base,
+      objectId: hotspot,
+    });
+  });
+
+  it('warns about a hotspot over a picture with an Arabic variant, and big pictures', () => {
+    const { doc, course } = newTestCourse();
+    const slide = course.addSlide();
+    const base = course.baseLayerId(slide);
+    course.registerAsset({
+      key: 'big.png',
+      sha256: 'x',
+      ext: 'png',
+      mime: 'image/png',
+      bytes: 3 * 1024 * 1024,
+      name: 'inbox.png',
+      width: 1280,
+      height: 720,
+    });
+    course.addObject(slide, base, {
+      type: 'image',
+      name: 'Inbox',
+      rect: { x: 0, y: 0, width: 600, height: 400 },
+      media: { base: 'big.png', ar: 'big.png' },
+      decorative: true,
+    });
+    const hotspot = course.addObject(slide, base, {
+      type: 'hotspot',
+      name: 'Sender',
+      rect: { x: 50, y: 50, width: 100, height: 40 },
+      decorative: true,
+    });
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues).toContainEqual({
+      severity: 'warning',
+      code: 'hotspotOverArabicPicture',
+      slideId: slide,
+      layerId: base,
+      objectId: hotspot,
+    });
+    expect(issues).toContainEqual({
+      severity: 'warning',
+      code: 'largePicture',
+      detail: 'inbox.png',
+    });
+  });
+
+  it('warns when questions have no result slide to report them', () => {
+    const { doc, course } = newTestCourse();
+    addQuestionSlide(course, null, 'trueFalse');
+    expect(codes(checkCourse(toCourseJson(doc)))).toContain('warning:noResultSlide');
+  });
+});
+
+describe('publish settings', () => {
+  it('start at SCORM 2004 and remember the last choice', () => {
+    const { course } = newTestCourse();
+    expect(course.publishSettings().standard).toBe('scorm2004');
+    course.setPublishStandard('scorm12');
+    expect(course.publishSettings()).toEqual({ standard: 'scorm12', reporting: 'passedFailed' });
+  });
+});

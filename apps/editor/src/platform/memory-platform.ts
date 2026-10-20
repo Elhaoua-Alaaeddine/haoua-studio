@@ -2,7 +2,7 @@ import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
 import { extension, fileName, joinPath, samePath } from './paths';
-import type { ImportedAsset, Platform, ProjectInfo } from './platform';
+import type { ImportedAsset, Platform, ProjectInfo, Published, PublishRequest } from './platform';
 
 interface MemoryProject {
   info: ProjectInfo;
@@ -181,6 +181,23 @@ export class MemoryPlatform implements Platform {
 
   async pickFolder(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickPackageFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  /** What tests published: the request, as the desktop would package it. */
+  readonly published: PublishRequest[] = [];
+
+  async publish(request: PublishRequest): Promise<Published> {
+    if (!this.open) throw new Error('Open a project before publishing it.');
+    this.published.push(request);
+    const course = JSON.parse(request.courseJson) as { assets: unknown[] };
+    const path = request.output.toLowerCase().endsWith('.zip')
+      ? request.output
+      : `${request.output}.zip`;
+    return { path, files: 7 + course.assets.length, bytes: request.courseJson.length };
   }
 
   async launchPath(): Promise<string | null> {

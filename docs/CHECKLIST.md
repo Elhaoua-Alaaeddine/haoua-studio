@@ -182,8 +182,8 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted (as decided at F9: one language on the stage with a Compare view, decision 31)
 - [ ] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators
 - [x] (Phase 1) Instant preview from any slide, in either language
-- [ ] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
-- [ ] (Phase 1) Pre-publish check in plain language with a Fix link per issue: missing Arabic text, missing alt text, triggers pointing at deleted objects or layers, oversized media
+- [x] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
+- [x] (Phase 1) Pre-publish check in plain language with a Fix link per issue: missing Arabic text, missing alt text, triggers pointing at deleted objects or layers, oversized media
 - [ ] (Phase 1) Windows conventions: Ctrl+S/Z/Y/C/V/D, right-click menus, drag files in from Explorer, PowerPoint/Storyline shortcuts where sensible
 - [ ] (Phase 1) Every error says what happened and how to fix it; no raw error codes
 - [ ] (Phase 1) Empty states explain the next step; first launch opens a sample course

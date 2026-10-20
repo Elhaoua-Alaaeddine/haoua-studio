@@ -1,0 +1,211 @@
+import {
+  BUILT_IN_VARIABLES,
+  type Course,
+  type CourseObject,
+  LANGUAGES,
+  type Language,
+  resolveGeometry,
+  type Slide,
+} from '@haoua/course-format';
+import { type GapField, translationGaps } from './translation';
+
+/**
+ * The pre-publish check (stage H7). Errors block publishing; warnings don't. The rules for
+ * text are the user's (19 Oct 2026, ADR 0011): missing in one language is a warning, because
+ * the player shows the other language instead; missing in both is an error.
+ */
+export type IssueSeverity = 'error' | 'warning';
+
+export type IssueCode =
+  | 'noSlides'
+  | 'missingInOneLanguage'
+  | 'emptyQuestion'
+  | 'noRightAnswer'
+  | 'emptyChoice'
+  | 'missingAltText'
+  | 'brokenTrigger'
+  | 'largePicture'
+  | 'hotspotOverArabicPicture'
+  | 'noResultSlide';
+
+export interface Issue {
+  severity: IssueSeverity;
+  code: IssueCode;
+  /** For missingInOneLanguage: what is missing, and in which language. */
+  field?: GapField;
+  language?: Language;
+  /** Where to fix it. */
+  slideId?: string;
+  layerId?: string;
+  objectId?: string;
+  choiceId?: string;
+  /** For largePicture: the asset; for brokenTrigger: what it points at. */
+  detail?: string;
+}
+
+/** A picture larger than this slows the course down for every learner. */
+export const LARGE_PICTURE_BYTES = 2 * 1024 * 1024;
+export const LARGE_PICTURE_PIXELS = 3840;
+
+export function checkCourse(course: Course): Issue[] {
+  const issues: Issue[] = [];
+  if (course.slides.length === 0) issues.push({ severity: 'error', code: 'noSlides' });
+
+  for (const slide of course.slides) {
+    issues.push(...questionIssues(slide));
+    issues.push(...triggerIssues(course, slide));
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
+        if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
+          issues.push({ severity: 'warning', code: 'missingAltText', ...at });
+        }
+      }
+    }
+    issues.push(...hotspotIssues(slide));
+  }
+
+  for (const gap of translationGaps(course)) {
+    const layerId = gap.objectId ? layerOf(course, gap.slideId, gap.objectId) : undefined;
+    issues.push({
+      severity: 'warning',
+      code: 'missingInOneLanguage',
+      field: gap.field,
+      language: gap.missing,
+      ...(gap.slideId ? { slideId: gap.slideId } : {}),
+      ...(layerId ? { layerId } : {}),
+      ...(gap.objectId ? { objectId: gap.objectId } : {}),
+      ...(gap.choiceId ? { choiceId: gap.choiceId } : {}),
+    });
+  }
+
+  for (const asset of course.assets) {
+    const tooBig =
+      asset.bytes > LARGE_PICTURE_BYTES ||
+      Math.max(asset.width ?? 0, asset.height ?? 0) > LARGE_PICTURE_PIXELS;
+    if (tooBig) issues.push({ severity: 'warning', code: 'largePicture', detail: asset.name });
+  }
+
+  const questions = course.slides.filter((slide) => slide.question);
+  if (questions.length > 0 && !course.slides.some((slide) => slide.kind === 'result')) {
+    issues.push({ severity: 'warning', code: 'noResultSlide' });
+  }
+
+  // Errors first; otherwise course order.
+  return [
+    ...issues.filter((issue) => issue.severity === 'error'),
+    ...issues.filter((issue) => issue.severity === 'warning'),
+  ];
+}
+
+/** Pictures and hotspots speak to screen readers unless marked decorative. */
+function needsAltText(object: CourseObject): boolean {
+  return (object.type === 'image' || object.type === 'hotspot') && !object.decorative;
+}
+
+function questionIssues(slide: Slide): Issue[] {
+  const question = slide.question;
+  if (!question) return [];
+  const issues: Issue[] = [];
+  const at = { slideId: slide.id };
+  if (LANGUAGES.every((l) => !question.prompt[l].trim())) {
+    issues.push({ severity: 'error', code: 'emptyQuestion', ...at });
+  }
+  if (!question.choices.some((choice) => choice.id === question.correctChoiceId)) {
+    issues.push({ severity: 'error', code: 'noRightAnswer', ...at });
+  }
+  for (const choice of question.choices) {
+    if (LANGUAGES.every((l) => !choice.text[l].trim())) {
+      issues.push({ severity: 'error', code: 'emptyChoice', ...at, choiceId: choice.id });
+    }
+  }
+  return issues;
+}
+
+/** Triggers that point at a slide, layer, object or variable that no longer exists. */
+function triggerIssues(course: Course, slide: Slide): Issue[] {
+  const layers = new Set(slide.layers.map((layer) => layer.id));
+  const objects = new Set(
+    [slide.base, ...slide.layers].flatMap((layer) => layer.objects.map((object) => object.id)),
+  );
+  const slides = new Set(course.slides.map((s) => s.id));
+  const variables = new Set([
+    ...course.variables.map((variable) => variable.id),
+    ...Object.values(BUILT_IN_VARIABLES),
+  ]);
+  const issues: Issue[] = [];
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const trigger of layer.triggers) {
+      const missing: string[] = [];
+      if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
+        if (!objects.has(trigger.event.target.objectId)) missing.push('object');
+      }
+      for (const condition of trigger.conditions) {
+        if (!variables.has(condition.variableId)) missing.push('variable');
+      }
+      for (const action of trigger.actions) {
+        if (action.type === 'jumpToSlide' && action.target.kind === 'slide') {
+          if (!slides.has(action.target.slideId)) missing.push('slide');
+        } else if (action.type === 'showLayer' || action.type === 'hideLayer') {
+          if (!layers.has(action.layerId)) missing.push('layer');
+        } else if (action.type === 'showObject' || action.type === 'hideObject') {
+          if (!objects.has(action.objectId)) missing.push('object');
+        } else if (action.type === 'setVariable') {
+          if (!variables.has(action.variableId)) missing.push('variable');
+        }
+      }
+      if (missing.length > 0) {
+        issues.push({
+          severity: 'error',
+          code: 'brokenTrigger',
+          slideId: slide.id,
+          layerId: layer.id,
+          detail: [...new Set(missing)].join(','),
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+/**
+ * Decision 26: a hotspot over a picture that has an Arabic variant may mark the wrong spot in
+ * Arabic, as the picture changes and the hotspot doesn't.
+ */
+function hotspotIssues(slide: Slide): Issue[] {
+  const issues: Issue[] = [];
+  for (const layer of [slide.base, ...slide.layers]) {
+    const arabicPictures = layer.objects.filter(
+      (object) => object.type === 'image' && !!object.media.ar,
+    );
+    for (const hotspot of layer.objects.filter((object) => object.type === 'hotspot')) {
+      const spot = resolveGeometry(hotspot.geometry, 'ar');
+      const over = arabicPictures.some((picture) => {
+        const box = resolveGeometry(picture.geometry, 'ar');
+        return (
+          spot.x < box.x + box.width &&
+          box.x < spot.x + spot.width &&
+          spot.y < box.y + box.height &&
+          box.y < spot.y + spot.height
+        );
+      });
+      if (over) {
+        issues.push({
+          severity: 'warning',
+          code: 'hotspotOverArabicPicture',
+          slideId: slide.id,
+          layerId: layer.id,
+          objectId: hotspot.id,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+function layerOf(course: Course, slideId: string | undefined, objectId: string) {
+  const slide = course.slides.find((s) => s.id === slideId);
+  return [slide?.base, ...(slide?.layers ?? [])].find((layer) =>
+    layer?.objects.some((object) => object.id === objectId),
+  )?.id;
+}

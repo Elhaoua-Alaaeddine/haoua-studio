@@ -9,6 +9,7 @@ import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
 import { PreviewDialog, type PreviewFrom } from '../preview/PreviewDialog';
+import { PublishDialog } from '../publish/PublishDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
@@ -204,6 +205,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               <PlayIcon aria-hidden="true" />
               {t('preview.open')}
             </Button>
+            <PublishDialog />
             <LanguageToggle language={language} onChange={setLanguage} />
             <Button
               size="sm"

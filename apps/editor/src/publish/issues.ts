@@ -1,0 +1,99 @@
+import { type Course, LANGUAGES } from '@haoua/course-format';
+import type { Issue } from '@haoua/schema';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+
+/** Where a Fix link takes the author: a slide, its layer and object, a language, a tab. */
+export interface FixTarget {
+  slideId: string;
+  layerId?: string;
+  objectId?: string;
+  language?: (typeof LANGUAGES)[number];
+  quizTab?: boolean;
+}
+
+/** One check result in words, with where to fix it when there is a place to go. */
+export function describeIssue(
+  course: Course,
+  issue: Issue,
+): { text: string; fix: FixTarget | null } {
+  const index = course.slides.findIndex((slide) => slide.id === issue.slideId);
+  const slide = course.slides[index];
+  const number = index + 1;
+  const object = [slide?.base, ...(slide?.layers ?? [])]
+    .flatMap((layer) => layer?.objects ?? [])
+    .find((candidate) => candidate.id === issue.objectId);
+  const choiceIndex = slide?.question?.choices.findIndex((c) => c.id === issue.choiceId) ?? -1;
+  const letter = String.fromCharCode(65 + Math.max(0, choiceIndex));
+  const language = issue.language ? t(LANGUAGE_NAMES[issue.language]) : '';
+  const other = issue.language
+    ? t(LANGUAGE_NAMES[LANGUAGES.find((l) => l !== issue.language) ?? issue.language])
+    : '';
+  const name = object?.name ?? '';
+  const values = { slide: number, name, letter, language, other };
+  const at = (extra: Partial<FixTarget> = {}): FixTarget | null =>
+    issue.slideId
+      ? {
+          slideId: issue.slideId,
+          ...(issue.layerId ? { layerId: issue.layerId } : {}),
+          ...(issue.objectId ? { objectId: issue.objectId } : {}),
+          ...extra,
+        }
+      : null;
+
+  switch (issue.code) {
+    case 'noSlides':
+      return { text: t('check.noSlides'), fix: null };
+    case 'emptyQuestion':
+      return { text: t('check.emptyQuestion', values), fix: at({ quizTab: true }) };
+    case 'noRightAnswer':
+      return { text: t('check.noRightAnswer', values), fix: at({ quizTab: true }) };
+    case 'emptyChoice':
+      return { text: t('check.emptyChoice', values), fix: at({ quizTab: true }) };
+    case 'missingAltText':
+      return { text: t('check.missingAltText', values), fix: at() };
+    case 'brokenTrigger': {
+      const what = (issue.detail ?? '')
+        .split(',')
+        .map((part) => t(BROKEN[part as keyof typeof BROKEN] ?? 'check.brokenObject'))
+        .join(', ');
+      return { text: t('check.brokenTrigger', { ...values, what }), fix: at() };
+    }
+    case 'largePicture':
+      return { text: t('check.largePicture', { name: issue.detail ?? '' }), fix: null };
+    case 'hotspotOverArabicPicture':
+      return {
+        text: t('check.hotspotOverArabicPicture', values),
+        fix: at({ language: 'ar' }),
+      };
+    case 'noResultSlide':
+      return { text: t('check.noResultSlide'), fix: null };
+    case 'missingInOneLanguage': {
+      const fix = issue.language ? at({ language: issue.language }) : at();
+      switch (issue.field) {
+        case 'courseTitle':
+          return { text: t('check.missingCourseTitle', values), fix: null };
+        case 'slideTitle':
+          return { text: t('check.missingSlideTitle', values), fix };
+        case 'altText':
+          return { text: t('check.missingAltTextIn', values), fix };
+        case 'choice':
+          return {
+            text: t('check.missingChoice', values),
+            fix: issue.language ? at({ language: issue.language, quizTab: true }) : at(),
+          };
+        case 'picture':
+          return { text: t('check.missingPicture', values), fix };
+        default:
+          return { text: t('check.missingText', values), fix };
+      }
+    }
+  }
+}
+
+const BROKEN = {
+  object: 'check.brokenObject',
+  layer: 'check.brokenLayer',
+  slide: 'check.brokenSlide',
+  variable: 'check.brokenVariable',
+} as const;
