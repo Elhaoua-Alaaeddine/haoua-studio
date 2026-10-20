@@ -17,7 +17,7 @@ layer:    id, name, objects (map), objectOrder (back to front), triggers (map), 
 object:   id, type, name, geometry, altText, decorative, tabOrder, timeline, animations,
           hiddenAtStart, plus per type: style, content, textDirection, shape, media, fit, crop
 question: reportingId, type, promptObjectId, choices (map), choiceOrder, correctChoiceId,
-          shuffle, points, feedback
+          shuffle, points, feedback, autoLabel (true until the ID gets its label, ADR 0011)
 ```
 
 **Identity.** Every entity has a random 12-character ID (`[0-9A-Za-z]`, about 71 bits, from Web Crypto). Collections are a Y.Map keyed by ID next to a Y.Array of IDs for order. Position in an array never identifies anything.

@@ -10,6 +10,7 @@ export * from './migrations';
 export * from './order';
 export * from './origins';
 export * from './read';
+export * from './reporting-label';
 export * from './rich-text';
 export * from './roots';
 export * from './sample';

@@ -344,6 +344,8 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       correctChoiceId: choices[2] ?? null,
       feedback: { correctLayerId: correct, incorrectLayerId: incorrect },
     });
+    // Reports and tests know this question as Q01 (user, 20 Oct): no label from its text.
+    course.keepQuestionReportingId(question);
 
     // 5. Your result -------------------------------------------------------------------------
     const result = course.addSlide({ kind: 'result', title: { en: 'Your result', ar: 'نتيجتك' } });

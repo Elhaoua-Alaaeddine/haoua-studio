@@ -1,7 +1,10 @@
-import type { Slide } from '@haoua/course-format';
+import type { RichText, Slide } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
-import { reportingIdProblem } from './course-doc';
+import * as Y from 'yjs';
+import { CourseDoc, reportingIdProblem } from './course-doc';
 import { toCourseJson } from './export';
+import { choicePrefix, labelSuffix, reportingLabel } from './reporting-label';
+import { buildSampleCourse } from './sample';
 import { addQuestionSlide, addResultSlide } from './templates';
 import { newTestCourse } from './test-utils';
 import { createUndoManager } from './undo';
@@ -185,3 +188,131 @@ describe('reporting IDs', () => {
     expect(reportingIdProblem('Q01', ['Q01'])).toBe('taken');
   });
 });
+
+describe('reporting ID labels (decision 33)', () => {
+  const words = (text: string): RichText => [
+    { type: 'paragraph', content: [{ type: 'text', text }] },
+  ];
+  const QUESTION =
+    'You receive an email from “Technical support” asking you to confirm your password.';
+
+  function newQuestion() {
+    const { doc, course } = newTestCourse();
+    const id = addQuestionSlide(course, null, 'multipleChoice');
+    const prompt = course.promptObjectId(id) as string;
+    const box = { slideId: id, layerId: course.baseLayerId(id), objectId: prompt };
+    const read = () => slideOf(doc, id).question;
+    return { doc, course, id, prompt, box, read };
+  }
+
+  it('labels a new question once, when the author leaves its text box with English in it', () => {
+    const { course, id, prompt, box, read } = newQuestion();
+    // Nothing to label yet: the question text starts empty.
+    expect(course.labelQuestionReportingId(id, prompt)).toBe(false);
+    expect(read()?.reportingId).toBe('Q01');
+    // Arabic alone gives no label.
+    course.setRichText(box, 'ar', words('تصلك رسالة بريد إلكتروني'));
+    expect(course.labelQuestionReportingId(id, prompt)).toBe(false);
+
+    course.setRichText(box, 'en', words(QUESTION));
+    expect(course.labelQuestionReportingId(id, prompt)).toBe(true);
+    expect(read()?.reportingId).toBe('Q01_receive_email_technical');
+    // Choices keep their short IDs.
+    expect(read()?.choices.map((choice) => choice.reportingId)).toEqual([
+      'Q01_A',
+      'Q01_B',
+      'Q01_C',
+      'Q01_D',
+    ]);
+
+    // Once only: changing the text later leaves the ID alone.
+    course.setRichText(box, 'en', words('Which link is safe to open?'));
+    expect(course.labelQuestionReportingId(id, prompt)).toBe(false);
+    expect(read()?.reportingId).toBe('Q01_receive_email_technical');
+  });
+
+  it('only labels from the question box, and never an ID the author set', () => {
+    const { course, id, prompt, box, read } = newQuestion();
+    course.setRichText(box, 'en', words(QUESTION));
+    const choices = course.objectIds(id, course.baseLayerId(id)).filter((o) => o !== prompt);
+    expect(course.labelQuestionReportingId(id, choices[0] as string)).toBe(false);
+    course.setQuestionReportingId(id, 'PHISH-01');
+    expect(course.labelQuestionReportingId(id, prompt)).toBe(false);
+    expect(read()?.reportingId).toBe('PHISH-01');
+    expect(read()?.choices[0]?.reportingId).toBe('PHISH-01_A');
+    // A deleted slide is ignored.
+    expect(course.labelQuestionReportingId('gone', prompt)).toBe(false);
+  });
+
+  it('leaves the sample’s question and questions made before labels existed alone', () => {
+    const doc = new Y.Doc();
+    buildSampleCourse(doc);
+    const course = new CourseDoc(doc);
+    const slide = toCourseJson(doc).slides.find((s) => s.question);
+    const prompt = slide ? course.promptObjectId(slide.id) : null;
+    if (!slide || !prompt) throw new Error('the sample has a question');
+    expect(course.labelQuestionReportingId(slide.id, prompt)).toBe(false);
+    expect(slideOf(doc, slide.id).question?.reportingId).toBe('Q01');
+
+    // A question from before labels: no flag, so no label.
+    const older = newQuestion();
+    older.course.keepQuestionReportingId(older.id);
+    older.course.setRichText(older.box, 'en', words(QUESTION));
+    expect(older.course.labelQuestionReportingId(older.id, older.prompt)).toBe(false);
+  });
+
+  it('numbers after labelled questions, and a copy keeps the label with a new number', () => {
+    const { doc, course, id, prompt, box } = newQuestion();
+    course.setRichText(box, 'en', words(QUESTION));
+    course.labelQuestionReportingId(id, prompt);
+    const next = addQuestionSlide(course, null, 'trueFalse');
+    expect(slideOf(doc, next).question?.reportingId).toBe('Q02');
+
+    const copy = course.duplicateSlide(id);
+    const copied = slideOf(doc, copy).question;
+    expect(copied?.reportingId).toBe('Q03_receive_email_technical');
+    expect(copied?.choices.map((choice) => choice.reportingId)).toEqual([
+      'Q03_A',
+      'Q03_B',
+      'Q03_C',
+      'Q03_D',
+    ]);
+  });
+
+  it('renames choices by the number part when the author renumbers a labelled question', () => {
+    const { course, id, prompt, box, read } = newQuestion();
+    course.setRichText(box, 'en', words(QUESTION));
+    course.labelQuestionReportingId(id, prompt);
+    course.setQuestionReportingId(id, 'Q07_password_link');
+    expect(read()?.choices[0]?.reportingId).toBe('Q07_A');
+    course.setQuestionReportingId(id, 'Q07_other');
+    expect(read()?.choices[0]?.reportingId).toBe('Q07_A');
+  });
+});
+
+describe('reportingLabel', () => {
+  it('takes up to three meaningful words, lowercase ASCII, at most 30 characters', () => {
+    expect(reportingLabel(QUESTION_TEXT)).toBe('receive_email_technical');
+    expect(reportingLabel('What should you do?')).toBe('what_should_you');
+    expect(reportingLabel('Don’t open the attachment')).toBe('dont_open_attachment');
+    expect(reportingLabel('Café résumé naïve')).toBe('cafe_resume_naive');
+    expect(reportingLabel('Cybersecurity responsibilities internationally')).toBe(
+      'cybersecurity_responsibilities',
+    );
+    expect(reportingLabel('Supercalifragilisticexpialidocious-extraordinary')).toBe(
+      'supercalifragilisticexpialidoc',
+    );
+    expect(reportingLabel('تصلك رسالة')).toBe('');
+    expect(reportingLabel('')).toBe('');
+  });
+
+  it('finds the choice prefix and the label part', () => {
+    expect(choicePrefix('Q01')).toBe('Q01');
+    expect(choicePrefix('Q01_receive_email')).toBe('Q01');
+    expect(choicePrefix('PHISH-01')).toBe('PHISH-01');
+    expect(labelSuffix('Q01_receive_email')).toBe('_receive_email');
+    expect(labelSuffix('Q01')).toBe('');
+  });
+});
+
+const QUESTION_TEXT = 'You receive an email from “Technical support” asking you to confirm.';

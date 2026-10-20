@@ -101,6 +101,34 @@ test('reporting IDs: renaming the question carries its choices; bad IDs are expl
   await expect(form(page).getByRole('alert')).toContainText('already uses this ID');
 });
 
+test('a new question’s ID gets a label from its English text, once', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Multiple choice question');
+  await form(page).getByText('Reporting IDs (advanced)').click();
+  const questionId = form(page).getByLabel('Question ID');
+  await expect(questionId).toHaveValue('Q02');
+
+  // Write the question in its box on the stage, then leave the box.
+  const stage = await page.getByRole('application', { name: /^Stage:/ }).boundingBox();
+  if (!stage) throw new Error('stage not visible');
+  const scale = stage.width / 1280;
+  await page.mouse.dblclick(stage.x + 300 * scale, stage.y + 120 * scale);
+  await expect(page.locator('[data-text-editor] .ProseMirror')).toBeFocused();
+  await page.keyboard.type('You receive an email from Technical support. What do you do?');
+  await page.keyboard.press('Escape');
+  await expect(questionId).toHaveValue('Q02_receive_email_technical');
+  await expect(form(page).getByLabel('Choice A ID')).toHaveValue('Q02_A');
+
+  // Changing the text later keeps the ID.
+  await page.mouse.dblclick(stage.x + 300 * scale, stage.y + 120 * scale);
+  await expect(page.locator('[data-text-editor] .ProseMirror')).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('Which link is safe?');
+  await page.keyboard.press('Escape');
+  await expect(questionId).toHaveValue('Q02_receive_email_technical');
+});
+
 test('feedback layers are picked from the slide, and a deleted one is forgotten', async ({
   page,
 }) => {

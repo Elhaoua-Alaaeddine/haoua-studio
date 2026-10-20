@@ -10,6 +10,7 @@ import {
   type Language,
   type LocalizedText,
   type MediaRef,
+  plainText,
   type Rect,
   type ResultSettings,
   type RichText,
@@ -37,7 +38,8 @@ import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
-import { writeRichText } from './rich-text';
+import { choicePrefix, labelSuffix, reportingLabel } from './reporting-label';
+import { readRichText, writeRichText } from './rich-text';
 import {
   type CourseRoots,
   getEntity,
@@ -473,23 +475,18 @@ export class CourseDoc {
   }
 
   /**
-   * Gives a copied question slide the next reporting ID (`Q02`) and its choices the matching
-   * ones (`Q02_A`, …), so the LMS sees two questions. Slides without a question are left alone.
+   * Gives a copied question slide the next reporting ID (`Q02`, keeping a label:
+   * `Q02_receive_email`) and its choices the matching ones (`Q02_A`, …), so the LMS sees two
+   * questions. Slides without a question are left alone.
    */
   renumberQuestion(slideId: string): void {
     this.transact(() => {
       const question = getEntity(this.slide(slideId), 'question');
       if (!question) return;
       const old = getString(question, 'reportingId');
-      const fresh = this.nextQuestionReportingId();
+      const fresh = `${this.nextQuestionReportingId()}${labelSuffix(old)}`;
       question.set('reportingId', fresh);
-      for (const choice of requireEntity(question, 'choices', 'choices').values()) {
-        const entity = choice as YEntity;
-        const reporting = getString(entity, 'reportingId');
-        if (reporting.startsWith(`${old}_`)) {
-          entity.set('reportingId', `${fresh}${reporting.slice(old.length)}`);
-        }
-      }
+      renameChoices(question, old, fresh);
     });
   }
 
@@ -1003,7 +1000,8 @@ export class CourseDoc {
 
   /**
    * The question's ASCII ID for the LMS. Choice IDs made from the old one (`Q01_A`) follow it,
-   * so they keep matching. Refuses an ID that is not ASCII or that another question uses.
+   * so they keep matching. Refuses an ID that is not ASCII or that another question uses. An
+   * ID the author sets is never labelled automatically afterwards.
    */
   setQuestionReportingId(slideId: string, reportingId: string): void {
     this.transact(() => {
@@ -1013,14 +1011,45 @@ export class CourseDoc {
       const problem = reportingIdProblem(reportingId, this.questionReportingIds(slideId));
       if (problem) throw new Error(REPORTING_ID_MESSAGES[problem]);
       question.set('reportingId', reportingId);
-      for (const choice of requireEntity(question, 'choices', 'choices').values()) {
-        const entity = choice as YEntity;
-        const current = getString(entity, 'reportingId');
-        if (current.startsWith(`${old}_`)) {
-          entity.set('reportingId', `${reportingId}${current.slice(old.length)}`);
-        }
-      }
+      question.delete('autoLabel');
+      renameChoices(question, old, reportingId);
     });
+  }
+
+  /** The question keeps the ID it has: it gets no label from its text (the sample's `Q01`). */
+  keepQuestionReportingId(slideId: string): void {
+    this.transact(() => this.question(slideId).delete('autoLabel'));
+  }
+
+  /**
+   * Gives a new question's ID its label from the English question text, once (decision 33):
+   * `Q01` becomes `Q01_receive_email_technical` when the author first leaves the question text
+   * box (`objectId`) with English in it. Later edits leave the ID alone, as do IDs the author
+   * set and questions made before labels existed. Choice IDs keep `Q01_A`. Returns whether the
+   * ID changed; anything else (another box, a deleted slide) is ignored.
+   */
+  labelQuestionReportingId(slideId: string, objectId: string): boolean {
+    const slide = this.roots.slides.get(slideId);
+    const question = slide ? getEntity(slide, 'question') : undefined;
+    if (!slide || !question || question.get('autoLabel') !== true) return false;
+    if (question.get('promptObjectId') !== objectId) return false;
+    const layers = requireEntity(slide, 'layers', 'layers');
+    const box = [getEntity(slide, 'base'), ...layers.values()]
+      .map((layer) => (layer ? getEntity(layer as YEntity, 'objects') : undefined))
+      .map((objects) => (objects ? getEntity(objects, objectId) : undefined))
+      .find(Boolean);
+    const fragment = box ? getEntity(box, 'content')?.get('en') : undefined;
+    const label = reportingLabel(
+      fragment instanceof Y.XmlFragment ? plainText(readRichText(fragment)) : '',
+    );
+    if (label === '') return false;
+    const reportingId = `${choicePrefix(getString(question, 'reportingId'))}_${label}`;
+    if (reportingIdProblem(reportingId, this.questionReportingIds(slideId))) return false;
+    this.transact(() => {
+      question.set('reportingId', reportingId);
+      question.delete('autoLabel');
+    });
+    return true;
   }
 
   /** Reporting IDs of every question but the one on `exceptSlideId`. */
@@ -1064,6 +1093,8 @@ export class CourseDoc {
     const question = new Y.Map<unknown>();
     slide.set('question', question);
     question.set('reportingId', this.nextQuestionReportingId());
+    // The ID gets its label from the English question text later, once (decision 33).
+    question.set('autoLabel', true);
     question.set('type', type);
     question.set('promptObjectId', null);
     question.set('choices', new Y.Map());
@@ -1080,12 +1111,12 @@ export class CourseDoc {
     }
   }
 
-  /** `Q01`, `Q02`, …: one more than the highest number in use. */
+  /** `Q01`, `Q02`, …: one more than the highest number in use, labelled or not. */
   private nextQuestionReportingId(): string {
     let highest = 0;
     for (const slide of this.roots.slides.values()) {
       const question = getEntity(slide, 'question');
-      const match = question ? /^Q(\d+)$/.exec(getString(question, 'reportingId')) : null;
+      const match = question ? /^Q(\d+)(?:_|$)/.exec(getString(question, 'reportingId')) : null;
       if (match?.[1]) highest = Math.max(highest, Number(match[1]));
     }
     return `Q${String(highest + 1).padStart(2, '0')}`;
@@ -1104,9 +1135,24 @@ function mergeStyle(base: BoxStyle, init: StyleInit | undefined): BoxStyle {
   return plain({ ...base, ...init, text: { ...base.text, ...init?.text } });
 }
 
+/**
+ * After a question's ID changes from `old` to `fresh`, its choices that still follow the old
+ * prefix take the new one (`Q01_C` becomes `PHISH-01_C`); choices the author named stay.
+ */
+function renameChoices(question: YEntity, old: string, fresh: string): void {
+  const from = `${choicePrefix(old)}_`;
+  const to = `${choicePrefix(fresh)}_`;
+  if (from === to) return;
+  for (const choice of requireEntity(question, 'choices', 'choices').values()) {
+    const entity = choice as YEntity;
+    const current = getString(entity, 'reportingId');
+    if (current.startsWith(from)) entity.set('reportingId', `${to}${current.slice(from.length)}`);
+  }
+}
+
 /** A, B, …, Z, AA, AB, …: the first letter code not used by another choice of the question. */
 function nextChoiceReportingId(question: YEntity): string {
-  const prefix = getString(question, 'reportingId');
+  const prefix = choicePrefix(getString(question, 'reportingId'));
   const used = new Set(
     [...requireEntity(question, 'choices', 'choices').values()].map((choice) =>
       getString(choice as YEntity, 'reportingId'),

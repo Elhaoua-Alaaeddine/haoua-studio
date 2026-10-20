@@ -11,6 +11,7 @@ import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -242,7 +243,21 @@ export function Stage() {
     if (editing && !editingItem) setEditing(null);
   }, [editing, editingItem]);
 
+  // The box being edited and its slide. Leaving a new question's text box with English in it
+  // gives the question's reporting ID its label, once (decision 33).
+  const editedBox = useRef<{ slideId: string; objectId: string } | null>(null);
+  const leaveBox = useCallback(() => {
+    const box = editedBox.current;
+    editedBox.current = null;
+    if (box) course.labelQuestionReportingId(box.slideId, box.objectId);
+  }, [course]);
+  useEffect(() => {
+    if (editing === null) leaveBox();
+  }, [editing, leaveBox]);
+
   const startEditing = (id: string) => {
+    leaveBox();
+    if (slide) editedBox.current = { slideId: slide.id, objectId: id };
     select([id]);
     setEditing(id);
   };

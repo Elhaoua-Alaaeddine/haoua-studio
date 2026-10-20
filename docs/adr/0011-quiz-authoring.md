@@ -36,9 +36,16 @@ The Result tab holds the Passed and Failed layers, and points to Course settings
 
 **Reporting IDs.**
 - They stay generated (`Q01`, `Q01_A`) unless the author changes them.
+- A label from the question (20 Oct 2026, the user's rule), so an LMS report says which question a row is about:
+  - A new question starts as `Q01`, since its text starts empty.
+  - When the author first leaves its question text box with English in it, the ID becomes `Q01_` plus up to three meaningful words of the English text: lowercase ASCII, accents dropped, at most 30 characters (`Q01_receive_email_technical`). Small words such as "you", "the" and "what" are skipped.
+  - That happens once. Later changes to the text leave the ID alone, so reports stay matched.
+  - An ID the author sets under Advanced is never relabelled. Questions made before this rule, and the sample's `Q01`, keep their IDs.
+  - Choices keep the number part: `Q01_A` in SCORM 2004, letters in SCORM 1.2.
+  - A copied question gets the next number and keeps the label (`Q03_receive_email_technical`).
 - An ID is 1 to 64 characters: letters A to Z, digits, `_`, `-` and `.`. That is safe as an identifier in SCORM 1.2 and 2004.
 - Question IDs are unique in the course, choice IDs within their question. The form explains a refused ID and keeps the old one.
-- Renaming a question renames its choices that still follow its old ID (`Q01_C` becomes `PHISH-01_C`), so the two stay matched.
+- Renaming a question renames its choices that still follow its old ID (`Q01_C` becomes `PHISH-01_C`), so the two stay matched. A label doesn't count: `Q01_receive_email` and `Q01` both give `Q01_C`.
 
 **Shuffled choices.**
 - A shuffled question gets its own order the first time an attempt shows it.
