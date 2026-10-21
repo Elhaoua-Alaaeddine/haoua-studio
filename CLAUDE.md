@@ -32,6 +32,8 @@ Stop and wait for the user's answer. Don't work around these:
 - Dependency licences:
   - Player runtime (anything that ships inside a course): only MIT, Apache, BSD, ISC or OFL. `pnpm lint` checks it (`scripts/check-player-boundary.mjs`).
   - Editor and Rust dependencies: those, plus Zlib and Unicode-3.0 (approved 20 Oct).
+  - Named exceptions for the editor app and build tools only, never the player runtime (approved 21 Oct): MPL-2.0 for cssparser, cssparser-macros, selectors, dtoa-short, option-ext and lightningcss; 0BSD for tslib. Never modify MPL-licensed files.
+  - `pnpm lint` checks every JavaScript package and CI checks every crate (`scripts/check-licences.mjs`, lists in `scripts/licences.mjs`).
   - Never GPL or AGPL code in the player runtime.
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.

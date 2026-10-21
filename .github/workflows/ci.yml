@@ -40,6 +40,8 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      # Every crate in Cargo.lock under an approved licence (CLAUDE.md, scripts/licences.mjs).
+      - run: node scripts/check-licences.mjs --rust
 
   e2e:
     name: Player and LMS e2e (Playwright)

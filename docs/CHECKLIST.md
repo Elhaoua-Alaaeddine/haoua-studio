@@ -23,7 +23,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Tauri 2 app shell starts on Windows 11
 - [x] Tauri security: strict CSP, minimal command allowlist, filesystem scoped to the project folder
 - [x] CI: lint, typecheck, Vitest, cargo test, Playwright on every push
-- [ ] CI: licence check of the whole dependency tree (player runtime, editor, build tools, Rust)
+- [x] CI: licence check of the whole dependency tree (player runtime, editor, build tools, Rust)
 - [x] Strings externalized in the editor UI from the first screen
 - [x] ADR 0001: repo layout and package boundaries
 
