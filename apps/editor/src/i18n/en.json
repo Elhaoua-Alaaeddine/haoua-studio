@@ -637,6 +637,7 @@
   "check.largePicture": "The picture “{name}” is large and slows the course down. Use a smaller one.",
   "check.hotspotOverArabicPicture": "A hotspot on slide {slide} sits on a picture with an Arabic version. Check it marks the right spot in Arabic.",
   "check.noResultSlide": "The course has questions but no result slide, so it never reports a score or a pass to the LMS.",
+  "check.templateText": "“{name}” on slide {slide} still says “{text}” in {language}. That is the template’s note to you: replace it with the course’s own text.",
   "check.missingCourseTitle": "The course title has no {language} version yet. Learners see the {other} one. Add it in Course settings.",
   "check.missingSlideTitle": "Slide {slide} has no {language} title yet. Learners see the {other} one.",
   "check.missingText": "“{name}” on slide {slide} has no {language} text yet. Learners see the {other} text.",

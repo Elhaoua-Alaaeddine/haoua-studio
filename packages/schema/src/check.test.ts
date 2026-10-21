@@ -3,7 +3,13 @@ import * as Y from 'yjs';
 import { checkCourse, type Issue } from './check';
 import { toCourseJson } from './export';
 import { buildSampleCourse } from './sample';
-import { addQuestionSlide, addResultSlide } from './templates';
+import {
+  addQuestionSlide,
+  addResultSlide,
+  addRevealSlide,
+  addStarterSlides,
+  INSTRUCTIONS,
+} from './templates';
 import { newTestCourse } from './test-utils';
 
 const codes = (issues: Issue[]) => issues.map((issue) => `${issue.severity}:${issue.code}`);
@@ -139,6 +145,53 @@ describe('the pre-publish check', () => {
     const { doc, course } = newTestCourse();
     addQuestionSlide(course, null, 'trueFalse');
     expect(codes(checkCourse(toCourseJson(doc)))).toContain('warning:noResultSlide');
+  });
+
+  it('blocks a template instruction left as it is, in either language, until it is replaced', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = addRevealSlide(course, null);
+    const template = () =>
+      checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'templateText');
+    // Three panels, each in two languages.
+    expect(template()).toHaveLength(6);
+    expect(template()[0]).toMatchObject({
+      severity: 'error',
+      language: 'en',
+      slideId,
+      detail: INSTRUCTIONS.point.en,
+    });
+
+    // Replacing the English leaves the Arabic one to do; extra text around it doesn't count.
+    const panel = toCourseJson(doc).slides[0]?.layers[0];
+    const text = panel?.objects.find((object) => object.name === 'Text')?.id ?? '';
+    const layerId = panel?.id ?? '';
+    const box = { slideId, layerId, objectId: text };
+    course.setRichText(box, 'en', [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Urgency is a warning sign.' }] },
+    ]);
+    expect(
+      template()
+        .filter((issue) => issue.objectId === text)
+        .map((i) => i.language),
+    ).toEqual(['ar']);
+    course.setRichText(box, 'ar', [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: `${INSTRUCTIONS.point.ar} الإلحاح علامة تحذير.` }],
+      },
+    ]);
+    expect(template().filter((issue) => issue.objectId === text)).toEqual([]);
+  });
+
+  it('finds every instruction of the starter, in both languages', () => {
+    const { doc, course } = newTestCourse();
+    addStarterSlides(course);
+    const left = checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'templateText');
+    const texts = new Set(left.map((issue) => issue.detail));
+    for (const instruction of Object.values(INSTRUCTIONS)) {
+      expect(texts.has(instruction.en)).toBe(true);
+      expect(texts.has(instruction.ar)).toBe(true);
+    }
   });
 });
 

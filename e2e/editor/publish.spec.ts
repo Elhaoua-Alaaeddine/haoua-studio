@@ -106,3 +106,23 @@ test('text in one language is a warning; Fix opens the box in the missing langua
   );
   await expect(page.getByText('Selected: Text box 1')).toBeAttached();
 });
+
+test('a new starter course waits for the template’s notes to be replaced', async ({ page }) => {
+  await openEditor(page);
+  await page.getByRole('button', { name: 'New project…' }).click();
+  await page.getByLabel('Project name').fill('Password safety');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await expect(slides(page)).toHaveCount(6);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const errors = dialog(page).locator('[data-issues="error"]');
+  const note = errors
+    .getByRole('listitem')
+    .filter({ hasText: '“Write the course title” in English' });
+  await expect(note).toContainText('That is the template’s note to you');
+  await expect(errors).toContainText('“اكتب عنوان الدورة” in Arabic');
+  await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
+
+  await note.getByRole('button', { name: 'Fix' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+});

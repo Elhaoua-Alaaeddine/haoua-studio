@@ -4,9 +4,12 @@ import {
   type CourseObject,
   LANGUAGES,
   type Language,
+  plainText,
+  type RichText,
   resolveGeometry,
   type Slide,
 } from '@haoua/course-format';
+import { INSTRUCTIONS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
 /**
@@ -26,7 +29,8 @@ export type IssueCode =
   | 'brokenTrigger'
   | 'largePicture'
   | 'hotspotOverArabicPicture'
-  | 'noResultSlide';
+  | 'noResultSlide'
+  | 'templateText';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -39,7 +43,7 @@ export interface Issue {
   layerId?: string;
   objectId?: string;
   choiceId?: string;
-  /** For largePicture: the asset; for brokenTrigger: what it points at. */
+  /** For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the text. */
   detail?: string;
 }
 
@@ -63,6 +67,7 @@ export function checkCourse(course: Course): Issue[] {
       }
     }
     issues.push(...hotspotIssues(slide));
+    issues.push(...templateTextIssues(slide));
   }
 
   for (const gap of translationGaps(course)) {
@@ -208,4 +213,52 @@ function layerOf(course: Course, slideId: string | undefined, objectId: string) 
   return [slide?.base, ...(slide?.layers ?? [])].find((layer) =>
     layer?.objects.some((object) => object.id === objectId),
   )?.id;
+}
+
+/** The templates' instructions to the author, per language, as a paragraph says them. */
+const TEMPLATE_TEXT = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    new Set(Object.values(INSTRUCTIONS).map((text) => text[language])),
+  ]),
+) as Record<Language, Set<string>>;
+
+/** Each paragraph's text, list items included. */
+function paragraphTexts(rich: RichText): string[] {
+  return rich.flatMap((block) =>
+    block.type === 'paragraph'
+      ? [plainText([block]).trim()]
+      : block.items.flatMap((item) => paragraphTexts(item)),
+  );
+}
+
+/**
+ * A template's instruction left as it is ("Write the course title", "اكتب عنوان الدورة"): an
+ * error, so a course never goes out with a note to its author (user, 21 Oct 2026). One issue
+ * per box and language.
+ */
+function templateTextIssues(slide: Slide): Issue[] {
+  const issues: Issue[] = [];
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const object of layer.objects) {
+      if (!('content' in object)) continue;
+      for (const language of LANGUAGES) {
+        const left = paragraphTexts(object.content[language]).find((text) =>
+          TEMPLATE_TEXT[language].has(text),
+        );
+        if (left) {
+          issues.push({
+            severity: 'error',
+            code: 'templateText',
+            language,
+            slideId: slide.id,
+            layerId: layer.id,
+            objectId: object.id,
+            detail: left,
+          });
+        }
+      }
+    }
+  }
+  return issues;
 }

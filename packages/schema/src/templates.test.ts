@@ -87,9 +87,14 @@ describe('security-awareness starter', () => {
     // Every slide text is in both languages; only the course title (one language, from the
     // project name) waits for a translation.
     expect(translationGaps(json)).toEqual([{ field: 'courseTitle', missing: 'ar' }]);
-    // The question is still to be written, so publishing waits for it.
+    // The question and the template's notes to the author are still to be written, so
+    // publishing waits for them.
     const errors = checkCourse(json).filter((issue) => issue.severity === 'error');
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.every((issue) => issue.slideId === json.slides[4]?.id)).toBe(true);
+    expect(
+      errors.every(
+        (issue) => issue.code === 'templateText' || issue.slideId === json.slides[4]?.id,
+      ),
+    ).toBe(true);
   });
 });

@@ -66,6 +66,11 @@ export function describeIssue(
         text: t('check.hotspotOverArabicPicture', values),
         fix: at({ language: 'ar' }),
       };
+    case 'templateText':
+      return {
+        text: t('check.templateText', { ...values, text: issue.detail ?? '' }),
+        fix: issue.language ? at({ language: issue.language }) : at(),
+      };
     case 'noResultSlide':
       return { text: t('check.noResultSlide'), fix: null };
     case 'missingInOneLanguage': {

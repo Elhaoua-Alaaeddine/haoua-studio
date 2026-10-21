@@ -17,11 +17,11 @@ All five current courses share one structure: a language choice, then an intro, 
 1. **Choose your language**: both languages on one slide, an English button and an العربية button, each changing the language and going to the next slide.
 2. **Intro**: the course title and three learning objectives as a list.
 3. **Key points**: the click-to-reveal template.
-4. **Scenario**: a short situation and two options; each option shows its own feedback layer with a Continue button. The scenario isn't scored.
+4. **Scenario**: a short situation and two options; each option shows its own feedback layer with a Close button, so the learner can try both. The scenario isn't scored.
 5. **Question**: the multiple-choice template.
 6. **Your result**: the result template.
 
-Text the author must replace says so in both languages ("Write the course title"). The question starts empty, as a new question does, so the pre-publish check stops a course whose quiz was never written.
+Text the author must replace says so in both languages ("Write the course title"). The pre-publish check refuses to publish while any of these instructions is left as it is, in either language (user, 21 Oct; the Arabic text was approved the same day). The question starts empty, as a new question does, so the check also stops a course whose quiz was never written.
 
 **Slide templates**, in the New slide menu next to the quiz slides:
 - **Click to reveal**: a title and three buttons, each showing its own layer with a panel, text and a Close button. Authors delete the buttons they don't need with their layers.

@@ -17,6 +17,24 @@ import type { CourseDoc, QuestionType, StyleInit } from './course-doc';
 /** Template positions are for a 1280×720 slide and scale to the course's slide size. */
 const DESIGN = { width: 1280, height: 720 };
 
+/**
+ * Text in the templates that tells the author what to write. The pre-publish check refuses to
+ * publish while any of it is left as it is, in either language (user, 21 Oct 2026).
+ */
+export const INSTRUCTIONS = {
+  courseTitle: { en: 'Write the course title', ar: 'اكتب عنوان الدورة' },
+  objective: { en: 'Write a learning objective.', ar: 'اكتب هدفاً تعليمياً.' },
+  point: { en: 'Write what this point explains.', ar: 'اكتب ما توضّحه هذه النقطة.' },
+  situation: {
+    en: 'Describe a situation the learner might face at work.',
+    ar: 'صِف موقفاً قد يواجهه المتعلّم في العمل.',
+  },
+  outcome: {
+    en: 'Explain what happens if the learner chooses this.',
+    ar: 'اشرح ما يحدث إذا اختار المتعلّم هذا الخيار.',
+  },
+} as const satisfies Record<string, Record<Language, string>>;
+
 // Neutral: the same panel frames correct and incorrect feedback (decision 28).
 const PANEL: StyleInit = { fill: '#F8FAFC', stroke: '#1E40AF', strokeWidth: 2, cornerRadius: 12 };
 
@@ -202,13 +220,10 @@ export function addRevealSlide(course: CourseDoc, afterId: string | null): strin
         geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
         content: bilingual(`Point ${point}`, `النقطة ${point}`),
       });
-      const layer = addPanelLayer(
-        course,
-        slideId,
-        `Point ${point}`,
-        { en: 'Write what this point explains.', ar: 'اكتب ما توضّحه هذه النقطة.' },
-        { en: 'Close', ar: 'إغلاق' },
-      );
+      const layer = addPanelLayer(course, slideId, `Point ${point}`, INSTRUCTIONS.point, {
+        en: 'Close',
+        ar: 'إغلاق',
+      });
       course.addTrigger(slideId, base, {
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
@@ -235,10 +250,7 @@ export function addScenarioSlide(course: CourseDoc, afterId: string | null): str
       type: 'text',
       name: 'Situation',
       rect: at({ x: 80, y: 170, width: 1120, height: 120 }),
-      content: bilingual(
-        'Describe a situation the learner might face at work.',
-        'صِف موقفاً قد يواجهه المتعلّم في العمل.',
-      ),
+      content: bilingual(INSTRUCTIONS.situation.en, INSTRUCTIONS.situation.ar),
     });
     const options = [
       { en: 'Option A', ar: 'الخيار أ' },
@@ -253,16 +265,10 @@ export function addScenarioSlide(course: CourseDoc, afterId: string | null): str
         geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
         content: bilingual(option.en, option.ar),
       });
-      const layer = addPanelLayer(
-        course,
-        slideId,
-        option.en,
-        {
-          en: 'Explain what happens if the learner chooses this.',
-          ar: 'اشرح ما يحدث إذا اختار المتعلّم هذا الخيار.',
-        },
-        { en: 'Close', ar: 'إغلاق' },
-      );
+      const layer = addPanelLayer(course, slideId, option.en, INSTRUCTIONS.outcome, {
+        en: 'Close',
+        ar: 'إغلاق',
+      });
       course.addTrigger(slideId, base, {
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
@@ -328,7 +334,7 @@ export function addStarterSlides(course: CourseDoc): void {
 
     // 2. What the course is about.
     const intro = course.addSlide({ title: { en: 'Introduction', ar: 'مقدمة' } });
-    addTitle(course, intro, 'Write the course title', 'اكتب عنوان الدورة');
+    addTitle(course, intro, INSTRUCTIONS.courseTitle.en, INSTRUCTIONS.courseTitle.ar);
     const objectives = (lead: string, item: string): RichText => [
       { type: 'paragraph', content: [{ type: 'text', text: lead }] },
       {
@@ -343,8 +349,8 @@ export function addStarterSlides(course: CourseDoc): void {
       name: 'Objectives',
       rect: at({ x: 80, y: 170, width: 1120, height: 400 }),
       content: {
-        en: objectives('In this course you will learn to:', 'Write a learning objective.'),
-        ar: objectives('في هذه الدورة ستتعلّم:', 'اكتب هدفاً تعليمياً.'),
+        en: objectives('In this course you will learn to:', INSTRUCTIONS.objective.en),
+        ar: objectives('في هذه الدورة ستتعلّم:', INSTRUCTIONS.objective.ar),
       },
     });
 
