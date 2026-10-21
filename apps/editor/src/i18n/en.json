@@ -636,6 +636,8 @@
   "check.brokenVariable": "a variable",
   "check.largePicture": "The picture “{name}” is large and slows the course down. Use a smaller one.",
   "check.hotspotOverArabicPicture": "A hotspot on slide {slide} sits on a picture with an Arabic version. Check it marks the right spot in Arabic.",
+  "check.duplicateQuestionId": "The question on slide {slide} reports as “{id}”, like an earlier question, so the LMS would mix their answers. Give it its own ID under Reporting IDs (advanced).",
+  "check.duplicateChoiceId": "Answer {letter} on slide {slide} reports as “{id}”, like another answer to the same question. Give it its own ID under Reporting IDs (advanced).",
   "check.noResultSlide": "The course has questions but no result slide, so it never reports a score or a pass to the LMS.",
   "check.templateText": "“{name}” on slide {slide} still says “{text}” in {language}. That is the template’s note to you: replace it with the course’s own text.",
   "check.missingCourseTitle": "The course title has no {language} version yet. Learners see the {other} one. Add it in Course settings.",

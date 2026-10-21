@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { checkCourse, type Issue } from './check';
+import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
+import { sequentialIds } from './ids';
 import { buildSampleCourse } from './sample';
 import {
   addQuestionSlide,
@@ -181,6 +183,37 @@ describe('the pre-publish check', () => {
       },
     ]);
     expect(template().filter((issue) => issue.objectId === text)).toEqual([]);
+  });
+
+  it('blocks a reporting ID that two devices both gave a question, or two answers share', () => {
+    // Device A starts the course; device B gets a copy. Each adds a question offline.
+    const a = newTestCourse('a');
+    const bDoc = new Y.Doc();
+    Y.applyUpdate(bDoc, Y.encodeStateAsUpdate(a.doc));
+    const b = { course: new CourseDoc(bDoc, { newId: sequentialIds('b') }) };
+    addQuestionSlide(a.course, null, 'multipleChoice');
+    const second = addQuestionSlide(b.course, null, 'multipleChoice');
+    Y.applyUpdate(a.doc, Y.encodeStateAsUpdate(bDoc));
+    Y.applyUpdate(bDoc, Y.encodeStateAsUpdate(a.doc));
+
+    const duplicates = () =>
+      checkCourse(toCourseJson(a.doc)).filter((issue) => issue.code === 'duplicateReportingId');
+    expect(duplicates()).toEqual([expect.objectContaining({ severity: 'error', detail: 'Q01' })]);
+    // Renaming one clears it.
+    const flagged = duplicates()[0]?.slideId as string;
+    a.course.setQuestionReportingId(flagged, 'Q02');
+    expect(duplicates()).toEqual([]);
+
+    // Two answers can only share an ID through concurrent renames: B renames another answer
+    // to the ID A gives the first one.
+    Y.applyUpdate(bDoc, Y.encodeStateAsUpdate(a.doc));
+    const [first, otherChoice] = a.course.choiceIds(second);
+    a.course.setChoiceReportingId(second, first as string, 'REPORT');
+    b.course.setChoiceReportingId(second, otherChoice as string, 'REPORT');
+    Y.applyUpdate(a.doc, Y.encodeStateAsUpdate(bDoc));
+    expect(duplicates()).toEqual([
+      expect.objectContaining({ slideId: second, detail: 'REPORT', choiceId: otherChoice }),
+    ]);
   });
 
   it('finds every instruction of the starter, in both languages', () => {

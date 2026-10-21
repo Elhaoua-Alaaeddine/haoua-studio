@@ -30,7 +30,8 @@ export type IssueCode =
   | 'largePicture'
   | 'hotspotOverArabicPicture'
   | 'noResultSlide'
-  | 'templateText';
+  | 'templateText'
+  | 'duplicateReportingId';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -43,7 +44,10 @@ export interface Issue {
   layerId?: string;
   objectId?: string;
   choiceId?: string;
-  /** For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the text. */
+  /**
+   * For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the
+   * text; for duplicateReportingId: the ID.
+   */
   detail?: string;
 }
 
@@ -54,9 +58,12 @@ export const LARGE_PICTURE_PIXELS = 3840;
 export function checkCourse(course: Course): Issue[] {
   const issues: Issue[] = [];
   if (course.slides.length === 0) issues.push({ severity: 'error', code: 'noSlides' });
+  // Reporting IDs already used by an earlier question (ADR 0003: two devices can both make Q03).
+  const seenQuestionIds = new Set<string>();
 
   for (const slide of course.slides) {
     issues.push(...questionIssues(slide));
+    issues.push(...duplicateIdIssues(slide, seenQuestionIds));
     issues.push(...triggerIssues(course, slide));
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) {
@@ -259,6 +266,40 @@ function templateTextIssues(slide: Slide): Issue[] {
         }
       }
     }
+  }
+  return issues;
+}
+
+/**
+ * A question or answer whose reporting ID another one already uses: the LMS would merge their
+ * answers. Two devices adding a question at the same time can both pick the next ID (ADR
+ * 0003). The second use is the one flagged.
+ */
+function duplicateIdIssues(slide: Slide, seenQuestionIds: Set<string>): Issue[] {
+  const question = slide.question;
+  if (!question) return [];
+  const issues: Issue[] = [];
+  if (seenQuestionIds.has(question.reportingId)) {
+    issues.push({
+      severity: 'error',
+      code: 'duplicateReportingId',
+      slideId: slide.id,
+      detail: question.reportingId,
+    });
+  }
+  seenQuestionIds.add(question.reportingId);
+  const seenChoiceIds = new Set<string>();
+  for (const choice of question.choices) {
+    if (seenChoiceIds.has(choice.reportingId)) {
+      issues.push({
+        severity: 'error',
+        code: 'duplicateReportingId',
+        slideId: slide.id,
+        choiceId: choice.id,
+        detail: choice.reportingId,
+      });
+    }
+    seenChoiceIds.add(choice.reportingId);
   }
   return issues;
 }

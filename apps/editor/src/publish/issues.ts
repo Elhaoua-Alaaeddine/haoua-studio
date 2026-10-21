@@ -71,6 +71,14 @@ export function describeIssue(
         text: t('check.templateText', { ...values, text: issue.detail ?? '' }),
         fix: issue.language ? at({ language: issue.language }) : at(),
       };
+    case 'duplicateReportingId':
+      return {
+        text: t(issue.choiceId ? 'check.duplicateChoiceId' : 'check.duplicateQuestionId', {
+          ...values,
+          id: issue.detail ?? '',
+        }),
+        fix: at({ quizTab: true }),
+      };
     case 'noResultSlide':
       return { text: t('check.noResultSlide'), fix: null };
     case 'missingInOneLanguage': {

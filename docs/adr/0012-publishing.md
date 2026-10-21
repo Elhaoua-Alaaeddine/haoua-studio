@@ -30,6 +30,7 @@ Errors come back as sentences. The dialog stays open on a failure, and a success
 | A question with no right answer | Error | The slide, Question tab |
 | An answer empty in both languages | Error | The slide, Question tab |
 | A trigger pointing at a deleted object, layer, slide or variable | Error | The trigger's slide and layer |
+| A question reporting ID an earlier question uses, or an answer ID another answer of the same question uses (two devices can both make Q03, ADR 0003). Added 21 Oct at the user's request | Error | The slide, Question tab |
 | A template's instruction to the author left as it is ("Write the course title", "اكتب عنوان الدورة"), in either language. Added 21 Oct at the user's request; the instructions are `INSTRUCTIONS` in `templates.ts` | Error | The box, in that language |
 | Text, a slide title, alt text, an answer or a picture missing in one language (the player shows the other) | Warning | The object, in the language that's missing |
 | A picture or hotspot with no alt text in either language, and not decorative | Warning | The object |
