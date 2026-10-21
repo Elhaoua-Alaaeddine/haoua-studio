@@ -150,9 +150,11 @@ Approving this plan approves this list. I'll ask before adding anything else, in
 | Editor | react, react-dom (MIT); @types/react, @types/react-dom (MIT, approved 15 Oct); @vitejs/plugin-react (MIT, approved 15 Oct); @tauri-apps/api, @tauri-apps/cli, @tauri-apps/plugin-dialog (MIT/Apache); tailwindcss, @tailwindcss/vite (MIT); shadcn/ui-generated code with radix-ui (MIT), class-variance-authority (Apache-2.0), clsx, tailwind-merge, tw-animate-css (MIT), lucide-react (ISC); yjs (MIT); @tiptap/core, react, pm, starter-kit, text-style, text-align and collaboration extensions (MIT), with y-prosemirror (MIT), or TipTap's MIT fork of it if TipTap 3 requires that; @dnd-kit/core and sortable (MIT), for keyboard-accessible reordering |
 | Player runtime | lz-string (MIT). This is the only runtime dependency |
 | Test only | scorm-again (MIT), the SCORM API in the test LMS page |
-| Rust | tauri, tauri-plugin-dialog, tauri-plugin-single-instance, serde, serde_json, thiserror, sha2, image (JPEG/PNG features only), tempfile (dev only), all MIT/Apache; zip (MIT). Later in Phase 1, for the translation table: rust_xlsxwriter (MIT/Apache), calamine (MIT) |
+| Rust | tauri, tauri-plugin-dialog, tauri-plugin-single-instance, serde, serde_json, thiserror, sha2, image (JPEG/PNG features only), tempfile (dev only), all MIT/Apache; zip (MIT). Later in Phase 1, for the translation table: rust_xlsxwriter (MIT/Apache) and quick-xml (MIT), approved 20 Oct in place of calamine (MIT), which drops formatting |
 | CI actions | actions/checkout, actions/setup-node, pnpm/action-setup, dtolnay/rust-toolchain, Swatinem/rust-cache (MIT) |
 | Fonts (vendored files) | Tajawal, Raleway, Montserrat woff2 + OFL.txt |
+| Licences in the tree (21 Oct) | Allowed outside the player: Zlib and Unicode-3.0 (20 Oct); MPL-2.0 for cssparser, cssparser-macros, selectors, dtoa-short, option-ext (through Tauri) and lightningcss (through Tailwind and Vite); 0BSD for tslib. MPL files are never modified. `scripts/check-licences.mjs` checks the whole tree |
+| Phase 1.5 (proposed, **not approved**) | @phosphor-icons/core 2.1.1 (MIT), editor and build only; later, for the MCP server, @modelcontextprotocol/sdk or rmcp (MIT / Apache-2.0, to be checked). See `docs/proposals/phase-1.5.md` |
 
 **Deliberately not used:**
 - zustand/redux: Yjs is the store.
@@ -263,6 +265,40 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 4. Fonts verified across browsers (Playwright engines here; Safari on a real device by you). ✓
 5. `docs/verification/milestone-1.md` (SCORM Cloud and your LMS, en and ar), plus the Phase 1 usability test script with 5 tasks. You run these, along with the timed benchmark, and then we sign off.
 
+Stage I continues only as far as your usability and Excel results allow (21 Oct).
+
+**Phase 1.5: competitive core.** After the milestone 1 sign-off and before the rest of Phase 2. **Proposed, not yet approved:** nothing here is built until you have reviewed `docs/proposals/phase-1.5.md` (order, schema changes, dependencies, risks, effort) and the ADR drafts 0015 and 0016. The checklist items are under "Phase 1.5" in `docs/CHECKLIST.md`.
+
+**J. Brand kits and colour roles** (ADR 0015 draft)
+1. Colour roles in the schema, the migration from fixed colours, roles in the starter, templates and sample.
+2. Brand kit files and the Brand kits folder; logo slots; apply with a preview.
+3. Company details as bilingual variables; "Make a copy for a client"; the fixed-colour warning.
+
+**K. Segments and the script importer**
+1. Segments with stable IDs and codes; the Script tab.
+2. .docx reading (zip and quick-xml); import of today's scripts: slides, titles, narration, quizzes, pass mark, scenarios.
+3. Segment pairing view; import report; the writing convention, its Word template and strict mode.
+
+**L. Animations and layouts**
+1. Entrance/exit engine (fade, fly, float) with logical directions, reduced motion.
+2. Named presets; named layouts that mirror for Arabic.
+
+**M. Icons and illustrations**
+1. Phosphor icons (after approval) with a picker, recoloured by roles; icon motion presets.
+2. Illustration format (named parts, pivots, role colours) and player; the first set; licences recorded.
+
+**N. Voiceovers and captions**
+1. Audio playback per slide and layer, per language.
+2. Recording list export; recording folder import (our naming and the studio's).
+3. Starts tied to clips; captions from script text; WebVTT in the package.
+
+**O. AI authoring** (ADR 0016 draft)
+1. Outline format, validator and builder; export and update.
+2. Verbatim check and review screen.
+3. Generated AI authoring guide; tested with two assistants (by you).
+
+**P. (Later) MCP server** bundled with Haoua.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -358,3 +394,8 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
   - I2: New project's "Start from" (the user's choice: in the dialog, starter selected by default), the security-awareness starter and the Click to reveal slide template (decision 39, ADR 0014). The starter's Arabic text needs a native-speaker review.
   - Found while checking the starter: lists on the editor's stage had no bullets or numbers, because the editor's CSS reset removes list markers. The player now sets them itself.
   - I3 (polish) waits for the user's usability test results.
+- **21 Oct 2026 (new direction, proposal):**
+  - Licences: MPL-2.0 (cssparser, cssparser-macros, selectors, dtoa-short, option-ext, lightningcss) and 0BSD (tslib) approved for the editor app and build tools only, never the player; MPL files are never modified. `scripts/check-licences.mjs` checks the whole tree (JavaScript in `pnpm lint`, Rust in CI). A generated third-party notices file for the installer is planned (Cross-cutting checklist).
+  - The starter's Arabic text is approved. The pre-publish check now blocks publishing while a template's instruction to the author is left as it is, in either language (decision 37 amended at the user's request).
+  - Phase 1.5 added after milestone 1 and before the rest of Phase 2: brand kits, the script importer, AI authoring (outline file and generated guide first, MCP later), animations and illustrations, voiceovers and captions. Checklist items merged from the user's update (Themes moved out of Phase 2; audio, timeline sync and captions for audio moved out of Phase 3). Proposal in `docs/proposals/phase-1.5.md`, ADR drafts 0015 and 0016, stages J to P above. **Waiting for the user's review; nothing built yet.**
+  - The user runs the Excel round trip, the usability test and the Storyline comparison; stage I continues as far as those results allow.
