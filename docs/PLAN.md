@@ -154,7 +154,7 @@ Approving this plan approves this list. I'll ask before adding anything else, in
 | CI actions | actions/checkout, actions/setup-node, pnpm/action-setup, dtolnay/rust-toolchain, Swatinem/rust-cache (MIT) |
 | Fonts (vendored files) | Tajawal, Raleway, Montserrat woff2 + OFL.txt |
 | Licences in the tree (21 Oct) | Allowed outside the player: Zlib and Unicode-3.0 (20 Oct); MPL-2.0 for cssparser, cssparser-macros, selectors, dtoa-short, option-ext (through Tauri) and lightningcss (through Tailwind and Vite); 0BSD for tslib. MPL files are never modified. `scripts/check-licences.mjs` checks the whole tree |
-| Phase 1.5 (proposed, **not approved**) | @phosphor-icons/core 2.1.1 (MIT), editor and build only; later, for the MCP server, @modelcontextprotocol/sdk or rmcp (MIT / Apache-2.0, to be checked). See `docs/proposals/phase-1.5.md` |
+| Phase 1.5 | @phosphor-icons/core 2.1.1 (MIT), editor and build only, approved 21 Oct for stage M. Later, for the MCP server: @modelcontextprotocol/sdk or rmcp (MIT / Apache-2.0), not yet asked. See `docs/proposals/phase-1.5.md` |
 
 **Deliberately not used:**
 - zustand/redux: Yjs is the store.
@@ -267,35 +267,40 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 
 Stage I continues only as far as your usability and Excel results allow (21 Oct).
 
-**Phase 1.5: competitive core.** After the milestone 1 sign-off and before the rest of Phase 2. **Proposed, not yet approved:** nothing here is built until you have reviewed `docs/proposals/phase-1.5.md` (order, schema changes, dependencies, risks, effort) and the ADR drafts 0015 and 0016. The checklist items are under "Phase 1.5" in `docs/CHECKLIST.md`.
+**Phase 1.5: competitive core.** After the milestone 1 sign-off and before the rest of Phase 2. Approved overall by you on 21 Oct (`docs/proposals/phase-1.5.md`, ADRs 0015 and 0016), with your order: J1, K, a value check, then J2, L, M, N, O; P later. Nothing here starts until milestone 1 is signed off. The checklist items are under "Phase 1.5" in `docs/CHECKLIST.md`.
 
-**J. Brand kits and colour roles** (ADR 0015 draft)
-1. Colour roles in the schema, the migration from fixed colours, roles in the starter, templates and sample.
-2. Brand kit files and the Brand kits folder; logo slots; apply with a preview.
-3. Company details as bilingual variables; "Make a copy for a client"; the fixed-colour warning.
+**J1. Colour roles** (ADR 0015)
+1. Colour roles in the schema (four brand roles, plus body text and background), with tints; the migration from fixed colours; roles in the starter, templates and sample.
 
 **K. Segments and the script importer**
 1. Segments with stable IDs and codes; the Script tab.
-2. .docx reading (zip and quick-xml); import of today's scripts: slides, titles, narration, quizzes, pass mark, scenarios.
-3. Segment pairing view; import report; the writing convention, its Word template and strict mode.
+2. .docx reading (zip and quick-xml); import of today's scripts without markers (rows paired by order, real and typed bullets, heading-aware grouping, "Correct Answer" and green Arabic answers, the pass mark, scenarios), flagging anything uncertain.
+3. Company-detail placeholders (`{ClientName}`) become variable references.
+4. Pairing view; import report; the writing convention's markers, its Word template (.dotx), a one-page guide for writers, and strict mode for marked scripts.
+
+**Value check.** Stop: you build one real course from a real script with the importer and the templates, timed against Storyline, before we commit to L to O.
+
+**J2. Client profiles and brand kits** (ADR 0015)
+1. Client profile files in a shared folder chosen in Settings; logo slots; apply with a preview, including the LMS standard and default company details.
+2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; the fixed-colour warning.
 
 **L. Animations and layouts**
 1. Entrance/exit engine (fade, fly, float) with logical directions, reduced motion.
 2. Named presets; named layouts that mirror for Arabic.
 
 **M. Icons and illustrations**
-1. Phosphor icons (after approval) with a picker, recoloured by roles; icon motion presets.
-2. Illustration format (named parts, pivots, role colours) and player; the first set; licences recorded.
+1. Phosphor icons (approved 21 Oct) with a picker, recoloured by roles; icon motion presets (sway, pulse, float, draw-on, swap).
+2. Illustration format (named parts, pivots, role colours) and player; the first 12, drawn by a designer to our spec; licences recorded.
 
 **N. Voiceovers and captions**
-1. Audio playback per slide and layer, per language.
-2. Recording list export; recording folder import (our naming and the studio's).
+1. Audio playback per slide and layer, per language; a Start overlay when the browser blocks sound.
+2. Recording list export; recording folder import (our naming, ranges such as `S04_02-03_en.mp3`, and the studio's pattern).
 3. Starts tied to clips; captions from script text; WebVTT in the package.
 
-**O. AI authoring** (ADR 0016 draft)
+**O. AI authoring** (ADR 0016)
 1. Outline format, validator and builder; export and update.
-2. Verbatim check and review screen.
-3. Generated AI authoring guide; tested with two assistants (by you).
+2. Verbatim check: lenient finding, the script's exact span on the slide; review screen.
+3. Generated AI authoring guide, with the note on confidential material; tested with two assistants (by you).
 
 **P. (Later) MCP server** bundled with Haoua.
 
@@ -399,3 +404,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - The starter's Arabic text is approved. The pre-publish check now blocks publishing while a template's instruction to the author is left as it is, in either language (decision 37 amended at the user's request).
   - Phase 1.5 added after milestone 1 and before the rest of Phase 2: brand kits, the script importer, AI authoring (outline file and generated guide first, MCP later), animations and illustrations, voiceovers and captions. Checklist items merged from the user's update (Themes moved out of Phase 2; audio, timeline sync and captions for audio moved out of Phase 3). Proposal in `docs/proposals/phase-1.5.md`, ADR drafts 0015 and 0016, stages J to P above. **Waiting for the user's review; nothing built yet.**
   - The user runs the Excel round trip, the usability test and the Storyline comparison; stage I continues as far as those results allow.
+- **21 Oct 2026 (Phase 1.5 review):**
+  - The proposal is approved overall. Order: J1 (colour roles), K (script importer), a stop for a value check (one real course from a real script, timed against Storyline), then J2, L, M, N, O; P later. Nothing in Phase 1.5 starts until milestone 1 is signed off.
+  - Changes: client profiles (brand kit plus default LMS standard and company details), company details in the course title (zip name and manifest title resolved), neutral colour roles, company-detail placeholders in scripts, clip ranges, a Start overlay when sound is blocked, lenient matching that always uses the script's exact span, a note on confidential material in the AI guide, and a first set of illustrations covering data classification, physical security, web safety and social media. `@phosphor-icons/core` 2.1.1 is approved. ADRs 0015 and 0016 and decisions 40 and 41 are Proposed.
+  - Pairing count on today's script, numbers only: 6 of 8 content slides pair fully with heading-aware grouping.
+  - Fixes from the ADR review: the pre-publish check flags reporting IDs used twice (ADR 0003's promise; decision 37 and ADR 0012); the ADR index lists 0010 to 0016; ADR 0011 and decisions 33 and 35 are Decided.
