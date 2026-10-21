@@ -1,7 +1,7 @@
 # 0011. Quiz authoring
 
 Date: 2026-10-17
-Status: Proposed
+Status: Decided (21 Oct 2026: its open points are settled, decision 34 was already Decided)
 
 ## Context
 

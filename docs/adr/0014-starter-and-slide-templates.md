@@ -1,7 +1,7 @@
 # 0014. Starter course and slide templates
 
 Date: 2026-10-20
-Status: Proposed
+Status: Proposed (Decided after the user's usability test)
 
 ## Context
 

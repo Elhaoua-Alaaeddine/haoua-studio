@@ -1,7 +1,7 @@
 # 0013. Translation table and Excel round trip
 
 Date: 2026-10-20
-Status: Proposed
+Status: Proposed (Decided once the user's round trip through real Excel passes, `docs/verification/translation-table.md`)
 
 ## Context
 
