@@ -9,6 +9,7 @@ export * from './localized';
 export * from './migrations';
 export * from './order';
 export * from './origins';
+export * from './palette';
 export * from './read';
 export * from './reporting-label';
 export * from './rich-text';

@@ -12,11 +12,11 @@ import { getEntity, getRoots, getString, type YEntity } from './roots';
 import { newTestCourse } from './test-utils';
 
 /**
- * Test-only migration to a hypothetical version 2: every object gets `locked: false`.
+ * Test-only migration to a hypothetical version 3: every object gets `locked: false`.
  * It shows the pattern real migrations follow: walk entities, set keys, converge.
  */
 const ADD_LOCKED: Migration = {
-  to: 2,
+  to: 3,
   description: 'Objects can be locked',
   migrate(doc) {
     for (const slide of getRoots(doc).slides.values()) {
@@ -45,16 +45,16 @@ function courseWithObject() {
 describe('migrateDoc', () => {
   it('runs the migrations a course needs and records the new version', () => {
     const { doc, object } = courseWithObject();
-    const result = migrateDoc(doc, { migrations: [ADD_LOCKED], target: 2 });
-    expect(result).toEqual({ from: 1, to: 2, applied: ['Objects can be locked'] });
-    expect(readSchemaVersion(doc)).toBe(2);
+    const result = migrateDoc(doc, { migrations: [ADD_LOCKED], target: 3 });
+    expect(result).toEqual({ from: 2, to: 3, applied: ['Objects can be locked'] });
+    expect(readSchemaVersion(doc)).toBe(3);
     expect(object().get('locked')).toBe(false);
   });
 
   it('does nothing for a current course', () => {
     const { doc } = courseWithObject();
     const before = Y.encodeStateVector(doc);
-    expect(migrateDoc(doc)).toEqual({ from: 1, to: 1, applied: [] });
+    expect(migrateDoc(doc)).toEqual({ from: 2, to: 2, applied: [] });
     expect(Y.encodeStateVector(doc)).toEqual(before);
   });
 
@@ -62,7 +62,7 @@ describe('migrateDoc', () => {
     const { doc } = courseWithObject();
     const origins: unknown[] = [];
     doc.on('afterTransaction', (transaction) => origins.push(transaction.origin));
-    migrateDoc(doc, { migrations: [ADD_LOCKED], target: 2 });
+    migrateDoc(doc, { migrations: [ADD_LOCKED], target: 3 });
     expect(origins).toEqual([MIGRATION_ORIGIN]);
   });
 
@@ -79,10 +79,10 @@ describe('migrateDoc', () => {
 
   it('stops when a step in the chain is missing', () => {
     const { doc } = courseWithObject();
-    expect(() => migrateDoc(doc, { migrations: [], target: 2 })).toThrow(
-      /no migration to schema version 2/,
+    expect(() => migrateDoc(doc, { migrations: [], target: 3 })).toThrow(
+      /no migration to schema version 3/,
     );
-    expect(readSchemaVersion(doc)).toBe(1);
+    expect(readSchemaVersion(doc)).toBe(2);
   });
 
   it('converges when two devices migrate the same course before syncing', () => {
@@ -90,13 +90,13 @@ describe('migrateDoc', () => {
     const second = new Y.Doc();
     Y.applyUpdate(second, Y.encodeStateAsUpdate(first));
 
-    migrateDoc(first, { migrations: [ADD_LOCKED], target: 2 });
-    migrateDoc(second, { migrations: [ADD_LOCKED], target: 2 });
+    migrateDoc(first, { migrations: [ADD_LOCKED], target: 3 });
+    migrateDoc(second, { migrations: [ADD_LOCKED], target: 3 });
     Y.applyUpdate(first, Y.encodeStateAsUpdate(second));
     Y.applyUpdate(second, Y.encodeStateAsUpdate(first));
 
     expect(first.toJSON()).toEqual(second.toJSON());
-    expect(readSchemaVersion(first)).toBe(2);
+    expect(readSchemaVersion(first)).toBe(3);
     const slide = [...getRoots(first).slides.values()][0] as YEntity;
     const objects = getEntity(getEntity(slide, 'base') as YEntity, 'objects') as YEntity;
     const [object] = [...objects.values()] as YEntity[];

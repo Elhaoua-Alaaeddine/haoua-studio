@@ -10,9 +10,12 @@ import {
   type Layer,
   type LocalizedText,
   type MediaRef,
+  type Palette,
   plainText,
   type Question,
   type ResultSettings,
+  type RichText,
+  resolveColour,
   type ShapeKind,
   type Slide,
   type SlideKind,
@@ -25,6 +28,7 @@ import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
 import { readLocalized } from './localized';
 import { orderedIds } from './order';
+import { readPalette } from './palette';
 import { readContent, readGeometry, readMedia, readTextDirection } from './read';
 import {
   getArray,
@@ -42,7 +46,10 @@ import {
  */
 export function toCourseJson(doc: Y.Doc): Course {
   const roots = getRoots(doc);
-  const slides = ordered(roots.slideOrder, roots.slides).map(readSlide);
+  const palette = readPalette(roots.settings);
+  const slides = ordered(roots.slideOrder, roots.slides)
+    .map(readSlide)
+    .map((slide) => resolveSlideColours(slide, palette));
   const settings = readSettings(roots.settings);
   return {
     formatVersion: COURSE_FORMAT_VERSION,
@@ -65,6 +72,54 @@ function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | und
 
 function children(parent: YEntity, mapKey: string, orderKey: string): YEntity[] {
   return ordered(getArray<string>(parent, orderKey), getEntity(parent, mapKey));
+}
+
+// Colours -------------------------------------------------------------------------------------
+
+/** Roles become `#RRGGBB`, so course.json and the player only see fixed colours. */
+function resolveSlideColours(slide: Slide, palette: Palette): Slide {
+  const layer = (l: Layer): Layer => ({ ...l, objects: l.objects.map(resolveObject) });
+  const resolveObject = (object: CourseObject): CourseObject => {
+    const resolved = { ...object } as CourseObject & {
+      style?: BoxStyle;
+      content?: Record<Language, RichText>;
+    };
+    if (resolved.style) {
+      const style = resolved.style;
+      resolved.style = {
+        ...style,
+        fill: resolveColour(style.fill, palette),
+        stroke: resolveColour(style.stroke, palette),
+        text: { ...style.text, color: resolveColour(style.text.color, palette) },
+      };
+    }
+    if (resolved.content) {
+      const content = resolved.content;
+      resolved.content = Object.fromEntries(
+        LANGUAGES.map((language) => [language, resolveMarks(content[language], palette)]),
+      ) as Record<Language, RichText>;
+    }
+    return resolved;
+  };
+  return { ...slide, base: layer(slide.base), layers: slide.layers.map(layer) };
+}
+
+function resolveMarks(rich: RichText, palette: Palette): RichText {
+  return rich.map((block) =>
+    block.type === 'paragraph'
+      ? {
+          ...block,
+          content: block.content.map((inline) =>
+            inline.type === 'text' && inline.marks?.color
+              ? {
+                  ...inline,
+                  marks: { ...inline.marks, color: resolveColour(inline.marks.color, palette) },
+                }
+              : inline,
+          ),
+        }
+      : { ...block, items: block.items.map((item) => resolveMarks(item, palette)) },
+  );
 }
 
 // Settings and variables ----------------------------------------------------------------------

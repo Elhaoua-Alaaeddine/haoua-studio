@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION } from './index';
 
 describe('schema', () => {
-  it('starts at schema version 1', () => {
-    expect(SCHEMA_VERSION).toBe(1);
+  it('is at schema version 2', () => {
+    expect(SCHEMA_VERSION).toBe(2);
   });
 });

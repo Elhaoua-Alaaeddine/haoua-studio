@@ -2,6 +2,7 @@ import {
   type Action,
   type Asset,
   type BoxStyle,
+  type ColourRole,
   type Condition,
   type CourseSettings,
   type CropRect,
@@ -10,6 +11,7 @@ import {
   type Language,
   type LocalizedText,
   type MediaRef,
+  type Palette,
   plainText,
   type Rect,
   type ResultSettings,
@@ -38,6 +40,7 @@ import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
+import { readPalette } from './palette';
 import { choicePrefix, labelSuffix, reportingLabel } from './reporting-label';
 import { readRichText, writeRichText } from './rich-text';
 import {
@@ -265,6 +268,30 @@ export class CourseDoc {
     );
   }
 
+  /** The course's colour for each role (ADR 0015). */
+  palette(): Palette {
+    return readPalette(this.roots.settings);
+  }
+
+  /** Gives a role its colour; everything that uses the role follows. */
+  setRoleColour(role: ColourRole, hex: string): void {
+    if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error('A colour is written as #RRGGBB.');
+    this.transact(() => {
+      const stored = this.roots.settings.get('colours');
+      const current = stored && typeof stored === 'object' ? plain(stored as object) : {};
+      this.roots.settings.set('colours', { ...current, [role]: hex.toUpperCase() });
+    });
+  }
+
+  /**
+   * An object's style as stored, with roles where it uses them (`role:primary`); the export
+   * resolves them. Null for objects without a style (pictures).
+   */
+  storedStyle(address: ObjectAddress): BoxStyle | null {
+    const style = this.objectAt(address).get('style');
+    return style && typeof style === 'object' ? (plain(style) as BoxStyle) : null;
+  }
+
   /** The slide size, as course.json gives it. */
   stageSize(): { width: number; height: number } {
     const stored = this.roots.settings.get('stage');
@@ -280,7 +307,6 @@ export class CourseDoc {
     });
   }
 
-  /** A per-course player label; null goes back to the built-in text (decision 18). */
   /** The course logo at the top of the player menu (decision 27); null removes it. */
   setLogo(logo: MediaRef | null): void {
     this.transact(() => {
@@ -289,6 +315,7 @@ export class CourseDoc {
     });
   }
 
+  /** A per-course player label; null goes back to the built-in text (decision 18). */
   setPlayerLabel(language: Language, key: string, text: string | null): void {
     this.transact(() => {
       const labels = requireEntity(this.roots.settings, 'labels', 'player labels');

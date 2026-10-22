@@ -4,6 +4,7 @@
  */
 export const COURSE_FORMAT_VERSION = 1;
 
+export * from './colours';
 export * from './digits';
 export * from './labels';
 export * from './rich-text';
