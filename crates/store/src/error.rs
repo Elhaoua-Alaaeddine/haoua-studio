@@ -21,7 +21,7 @@ pub enum StoreError {
         "Haoua Studio can't use .{0} files. Save the file as PNG, JPEG, GIF, WebP or SVG and import it again."
     )]
     UnsupportedFile(String),
-    #[error("Haoua Studio could not {action} {path}: {reason}")]
+    #[error("Haoua Studio could not {action} {path}. {reason}")]
     Io {
         action: &'static str,
         path: String,
@@ -30,11 +30,12 @@ pub enum StoreError {
 }
 
 impl StoreError {
-    pub fn io(action: &'static str, path: &Path, error: impl std::fmt::Display) -> Self {
+    /// A file step that failed, with the reason in plain words (haoua-errors).
+    pub fn io(action: &'static str, path: &Path, error: impl std::error::Error + 'static) -> Self {
         StoreError::Io {
             action,
             path: path.display().to_string(),
-            reason: error.to_string(),
+            reason: haoua_errors::plain_reason(&error),
         }
     }
 }

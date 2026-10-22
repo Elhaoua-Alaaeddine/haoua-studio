@@ -162,7 +162,10 @@ export class MemoryPlatform implements Platform {
 
   async importAsset(source: string): Promise<ImportedAsset> {
     const bytes = [...this.files].find(([path]) => samePath(path, source))?.[1];
-    if (!bytes) throw new Error(`Haoua Studio could not open ${source}.`);
+    if (!bytes)
+      throw new Error(
+        `Haoua Studio could not open ${source}. It isn’t there any more. It may have been moved, renamed or deleted.`,
+      );
     return this.importAssetBytes(bytes, source);
   }
 
@@ -221,7 +224,11 @@ export class MemoryPlatform implements Platform {
   async importTranslationTable(path: string): Promise<SheetTable> {
     if (!path.toLowerCase().endsWith('.xlsx')) throw new Error('Choose an Excel workbook (.xlsx).');
     const table = [...this.workbooks].find(([saved]) => samePath(saved, path))?.[1];
-    if (!table) throw new Error(`The file could not be read or written: ${path} was not found.`);
+    if (!table) {
+      throw new Error(
+        'The file could not be read or written. It isn’t there any more. It may have been moved, renamed or deleted.',
+      );
+    }
     return structuredClone(table);
   }
 

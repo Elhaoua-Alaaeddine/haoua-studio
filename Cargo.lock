@@ -1424,9 +1424,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "haoua-errors"
+version = "0.0.0"
+
+[[package]]
 name = "haoua-packager"
 version = "0.0.0"
 dependencies = [
+ "haoua-errors",
  "image",
  "serde_json",
  "tempfile",
@@ -1438,6 +1443,7 @@ dependencies = [
 name = "haoua-sheet"
 version = "0.0.0"
 dependencies = [
+ "haoua-errors",
  "quick-xml",
  "rust_xlsxwriter",
  "serde",
@@ -1451,6 +1457,7 @@ dependencies = [
 name = "haoua-store"
 version = "0.0.0"
 dependencies = [
+ "haoua-errors",
  "serde",
  "serde_json",
  "sha2",

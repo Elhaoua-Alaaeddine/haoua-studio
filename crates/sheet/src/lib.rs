@@ -70,15 +70,19 @@ pub struct Table {
 
 #[derive(Debug, thiserror::Error)]
 pub enum SheetError {
-    #[error("The file could not be read or written: {0}")]
+    #[error("The file could not be read or written. {}", haoua_errors::io_reason(.0))]
     Io(#[from] std::io::Error),
     #[error("This file is not an Excel workbook (.xlsx).")]
     NotWorkbook,
     #[error("The workbook has no sheet named \"{0}\".")]
     NoSheet(String),
-    #[error("Part of the workbook could not be read ({0}). Save it again in Excel and retry.")]
+    #[error(
+        "Part of the workbook could not be read. Open it in Excel, save it again, then import it again."
+    )]
     Damaged(String),
-    #[error("The workbook could not be written: {0}")]
+    #[error(
+        "The workbook could not be written ({0}). Try again; if it keeps happening, restart Haoua Studio."
+    )]
     Write(String),
 }
 
@@ -99,6 +103,10 @@ impl From<quick_xml::Error> for SheetError {
 
 impl From<rust_xlsxwriter::XlsxError> for SheetError {
     fn from(error: rust_xlsxwriter::XlsxError) -> Self {
-        SheetError::Write(error.to_string())
+        match error {
+            // A file problem (in use, read-only, disk full) says so in plain words.
+            rust_xlsxwriter::XlsxError::IoError(io) => SheetError::Io(io),
+            other => SheetError::Write(other.to_string()),
+        }
     }
 }

@@ -70,7 +70,7 @@ pub enum PackageError {
         "The file \"{0}\" is missing from the project's assets folder. Import it again, then publish."
     )]
     MissingAsset(String),
-    #[error("The package could not be written to {path}: {reason}")]
+    #[error("The package could not be written to {path}. {reason}")]
     Write { path: String, reason: String },
 }
 
@@ -140,9 +140,9 @@ fn add_folder(dir: &Path, prefix: &str, files: &mut PackageFiles) -> std::io::Re
 /// Writes the package as a zip. Files are stored in path order with a fixed date, so
 /// publishing the same course twice gives the same bytes.
 pub fn write_zip(files: &PackageFiles, output: &Path) -> Result<(), PackageError> {
-    let fail = |error: &dyn std::fmt::Display| PackageError::Write {
+    let fail = |error: &(dyn std::error::Error + 'static)| PackageError::Write {
         path: output.display().to_string(),
-        reason: error.to_string(),
+        reason: haoua_errors::plain_reason(error),
     };
     let file = fs::File::create(output).map_err(|e| fail(&e))?;
     let mut zip = ZipWriter::new(file);
