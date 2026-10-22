@@ -421,3 +421,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - Found in the review: the single-file export (decision 6, stage E6) had no control in the editor. The user chose a Project menu: Export as single file…, Close project.
   - I4: an automated check that the fonts load from the package and Arabic letters join, in Chromium, Firefox, WebKit and, on Windows, the real Chrome and Edge; WebView2 in `pnpm test:app`. Safari on a real device is left to the user.
   - I5: `docs/verification/milestone-1.md` and the Phase 1 usability script (`docs/verification/phase-1-usability.md`). `scripts/measure-startup.mjs` measures the release build's start (first launch 1.9 to 3.0 s, later 1.2 to 1.8 s) and joins the release checklist.
+- **22 Oct 2026 (milestone 1 signed off):**
+  - The user's Excel round trip passed, once the import summary showed formatting changes. ADR 0013 and decision 38 are Decided.
+  - An audit of every ticked Phase 0 and Phase 1 item found nothing else unreachable: each is in the editor's UI, or internal on purpose (`docs/verification/milestone-1.md`).
+  - The real-LMS test account and the timed benchmark move to "Before team rollout".
+  - Milestone 1 is signed off on SCORM Cloud and local Moodle 4.5 and 5.3. Phase 1.5 starts with stage J1.

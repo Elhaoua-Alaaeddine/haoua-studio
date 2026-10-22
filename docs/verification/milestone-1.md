@@ -20,11 +20,27 @@ The first milestone is Phase 0 and Phase 1: a synthetic bilingual course authore
 2. **Optional, Safari:** open the sample package's `index.html` from a SCORM Cloud launch on an iPhone or a Mac. Check that the Arabic text is joined, right to left, in Tajawal. Without it, the font checklist item stays open; the milestone doesn't depend on it.
 3. **Sign off:** say so, and the checklist's "First milestone signed off" is ticked with the date.
 
+## Audit of the ticked items (22 Oct)
+
+The `.haouapkg` export had been ticked in stage E with no control in the editor. Before the sign-off, every ticked Phase 0 and Phase 1 item was checked: it must be reachable in the editor's UI, or be internal on purpose (a test, a rule, a file format, something that runs by itself).
+
+How:
+- every editor feature was traced to its control;
+- every app command and every platform method was checked for a caller in the UI;
+- every course-model method was checked for a use outside tests.
+
+Found:
+- **The single-file export** (decision 6) had no control. Fixed: Project › Export as single file… (22 Oct).
+- Nothing else is missing. Text formatting, direction at all three levels, the Arabic layout of an object, alt text, decorative, tab order, every Course settings field (stage, languages, numerals, fonts, pass mark, menu, progress, restricted navigation, resume prompt, player labels, logo), variables with start values, every trigger event and action, quiz options including shuffle, the preview's LMS log and SCORM 1.2 at Publish: each has its control.
+- **Internal on purpose:**
+  - The day-one fields for timeline start and end and the empty animations list are data-model fields. Their editor comes with the timeline and animation engine in Phase 1.5, stage L.
+  - Compaction runs by itself when a project with many updates opens. Crash recovery replays the update logs when a project opens. The device ID is made once.
+  - The Phase 0 and 1a items, the schema, migration, convergence, golden-file and harness items are rules, formats and tests.
+
 ## Not part of this sign-off
 
 These are in "Before team rollout":
 - our real LMS, with an admin's interaction report;
 - the usability test with 2 or 3 colleagues (`phase-1-usability.md`);
-- the two-machine OneDrive test (`two-machines.md`).
-
-The timed benchmark against Storyline (Usability section) isn't listed for this sign-off or for rollout yet: that is a question for the user in the stage I summary.
+- the two-machine OneDrive test (`two-machines.md`);
+- the timed benchmark against Storyline (the user, 22 Oct: it only means something once Phase 1.5 brings the timeline, animations and voiceovers).

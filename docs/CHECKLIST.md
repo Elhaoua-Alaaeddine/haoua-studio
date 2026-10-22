@@ -109,7 +109,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Golden-file tests for manifests and course.json
 - [x] Playwright harness with an open-source SCORM API in a test page, both languages
 - [x] Package passes SCORM Cloud in en and ar
-- [ ] **First milestone signed off** on SCORM Cloud and local Moodle 4.5 and 5.3 (user, 22 Oct; our real LMS can't be reached yet, so it moves to "Before team rollout")
+- [x] **First milestone signed off** on SCORM Cloud and local Moodle 4.5 and 5.3, 22 Oct, after the user's Excel round trip and an audit of every ticked item (`docs/verification/milestone-1.md`). Our real LMS can't be reached yet, so it is in "Before team rollout"
 
 ## Before team rollout
 
