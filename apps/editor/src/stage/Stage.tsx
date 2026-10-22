@@ -37,6 +37,7 @@ import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { insertPictures } from '../insert/insert-pictures';
 import { StageToolbar } from '../insert/StageToolbar';
+import { withProgress } from '../lib/progress';
 import { TextEditor } from '../text/TextEditor';
 import { TextToolbar } from '../text/TextToolbar';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
@@ -226,10 +227,12 @@ export function Stage() {
           inside && rect
             ? { x: (at.x - rect.left) / scale, y: (at.y - rect.top) / scale }
             : undefined;
-        const { added, problems } = await insertPictures(
-          { course, platform, slideId: slide.id, layerId, stage },
-          paths,
-          point,
+        const { added, problems } = await withProgress(
+          notify,
+          t('pictures.adding'),
+          () =>
+            insertPictures({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
+          () => t('pictures.added'),
         );
         if (added.length) select(added);
         if (problems.length) notify(problems.join(' '), 'problem');
@@ -486,6 +489,13 @@ export function Stage() {
       return;
     }
     const only = selection.length === 1 ? selection[0] : undefined;
+    // From the keyboard, Enter or Space picks the first object; Tab then steps through them.
+    const first = items[0];
+    if ((event.key === 'Enter' || event.key === ' ') && selection.length === 0 && first) {
+      event.preventDefault();
+      select([first.object.id]);
+      return;
+    }
     if ((event.key === 'Enter' || event.key === 'F2') && only) {
       if (hasText(items.find((item) => item.object.id === only)?.object)) {
         event.preventDefault();
@@ -705,6 +715,15 @@ export function Stage() {
                         </div>
                       );
                     })}
+                    {items.length === 0 && (
+                      // An empty slide or layer says what to do next. It never takes clicks.
+                      <p
+                        data-empty-slide
+                        className="pointer-events-none absolute inset-0 flex items-center justify-center p-8 text-center text-muted-foreground text-sm"
+                      >
+                        {t(layerId === slide?.base.id ? 'stage.emptySlide' : 'stage.emptyLayer')}
+                      </p>
+                    )}
                     {guides.map((guide) => (
                       <div
                         key={`${guide.axis}${guide.at}`}

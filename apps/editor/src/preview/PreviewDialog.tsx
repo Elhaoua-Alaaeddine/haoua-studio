@@ -174,7 +174,10 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                 {t('preview.showing', {
                   number: shownIndex + 1,
                   title:
-                    shownSlide.title[shown.language] || shownSlide.title.en || shownSlide.title.ar,
+                    shownSlide.title[shown.language] ||
+                    shownSlide.title.en ||
+                    shownSlide.title.ar ||
+                    t('slides.untitled'),
                 })}
               </span>
             )}

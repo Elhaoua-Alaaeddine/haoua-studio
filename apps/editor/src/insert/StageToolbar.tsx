@@ -23,6 +23,7 @@ import {
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { withProgress } from '../lib/progress';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
 import { type InsertKind, insertObject } from './insert-objects';
@@ -88,9 +89,15 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
   const addPictures = async () => {
     const paths = await platform.pickPictures();
     if (paths.length === 0) return;
-    const { added, problems } = await insertPictures(
-      { course, platform, slideId: slide.id, layerId, stage: current.settings.stage },
-      paths,
+    const { added, problems } = await withProgress(
+      notify,
+      t('pictures.adding'),
+      () =>
+        insertPictures(
+          { course, platform, slideId: slide.id, layerId, stage: current.settings.stage },
+          paths,
+        ),
+      () => t('pictures.added'),
     );
     if (added.length) select(added);
     if (problems.length) notify(problems.join(' '), 'problem');
@@ -230,7 +237,7 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost" title={t('mirror.hint')}>
               <FlipHorizontal2Icon aria-hidden="true" />
-              {t('mirror.button')}
+              <span className="max-[1440px]:sr-only">{t('mirror.button')}</span>
               <ChevronDownIcon aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>

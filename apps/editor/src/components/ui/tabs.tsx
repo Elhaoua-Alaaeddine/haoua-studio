@@ -27,5 +27,14 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
 }
 
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn('outline-none', className)} {...props} />;
+  // Radix makes the panel a Tab stop; its focus shows like every other control's.
+  return (
+    <TabsPrimitive.Content
+      className={cn(
+        'rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        className,
+      )}
+      {...props}
+    />
+  );
 }

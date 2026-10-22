@@ -153,3 +153,36 @@ test('zoom in and out with the buttons, Ctrl+Plus and Ctrl+0', async ({ page }) 
   await page.getByRole('button', { name: 'Zoom out' }).click();
   await expect.poll(async () => (await stage(page).boundingBox())?.width).toBeLessThan(fitWidth);
 });
+
+test('an empty slide or layer says what to do next, until something is on it', async ({ page }) => {
+  await openSlide2(page);
+  const hint = page.locator('[data-empty-slide]');
+  await expect(hint).toHaveCount(0);
+  await page.getByRole('button', { name: 'New slide', exact: true }).click();
+  await expect(hint).toContainText('This slide is empty');
+  await page.getByRole('button', { name: 'Text box' }).click();
+  await expect(hint).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'New layer' }).click();
+  await expect(hint).toContainText('This layer is empty');
+});
+
+test('from the keyboard, Enter selects the first object and Tab steps through the rest', async ({
+  page,
+}) => {
+  await openSlide2(page);
+  await stage(page).focus();
+  const selected = page.locator('[data-selected]');
+  await expect(selected).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveCount(1);
+  const first = await selected.getAttribute('data-selected');
+  await page.keyboard.press('Tab');
+  await expect(selected).toHaveCount(1);
+  expect(await selected.getAttribute('data-selected')).not.toBe(first);
+  await page.keyboard.press('Escape');
+  await expect(selected).toHaveCount(0);
+  // With nothing selected, Tab leaves the stage.
+  await page.keyboard.press('Tab');
+  await expect(stage(page)).not.toBeFocused();
+});

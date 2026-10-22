@@ -44,7 +44,7 @@ export function VariablesDialog() {
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('variables.hint')}>
           <BracesIcon aria-hidden="true" />
-          {t('variables.open')}
+          <span className="max-[1440px]:sr-only">{t('variables.open')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

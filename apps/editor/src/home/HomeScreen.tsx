@@ -1,6 +1,7 @@
-import { BookOpenIcon, FilePlusIcon, FolderOpenIcon, XIcon } from 'lucide-react';
+import { BookOpenIcon, FilePlusIcon, FolderOpenIcon, LoaderCircleIcon, XIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
+import { useSlowBusy } from '../lib/progress';
 import { NewProjectDialog, type ProjectStart } from './NewProjectDialog';
 import type { RecentProject } from './recent';
 
@@ -26,12 +27,23 @@ interface HomeScreenProps {
 /** First screen: start a project, open one, or pick up a recent one. */
 export function HomeScreen(props: HomeScreenProps) {
   const { recent, busy, error } = props;
+  const slow = useSlowBusy(busy);
   return (
     <main className="mx-auto flex h-full max-w-3xl flex-col gap-8 px-8 py-12" aria-busy={busy}>
       <header className="flex flex-col gap-1">
         <h1 className="font-semibold text-3xl">{t('app.name')}</h1>
         <p className="text-muted-foreground">{t('home.tagline')}</p>
       </header>
+
+      {/* Opening or creating takes a moment on a big project or a busy machine. */}
+      <p role="status" className="flex min-h-5 items-center gap-2 text-muted-foreground text-sm">
+        {slow && (
+          <>
+            <LoaderCircleIcon aria-hidden="true" className="size-4 animate-spin" />
+            {t('home.opening')}
+          </>
+        )}
+      </p>
 
       <div className="flex flex-wrap gap-3">
         <NewProjectDialog

@@ -25,6 +25,7 @@ import { Input } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
+import { useSlowBusy } from '../lib/progress';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
 import { describeRow, tableContext } from './table';
@@ -46,6 +47,7 @@ export function TranslationsDialog() {
   const [missingOnly, setMissingOnly] = useState(false);
   const [view, setView] = useState<View>({ kind: 'table' });
   const [busy, setBusy] = useState(false);
+  const slow = useSlowBusy(busy);
   const [problem, setProblem] = useState<string | null>(null);
   const rows = useMemo(() => (open ? translationRows(current) : []), [open, current]);
   const shown = missingOnly ? rows.filter((row) => missing(row).length > 0) : rows;
@@ -120,7 +122,7 @@ export function TranslationsDialog() {
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('translations.hint')}>
           <LanguagesIcon aria-hidden="true" />
-          {t('translations.open')}
+          <span className="max-[1440px]:sr-only">{t('translations.open')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-6xl">
@@ -141,7 +143,9 @@ export function TranslationsDialog() {
                 {t('translations.missingOnly')}
               </label>
               <span className="text-muted-foreground text-xs" role="status">
-                {t('translations.count', { shown: shown.length, total: rows.length })}
+                {slow
+                  ? t('translations.working')
+                  : t('translations.count', { shown: shown.length, total: rows.length })}
               </span>
               <div className="ms-auto flex gap-2">
                 <Button

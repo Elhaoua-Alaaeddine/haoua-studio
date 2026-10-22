@@ -8,12 +8,20 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Layer } from '@haoua/course-format';
-import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuShortcut,
+  ContextMenuTrigger,
+} from '../components/ui/context-menu';
 import { Input } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
-import { commandFor } from '../editor/shortcuts';
+import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 
@@ -22,6 +30,9 @@ import { cn } from '../lib/utils';
  * picked layer is the one edited on the stage. Arrow keys pick, Alt+↑/↓ moves a layer up or
  * down, F2 renames, Delete removes; the mouse can drag layers.
  */
+/** Renames the picked layer, as in Windows Explorer. */
+const RENAME_KEY = 'F2';
+
 export function LayersPanel() {
   const { current, course, slideId, layerId, selectLayer, commit } = useEditor();
   const slide = current.slides.find((s) => s.id === slideId);
@@ -148,34 +159,79 @@ export function LayersPanel() {
         }}
       >
         <SortableContext items={named.map((l) => l.id)} strategy={verticalListSortingStrategy}>
-          <div
-            ref={list}
-            role="listbox"
-            aria-label={t('layers.list')}
-            tabIndex={-1}
-            onKeyDown={onKeyDown}
-            className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-1"
-          >
-            {rows.map(({ layer, base }) => (
-              <LayerRow
-                key={layer.id}
-                layer={layer}
-                base={base}
-                picked={layer.id === picked?.layer.id}
-                renaming={renaming === layer.id}
-                onPick={() => {
-                  if (layer.id !== picked?.layer.id) selectLayer(base ? null : layer.id);
-                }}
-                onRename={(name) => {
-                  if (name.trim() && name !== layer.name) {
-                    commit(() => course.renameLayer(slide.id, layer.id, name.trim()));
-                  }
-                  setRenaming(null);
-                  keepFocus.current = true;
-                }}
-              />
-            ))}
-          </div>
+          <ContextMenu>
+            <ContextMenuTrigger asChild>
+              <div
+                ref={list}
+                role="listbox"
+                aria-label={t('layers.list')}
+                tabIndex={-1}
+                onKeyDown={onKeyDown}
+                className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-1"
+              >
+                {rows.map(({ layer, base }) => (
+                  <LayerRow
+                    key={layer.id}
+                    layer={layer}
+                    base={base}
+                    picked={layer.id === picked?.layer.id}
+                    renaming={renaming === layer.id}
+                    onPick={() => {
+                      if (layer.id !== picked?.layer.id) selectLayer(base ? null : layer.id);
+                    }}
+                    onRename={(name) => {
+                      if (name.trim() && name !== layer.name) {
+                        commit(() => course.renameLayer(slide.id, layer.id, name.trim()));
+                      }
+                      setRenaming(null);
+                      keepFocus.current = true;
+                    }}
+                  />
+                ))}
+              </div>
+            </ContextMenuTrigger>
+            {/* As the slide list's: what the buttons and keys do, on the layer right-clicked. */}
+            <ContextMenuContent aria-label={t('menu.layers')}>
+              <ContextMenuItem onSelect={add}>
+                <PlusIcon aria-hidden="true" />
+                {t('layers.new')}
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={!picked || picked.base}
+                onSelect={() => picked && setRenaming(picked.layer.id)}
+              >
+                <PencilIcon aria-hidden="true" />
+                {t('layers.rename')}
+                <ContextMenuShortcut>{RENAME_KEY}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                disabled={!picked || picked.base || named[0]?.id === picked.layer.id}
+                onSelect={() => picked && moveBy(picked.layer.id, true)}
+              >
+                <ArrowUpIcon aria-hidden="true" />
+                {t('menu.moveLayerUp')}
+                <ContextMenuShortcut>{KEY_NAMES.moveUp}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={!picked || picked.base || named.at(-1)?.id === picked.layer.id}
+                onSelect={() => picked && moveBy(picked.layer.id, false)}
+              >
+                <ArrowDownIcon aria-hidden="true" />
+                {t('menu.moveLayerDown')}
+                <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                disabled={!picked || picked.base}
+                onSelect={() => picked && remove(picked.layer.id)}
+              >
+                <Trash2Icon aria-hidden="true" />
+                {t('layers.delete')}
+                <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
         </SortableContext>
       </DndContext>
     </section>
@@ -197,6 +253,8 @@ function LayerRow({ layer, base, picked, renaming, onPick, onRename }: LayerRowP
     disabled: base || renaming,
   });
   const [draft, setDraft] = useState(layer.name);
+  // dnd-kit marks a row it may not drag as disabled; the base layer can still be picked.
+  const { 'aria-disabled': _notDisabled, ...rowAttributes } = attributes;
   useEffect(() => {
     if (renaming) setDraft(layer.name);
   }, [renaming, layer.name]);
@@ -229,7 +287,7 @@ function LayerRow({ layer, base, picked, renaming, onPick, onRename }: LayerRowP
     // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys; focus picks
     <div
       ref={setNodeRef}
-      {...attributes}
+      {...rowAttributes}
       {...(base ? {} : listeners)}
       role="option"
       aria-selected={picked}
@@ -237,6 +295,7 @@ function LayerRow({ layer, base, picked, renaming, onPick, onRename }: LayerRowP
       tabIndex={picked ? 0 : -1}
       onClick={onPick}
       onFocus={onPick}
+      onContextMenu={onPick}
       style={{
         transform: transform ? `translate3d(0, ${Math.round(transform.y)}px, 0)` : undefined,
         transition,

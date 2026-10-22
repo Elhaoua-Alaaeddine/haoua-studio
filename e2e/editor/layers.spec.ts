@@ -105,3 +105,29 @@ test('the base layer can be neither renamed nor deleted', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Rename layer' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Delete layer' })).toBeDisabled();
 });
+
+test('right-click on a layer offers what the buttons and keys do', async ({ page }) => {
+  await openSlide2(page);
+  await layers(page)
+    .getByRole('option', { name: /^Why it matters,/ })
+    .click({ button: 'right' });
+  const menu = page.getByRole('menu', { name: 'Layer' });
+  await expect(menu.getByRole('menuitem', { name: /Move up/ })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: /Rename layer/ }).click();
+  const field = page.getByRole('textbox', { name: 'Layer name' });
+  await field.fill('Why');
+  await field.press('Enter');
+  await expect.poll(() => rowNames(page)).toEqual(['Why, 3 objects', 'Base layer, 3 objects']);
+
+  // The base layer can't be renamed, moved or deleted.
+  await layers(page)
+    .getByRole('option', { name: /^Base layer,/ })
+    .click({ button: 'right' });
+  await expect(menu.getByRole('menuitem', { name: /Delete layer/ })).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  await layers(page).getByRole('option', { name: /^Why,/ }).click({ button: 'right' });
+  await menu.getByRole('menuitem', { name: /Delete layer/ }).click();
+  // While the menu closes, the page behind it is still hidden from the accessibility tree.
+  await expect.poll(() => rowNames(page)).toEqual(['Base layer, 3 objects']);
+});

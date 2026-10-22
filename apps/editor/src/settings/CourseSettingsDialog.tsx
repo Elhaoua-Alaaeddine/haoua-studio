@@ -55,7 +55,7 @@ export function CourseSettingsDialog() {
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('settings.title')}>
           <SettingsIcon aria-hidden="true" />
-          {t('settings.open')}
+          <span className="max-[1440px]:sr-only">{t('settings.open')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
