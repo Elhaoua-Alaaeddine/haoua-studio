@@ -52,6 +52,16 @@ import {
   requireEntity,
   type YEntity,
 } from './roots';
+import {
+  codePrefix,
+  isSegmentCode,
+  nextSegmentCode,
+  readSegment,
+  type Segment,
+  type SegmentInit,
+  type SegmentKind,
+  slideCodePrefix,
+} from './script';
 import { SCHEMA_VERSION } from './version';
 
 export interface CourseInit {
@@ -458,8 +468,10 @@ export class CourseDoc {
     this.transact(() => moveId(this.roots.slideOrder, this.roots.slides, slideId, toIndex));
   }
 
+  /** Deletes a slide and its script. */
   removeSlide(slideId: string): void {
     this.transact(() => {
+      for (const segmentId of this.segmentIds(slideId)) this.removeSegment(segmentId);
       this.roots.slides.delete(slideId);
       removeId(this.roots.slideOrder, slideId);
     });
@@ -515,6 +527,161 @@ export class CourseDoc {
       question.set('reportingId', fresh);
       renameChoices(question, old, fresh);
     });
+  }
+
+  // Scripts (stage K) -------------------------------------------------------------------------
+
+  /** A slide's script segments, in order. */
+  segmentIds(slideId: string): string[] {
+    const { segments, segmentOrder } = this.roots;
+    return orderedIds(segmentOrder, segments).filter(
+      (id) => getString(segments.get(id) as YEntity, 'slideId') === slideId,
+    );
+  }
+
+  segments(slideId: string): Segment[] {
+    return this.segmentIds(slideId).map((id) => readSegment(this.segment(id)));
+  }
+
+  segment(segmentId: string): YEntity {
+    const segment = this.roots.segments.get(segmentId);
+    if (!segment) {
+      throw new Error('That part of the script no longer exists. It may have been deleted.');
+    }
+    return segment;
+  }
+
+  /** Every segment code in the course. */
+  segmentCodes(): string[] {
+    return [...this.roots.segments.values()].map((segment) => getString(segment, 'code'));
+  }
+
+  /**
+   * Adds a segment to a slide's script at `index` (the end by default). Without a code it
+   * takes the next one under the prefix the slide's segments use, or `S` and the slide's
+   * position for its first.
+   */
+  addSegment(slideId: string, init: SegmentInit = {}, index?: number): string {
+    return this.transact(() => {
+      this.slide(slideId);
+      const id = this.createId();
+      const code = init.code ?? nextSegmentCode(this.segmentPrefix(slideId), this.segmentCodes());
+      if (!isSegmentCode(code)) throw new Error(SEGMENT_CODE_RULE);
+      if (this.segmentCodes().includes(code)) throw new Error(codeTaken(code));
+      const segment = new Y.Map<unknown>();
+      this.roots.segments.set(id, segment);
+      segment.set('id', id);
+      segment.set('slideId', slideId);
+      segment.set('code', code);
+      segment.set('kind', init.kind ?? 'text');
+      segment.set('level', init.level ?? 0);
+      segment.set('paired', init.paired ?? true);
+      segment.set('text', new Y.Map(LANGUAGES.map((language) => [language, new Y.XmlFragment()])));
+      for (const [language, rich] of Object.entries(init.text ?? {})) {
+        writeRichText(segmentFragment(segment, language as Language), rich);
+      }
+      this.placeSegment(slideId, id, index);
+      return id;
+    });
+  }
+
+  setSegmentText(segmentId: string, language: Language, rich: RichText): void {
+    this.transact(() => writeRichText(segmentFragment(this.segment(segmentId), language), rich));
+  }
+
+  setSegmentFields(
+    segmentId: string,
+    fields: { kind?: SegmentKind; level?: number; paired?: boolean },
+  ): void {
+    this.transact(() => {
+      const segment = this.segment(segmentId);
+      if (fields.kind !== undefined) segment.set('kind', fields.kind);
+      if (fields.level !== undefined) segment.set('level', fields.level);
+      if (fields.paired !== undefined) segment.set('paired', fields.paired);
+    });
+  }
+
+  /** Renames a segment's code. Codes are unique in the course. */
+  setSegmentCode(segmentId: string, code: string): void {
+    this.transact(() => {
+      const segment = this.segment(segmentId);
+      if (!isSegmentCode(code)) throw new Error(SEGMENT_CODE_RULE);
+      if (getString(segment, 'code') === code) return;
+      if (this.segmentCodes().includes(code)) throw new Error(codeTaken(code));
+      segment.set('code', code);
+    });
+  }
+
+  /** Moves a segment to `index` of its slide's script. */
+  moveSegment(segmentId: string, index: number): void {
+    this.transact(() => {
+      const slideId = getString(this.segment(segmentId), 'slideId');
+      removeId(this.roots.segmentOrder, segmentId);
+      this.placeSegment(slideId, segmentId, index);
+    });
+  }
+
+  removeSegment(segmentId: string): void {
+    this.transact(() => {
+      this.roots.segments.delete(segmentId);
+      removeId(this.roots.segmentOrder, segmentId);
+    });
+  }
+
+  /**
+   * Replaces a slide's whole script in one step (the pairing view, a re-import). A segment
+   * given an existing code keeps that segment's ID, so what refers to it stays connected.
+   */
+  replaceSegments(slideId: string, segments: SegmentInit[]): string[] {
+    return this.transact(() => {
+      const byCode = new Map(this.segments(slideId).map((segment) => [segment.code, segment.id]));
+      const kept = new Set<string>();
+      for (const init of segments) {
+        const existing = init.code === undefined ? undefined : byCode.get(init.code);
+        if (existing) kept.add(existing);
+      }
+      for (const id of byCode.values()) if (!kept.has(id)) this.removeSegment(id);
+      return segments.map((init, index) => {
+        const existing = init.code === undefined ? undefined : byCode.get(init.code);
+        if (!existing) return this.addSegment(slideId, init, index);
+        this.setSegmentFields(existing, {
+          kind: init.kind ?? 'text',
+          level: init.level ?? 0,
+          paired: init.paired ?? true,
+        });
+        for (const language of LANGUAGES) {
+          this.setSegmentText(existing, language, init.text?.[language] ?? []);
+        }
+        this.moveSegment(existing, index);
+        return existing;
+      });
+    });
+  }
+
+  private segmentPrefix(slideId: string): string {
+    for (const segment of this.segments(slideId)) {
+      const prefix = codePrefix(segment.code);
+      if (prefix) return prefix;
+    }
+    return slideCodePrefix(this.slideIds().indexOf(slideId) + 1);
+  }
+
+  /** Puts a segment at `index` of its slide's script, within the course-wide order. */
+  private placeSegment(slideId: string, segmentId: string, index?: number): void {
+    const { segmentOrder } = this.roots;
+    const siblings = this.segmentIds(slideId).filter((id) => id !== segmentId);
+    const at =
+      index === undefined ? siblings.length : Math.max(0, Math.min(index, siblings.length));
+    const order = segmentOrder.toArray();
+    const before = siblings[at];
+    const after = siblings[at - 1];
+    if (before !== undefined && order.includes(before)) {
+      segmentOrder.insert(order.indexOf(before), [segmentId]);
+    } else if (after !== undefined && order.includes(after)) {
+      segmentOrder.insert(order.indexOf(after) + 1, [segmentId]);
+    } else {
+      segmentOrder.push([segmentId]);
+    }
   }
 
   // Layers ------------------------------------------------------------------------------------
@@ -1154,6 +1321,20 @@ function contentFragment(object: YEntity, language: Language): Y.XmlFragment {
   const fragment = requireEntity(object, 'content', 'text content').get(language);
   if (!(fragment instanceof Y.XmlFragment)) {
     throw new Error(`The course file is missing the ${language} text of this object.`);
+  }
+  return fragment;
+}
+
+const SEGMENT_CODE_RULE = 'A segment code uses only letters, digits, _ and -, up to 32 characters.';
+
+function codeTaken(code: string): string {
+  return `Another part of the script already uses the code ${code}.`;
+}
+
+function segmentFragment(segment: YEntity, language: Language): Y.XmlFragment {
+  const fragment = requireEntity(segment, 'text', 'script text').get(language);
+  if (!(fragment instanceof Y.XmlFragment)) {
+    throw new Error(`The course file is missing the ${language} script text.`);
   }
   return fragment;
 }

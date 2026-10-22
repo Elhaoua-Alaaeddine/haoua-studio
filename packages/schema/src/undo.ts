@@ -12,9 +12,14 @@ export function createUndoManager(
   doc: Y.Doc,
   options: { captureTimeoutMs?: number } = {},
 ): Y.UndoManager {
-  const { settings, assets, variables, variableOrder, slides, slideOrder } = getRoots(doc);
-  return new Y.UndoManager([settings, assets, variables, variableOrder, slides, slideOrder], {
-    trackedOrigins: new Set([LOCAL_ORIGIN]),
-    captureTimeout: options.captureTimeoutMs ?? 500,
-  });
+  const roots = getRoots(doc);
+  const { settings, assets, variables, variableOrder, slides, slideOrder } = roots;
+  const scripts = [roots.segments, roots.segmentOrder];
+  return new Y.UndoManager(
+    [settings, assets, variables, variableOrder, slides, slideOrder, ...scripts],
+    {
+      trackedOrigins: new Set([LOCAL_ORIGIN]),
+      captureTimeout: options.captureTimeoutMs ?? 500,
+    },
+  );
 }

@@ -15,6 +15,7 @@ export * from './reporting-label';
 export * from './rich-text';
 export * from './roots';
 export * from './sample';
+export * from './script';
 export * from './templates';
 export * from './translation';
 export * from './translation-table';

@@ -47,3 +47,4 @@ What gets easier, what gets harder, and what to watch.
 - [0014. Starter course and slide templates](0014-starter-and-slide-templates.md)
 - [0015. Brand kits and colour roles](0015-brand-kits-and-colour-roles.md)
 - [0016. The course-outline format](0016-course-outline-format.md)
+- [0017. Scripts, segments and the script importer](0017-scripts-and-segments.md)

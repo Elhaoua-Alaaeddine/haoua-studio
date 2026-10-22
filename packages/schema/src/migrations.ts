@@ -2,6 +2,7 @@ import type * as Y from 'yjs';
 import { COLOUR_ROLES_MIGRATION } from './colour-roles-migration';
 import { MIGRATION_ORIGIN } from './origins';
 import { getRoots } from './roots';
+import { SCRIPTS_MIGRATION } from './script';
 import { SCHEMA_VERSION } from './version';
 
 export interface Migration {
@@ -17,7 +18,7 @@ export interface Migration {
 }
 
 /** Shipped migrations, oldest first. */
-export const MIGRATIONS: readonly Migration[] = [COLOUR_ROLES_MIGRATION];
+export const MIGRATIONS: readonly Migration[] = [COLOUR_ROLES_MIGRATION, SCRIPTS_MIGRATION];
 
 export class NotACourseError extends Error {
   constructor() {

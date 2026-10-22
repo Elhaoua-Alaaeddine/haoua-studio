@@ -114,12 +114,12 @@ describe('undo', () => {
   it('never undoes a migration or the course setup', () => {
     const { doc, undo } = session();
     migrateDoc(doc, {
-      target: 2,
+      target: 4,
       migrations: [
-        { to: 2, description: 'test', migrate: (target) => getRoots(target).settings.set('x', 1) },
+        { to: 4, description: 'test', migrate: (target) => getRoots(target).settings.set('x', 1) },
       ],
     });
     expect(undo.canUndo()).toBe(false);
-    expect((getRoots(doc).meta as YEntity).get('schemaVersion')).toBe(2);
+    expect((getRoots(doc).meta as YEntity).get('schemaVersion')).toBe(4);
   });
 });
