@@ -1,6 +1,7 @@
 import { type Inline, LANGUAGES, type Language, type RichText } from '@haoua/course-format';
 import {
   applyTranslationImport,
+  type FormattingChange,
   type ImportPlan,
   planTranslationImport,
   richTextHasContent,
@@ -28,6 +29,7 @@ import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
+import { StageText } from './StageText';
 import { describeRow, tableContext } from './table';
 
 type View =
@@ -435,10 +437,20 @@ function Review({
                       {whereIn(change.row, change.language)}
                     </th>
                     <td className="whitespace-pre-wrap p-1.5" dir="auto" lang={change.language}>
-                      {change.before || t('translations.emptyText')}
+                      <ChangedText change={change} side="before" />
                     </td>
                     <td className="whitespace-pre-wrap p-1.5" dir="auto" lang={change.language}>
-                      {change.after || t('translations.emptyText')}
+                      <ChangedText change={change} side="after" />
+                      {change.formatting.length > 0 && (
+                        <p className="mt-1 font-medium text-primary text-xs" data-formatting>
+                          {t(
+                            change.textChanged
+                              ? 'translations.textAndFormatting'
+                              : 'translations.formattingOnly',
+                            { what: describeFormatting(change.formatting) },
+                          )}
+                        </p>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -505,4 +517,30 @@ function whereIn(row: TranslationRow, language: Language): string {
     where: describeRow(row),
     language: t(LANGUAGE_NAMES[language]),
   });
+}
+
+/** One side of a change in the import summary: rich text as the stage draws it. */
+function ChangedText({ change, side }: { change: TranslationChange; side: 'before' | 'after' }) {
+  const plain = side === 'before' ? change.before : change.after;
+  if (!change.row.rich) return <>{plain || t('translations.emptyText')}</>;
+  const rich = side === 'before' ? change.row.value[change.language] : (change.value as RichText);
+  if (!richTextHasContent(rich)) return <>{t('translations.emptyText')}</>;
+  return <StageText rich={rich} language={change.language} />;
+}
+
+const FORMATTING_WORDS = {
+  bold: { added: 'translations.boldAdded', removed: 'translations.boldRemoved' },
+  italic: { added: 'translations.italicAdded', removed: 'translations.italicRemoved' },
+  underline: { added: 'translations.underlineAdded', removed: 'translations.underlineRemoved' },
+} as const;
+
+/** "bold added, colour changed". */
+function describeFormatting(changes: FormattingChange[]): string {
+  return changes
+    .map((change) =>
+      change.mark === 'color'
+        ? t('translations.colourChanged')
+        : t(FORMATTING_WORDS[change.mark][change.change]),
+    )
+    .join(', ');
 }

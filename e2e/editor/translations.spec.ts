@@ -141,3 +141,64 @@ test('a workbook that wasn’t exported from Haoua is explained', async ({ page 
   await dialog(page).getByRole('button', { name: 'Import from Excel…' }).click();
   await expect(dialog(page).getByRole('alert')).toContainText('its Key column is missing');
 });
+
+/** The text of one cell of the exported workbook, as the translator would see it. */
+function exportedText(page: Page, where: string, language: 'English' | 'Arabic') {
+  return page.evaluate(
+    ({ file, where, language }) => {
+      const book = (window as unknown as Workbooks).haouaTest.workbooks.get(file);
+      const column = book?.columns.findIndex((c) => c.header === language) ?? -1;
+      const row = book?.rows.find((cells) => cells[0]?.[0]?.text === where);
+      return (row?.[column] ?? []).map((run) => run.text).join('');
+    },
+    { file: FILE, where, language },
+  );
+}
+
+test('the summary shows formatting as the stage draws it, and says when only formatting changed', async ({
+  page,
+}) => {
+  await openTable(page);
+  await answerDialogs(page, FILE);
+  await dialog(page).getByRole('button', { name: 'Export to Excel…' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
+  ).toBeVisible();
+
+  // Formatting only: the same words, the first one made bold, in both languages.
+  for (const language of ['English', 'Arabic'] as const) {
+    const text = await exportedText(page, 'Slide 2 · Body', language);
+    const cut = text.indexOf(' ');
+    await translate(page, 'Slide 2 · Body', language, [
+      { text: text.slice(0, cut), bold: true },
+      { text: text.slice(cut) },
+    ]);
+  }
+  // Text and formatting: new words, partly red, in both languages.
+  await translate(page, 'Slide 2 · Text (layer Why it matters)', 'English', [
+    { text: 'One click can ' },
+    { text: 'cost you', color: '#C00000' },
+    { text: ' your account.' },
+  ]);
+  await translate(page, 'Slide 2 · Text (layer Why it matters)', 'Arabic', [
+    { text: 'نقرة واحدة قد ' },
+    { text: 'تكلّفك', color: '#C00000' },
+    { text: ' حسابك.' },
+  ]);
+
+  await answerDialogs(page, FILE);
+  await dialog(page).getByRole('button', { name: 'Import from Excel…' }).click();
+  const changes = review(page).getByRole('region', { name: 'Changes (4)' });
+  for (const language of ['English', 'Arabic']) {
+    const body = changes.getByRole('row', { name: `Slide 2 · Body · ${language}` });
+    await expect(body.locator('[data-formatting]')).toHaveText('Formatting changed: bold added');
+    // The new text is drawn as on the stage: its first word in bold.
+    await expect(body.locator('td').nth(1).locator('span').first()).toHaveCSS('font-weight', '700');
+    const why = changes.getByRole('row', {
+      name: `Slide 2 · Text (layer Why it matters) · ${language}`,
+    });
+    await expect(why.locator('[data-formatting]')).toHaveText(
+      'Text and formatting changed: colour changed',
+    );
+  }
+});

@@ -376,6 +376,53 @@ describe('planTranslationImport', () => {
     ]);
   });
 
+  it('says what formatting changed: formatting only, and text with formatting, both languages', () => {
+    const { json } = sample();
+    const table = exported(json());
+    const rows = translationRows(json());
+    const body = rows.find((row) => row.rich && row.objectName === 'Body');
+    const why = rows.find(
+      (row) => row.rich && row.layerName === 'Why it matters' && row.objectName === 'Text',
+    );
+    if (!body?.rich || !why?.rich) throw new Error('sample rows');
+
+    // Body: the same words, with only the formatting changed.
+    const bodyCells = sheetRow(table, body.key);
+    for (const [column, mark] of [
+      [ENGLISH, { bold: true }],
+      [ARABIC, { italic: true, color: '#C00000' }],
+    ] as const) {
+      const text = cellText(bodyCells[column] ?? []);
+      const cut = text.indexOf(' ');
+      bodyCells[column] = [{ text: text.slice(0, cut), ...mark }, { text: text.slice(cut) }];
+    }
+    // "Why it matters": new words, and underlined.
+    const whyCells = sheetRow(table, why.key);
+    whyCells[ENGLISH] = [{ text: 'A new sentence.', underline: true }];
+    whyCells[ARABIC] = [{ text: 'جملة جديدة.', underline: true }];
+
+    const changes = plan(json(), table).changes;
+    const about = (key: string, language: string) =>
+      changes.find((c) => c.row.key === key && c.language === language);
+    expect(about(body.key, 'en')).toMatchObject({
+      textChanged: false,
+      formatting: [{ mark: 'bold', change: 'added' }],
+    });
+    expect(about(body.key, 'ar')).toMatchObject({
+      textChanged: false,
+      formatting: [
+        { mark: 'italic', change: 'added' },
+        { mark: 'color', change: 'changed' },
+      ],
+    });
+    for (const language of ['en', 'ar']) {
+      expect(about(why.key, language)).toMatchObject({
+        textChanged: true,
+        formatting: [{ mark: 'underline', change: 'added' }],
+      });
+    }
+  });
+
   it('says which changed texts lose a font or size set on part of them', () => {
     const { course, json } = sample();
     const body = translationRows(json()).find((row) => row.rich && row.objectName === 'Body');

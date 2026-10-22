@@ -3,7 +3,7 @@
 export { fitStage } from './fit';
 export { formatVariable, numberingFor, numberLocale } from './format';
 export { fontStack, type RenderContext, renderObject } from './objects';
-export { updateVariables } from './rich-text';
+export { renderRichText, type TextContext, updateVariables } from './rich-text';
 export {
   renderSlide,
   type SlideView,

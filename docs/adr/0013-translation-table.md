@@ -1,7 +1,7 @@
 # 0013. Translation table and Excel round trip
 
 Date: 2026-10-20
-Status: Proposed (Decided once the user's round trip through real Excel passes, `docs/verification/translation-table.md`)
+Status: Decided (22 Oct 2026: the user's round trip through real Excel passed once the summary showed formatting)
 
 ## Context
 
@@ -41,6 +41,7 @@ Player labels (Next, Submit, …) aren't in it. They ship in both languages and 
 - Font and size are ignored: changed text takes the object's own font and size for that language. Rows whose old text had a font or size on part of it are listed after the import, so the author can reapply them.
 - Lines are read in the format the file was exported in. Format 2: a blank line starts a new paragraph, each extra blank line pair is an empty paragraph, and a single line break stays inside its paragraph. A line starting with `• ` or `1. ` is a list item. Files exported before format 2 (fingerprints without `v2`) use the old rule, every line a paragraph, so they aren't reported as changed. Paragraphs keep the alignment and direction of the paragraphs they replace, in order.
 - Before anything changes, a summary lists every changed row and every row left out, with Import and Cancel. The import is one undo step.
+- The summary draws the text now and after the import as the stage draws it (the player's own renderer), with bold, italic, underline and colour. A row whose words are the same says "Formatting changed: bold added" (or italic, underline, colour), and a row with new words and new formatting says "Text and formatting changed: …", so a formatting-only change is never missed (user, 22 Oct, after the round trip in Excel).
 
 **Code.** The rows, the cells and the import rules are in `@haoua/schema` (TypeScript, Vitest). The Rust crate `haoua-sheet` only writes and reads a workbook of formatted cells (`rust_xlsxwriter`, `quick-xml`). Two Tauri commands connect them.
 

@@ -10,7 +10,6 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Name the LMS we test on
 - [x] Confirm the app name (decision 15)
 - [x] Get a SCORM Cloud account (free tier) for package testing
-- [ ] Get a test course and test learner account on our real LMS
 - [ ] Export one existing Storyline course as SCORM and upload it, to see how our LMS shows Arabic interactions today. **Deferred** (22 Oct): the export we have has a built-in expiry date that closes the course on launch
 - [x] Run the .story feature inventory
 - [x] Create the private repo with `docs/CHECKLIST.md`, `docs/DECISIONS.md`, `docs/INVENTORY.md`, `docs/adr/`
@@ -116,9 +115,11 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 Checks that need people, machines or systems we don't have yet. They come after milestone 1 and before the team switches to Haoua.
 
+- [ ] Get a test course and test learner account on our real LMS (moved from Phase 0, 22 Oct)
 - [ ] Package passes our LMS in en and ar, and an admin report shows Arabic correctly
 - [ ] Usability test with 2 to 3 colleagues: 5 real tasks, watch without helping, fix the top issues (Phase 1's before rollout, then every phase)
 - [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine (`docs/verification/two-machines.md`)
+- [ ] Timed benchmark: rebuild one existing course and compare against Storyline (moved from Phase 1, 22 Oct: it only means something once Phase 1.5 brings the timeline, animations and voiceovers)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
@@ -229,10 +230,9 @@ Checks that need people, machines or systems we don't have yet. They come after 
 
 ## Usability, the top priority
 
-- [ ] (Phase 1) Timed benchmark: rebuild one existing course and compare against Storyline
 - [x] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
 - [x] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted (as decided at F9: one language on the stage with a Compare view, decision 31)
-- [ ] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators
+- [x] (Phase 1) Translation table: all course text in English and Arabic columns, export and import as Excel for translators (round trip through real Excel by the user, 22 Oct)
 - [x] (Phase 1) Instant preview from any slide, in either language
 - [x] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
 - [x] (Phase 1) Pre-publish check in plain language with a Fix link per issue: missing Arabic text, missing alt text, triggers pointing at deleted objects or layers, oversized media

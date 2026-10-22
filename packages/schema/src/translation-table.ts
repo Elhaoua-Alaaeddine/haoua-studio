@@ -455,6 +455,92 @@ export interface TranslationChange {
   value: RichText | string;
   /** The old text had a font or size on part of it, which the import drops. */
   loosesFontOrSize: boolean;
+  /** The words changed (not only their formatting). */
+  textChanged: boolean;
+  /** Bold, italic, underline or colour that changed, so a formatting-only change shows. */
+  formatting: FormattingChange[];
+}
+
+export type FormattingChange =
+  | { mark: 'bold' | 'italic' | 'underline'; change: 'added' | 'removed' }
+  | { mark: 'color'; change: 'changed' };
+
+/** One character of rich text with the marks that can travel through Excel. */
+interface Styled {
+  char: string;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color: string;
+}
+
+function styledChars(rich: RichText): Styled[] {
+  const out: Styled[] = [];
+  const plainMarks = { bold: false, italic: false, underline: false, color: '' };
+  const walk = (blocks: RichText) => {
+    for (const block of blocks) {
+      if (block.type !== 'paragraph') {
+        for (const item of block.items) walk(item);
+        continue;
+      }
+      if (out.length > 0) out.push({ char: '\n', ...plainMarks });
+      for (const inline of block.content) {
+        if (inline.type === 'text') {
+          const marks = {
+            bold: !!inline.marks?.bold,
+            italic: !!inline.marks?.italic,
+            underline: !!inline.marks?.underline,
+            color: inline.marks?.color?.toUpperCase() ?? '',
+          };
+          for (const char of inline.text) out.push({ char, ...marks });
+        } else {
+          out.push({
+            char: inline.type === 'variable' ? `{${inline.variableId}}` : '\n',
+            ...plainMarks,
+          });
+        }
+      }
+    }
+  };
+  walk(rich);
+  return out;
+}
+
+/**
+ * What formatting differs between two rich texts. With the same words, letter by letter:
+ * bold added to a word shows even when nothing else changed. With different words, by which
+ * formatting each uses at all.
+ */
+export function formattingChanges(
+  before: RichText,
+  after: RichText,
+): {
+  textChanged: boolean;
+  formatting: FormattingChange[];
+} {
+  const a = styledChars(before);
+  const b = styledChars(after);
+  const textChanged = a.map((c) => c.char).join('') !== b.map((c) => c.char).join('');
+  const formatting: FormattingChange[] = [];
+  for (const mark of ['bold', 'italic', 'underline'] as const) {
+    let added: boolean;
+    let removed: boolean;
+    if (!textChanged) {
+      added = a.some((c, i) => !c[mark] && b[i]?.[mark]);
+      removed = a.some((c, i) => c[mark] && !b[i]?.[mark]);
+    } else {
+      added = !a.some((c) => c[mark]) && b.some((c) => c[mark]);
+      removed = a.some((c) => c[mark]) && !b.some((c) => c[mark]);
+    }
+    if (added) formatting.push({ mark, change: 'added' });
+    if (removed) formatting.push({ mark, change: 'removed' });
+  }
+  const colours = (chars: Styled[]) => [...new Set(chars.map((c) => c.color))].sort().join(' ');
+  const colourChanged = textChanged
+    ? colours(a) !== colours(b)
+    : a.some((c, i) => c.color !== b[i]?.color);
+  if (colourChanged) formatting.push({ mark: 'color', change: 'changed' });
+  return { textChanged, formatting };
 }
 
 export interface ImportPlan {
@@ -555,6 +641,8 @@ function change(
       after: value,
       value,
       loosesFontOrSize: false,
+      textChanged: true,
+      formatting: [],
     };
   }
   const other = LANGUAGES.find((l) => l !== language) ?? language;
@@ -567,6 +655,7 @@ function change(
     after: plainFromCell(cell),
     value,
     loosesFontOrSize: hasFontOrSize(previous),
+    ...formattingChanges(previous, value),
   };
 }
 
