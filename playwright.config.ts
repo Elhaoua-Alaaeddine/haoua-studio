@@ -62,5 +62,14 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'] },
       testIgnore: /e2e[\\/](editor|app|moodle)[\\/]/,
     },
+    // On Windows (the team's machines and CI), the font check also runs in the real Chrome
+    // and Edge learners use, not only Playwright's Chromium.
+    ...(process.platform === 'win32'
+      ? (['chrome', 'msedge'] as const).map((channel) => ({
+          name: channel,
+          use: { ...devices['Desktop Chrome'], channel },
+          testMatch: /e2e[\\/]player[\\/]fonts\.spec\.ts/,
+        }))
+      : []),
   ],
 });

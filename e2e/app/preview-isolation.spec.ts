@@ -160,6 +160,23 @@ test('the preview frame cannot call any app command; the editor window can', asy
   });
   expect(fonts).toEqual({ Tajawal: 'loaded', Raleway: 'loaded', Montserrat: 'loaded' });
 
+  // Arabic letters join in WebView2 (as e2e/player/fonts.spec.ts checks in the browsers): four
+  // joined behs are much narrower than four kept apart by zero-width non-joiners.
+  const shaping = await frame.evaluate(() => {
+    const width = (text: string) => {
+      const span = document.createElement('span');
+      span.style.font = '40px "Tajawal"';
+      span.style.whiteSpace = 'nowrap';
+      span.textContent = text;
+      document.body.append(span);
+      const measured = span.getBoundingClientRect().width;
+      span.remove();
+      return measured;
+    };
+    return { joined: width('بببب'), apart: width('ب‌ب‌ب‌ب') };
+  });
+  expect(shaping.joined).toBeLessThan(shaping.apart * 0.8);
+
   const fromPreview = await tryCreateProject(frame, projects, 'From preview');
   console.log('Preview frame probe:', JSON.stringify(fromPreview));
   expect(fromPreview.origin).toBe('null');
