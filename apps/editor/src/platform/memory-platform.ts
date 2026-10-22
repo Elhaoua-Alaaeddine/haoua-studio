@@ -2,7 +2,8 @@ import type { SheetTable } from '@haoua/schema';
 import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
-import { extension, fileName, joinPath, samePath } from './paths';
+import type { ProjectSession } from '../project/session';
+import { extension, fileName, joinPath, samePath, singleFileName } from './paths';
 import type { ImportedAsset, Platform, ProjectInfo, Published, PublishRequest } from './platform';
 
 interface MemoryProject {
@@ -206,6 +207,18 @@ export class MemoryPlatform implements Platform {
       ? request.output
       : `${request.output}.zip`;
     return { path, files: 7 + course.assets.length, bytes: request.courseJson.length };
+  }
+
+  async pickSingleFileExport(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async exportSingleFile(session: ProjectSession, output: string): Promise<string> {
+    if (!this.open) throw new Error('Open a project before exporting it.');
+    await session.flush();
+    const path = singleFileName(output);
+    this.exportPackage(this.open.info.manifestPath, path);
+    return path;
   }
 
   async pickTranslationExport(): Promise<string | null> {

@@ -5,17 +5,19 @@ import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { t } from '../i18n';
+import type { ProjectSession } from '../project/session';
 import {
   closeProject,
   createProject,
   ensureDeviceId,
+  exportPackage,
   type ImportedAsset,
   importAsset,
   importPackage,
   openProject,
   TauriBackend,
 } from '../project/tauri-backend';
-import { joinPath } from './paths';
+import { joinPath, singleFileName } from './paths';
 import type { Platform, ProjectInfo, Published, PublishRequest } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
@@ -83,6 +85,21 @@ export class TauriPlatform implements Platform {
       filters: [{ name: t('home.projectFiles'), extensions: ['haoua', 'haouapkg'] }],
     });
     return typeof picked === 'string' ? picked : null;
+  }
+
+  async pickSingleFileExport(suggested: string): Promise<string | null> {
+    const picked = await save({
+      title: t('project.exportTitle'),
+      defaultPath: suggested,
+      filters: [{ name: t('project.exportFiles'), extensions: ['haouapkg'] }],
+    });
+    return picked ?? null;
+  }
+
+  async exportSingleFile(session: ProjectSession, output: string): Promise<string> {
+    const path = singleFileName(output);
+    await exportPackage(session, path);
+    return path;
   }
 
   async pickPackageFile(suggested: string): Promise<string | null> {

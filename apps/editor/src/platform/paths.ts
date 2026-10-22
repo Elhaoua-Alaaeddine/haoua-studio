@@ -38,3 +38,8 @@ export function samePath(a: string, b: string): boolean {
   const normal = (path: string) => path.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
   return normal(a) === normal(b);
 }
+
+/** A single-file export's path, with `.haouapkg` added when the name has no such extension. */
+export function singleFileName(path: string): string {
+  return path.toLowerCase().endsWith('.haouapkg') ? path : `${path}.haouapkg`;
+}

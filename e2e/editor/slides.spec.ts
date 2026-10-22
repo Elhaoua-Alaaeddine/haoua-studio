@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { closeProject, openEditor } from './helpers';
 
 // The slide list (stage F2): add, delete, duplicate, reorder, on the sample course.
 
@@ -113,7 +113,7 @@ test('a slide dragged with the mouse lands where it is dropped, and stays there'
     ]);
 
   // The new order is saved: close and reopen.
-  await page.getByRole('button', { name: 'Close project' }).click();
+  await closeProject(page);
   await page.getByRole('button', { name: /^Phishing basics \(sample\)/ }).click();
   await expect.poll(() => names(page)).toContain('Slide 3: Choose your language');
 });

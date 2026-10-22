@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, closeProject, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // The home screen: create, open and recent projects (stage F1), in the editor's browser build.
 
@@ -9,7 +9,7 @@ test('the first launch opens the sample course, which is then in the recent list
   await openEditor(page, { firstLaunch: true });
   await expect(page.getByRole('heading', { name: 'Phishing basics (sample)' })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'All changes saved' })).toBeVisible();
-  await page.getByRole('button', { name: 'Close project' }).click();
+  await closeProject(page);
   const recent = page.getByRole('region', { name: 'Recent projects' });
   await expect(recent.getByRole('button', { name: /^Phishing basics \(sample\)/ })).toBeVisible();
   await expect(recent).toContainText(PROJECTS);
@@ -41,7 +41,7 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name: 'التصيّد الاحتيالي' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Close project' }).click();
+  await closeProject(page);
   await page.getByRole('button', { name: 'New project…' }).click();
   await answerDialogs(page, 'D:\\Team\\Courses');
   await dialog.getByRole('button', { name: 'Change…' }).click();
@@ -51,20 +51,21 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await expect(dialog.getByLabel('Project name')).toHaveAttribute('aria-invalid', 'true');
 });
 
-test('opening a single-file export next to its project makes "Name (2)" and says where', async ({
+test('Project › Export as single file, then opening it next to its project makes "Name (2)"', async ({
   page,
 }) => {
   await openEditor(page);
   await page.getByRole('button', { name: 'New project…' }).click();
   await page.getByLabel('Project name').fill('Course');
   await page.getByRole('button', { name: 'Create' }).click();
-  await page.getByRole('button', { name: 'Close project' }).click();
-  await page.evaluate((folder) => {
-    (window as unknown as TestWindow).haouaTest.exportPackage(
-      `${folder}\\Course\\Course.haoua`,
-      `${folder}\\Course.haouapkg`,
-    );
-  }, PROJECTS);
+  // The dialog suggests Documents\Haoua Studio\Course.haouapkg; the author keeps the name.
+  await answerDialogs(page, `${PROJECTS}\\Course`);
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Export as single file…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved as one file' })).toContainText(
+    `${PROJECTS}\\Course.haouapkg`,
+  );
+  await closeProject(page);
 
   await answerDialogs(page, `${PROJECTS}\\Course.haouapkg`);
   await page.getByRole('button', { name: 'Open…' }).click();
@@ -101,7 +102,7 @@ test('a recent project that is gone says so and can be removed from the list', a
 test('a project file from Explorer opens straight away', async ({ page }) => {
   await openEditor(page);
   await page.getByRole('button', { name: 'Open the sample course' }).click();
-  await page.getByRole('button', { name: 'Close project' }).click();
+  await closeProject(page);
   await page.evaluate(
     (path) => (window as unknown as TestWindow).haouaTest.launchWith(path),
     `${PROJECTS}\\Phishing basics (sample)\\Phishing basics (sample).haoua`,
@@ -121,7 +122,7 @@ test('a new project starts from the security-awareness starter, or blank', async
   await expect(slides.first()).toContainText('Choose your language');
   await expect(slides.last()).toContainText('Your result');
 
-  await page.getByRole('button', { name: 'Close project' }).click();
+  await closeProject(page);
   await page.getByRole('button', { name: 'New project…' }).click();
   await dialog.getByLabel('Project name').fill('Blank one');
   await dialog.getByRole('radio', { name: /Blank course/ }).check();

@@ -73,3 +73,9 @@ export async function addPicture(
     { path, picture },
   );
 }
+
+/** Closes the open project from the header's Project menu, back to the home screen. */
+export async function closeProject(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Close project' }).click();
+}

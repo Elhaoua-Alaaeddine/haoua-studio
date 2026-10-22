@@ -1,5 +1,6 @@
 import type { SheetTable } from '@haoua/schema';
 import type { ProjectBackend } from '../project/backend';
+import type { ProjectSession } from '../project/session';
 import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
 
 export type { ImportedAsset, ProjectInfo };
@@ -56,6 +57,13 @@ export interface Platform {
   pickPackageFile(suggested: string): Promise<string | null>;
   /** Builds the SCORM zip from course.json and the open project's pictures (stage H7). */
   publish(request: PublishRequest): Promise<Published>;
+  /** Asks where to save the project as one .haouapkg file. Null when the author cancels. */
+  pickSingleFileExport(suggested: string): Promise<string | null>;
+  /**
+   * "Export as single file" (decision 6): saves waiting edits, then writes the open project
+   * as one .haouapkg for email or backup. Returns where it went.
+   */
+  exportSingleFile(session: ProjectSession, output: string): Promise<string>;
   /** Asks where to save the translation table, suggesting `suggested`. Null when cancelled. */
   pickTranslationExport(suggested: string): Promise<string | null>;
   /** Asks for a translated workbook to import. Null when the author cancels. */

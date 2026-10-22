@@ -21,6 +21,7 @@ import { VariablesDialog } from '../variables/VariablesDialog';
 import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
 import { type Editor, EditorProvider, type SideTab } from './editor-context';
+import { ProjectMenu } from './ProjectMenu';
 import { SaveStatus } from './SaveStatus';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { SidePanel } from './SidePanel';
@@ -216,15 +217,19 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               onClick={() => setCompare((on) => !on)}
             >
               <Columns2Icon aria-hidden="true" />
-              {t('compare.toggle')}
+              <span className="max-[1440px]:sr-only">{t('compare.toggle')}</span>
             </Button>
             <TranslationsDialog />
             <VariablesDialog />
             <CourseSettingsDialog />
             <ShortcutsDialog />
-            <Button size="sm" variant="ghost" onClick={onClose}>
-              {t('editor.closeProject')}
-            </Button>
+            <ProjectMenu
+              platform={platform}
+              session={session}
+              name={info.manifest.name}
+              notify={notify}
+              onClose={onClose}
+            />
           </div>
         </header>
         {failing && saveError && (
