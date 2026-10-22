@@ -129,7 +129,8 @@ describe('cells', () => {
         variableName: () => 'Score',
       },
     );
-    expect(cellText(cell)).toBe('Your score: {Score}\nWell done\n• One\n• Two\n  1. Inner');
+    // A single line break inside the paragraph, a blank line before the list.
+    expect(cellText(cell)).toBe('Your score: {Score}\nWell done\n\n• One\n• Two\n  1. Inner');
     expect(cell[0]).toEqual({ text: 'Your ', font: 'Raleway', size: 18 });
     expect(cell[1]).toEqual({
       text: 'score',
@@ -156,7 +157,7 @@ describe('cells', () => {
     const title = sheetRow(table, 'courseTitle');
     expect(cellText(title[ARABIC] ?? [])).toBe('أساسيات التصيّد الاحتيالي (نسخة تجريبية)');
     expect(title[ARABIC]?.[0]?.font).toBe('Tajawal');
-    expect(cellText(title[4] ?? [])).toMatch(/^[0-9a-f]{8} [0-9a-f]{8}$/);
+    expect(cellText(title[4] ?? [])).toMatch(/^v2 [0-9a-f]{8} [0-9a-f]{8}$/);
   });
 });
 
@@ -311,6 +312,67 @@ describe('planTranslationImport', () => {
           [{ type: 'paragraph', content: [{ type: 'text', text: 'Odd links' }] }],
         ],
       },
+    ]);
+  });
+
+  it('keeps a heading and its text in one paragraph: Alt+Enter once is a line, twice a paragraph', () => {
+    const { course, json } = sample();
+    const body = translationRows(json()).find((row) => row.rich && row.objectName === 'Body');
+    if (!body?.rich || !body.layerId || !body.objectId || !body.slideId) throw new Error('body');
+    const address = { slideId: body.slideId, layerId: body.layerId, objectId: body.objectId };
+    course.setRichText(address, 'en', [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Urgency', marks: { bold: true } },
+          { type: 'lineBreak' },
+          { type: 'text', text: 'Attackers rush you.' },
+        ],
+      },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Stop and check.' }] },
+    ]);
+    const table = exported(json());
+    const cells = sheetRow(table, body.key);
+    expect(cellText(cells[ENGLISH] ?? [])).toBe('Urgency\nAttackers rush you.\n\nStop and check.');
+    // Unchanged, it comes back as it went out.
+    expect(plan(json(), table).changes).toEqual([]);
+
+    // A translator rewrites the text and adds a paragraph after an empty one.
+    cells[ENGLISH] = [
+      { text: 'Urgency', bold: true },
+      { text: '\nAttackers hurry you.\n\nStop and check.\n\n\n\nThen report it.' },
+    ];
+    const [change] = plan(json(), table).changes;
+    expect(change?.value).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Urgency', marks: { bold: true } },
+          { type: 'lineBreak' },
+          { type: 'text', text: 'Attackers hurry you.' },
+        ],
+      },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Stop and check.' }] },
+      { type: 'paragraph', content: [] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Then report it.' }] },
+    ]);
+  });
+
+  it('reads a file exported before format 2 with the old rule: every line a paragraph', () => {
+    const { json } = sample();
+    const old = translationTable(translationRows(json()), contextFor(json()), 1);
+    // Its fingerprints have no version.
+    expect(cellText(sheetRow(old, 'courseTitle')[4] ?? [])).toMatch(/^[0-9a-f]{8} [0-9a-f]{8}$/);
+    // As exported, nothing has changed, although format 2 would lay the cells out differently.
+    expect(plan(json(), old).changes).toEqual([]);
+
+    const body = translationRows(json()).find((row) => row.rich && row.objectName === 'Body');
+    const cells = sheetRow(old, body?.key ?? '');
+    cells[ENGLISH] = [{ text: 'First line\nSecond line' }];
+    const [change] = plan(json(), old).changes;
+    expect(change?.value).toEqual([
+      { type: 'paragraph', content: [{ type: 'text', text: 'First line' }] },
+      { type: 'paragraph', content: [{ type: 'text', text: 'Second line' }] },
     ]);
   });
 

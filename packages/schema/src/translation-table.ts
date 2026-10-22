@@ -183,19 +183,33 @@ export function plainCell(text: string, context: CellContext): SheetCell {
 }
 
 /**
- * Rich text as Excel runs: one line per paragraph (and per line break), list items starting
- * `• ` or `1. ` (two spaces deeper per level), variables as `{Name}` in purple. Every run has
- * the font and size it has on the slide.
+ * Rich text as Excel runs, variables as `{Name}` in purple, every run in the font and size it has
+ * on the slide. List items start `• ` or `1. `, two spaces deeper per level, one per line.
+ * - Format 2 (22 Oct): a blank line separates paragraphs (and a list from the text around it);
+ *   a single line break stays inside its paragraph. An empty paragraph is one more blank line
+ *   pair.
+ * - Format 1 (the first exports): one line per paragraph and per line break. Kept to read
+ *   files exported before format 2.
  */
-export function richTextCell(rich: RichText, style: TextStyle, context: CellContext): SheetCell {
+export function richTextCell(
+  rich: RichText,
+  style: TextStyle,
+  context: CellContext,
+  format: SheetFormat = SHEET_FORMAT,
+): SheetCell {
   const runs: SheetRun[] = [];
   const base = (marks?: TextMarks): SheetRun => ({
     text: '',
     font: marks?.font ?? context.font,
     size: round((marks?.size ?? style.size) * POINTS_PER_PIXEL),
   });
-  lines(rich).forEach((line, index) => {
-    if (index > 0) runs.push({ ...base(), text: '\n' });
+  const all = lines(rich);
+  all.forEach((line, index) => {
+    const previous = all[index - 1];
+    if (previous) {
+      const sameParagraphOrList = line.kind === 'continuation' || (line.inList && previous.inList);
+      runs.push({ ...base(), text: format === 1 || sameParagraphOrList ? '\n' : '\n\n' });
+    }
     if (line.prefix) runs.push({ ...base(), text: line.prefix });
     for (const inline of line.content) {
       if (inline.type === 'text') {
@@ -220,20 +234,32 @@ export function richTextCell(rich: RichText, style: TextStyle, context: CellCont
   return mergeRuns(runs.filter((run) => run.text !== ''));
 }
 
+/** How a rich cell lays out paragraphs (see `richTextCell`). */
+export type SheetFormat = 1 | 2;
+export const SHEET_FORMAT: SheetFormat = 2;
+
 interface Line {
   prefix: string;
   content: Inline[];
   paragraph?: Paragraph;
+  /** A paragraph's first line, or the line after a line break inside it. */
+  kind: 'paragraph' | 'continuation';
+  /** Inside a list item. */
+  inList: boolean;
 }
 
 /** Rich text as lines: paragraphs split at line breaks, list items with their prefix. */
 function lines(blocks: RichText, depth = 0): Line[] {
+  const inList = depth > 0;
   return blocks.flatMap((block): Line[] => {
     if (block.type === 'paragraph') {
-      const out: Line[] = [{ prefix: '', content: [], paragraph: block }];
+      const out: Line[] = [
+        { prefix: '', content: [], paragraph: block, kind: 'paragraph', inList },
+      ];
       for (const inline of block.content) {
-        if (inline.type === 'lineBreak') out.push({ prefix: '', content: [], paragraph: block });
-        else out[out.length - 1]?.content.push(inline);
+        if (inline.type === 'lineBreak') {
+          out.push({ prefix: '', content: [], paragraph: block, kind: 'continuation', inList });
+        } else out[out.length - 1]?.content.push(inline);
       }
       return out;
     }
@@ -369,10 +395,15 @@ export interface TableContext {
   variableName(variableId: string): string;
 }
 
-function cellOf(row: TranslationRow, language: Language, context: TableContext): SheetCell {
+function cellOf(
+  row: TranslationRow,
+  language: Language,
+  context: TableContext,
+  format: SheetFormat = SHEET_FORMAT,
+): SheetCell {
   const cell = { font: context.fonts[language], variableName: context.variableName };
   return row.rich
-    ? richTextCell(row.value[language], row.style, cell)
+    ? richTextCell(row.value[language], row.style, cell, format)
     : plainCell(row.value[language], cell);
 }
 
@@ -380,7 +411,12 @@ function cellOf(row: TranslationRow, language: Language, context: TableContext):
  * The sheet to save: Where, English, Arabic (right to left), then two hidden columns the
  * import needs: each row's key, and a fingerprint of both texts as exported.
  */
-export function translationTable(rows: TranslationRow[], context: TableContext): SheetTable {
+export function translationTable(
+  rows: TranslationRow[],
+  context: TableContext,
+  /** Only tests ask for an older format, to stand in for an old export. */
+  format: SheetFormat = SHEET_FORMAT,
+): SheetTable {
   const { labels } = context;
   return {
     sheet: labels.sheet,
@@ -395,13 +431,14 @@ export function translationTable(rows: TranslationRow[], context: TableContext):
       { header: labels.exported, hidden: true },
     ],
     rows: rows.map((row) => {
-      const cells = LANGUAGES.map((language) => cellOf(row, language, context));
+      const cells = LANGUAGES.map((language) => cellOf(row, language, context, format));
       const prints = cells.map((cell) => fingerprint(meaning(row, cell)));
       return [
         plainCell(labels.describe(row), { font: 'Calibri', variableName: context.variableName }),
         ...cells,
         [{ text: row.key }],
-        [{ text: prints.join(' ') }],
+        // The format comes first, so an import knows how this file lays out paragraphs.
+        [{ text: format === 1 ? prints.join(' ') : `v${format} ${prints.join(' ')}` }],
       ];
     }),
   };
@@ -466,15 +503,23 @@ export function planTranslationImport(
       plan.gone.push(key);
       continue;
     }
-    const prints = cellText(cells[exportedColumn] ?? [])
+    // "v2 1a2b3c4d 5e6f7a8b": the sheet format, then a fingerprint per language. Files from
+    // before format 2 have no "v…": they lay out paragraphs one per line (format 1). A sheet
+    // without fingerprints is read in the current format.
+    const tokens = cellText(cells[exportedColumn] ?? [])
       .trim()
-      .split(/\s+/);
+      .split(/\s+/)
+      .filter(Boolean);
+    const version = /^v(\d+)$/.exec(tokens[0] ?? '')?.[1];
+    const format: SheetFormat =
+      version === '2' ? 2 : exportedColumn === -1 || tokens.length === 0 ? SHEET_FORMAT : 1;
+    const prints = version ? tokens.slice(1) : tokens;
     const rowChanges: TranslationChange[] = [];
     LANGUAGES.forEach((language, i) => {
       const at = languageColumns[i] ?? -1;
       if (at === -1) return;
       const theirs = meaning(row, cells[at] ?? []);
-      const ours = meaning(row, cellOf(row, language, context));
+      const ours = meaning(row, cellOf(row, language, context, format));
       const base = exportedColumn === -1 ? undefined : prints[i];
       const changedInFile = base ? fingerprint(theirs) !== base : theirs !== ours;
       if (!changedInFile || theirs === ours) return;
@@ -482,7 +527,7 @@ export function planTranslationImport(
         plan.conflicts.push({ row, language });
         return;
       }
-      rowChanges.push(change(row, language, cells[at] ?? [], context));
+      rowChanges.push(change(row, language, cells[at] ?? [], context, format));
     });
     if (rowChanges.length === 0) continue;
     if (row.rich && !sameVariables(row, rowChanges)) {
@@ -499,6 +544,7 @@ function change(
   language: Language,
   cell: SheetCell,
   context: ImportContext,
+  format: SheetFormat,
 ): TranslationChange {
   if (!row.rich) {
     const value = plainFromCell(cell);
@@ -513,7 +559,7 @@ function change(
   }
   const other = LANGUAGES.find((l) => l !== language) ?? language;
   const previous = row.value[language];
-  const value = richFromCell(cell, row.style, previous, row.value[other], context);
+  const value = richFromCell(cell, row.style, previous, row.value[other], context, format);
   return {
     row,
     language,
@@ -561,9 +607,12 @@ function hasFontOrSize(rich: RichText): boolean {
 const LIST_ITEM = /^( *)(•|\d+[.)])[  ]+/;
 
 /**
- * A rich cell back as rich text. Each line is a paragraph, keeping the alignment and direction
- * of the paragraph it replaces; lines starting `• ` or `1. ` are list items, nested by two
- * spaces. `{Name}` of a variable becomes that variable, with the format it had (percent).
+ * A rich cell back as rich text. Lines starting `• ` or `1. ` are list items, nested by two
+ * spaces. `{Name}` of a variable becomes that variable, with the format it had (percent). Each
+ * paragraph keeps the alignment and direction of the paragraph it replaces, in order.
+ * - Format 2: a blank line starts a new paragraph, and each extra blank line pair is an empty
+ *   paragraph; a single line break stays inside its paragraph (Alt+Enter once in Excel).
+ * - Format 1: every line is a paragraph.
  */
 function richFromCell(
   cell: SheetCell,
@@ -571,11 +620,16 @@ function richFromCell(
   previous: RichText,
   other: RichText,
   context: ImportContext,
+  format: SheetFormat,
 ): RichText {
   const formats = variableFormats(previous, other);
   const used = new Map<string, number>();
-  const oldLines = lines(previous);
-  const parsed = splitLines(segments(cell, style.color)).map((line, index) => {
+  const oldParagraphs = lines(previous)
+    .filter((line) => format === 1 || line.kind === 'paragraph')
+    .map((line) => line.paragraph);
+
+  /** One line's text and variables, and its list marker if it has one. */
+  const read = (line: Segment[]) => {
     const first = line[0];
     const match = first?.kind === 'text' ? LIST_ITEM.exec(first.text) : null;
     if (match && first?.kind === 'text') {
@@ -592,21 +646,57 @@ function richFromCell(
       if (!variableId) return { type: 'text', text: `{${segment.name}}` };
       const n = used.get(variableId) ?? 0;
       used.set(variableId, n + 1);
-      const format = formats.get(variableId)?.[n] ?? formats.get(variableId)?.[0];
-      return format ? { type: 'variable', variableId, format } : { type: 'variable', variableId };
+      const shown = formats.get(variableId)?.[n] ?? formats.get(variableId)?.[0];
+      return shown
+        ? { type: 'variable', variableId, format: shown }
+        : { type: 'variable', variableId };
     });
-    const old = oldLines[index]?.paragraph;
-    const paragraph: Paragraph = {
-      type: 'paragraph',
-      ...(old?.align ? { align: old.align } : {}),
-      ...(old?.dir ? { dir: old.dir } : {}),
-      content: mergeText(content),
-    };
     const list = match
       ? { depth: Math.floor((match[1]?.length ?? 0) / 2), ordered: match[2] !== '•' }
       : null;
-    return { paragraph, list };
-  });
+    return { content, list };
+  };
+
+  const parsed: ParsedLine[] = [];
+  const start = (content: Inline[], list: ParsedLine['list']) => {
+    const old = oldParagraphs[parsed.length];
+    parsed.push({
+      paragraph: {
+        type: 'paragraph',
+        ...(old?.align ? { align: old.align } : {}),
+        ...(old?.dir ? { dir: old.dir } : {}),
+        content: mergeText(content),
+      },
+      list,
+    });
+  };
+
+  let blank = 0;
+  for (const line of splitLines(segments(cell, style.color))) {
+    const empty = line.every((segment) => segment.kind === 'text' && segment.text.trim() === '');
+    if (format === 1) {
+      const { content, list } = read(line);
+      start(content, list);
+      continue;
+    }
+    if (empty) {
+      blank++;
+      continue;
+    }
+    const { content, list } = read(line);
+    const current = parsed[parsed.length - 1];
+    if (current && !list && blank === 0) {
+      current.paragraph.content = mergeText([
+        ...current.paragraph.content,
+        { type: 'lineBreak' },
+        ...content,
+      ]);
+    } else {
+      if (current) for (let k = 0; k < Math.floor((blank - 1) / 2); k++) start([], null);
+      start(content, list);
+    }
+    blank = 0;
+  }
   return buildBlocks(parsed);
 }
 

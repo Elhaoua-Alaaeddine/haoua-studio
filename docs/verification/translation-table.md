@@ -16,10 +16,10 @@ The manual half of the checklist item "Translation table: … export and import 
 | --- | --- | --- |
 | 1 | In Haoua, open the course, choose **Translations**, then **Export to Excel…**, and save it | A message says where the table was saved |
 | 2 | Open the file in Excel | Columns Where, English and Arabic. Arabic reads right to left. Bold and colour show as in the course. Variables such as `{Score}` are purple |
-| 3 | In the Arabic column, change one sentence and make one word bold and red. In another row, select the whole cell and press Ctrl+B. Save and close Excel | Excel saves without asking about the format |
+| 3 | In the Arabic column, change one sentence and make one word bold and red. In another row, select the whole cell and press Ctrl+B. In a third row, add a new paragraph: click at the end of the text, press **Alt+Enter twice**, type a sentence. (Alt+Enter once starts a new line in the same paragraph.) Save and close Excel | Excel saves without asking about the format. Paragraphs in a cell are separated by a blank line |
 | 4 | In one row, change `{Score}` to `{Scor}`. Save | |
-| 5 | In Haoua, choose **Import from Excel…** and pick the file | "Check before importing" lists the two changed rows, with the text now and after. The `{Scor}` row is under "Not imported: the variables differ" |
-| 6 | Choose **Import** | The message says how many changes came in. On the slides, the bold red word and the bold cell show |
+| 5 | In Haoua, choose **Import from Excel…** and pick the file | "Check before importing" lists the three changed rows, with the text now and after. The `{Scor}` row is under "Not imported: the variables differ" |
+| 6 | Choose **Import** | The message says how many changes came in. On the slides, the bold red word and the bold cell show, and the new sentence is its own paragraph |
 | 7 | Press Ctrl+Z once | All imported changes are undone together |
 | 8 | Optional: open the exported file in LibreOffice or Google Sheets, change a cell, save as .xlsx, import it | The change is listed and imported the same way |
 
