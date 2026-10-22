@@ -1,3 +1,4 @@
+import { parseRole } from '@haoua/course-format';
 import { Extension, type Extensions, mergeAttributes, Node } from '@tiptap/core';
 import { Collaboration } from '@tiptap/extension-collaboration';
 import { TextAlign } from '@tiptap/extension-text-align';
@@ -170,7 +171,7 @@ export function textExtensions(options: TextExtensionOptions): Extensions {
       trailingNode: false,
     }),
     TextStyle,
-    Color,
+    RoleColor,
     FontSize,
     FontFamily,
     TextAlign.configure({
@@ -184,3 +185,42 @@ export function textExtensions(options: TextExtensionOptions): Extensions {
     EditorKeys.configure({ undo: options.undo, redo: options.redo, exit: options.exit }),
   ];
 }
+
+/**
+ * The CSS colour for a stored colour: a role (ADR 0015) reads the course's palette from a
+ * CSS variable the stage sets, `--haoua-role-primary`, mixed with white or black for a tint,
+ * so text being edited follows a palette change at once. Fixed colours are as they are.
+ */
+export function cssColour(value: string): string {
+  const role = parseRole(value);
+  if (!role) return value;
+  const variable = `var(--haoua-role-${role.role})`;
+  if (role.tint === 0) return variable;
+  const towards = role.tint > 0 ? 'white' : 'black';
+  return `color-mix(in srgb, ${variable} ${100 - Math.abs(role.tint)}%, ${towards})`;
+}
+
+/** TipTap's colour, keeping roles as they are stored and drawing them through `cssColour`. */
+const RoleColor = Color.extend({
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['textStyle'],
+        attributes: {
+          color: {
+            default: null,
+            parseHTML: (element: HTMLElement) =>
+              element.getAttribute('data-colour') ||
+              element.style.color.replace(/['"]+/g, '') ||
+              null,
+            renderHTML: (attributes: Record<string, unknown>) => {
+              const color = attributes.color;
+              if (typeof color !== 'string' || color === '') return {};
+              return { 'data-colour': color, style: `color: ${cssColour(color)}` };
+            },
+          },
+        },
+      },
+    ];
+  },
+});

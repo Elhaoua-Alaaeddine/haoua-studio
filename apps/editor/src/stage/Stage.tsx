@@ -1,6 +1,8 @@
 import {
+  COLOUR_ROLES,
   type CourseObject,
   type ImageObject,
+  type Palette,
   type Rect,
   resolveGeometry,
   resolveMedia,
@@ -9,6 +11,7 @@ import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
+  type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
   useCallback,
@@ -622,7 +625,14 @@ export function Stage() {
           >
             <div
               className="absolute bg-white shadow-sm"
-              style={{ left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
+              style={{
+                left: frame.left,
+                top: frame.top,
+                width: frame.width,
+                height: frame.height,
+                // The course's colour roles, for text being edited (cssColour in extensions.ts).
+                ...paletteVariables(course.palette()),
+              }}
             >
               <div
                 ref={host}
@@ -861,4 +871,11 @@ function handlePosition(handle: Handle, box: Box, scale: number) {
       ? box.y + box.height
       : box.y + box.height / 2;
   return { left: x * scale, top: y * scale };
+}
+
+/** `--haoua-role-primary: #1E40AF` and the rest, as inline CSS custom properties. */
+function paletteVariables(palette: Palette): CSSProperties {
+  return Object.fromEntries(
+    COLOUR_ROLES.map((role) => [`--haoua-role-${role}`, palette[role]]),
+  ) as CSSProperties;
 }

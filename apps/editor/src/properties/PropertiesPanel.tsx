@@ -8,13 +8,8 @@ import {
 } from '@haoua/course-format';
 import type { ObjectAddress } from '@haoua/schema';
 import { useId } from 'react';
-import {
-  CheckboxField,
-  ColorField,
-  FieldGroup,
-  NumberField,
-  TextField,
-} from '../components/ui/fields';
+import { ColourRoleField } from '../components/ColourRoleField';
+import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -102,6 +97,9 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
   const setStyle = (patch: Parameters<typeof course.setStyle>[1]) =>
     commit(() => course.setStyle(address, patch));
   const style: BoxStyle | null = 'style' in object ? object.style : null;
+  // Colours as stored, roles included (the style above has them resolved for drawing).
+  const stored = style ? course.storedStyle(address) : null;
+  const palette = course.palette();
 
   return (
     <>
@@ -156,22 +154,26 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
             <ShapeKindField value={object.shape} onChange={(shape) => setFields({ shape })} />
           )}
           <div className="grid grid-cols-2 gap-2">
-            <ColorField
-              label={t('props.fill')}
-              value={style.fill}
-              noneLabel={t('props.none')}
-              onCommit={(fill) => setStyle({ fill })}
-            />
-            <ColorField
-              label={t('props.border')}
-              value={style.stroke}
-              noneLabel={t('props.none')}
-              onCommit={(stroke) =>
-                setStyle(
-                  stroke && style.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke },
-                )
-              }
-            />
+            <div className="col-span-2 grid gap-2">
+              <ColourRoleField
+                label={t('props.fill')}
+                value={stored?.fill ?? style.fill}
+                palette={palette}
+                noneLabel={t('props.none')}
+                onCommit={(fill) => setStyle({ fill })}
+              />
+              <ColourRoleField
+                label={t('props.border')}
+                value={stored?.stroke ?? style.stroke}
+                palette={palette}
+                noneLabel={t('props.none')}
+                onCommit={(stroke) =>
+                  setStyle(
+                    stroke && style.strokeWidth === 0 ? { stroke, strokeWidth: 2 } : { stroke },
+                  )
+                }
+              />
+            </div>
             <NumberField
               label={t('props.borderWidth')}
               unit="px"
@@ -212,11 +214,14 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
               value={style.text.size}
               onCommit={(value) => setStyle({ text: { size: value ?? style.text.size } })}
             />
-            <ColorField
-              label={t('props.textColor')}
-              value={style.text.color}
-              onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
-            />
+            <div className="col-span-2">
+              <ColourRoleField
+                label={t('props.textColor')}
+                value={stored?.text.color ?? style.text.color}
+                palette={palette}
+                onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
+              />
+            </div>
           </div>
           <VerticalAlignField
             value={style.verticalAlign}

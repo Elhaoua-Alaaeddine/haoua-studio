@@ -1,6 +1,10 @@
 import {
   BUILT_IN_VARIABLES,
+  COLOUR_ROLES,
   type DirectionOverride,
+  parseRole,
+  resolveColour,
+  roleColour,
   type TextDirection,
 } from '@haoua/course-format';
 import { type Editor, useEditorState } from '@tiptap/react';
@@ -16,7 +20,9 @@ import {
   ListOrderedIcon,
   UnderlineIcon,
 } from 'lucide-react';
+import { Popover } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { ROLE_NAMES } from '../components/ColourRoleField';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -150,13 +156,11 @@ export function TextToolbar({
           </option>
         ))}
       </select>
-      <input
-        type="color"
-        aria-label={t('text.color')}
-        title={t('text.color')}
-        value={state.color || '#1f2937'}
-        onChange={(event) => chain().setColor(event.target.value).run()}
-        className="h-8 w-9 cursor-pointer rounded-md border bg-background p-0.5"
+      <TextColourMenu
+        value={state.color}
+        onPick={(colour) =>
+          colour === null ? chain().unsetColor().run() : chain().setColor(colour).run()
+        }
       />
       <span className="mx-1 h-5 w-px bg-border" />
       {(
@@ -278,5 +282,86 @@ export function TextToolbar({
         ))}
       </fieldset>
     </div>
+  );
+}
+
+/**
+ * The text colour (ADR 0015): the box's own colour, one of the course's colour roles, or any
+ * fixed colour. Roles follow the course's colours when they change.
+ */
+function TextColourMenu({ value, onPick }: { value: string; onPick(colour: string | null): void }) {
+  const { course } = useEditor();
+  const palette = course.palette();
+  const role = parseRole(value);
+  const shown = value ? resolveColour(value, palette) : null;
+  return (
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          aria-label={t('text.color')}
+          title={t('text.color')}
+          className="flex h-8 w-9 items-center justify-center rounded-md border bg-background"
+        >
+          <span
+            className="size-5 rounded-sm border"
+            style={{ background: shown ?? 'transparent' }}
+            aria-hidden="true"
+          />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={4}
+          aria-label={t('text.color')}
+          className="z-50 grid w-60 gap-2 rounded-md border bg-popover p-3 text-popover-foreground shadow-md"
+        >
+          <Popover.Close asChild>
+            <button
+              type="button"
+              aria-pressed={!value}
+              onClick={() => onPick(null)}
+              className="rounded-md px-2 py-1 text-start text-sm hover:bg-accent"
+            >
+              {t('text.colourOwn')}
+            </button>
+          </Popover.Close>
+          <div className="flex flex-wrap gap-1.5">
+            {COLOUR_ROLES.map((option) => (
+              <Popover.Close asChild key={option}>
+                <button
+                  type="button"
+                  aria-pressed={role?.role === option}
+                  aria-label={t('colours.useRole', {
+                    role: t(ROLE_NAMES[option]),
+                    colour: palette[option],
+                  })}
+                  title={t('colours.useRole', {
+                    role: t(ROLE_NAMES[option]),
+                    colour: palette[option],
+                  })}
+                  onClick={() => onPick(roleColour(option))}
+                  className={cn(
+                    'size-7 rounded-full border',
+                    role?.role === option && 'ring-2 ring-primary ring-offset-1',
+                  )}
+                  style={{ background: palette[option] }}
+                />
+              </Popover.Close>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="color"
+              value={(shown && !role ? shown : '#1f2937').toLowerCase()}
+              onChange={(event) => onPick(event.target.value.toUpperCase())}
+              className="h-8 w-10 cursor-pointer rounded-md border bg-background p-0.5"
+            />
+            {t('text.colourOther')}
+          </label>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

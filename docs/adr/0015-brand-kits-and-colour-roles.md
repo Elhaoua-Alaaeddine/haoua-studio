@@ -54,6 +54,46 @@ Today every colour in a course is a fixed `#RRGGBB`, so rebranding means finding
 - Copies the project with new IDs, as importing a `.haouapkg` does, applies the profile and asks for the details the profile doesn't fill.
 - It never overwrites: it makes "Name (2)" if the name is taken.
 
+## Stage J1 as built (22 Oct 2026)
+
+**How a role is stored.**
+- A colour field holds `#RRGGBB` or `role:<name>`, with an optional tint: `role:background+20`, `role:primary-30`.
+- The same string form is used in object styles and in rich-text colour marks, so copy, paste and undo need nothing new.
+- `parseRole`, `roleColour`, `resolveColour` and `tintHex` are in `@haoua/course-format`.
+
+**The palette.**
+- Kept in the document's settings (`colours`) and edited in Course settings, Colours tab.
+- It is not in course.json: `toCourseJson` resolves every role to `#RRGGBB`. course.json, the player and the golden files are unchanged.
+- The defaults are the colours the templates always used, so nothing changes on screen:
+
+  | Role | Default |
+  | --- | --- |
+  | primary | `#1E40AF` |
+  | secondary | `#E5E7EB` |
+  | accent | `#B91C1C` |
+  | textAccent | `#1E40AF` |
+  | bodyText | `#1F2937` |
+  | background | `#F8FAFC` |
+
+**Tint.** A plain mix in RGB towards white (above 0) or black (below 0), by the tint's percentage.
+
+**In the editor.**
+- Properties shows the six roles as swatches first for fill, border and text colour, then any fixed colour, with "Lighter (+) or darker (−)" when a role is chosen.
+- The text toolbar's colour button offers the box's own colour, the roles, or another colour.
+- Text being edited draws roles through CSS variables the stage sets from the palette, so a palette change shows at once.
+
+**Defaults and templates.** New objects take roles: text `bodyText`, shape fill `secondary`, button fill `primary`. The starter's, the templates' and the sample's panels use `background` and `primary`. A button's white text stays fixed: it isn't a brand colour.
+
+**Migration, schema 2.**
+- Only exact matches change, by where the colour is used:
+  - fills: `#1E40AF` primary, `#E5E7EB` secondary, `#F8FAFC` background;
+  - borders: `#1E40AF` primary;
+  - text and text marks: `#1F2937` bodyText, `#1E40AF` textAccent.
+- Marks are re-formatted in place, so two devices migrating at once converge without duplicating text.
+- Opening a migrated project records the new version in its `.haoua` manifest, as ADR 0004 promised. That rewrite had never been wired.
+
+**Moved to J2.** The player's own accent colour (its bar and buttons) needs the resolved colour in course.json, a small format change. It is built with client profiles.
+
 ## Consequences
 
 - Rebranding a course for a client is one step with a preview, including its LMS standard. The starter and the sample are built with roles, so new courses are brandable from the start.

@@ -1,4 +1,5 @@
 import {
+  COLOUR_ROLES,
   DEFAULT_PLAYER_LABELS,
   LANGUAGES,
   type Language,
@@ -9,6 +10,7 @@ import {
 } from '@haoua/course-format';
 import { SettingsIcon } from 'lucide-react';
 import { useId } from 'react';
+import { ROLE_NAMES } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -18,7 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
-import { CheckboxField, NumberField, TextField } from '../components/ui/fields';
+import { CheckboxField, ColorField, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
@@ -67,6 +69,7 @@ export function CourseSettingsDialog() {
           <TabsList>
             <TabsTrigger value="general">{t('settings.general')}</TabsTrigger>
             <TabsTrigger value="text">{t('settings.text')}</TabsTrigger>
+            <TabsTrigger value="colours">{t('settings.colours')}</TabsTrigger>
             <TabsTrigger value="quiz">{t('settings.quiz')}</TabsTrigger>
             <TabsTrigger value="player">{t('settings.player')}</TabsTrigger>
             <TabsTrigger value="labels">{t('settings.labels')}</TabsTrigger>
@@ -76,6 +79,9 @@ export function CourseSettingsDialog() {
           </TabsContent>
           <TabsContent value="text">
             <TextSettings />
+          </TabsContent>
+          <TabsContent value="colours">
+            <ColourSettings />
           </TabsContent>
           <TabsContent value="quiz">
             <QuizSettings />
@@ -395,6 +401,30 @@ function LabelField({
         }}
         className="h-8 w-full rounded-md border border-input bg-background px-2 text-sm outline-none placeholder:text-muted-foreground/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
+    </div>
+  );
+}
+
+/**
+ * The course's colour for each role (ADR 0015). Text, shapes and buttons that use a role
+ * change with it; a client profile will set these in one step (Phase 1.5, stage J2).
+ */
+function ColourSettings() {
+  const { course, commit } = useEditor();
+  const palette = course.palette();
+  return (
+    <div className="grid gap-3">
+      <p className="text-muted-foreground text-xs">{t('settings.coloursHelp')}</p>
+      <div className="grid grid-cols-2 gap-3">
+        {COLOUR_ROLES.map((role) => (
+          <ColorField
+            key={role}
+            label={t(ROLE_NAMES[role])}
+            value={palette[role]}
+            onCommit={(colour) => colour && commit(() => course.setRoleColour(role, colour))}
+          />
+        ))}
+      </div>
     </div>
   );
 }

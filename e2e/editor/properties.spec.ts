@@ -68,10 +68,10 @@ test('shows which layout fields are this language’s own, and can share them ag
   await expect(panel(page).getByLabel('X', { exact: true })).toHaveValue('80');
 });
 
-test('the look of a box: fill, border, corners', async ({ page }) => {
+test('the look of a box: a fixed fill, border, corners', async ({ page }) => {
   await openSlide(page, /^Slide 2:/);
   await selectAt(page, 150, 460);
-  await panel(page).getByLabel('Fill', { exact: true }).fill('#b91c1c');
+  await panel(page).getByLabel('Fill: another colour').fill('#b91c1c');
   await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(185, 28, 28)');
   const corners = panel(page).getByLabel('Rounded corners');
   await corners.fill('20');
@@ -104,4 +104,61 @@ test('tab order and hidden at the start', async ({ page }) => {
     .getByLabel(/Hidden when the slide starts/)
     .check();
   await expect(drawn(page, 'Why it matters')).toHaveCSS('opacity', '0.45');
+});
+
+test('colour roles: a box follows the course’s colours, and a fixed colour doesn’t', async ({
+  page,
+}) => {
+  await openSlide(page, /^Slide 2:/);
+  // The sample's button uses the Primary role, shown as the chosen swatch.
+  await selectAt(page, 150, 460);
+  const fill = panel(page).getByRole('group', { name: 'Fill' });
+  const primary = fill.getByRole('button', { name: /^Use the course’s Primary colour/ });
+  await expect(primary).toHaveAttribute('aria-pressed', 'true');
+  await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(30, 64, 175)');
+
+  // Accent instead, a little lighter.
+  await fill.getByRole('button', { name: /^Use the course’s Accent colour/ }).click();
+  await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(185, 28, 28)');
+  const tint = fill.getByLabel('Lighter (+) or darker (−)');
+  await tint.fill('50');
+  await tint.press('Enter');
+  await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(220, 142, 142)');
+
+  // Changing the course's Accent colour restyles the button.
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Course settings' });
+  await settings.getByRole('tab', { name: 'Colours' }).click();
+  await settings.getByLabel('Accent', { exact: true }).fill('#0f766e');
+  await page.keyboard.press('Escape');
+  await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(135, 187, 183)');
+});
+
+test('text colour: a word can take a role from the text toolbar', async ({ page }) => {
+  await openSlide(page, /^Slide 2:/);
+  const stage = await page.getByRole('application', { name: /^Stage:/ }).boundingBox();
+  if (!stage) throw new Error('stage not visible');
+  const scale = stage.width / 1280;
+  await page.mouse.dblclick(stage.x + 300 * scale, stage.y + 100 * scale);
+  const editor = page.locator('[data-text-editor] .ProseMirror');
+  await expect(editor).toBeFocused();
+  await page.keyboard.press('Control+a');
+  await page
+    .getByRole('toolbar', { name: 'Text formatting' })
+    .getByRole('button', { name: 'Text colour', exact: true })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Text colour' })
+    .getByRole('button', { name: /^Use the course’s Text accent colour/ })
+    .click();
+  // While editing, the role draws through the course's colour.
+  await expect(editor.locator('[data-colour="role:textAccent"]').first()).toHaveCSS(
+    'color',
+    'rgb(30, 64, 175)',
+  );
+  await page.keyboard.press('Escape');
+  await expect(drawn(page, 'Spot the phishing email').locator('span').first()).toHaveCSS(
+    'color',
+    'rgb(30, 64, 175)',
+  );
 });
