@@ -22,7 +22,7 @@ Each stage is a lettered section of `docs/PLAN.md`, continuing after stage I. Th
 | **K** | Segments, the script importer, the writing convention | — | Importing scripts saves the most typing; segments are what voiceovers, captions and the outline point at |
 | **Value check** | **Stop.** The user builds one real course from a real script with the importer and the templates, timed against Storyline | J1, K | Decides whether L to O go ahead as planned |
 | **J2** | Client profiles and brand kits, company details, "Make a copy for a client" | J1 | Rebranding on top of the roles |
-| **L** | Animation engine (fade, fly, float), presets, named layouts | J1 | Layouts and presets are the words the outline and the AI will use |
+| **L** | Animation engine (fade, fly, float), the timeline, presets, named layouts | J1 | Our courses depend on timing (about 1,900 animations in the five inventoried); layouts and presets are the words the outline and the AI will use |
 | **M** | Icons (Phosphor), icon motion, the first animated illustrations | J1, L | Icons are recoloured by roles and animated by presets |
 | **N** | Audio playback, recording list, recording import, clip-tied timing, captions | K, L | Bullets enter on their clip's start; captions come from segment text |
 | **O** | Outline format, verbatim check, review screen, generated AI guide | J to N | The outline can only name layouts, presets, icons, roles and segments once they exist |
@@ -79,7 +79,7 @@ The working rules stay as they are: one stage per run, a summary and a stop at t
   | `[SCENARIO]`, `[OPTION A]`, `[OUTCOME A]` | A scenario, its options, what each leads to |
   | `[PASS] 80%` | The pass mark |
 
-  With it: a Word template (`.dotx`) with the two-column table set up and a sample of each marker, and a one-page guide for writers with the markers, the placeholders, and how bullets and headings should look in both languages.
+  With it: a Word template (`.dotx`) with the two-column table set up and a sample of each marker, and a one-page guide for writers with the markers, the placeholders, and how bullets and headings should look in both languages. It also covers the translation table for translators: in an Excel cell, Alt+Enter twice starts a new paragraph, and Alt+Enter once starts a new line in the same paragraph.
 
 ### J2. Client profiles and brand kits (ADR 0015)
 
@@ -97,13 +97,22 @@ The working rules stay as they are: one stage per run, a summary and a stop at t
 - **Make a copy for a client.** One dialog: a name and folder, the profile, then any company details the profile doesn't fill. It makes a new project (a copy with new IDs, as `.haouapkg` import does), applies everything and opens it. Publishing stays one click, in the profile's LMS standard.
 - **Pre-publish warning.** Fixed colours that bypass the profile are listed, with a Fix link.
 
-### L. Animations and layouts
+### L. Animations, the timeline and layouts
 
 - **Engine.** The Web Animations API in the player, so no dependency. Each object's `animations` list (already in the schema, empty) gets entrances and exits: fade, fly and float.
   - Directions are logical: "from the start side" is from the left in English and from the right in Arabic. Up and down stay as they are.
   - With `prefers-reduced-motion`, everything appears without movement.
 - **Presets.** Named recipes, such as "points appear one by one": a text box's paragraphs or list items enter one after another. In stage N each point waits for its own clip.
 - **Layouts.** A named layout is a set of named slots in 1280×720, such as "title with three points and an illustration": title, points, illustration. It also says how the slots mirror for Arabic. A slide remembers its layout and which object fills which slot, so changing the layout moves the content. Phase 2's slide masters build on this.
+- **The timeline** (moved from Phase 3 at the user's request, 22 Oct, after the first usability run: "there is no timeline"). Under the stage, as in Storyline:
+  - a row per object on the slide or layer being edited, in stacking order, named as in the Layers panel;
+  - a bar per row for when the object appears and disappears, and its entrance and exit animations at the bar's ends;
+  - a playhead to scrub and play the slide on the stage, and the slide's end, which its timeline-end triggers follow;
+  - drag a bar or its ends to change timing, snapping to other bars, cue points and the playhead, with the time shown while dragging;
+  - cue points to add, move and name (cue-point trigger events stay in Phase 3);
+  - keyboard operable: a bar can be moved with the arrow keys, by 0.1 s or by 1 s with Shift.
+
+  It edits the `timeline` field every object has had since Phase 1 (start and end). In stage N, clips get their own rows on the same timeline (see below).
 
 ### M. Icons and illustrations
 
@@ -148,6 +157,7 @@ The working rules stay as they are: one stage per run, a summary and a stop at t
 - **Recording import.** Choose a folder; clips are matched to segments by file name and placed on their slide or layer. The editor measures each clip's length (the browser decodes MP3 and M4A; there is no FFmpeg in Phase 1.5).
   - Unmatched files, and segments without audio in a language, are listed.
 - **Timing.** An object's start can be "at the start of segment S04_03" instead of a number of seconds. Each language plays its own clips, so the Arabic version re-times itself to the Arabic audio. Within a clip that covers a range, the later segments start at a time estimated from their text's length, which the author can move.
+  - It all shows on the stage L timeline: each clip is a bar on an audio row, in the language being edited. An object tied to a clip shows a link to that clip's bar and moves with it. Dragging such an object sets an offset from the clip, not a fixed time. Switching the editing language shows the other language's clip lengths.
 - **Captions.** Made from each clip's segment text, in both languages, split into lines of at most two rows. Each line's time is shared out across the clip by its length. That is an estimate, without speech recognition, and the author can move the split points.
   - Captions show under the slide, with a CC button in the player bar; decision 27 kept room for it.
   - The package also carries them as WebVTT.
@@ -233,6 +243,7 @@ Illustrations are our own work, and their licence is recorded.
 | Draw-on | Phosphor icons are filled shapes | Edge tracing, then fill |
 | Illustration effort | Drawing takes longer than coding | Start with 12; the spec lets a designer add more later |
 | Player size | Animations, captions and audio code grow the bundle | Size tracked in CI (Cross-cutting item) |
+| The timeline | A slide with many objects or two languages of clips gets crowded; dragging must stay smooth | Rows for the slide or layer being edited only; one language at a time; the editor redraws the stage once per frame while dragging, not on every pointer event |
 | Value | The importer and templates may save less time than hoped | The value check after K, before L to O |
 
 ## 6. Rough effort
@@ -244,13 +255,13 @@ Working days of build time, including tests, ADRs and the usual reviews. They do
 | J1. Colour roles, migration, roles in the starter, templates and sample | about 5 |
 | K. .docx reading (2), rules for today's scripts with heading-aware grouping (6), segments and Script tab (4), placeholders (1), convention, template, guide and strict mode (3), report and pairing view (3) | about 19 |
 | J2. Client profiles, library, apply and preview (8), company details with the title (4), copy for a client (2), fixed-colour warning (1) | about 15 |
-| L. Engine and mirroring (5), presets (3), layouts (5) | about 13 |
+| L. Engine and mirroring (5), the timeline (8), presets (3), layouts (5) | about 21 |
 | M. Icons and picker (5), icon motion with swap (3), illustration format and player (4), integrating the first 12 (3); plus the designer's time, in parallel | about 15 |
-| N. Playback and the Start overlay (5), recording list (2), recording import with ranges (4), clip-tied timing (5), captions (4) | about 20 |
+| N. Playback and the Start overlay (5), recording list (2), recording import with ranges (4), clip-tied timing on the timeline (6), captions (4) | about 21 |
 | O. Format, validator and builder (8), export and update (4), lenient matching with exact spans and the review screen (7), guide generator (3) | about 22 |
 | P. MCP server (later) | about 10 |
 
-That is about 110 days for J1 to O. J1 and K together, about five weeks, reach the value check.
+That is about 119 days for J1 to O. J1 and K together, about five weeks, reach the value check.
 
 ## 7. Answers (user, 21 Oct)
 
@@ -261,6 +272,7 @@ That is about 110 days for J1 to O. J1 and K together, about five weeks, reach t
 5. **Illustrations:** a designer draws them to our spec. Padlock and shield move to icon motions. Data classification and physical security are added, and web safety and social media are covered.
 6. **Verbatim check:** lenient matching only to find the passage; the on-screen text is always the script's exact span.
 7. **`@phosphor-icons/core` 2.1.1:** approved.
+8. **Timeline** (22 Oct, after the user's first usability run): moved from Phase 3 into stage L, with clip timing shown on it in stage N.
 
 Still open:
 - the studio's current file naming, for the second pattern;

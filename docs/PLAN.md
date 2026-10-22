@@ -263,7 +263,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 
    ✓ ✓ ✓
 4. Fonts verified across browsers (Playwright engines here; Safari on a real device by you). ✓
-5. `docs/verification/milestone-1.md` (SCORM Cloud and your LMS, en and ar), plus the Phase 1 usability test script with 5 tasks. You run these, along with the timed benchmark, and then we sign off.
+5. `docs/verification/milestone-1.md` (SCORM Cloud and local Moodle 4.5 and 5.3, en and ar; the real LMS waits for "Before team rollout"), plus the Phase 1 usability test script with 5 tasks. You run the Excel round trip, and then we sign off. The timed benchmark and the colleague test come before team rollout.
 
 Stage I continues only as far as your usability and Excel results allow (21 Oct).
 
@@ -284,9 +284,10 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 1. Client profile files in a shared folder chosen in Settings; logo slots; apply with a preview, including the LMS standard and default company details.
 2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; the fixed-colour warning.
 
-**L. Animations and layouts**
+**L. Animations, the timeline and layouts**
 1. Entrance/exit engine (fade, fly, float) with logical directions, reduced motion.
-2. Named presets; named layouts that mirror for Arabic.
+2. The timeline, as in Storyline (moved from Phase 3, 22 Oct): a row per object, appear and disappear bars, a playhead, drag to change timing, cue points.
+3. Named presets; named layouts that mirror for Arabic.
 
 **M. Icons and illustrations**
 1. Phosphor icons (approved 21 Oct) with a picker, recoloured by roles; icon motion presets (sway, pulse, float, draw-on, swap).
@@ -295,7 +296,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 **N. Voiceovers and captions**
 1. Audio playback per slide and layer, per language; a Start overlay when the browser blocks sound.
 2. Recording list export; recording folder import (our naming, ranges such as `S04_02-03_en.mp3`, and the studio's pattern).
-3. Starts tied to clips; captions from script text; WebVTT in the package.
+3. Starts tied to clips, shown and edited on the same timeline; captions from script text; WebVTT in the package.
 
 **O. AI authoring** (ADR 0016)
 1. Outline format, validator and builder; export and update.
@@ -409,3 +410,9 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - Changes: client profiles (brand kit plus default LMS standard and company details), company details in the course title (zip name and manifest title resolved), neutral colour roles, company-detail placeholders in scripts, clip ranges, a Start overlay when sound is blocked, lenient matching that always uses the script's exact span, a note on confidential material in the AI guide, and a first set of illustrations covering data classification, physical security, web safety and social media. `@phosphor-icons/core` 2.1.1 is approved. ADRs 0015 and 0016 and decisions 40 and 41 are Proposed.
   - Pairing count on today's script, numbers only: 6 of 8 content slides pair fully with heading-aware grouping.
   - Fixes from the ADR review: the pre-publish check flags reporting IDs used twice (ADR 0003's promise; decision 37 and ADR 0012); the ADR index lists 0010 to 0016; ADR 0011 and decisions 33 and 35 are Decided.
+- **22 Oct 2026 (before I3):**
+  - The Excel line-break proposal is approved: a blank line separates paragraphs, a single line break stays inside its paragraph, list items one per line, and a format version in the fingerprint column so older files use the old rule. Alt+Enter twice goes into the verification steps and the writers' guide.
+  - The Storyline comparison is deferred: the export we have closes itself on launch (a built-in expiry date).
+  - From the user's first usability run: there is no timeline, and our courses depend on it. The timeline UI moves from Phase 3 into Phase 1.5 stage L, as in Storyline, and stage N's clip-tied timing shows on the same timeline (proposal updated).
+  - Milestone 1 is signed off on SCORM Cloud and local Moodle 4.5 and 5.3, as the real LMS can't be reached. "Package passes our LMS", the colleague usability test and the two-machine OneDrive test move to a new "Before team rollout" checklist section.
+  - The Moodle script checks that Docker is running and shows Docker's own error when a step fails.

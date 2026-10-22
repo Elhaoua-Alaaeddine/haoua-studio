@@ -11,7 +11,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Confirm the app name (decision 15)
 - [x] Get a SCORM Cloud account (free tier) for package testing
 - [ ] Get a test course and test learner account on our real LMS
-- [ ] Export one existing Storyline course as SCORM and upload it, to see how our LMS shows Arabic interactions today
+- [ ] Export one existing Storyline course as SCORM and upload it, to see how our LMS shows Arabic interactions today. **Deferred** (22 Oct): the export we have has a built-in expiry date that closes the course on launch
 - [x] Run the .story feature inventory
 - [x] Create the private repo with `docs/CHECKLIST.md`, `docs/DECISIONS.md`, `docs/INVENTORY.md`, `docs/adr/`
 - [x] Add `private/` to `.gitignore`; keep all company material there or outside the repo
@@ -41,7 +41,6 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Compaction per decision 13, with ADR
 - [x] Per-user undo/redo with Y.UndoManager
 - [x] Test: two docs edited concurrently converge after merge
-- [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine
 - [x] Export to single file (`.haouapkg`) and re-import
 - [x] Autosave, plus crash recovery from the update log
 
@@ -111,8 +110,15 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Golden-file tests for manifests and course.json
 - [x] Playwright harness with an open-source SCORM API in a test page, both languages
 - [x] Package passes SCORM Cloud in en and ar
+- [ ] **First milestone signed off** on SCORM Cloud and local Moodle 4.5 and 5.3 (user, 22 Oct; our real LMS can't be reached yet, so it moves to "Before team rollout")
+
+## Before team rollout
+
+Checks that need people, machines or systems we don't have yet. They come after milestone 1 and before the team switches to Haoua.
+
 - [ ] Package passes our LMS in en and ar, and an admin report shows Arabic correctly
-- [ ] **First milestone signed off**
+- [ ] Usability test with 2 to 3 colleagues: 5 real tasks, watch without helping, fix the top issues (Phase 1's before rollout, then every phase)
+- [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine (`docs/verification/two-machines.md`)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
@@ -127,6 +133,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ### Animation engine, layouts and illustrations
 - [ ] Entrance/exit animation engine: fade, fly and float first (moved from Phase 2); directions mirror in Arabic (fly in from the left becomes from the right)
+- [ ] Timeline UI, as in Storyline (moved from Phase 3, 22 Oct): a row per object, bars for when each appears and disappears, a playhead, drag to change timing, cue points; the slide's length, and so its timeline-end triggers, follow the timeline (cue-point trigger events stay in Phase 3)
 - [ ] Named animation presets (e.g. "points appear one by one"), respecting `prefers-reduced-motion`
 - [ ] Named slide layouts (e.g. title with three points and an illustration) that mirror for Arabic
 - [ ] Icon library based on Phosphor (MIT), outline and fill, recoloured through colour roles, with a searchable picker
@@ -158,7 +165,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Audio playback per slide and per layer in the player (moved from Phase 3), with a Start overlay when the browser blocks sound
 - [ ] Recording list export (Excel) for the voice studio: segment ID, English and Arabic text, file name to use
 - [ ] Recording folder import: clips matched to segments by file name (our convention, ranges such as S04_02-03_en.mp3, plus the studio's existing pattern) and placed on their slide or layer
-- [ ] Animations tied to clip starts, not fixed seconds, so the Arabic version re-times itself to the Arabic audio
+- [ ] Animations tied to clip starts, not fixed seconds, so the Arabic version re-times itself to the Arabic audio; clips and clip-tied starts shown on the same timeline
 - [ ] Unmatched files and segments without audio listed after import
 - [ ] Captions from each clip's script text, split into readable lines, in both languages
 
@@ -195,8 +202,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [ ] Captions (WebVTT) for video, per language (audio captions come from the script in Phase 1.5; today only 1 of 60 caption files is Arabic)
 - [ ] FFmpeg/ffprobe as LGPL sidecar; probe, transcode, normalize audio
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
-- [ ] Timeline UI: object entrance/exit times, cue points
-- [ ] Cue-point trigger events and timeline editing beyond clip-based timing
+- [ ] Cue-point trigger events (the timeline and its cue points come in Phase 1.5)
 - [ ] Video object with controls and captions
 - [ ] Seekbar in player chrome
 - [ ] Emphasis animations (1 of 5 courses)
@@ -223,7 +229,6 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 
 ## Usability, the top priority
 
-- [ ] (Every phase) Usability test with 2 to 3 teammates: 5 real tasks, watch without helping, fix the top issues before the next phase
 - [ ] (Phase 1) Timed benchmark: rebuild one existing course and compare against Storyline
 - [x] (Phase 1) Plain-language trigger builder: triggers read as sentences and are built from dropdowns, never typed IDs
 - [x] (Phase 1) Side-by-side English/Arabic editing, one-key language switch, untranslated text highlighted (as decided at F9: one language on the stage with a Compare view, decision 31)
