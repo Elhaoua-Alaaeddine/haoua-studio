@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { ErrorBoundary } from './app/ErrorBoundary';
 import { MemoryPlatform } from './platform/memory-platform';
 import type { Platform } from './platform/platform';
 import { TauriPlatform } from './platform/tauri-platform';
@@ -27,6 +28,8 @@ function choosePlatform(): Platform {
 
 createRoot(root).render(
   <StrictMode>
-    <App platform={choosePlatform()} storage={window.localStorage} />
+    <ErrorBoundary>
+      <App platform={choosePlatform()} storage={window.localStorage} />
+    </ErrorBoundary>
   </StrictMode>,
 );

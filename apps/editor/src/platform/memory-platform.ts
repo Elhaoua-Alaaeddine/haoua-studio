@@ -94,7 +94,9 @@ export class MemoryPlatform implements Platform {
   async openProject(manifestPath: string): Promise<ProjectInfo> {
     const project = this.projects.find((p) => samePath(p.info.manifestPath, manifestPath));
     if (!project) {
-      throw new Error(`This file is not a Haoua Studio project, or it is damaged: ${manifestPath}`);
+      throw new Error(
+        `${manifestPath} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export.`,
+      );
     }
     this.open = project;
     return project.info;
@@ -103,7 +105,9 @@ export class MemoryPlatform implements Platform {
   async importPackage(packagePath: string, parent: string): Promise<ProjectInfo> {
     const saved = [...this.packages].find(([path]) => samePath(path, packagePath))?.[1];
     if (!saved) {
-      throw new Error(`This file is not a Haoua Studio project, or it is damaged: ${packagePath}`);
+      throw new Error(
+        `${packagePath} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export.`,
+      );
     }
     const base = saved.info.manifest.name;
     let name = base;

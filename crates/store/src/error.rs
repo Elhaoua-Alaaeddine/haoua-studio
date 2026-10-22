@@ -11,7 +11,9 @@ pub enum StoreError {
         "A project named \"{0}\" already exists in this folder. Choose another name or folder."
     )]
     AlreadyExists(String),
-    #[error("This file is not a Haoua Studio project, or it is damaged: {0}")]
+    #[error(
+        "{0} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export."
+    )]
     NotAProject(String),
     #[error(
         "This project was saved by a newer version of Haoua Studio. Update Haoua Studio to open it."

@@ -1,5 +1,10 @@
 {
   "app.name": "Haoua Studio",
+  "crash.title": "Haoua Studio ran into a problem it didn’t expect",
+  "crash.saved": "Your work is saved as you go, so at most the last moment of typing may be missing.",
+  "crash.next": "Reopen the window to carry on. If it happens again, note what you were doing and send the details below with it.",
+  "crash.reload": "Reopen the window",
+  "crash.details": "Details for a bug report",
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.dismiss": "Dismiss",
