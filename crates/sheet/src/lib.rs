@@ -101,6 +101,12 @@ impl From<quick_xml::Error> for SheetError {
     }
 }
 
+impl From<haoua_xml::XmlError> for SheetError {
+    fn from(error: haoua_xml::XmlError) -> Self {
+        SheetError::Damaged(error.0)
+    }
+}
+
 impl From<rust_xlsxwriter::XlsxError> for SheetError {
     fn from(error: rust_xlsxwriter::XlsxError) -> Self {
         match error {

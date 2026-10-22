@@ -1408,6 +1408,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "haoua-docx"
+version = "0.0.0"
+dependencies = [
+ "haoua-errors",
+ "haoua-xml",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.3",
+]
+
+[[package]]
 name = "haoua-editor"
 version = "0.1.0"
 dependencies = [
@@ -1444,6 +1457,7 @@ name = "haoua-sheet"
 version = "0.0.0"
 dependencies = [
  "haoua-errors",
+ "haoua-xml",
  "quick-xml",
  "rust_xlsxwriter",
  "serde",
@@ -1462,6 +1476,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+ "thiserror 2.0.21",
+ "zip 9.0.3",
+]
+
+[[package]]
+name = "haoua-xml"
+version = "0.0.0"
+dependencies = [
+ "quick-xml",
  "thiserror 2.0.21",
  "zip 9.0.3",
 ]

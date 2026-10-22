@@ -1,10 +1,8 @@
 use std::collections::HashMap;
 use std::fs::File;
-use std::io::Read;
 use std::path::Path;
 
-use quick_xml::events::{BytesStart, Event};
-use quick_xml::{Reader, XmlVersion};
+use haoua_xml::{Node, parse, read_part, relationships, resolve};
 use zip::ZipArchive;
 
 use crate::colors::{from_argb, from_indexed, from_theme, hex};
@@ -87,7 +85,7 @@ impl Book {
     }
 
     fn part(&mut self, name: &str) -> Result<String, SheetError> {
-        read_part(&mut self.zip, name)
+        Ok(read_part(&mut self.zip, name)?)
     }
 
     fn workbook_relationships(&mut self) -> Result<HashMap<String, (String, String)>, SheetError> {
@@ -148,41 +146,6 @@ impl Book {
         }
         Ok(parts)
     }
-}
-
-fn read_part(zip: &mut ZipArchive<File>, name: &str) -> Result<String, SheetError> {
-    let mut file = zip
-        .by_name(name)
-        .map_err(|_| SheetError::Damaged(format!("{name} is missing")))?;
-    let mut text = String::new();
-    file.read_to_string(&mut text)
-        .map_err(|_| SheetError::Damaged(format!("{name} is not UTF-8 text")))?;
-    Ok(text)
-}
-
-/// A relationship target as a path in the package: `/xl/x.xml` is absolute, `x.xml` and
-/// `../x.xml` are relative to `folder`.
-fn resolve(folder: &str, target: &str) -> String {
-    if let Some(absolute) = target.strip_prefix('/') {
-        return absolute.into();
-    }
-    let mut parts: Vec<&str> = folder.split('/').filter(|p| !p.is_empty()).collect();
-    for piece in target.split('/') {
-        match piece {
-            ".." => {
-                parts.pop();
-            }
-            "." | "" => {}
-            other => parts.push(other),
-        }
-    }
-    parts.join("/")
-}
-
-fn relationships(rels: &Node, folder: &str) -> Vec<(String, String)> {
-    rels.children_named("Relationship")
-        .filter_map(|r| Some((r.attr("Type")?.into(), resolve(folder, r.attr("Target")?))))
-        .collect()
 }
 
 // Fonts and colours ---------------------------------------------------------------------------
@@ -465,157 +428,4 @@ fn merge(runs: Vec<Run>) -> Cell {
         }
     }
     merged
-}
-
-// A small tree of the XML --------------------------------------------------------------------
-
-#[derive(Debug, Default)]
-struct Node {
-    /// Without its namespace prefix.
-    name: String,
-    /// Attribute names keep their prefix (`r:id`).
-    attrs: Vec<(String, String)>,
-    children: Vec<Child>,
-}
-
-#[derive(Debug)]
-enum Child {
-    Element(Node),
-    Text(String),
-}
-
-impl Node {
-    fn attr(&self, name: &str) -> Option<&str> {
-        self.attrs
-            .iter()
-            .find(|(key, _)| key == name)
-            .map(|(_, value)| value.as_str())
-    }
-
-    /// An attribute by its name without prefix (`id` finds `r:id`).
-    fn attr_local(&self, name: &str) -> Option<&str> {
-        self.attrs
-            .iter()
-            .find(|(key, _)| key.rsplit(':').next() == Some(name))
-            .map(|(_, value)| value.as_str())
-    }
-
-    fn elements(&self) -> impl Iterator<Item = &Node> {
-        self.children.iter().filter_map(|child| match child {
-            Child::Element(node) => Some(node),
-            Child::Text(_) => None,
-        })
-    }
-
-    fn children_named<'a>(&'a self, name: &'a str) -> impl Iterator<Item = &'a Node> {
-        self.elements().filter(move |node| node.name == name)
-    }
-
-    fn descendants_named<'a>(&'a self, name: &'a str) -> Box<dyn Iterator<Item = &'a Node> + 'a> {
-        Box::new(self.elements().flat_map(move |node| {
-            let own = (node.name == name).then_some(node);
-            own.into_iter().chain(node.descendants_named(name))
-        }))
-    }
-
-    /// All the text inside, in order.
-    fn text(&self) -> String {
-        let mut out = String::new();
-        for child in &self.children {
-            match child {
-                Child::Text(text) => out.push_str(text),
-                Child::Element(node) => out.push_str(&node.text()),
-            }
-        }
-        out
-    }
-}
-
-fn parse(xml: &str) -> Result<Node, SheetError> {
-    let mut reader = Reader::from_str(xml);
-    let mut stack = vec![Node::default()];
-    let damaged = |what: &str| SheetError::Damaged(what.to_string());
-    loop {
-        match reader.read_event()? {
-            Event::Start(start) => stack.push(element(&start)?),
-            Event::Empty(empty) => {
-                let node = element(&empty)?;
-                stack
-                    .last_mut()
-                    .ok_or_else(|| damaged("XML"))?
-                    .children
-                    .push(Child::Element(node));
-            }
-            Event::End(_) => {
-                let node = stack.pop().ok_or_else(|| damaged("XML"))?;
-                stack
-                    .last_mut()
-                    .ok_or_else(|| damaged("unbalanced XML"))?
-                    .children
-                    .push(Child::Element(node));
-            }
-            Event::Text(text) => push_text(&mut stack, &text.xml10_content()),
-            Event::CData(data) => push_text(&mut stack, &data.xml10_content()),
-            Event::GeneralRef(reference) => {
-                let text = if reference.is_char_ref() {
-                    reference
-                        .resolve_char_ref()
-                        .map_err(|e| damaged(&e.to_string()))?
-                        .map(String::from)
-                        .unwrap_or_default()
-                } else {
-                    match &*reference {
-                        "amp" => "&",
-                        "lt" => "<",
-                        "gt" => ">",
-                        "quot" => "\"",
-                        "apos" => "'",
-                        _ => "",
-                    }
-                    .to_string()
-                };
-                push_text(&mut stack, &text);
-            }
-            Event::Eof => break,
-            _ => {}
-        }
-    }
-    // Only the document element is left; whitespace around it doesn't count.
-    let root = stack.pop().ok_or_else(|| damaged("XML"))?;
-    if !stack.is_empty() {
-        return Err(damaged("unbalanced XML"));
-    }
-    root.children
-        .into_iter()
-        .find_map(|child| match child {
-            Child::Element(node) => Some(node),
-            Child::Text(_) => None,
-        })
-        .ok_or_else(|| damaged("empty XML"))
-}
-
-fn element(start: &BytesStart) -> Result<Node, SheetError> {
-    let mut attrs = Vec::new();
-    for attr in start.attributes() {
-        let attr = attr.map_err(|e| SheetError::Damaged(e.to_string()))?;
-        let value = attr
-            .normalized_value(XmlVersion::Implicit1_0)
-            .map_err(|e| SheetError::Damaged(e.to_string()))?;
-        attrs.push((attr.key.as_ref().to_string(), value.into_owned()));
-    }
-    Ok(Node {
-        name: start.local_name().as_ref().to_string(),
-        attrs,
-        children: Vec::new(),
-    })
-}
-
-fn push_text(stack: &mut [Node], text: &str) {
-    let Some(node) = stack.last_mut() else {
-        return;
-    };
-    match node.children.last_mut() {
-        Some(Child::Text(last)) => last.push_str(text),
-        _ => node.children.push(Child::Text(text.to_string())),
-    }
 }

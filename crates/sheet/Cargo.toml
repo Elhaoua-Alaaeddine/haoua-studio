@@ -9,6 +9,7 @@ workspace = true
 
 [dependencies]
 haoua-errors = { version = "0.0.0", path = "../errors" }
+haoua-xml = { version = "0.0.0", path = "../xml" }
 quick-xml = "0.42"
 rust_xlsxwriter = "=0.99.1"
 serde = { version = "1", features = ["derive"] }
