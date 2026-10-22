@@ -125,7 +125,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 
 ### Brand kits and rebranding
 - [x] Colour roles in the schema (primary, secondary, accent, text-accent, plus body text and background), usable by text, shapes and icons, with a migration from fixed colours (ADR 0015; stage J1, before the script importer). Text, runs of text, fills and borders use them now; icons will when they arrive (stage M), and the player's own accent with client profiles (J2)
-- [ ] Starter templates and the sample course use colour roles, not fixed colours
+- [x] Starter templates and the sample course use colour roles, not fixed colours
 - [ ] Client profile (brand kit): client logo slot plus our logo slot (each with per-language variants), colour roles, optional fonts, the client's default LMS standard and default company details; one file per client in a shared folder chosen in Settings
 - [ ] Apply a brand kit to a course in one step, with a preview before applying
 - [ ] Company details as bilingual course variables (client name, policy names, IT support email), insertable in any text and in the course title; the published zip name and manifest title use the resolved title

@@ -6,6 +6,7 @@ import {
   type Paragraph,
   type Rect,
   type RichText,
+  roleColour,
   type TextMarks,
 } from '@haoua/course-format';
 import type * as Y from 'yjs';
@@ -36,7 +37,12 @@ export interface SampleOptions {
 
 const TITLE: StyleInit = { text: { size: 40 } };
 // Neutral: the same panel frames correct and incorrect feedback, so it must not look like either.
-const PANEL: StyleInit = { fill: '#F8FAFC', stroke: '#1E40AF', strokeWidth: 2, cornerRadius: 12 };
+const PANEL: StyleInit = {
+  fill: roleColour('background'),
+  stroke: roleColour('primary'),
+  strokeWidth: 2,
+  cornerRadius: 12,
+};
 
 function paragraph(text: string, marks?: TextMarks, extra: Partial<Paragraph> = {}): Paragraph {
   return {

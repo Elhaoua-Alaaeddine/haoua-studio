@@ -1,11 +1,12 @@
-import type {
-  Action,
-  BoxStyle,
-  CourseSettings,
-  ObjectType,
-  SlideKind,
-  TextStyle,
-  TriggerEvent,
+import {
+  type Action,
+  type BoxStyle,
+  type CourseSettings,
+  type ObjectType,
+  roleColour,
+  type SlideKind,
+  type TextStyle,
+  type TriggerEvent,
 } from '@haoua/course-format';
 
 /** Storyline's default slide length when a slide has no media. */
@@ -36,7 +37,9 @@ export const DEFAULT_PUBLISH: PublishSettings = {
   reporting: 'passedFailed',
 };
 
-const BODY_TEXT: TextStyle = { size: 24, color: '#1F2937' };
+// Colours are roles (ADR 0015): the course's palette decides them, and the export resolves
+// them, so a client's colours reach every new object.
+const BODY_TEXT: TextStyle = { size: 24, color: roleColour('bodyText') };
 
 const PLAIN_BOX: BoxStyle = {
   fill: null,
@@ -51,10 +54,10 @@ const PLAIN_BOX: BoxStyle = {
 
 export const DEFAULT_STYLES: Record<Exclude<ObjectType, 'image' | 'hotspot'>, BoxStyle> = {
   text: PLAIN_BOX,
-  shape: { ...PLAIN_BOX, fill: '#E5E7EB', padding: 16, verticalAlign: 'middle' },
+  shape: { ...PLAIN_BOX, fill: roleColour('secondary'), padding: 16, verticalAlign: 'middle' },
   button: {
     ...PLAIN_BOX,
-    fill: '#1E40AF',
+    fill: roleColour('primary'),
     cornerRadius: 8,
     padding: 12,
     verticalAlign: 'middle',

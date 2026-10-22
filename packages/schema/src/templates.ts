@@ -4,6 +4,7 @@ import {
   type Language,
   type Rect,
   type RichText,
+  roleColour,
 } from '@haoua/course-format';
 import type { CourseDoc, QuestionType, StyleInit } from './course-doc';
 
@@ -36,7 +37,12 @@ export const INSTRUCTIONS = {
 } as const satisfies Record<string, Record<Language, string>>;
 
 // Neutral: the same panel frames correct and incorrect feedback (decision 28).
-const PANEL: StyleInit = { fill: '#F8FAFC', stroke: '#1E40AF', strokeWidth: 2, cornerRadius: 12 };
+const PANEL: StyleInit = {
+  fill: roleColour('background'),
+  stroke: roleColour('primary'),
+  strokeWidth: 2,
+  cornerRadius: 12,
+};
 
 function paragraphs(text: string, bold = false): RichText {
   return [

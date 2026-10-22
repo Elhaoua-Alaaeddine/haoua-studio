@@ -133,7 +133,8 @@ describe('layers and objects', () => {
       }),
     );
     expect(button.get('style')).toMatchObject({
-      fill: '#1E40AF',
+      // The default fill is a role (ADR 0015); the export resolves it.
+      fill: 'role:primary',
       cornerRadius: 30,
       text: { size: 18, color: '#FFFFFF' },
     });
