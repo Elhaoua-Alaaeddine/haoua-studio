@@ -131,6 +131,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Company details as bilingual course variables (client name, policy names, IT support email), insertable in any text and in the course title; the published zip name and manifest title use the resolved title
 - [ ] "Make a copy for a client": duplicate, apply kit, fill company details, publish
 - [ ] Pre-publish check warns about fixed colours that bypass the brand kit
+- [ ] Contrast warning: applying a kit and the pre-publish check warn about text whose contrast with what is behind it is below 4.5:1, with a Fix link; never a block, never an automatic colour change (user, 22 Oct)
 
 ### Animation engine, layouts and illustrations
 - [ ] Entrance/exit animation engine: fade, fly and float first (moved from Phase 2); directions mirror in Arabic (fly in from the left becomes from the right)

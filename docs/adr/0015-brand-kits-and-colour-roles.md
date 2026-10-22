@@ -40,11 +40,13 @@ Today every colour in a course is a fixed `#RRGGBB`, so rebranding means finding
 - The dialog lists the profiles in the folder, shows the current slide and every slide's thumbnail with the chosen profile, and applies it in one undo step.
 - Applying sets the colours, logos, fonts, the LMS standard, and the company details the course hasn't filled in. Text, layout and fixed colours stay.
 - Details the course has and the profile doesn't fill keep their values, and are listed.
+- Text that falls below 4.5:1 contrast with the profile's colours is listed before applying (see Export).
 
 **Export.**
 - `toCourseJson` resolves roles to `#RRGGBB`, logo slots to their pictures, and company details in the course title. course.json's format and the player don't change.
 - The published zip's name and the manifest's title use the resolved title (user, 21 Oct): our course titles include the client's name.
 - The pre-publish check warns about fixed colours, with a Fix link, so a course can be fully brandable.
+- Contrast (user, 22 Oct): applying a profile, and the pre-publish check, warn about text whose contrast with what is behind it is below 4.5:1 (WCAG AA for normal text), each with a Fix link. A warning only, never a block, and colours are never changed automatically: the author chose them. It protects courses rebranded for a client by someone who didn't design them.
 
 **Migration** (stage J1).
 - A schema migration turns colours equal to the defaults the starter, templates and sample use into roles.

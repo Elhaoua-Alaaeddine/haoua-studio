@@ -96,6 +96,7 @@ The working rules stay as they are: one stage per run, a summary and a stop at t
   - They work in the course title too (user, 21 Oct): our course titles include the client's name. The published zip's name and the manifest's title use the resolved title, so "{ClientName} Phishing basics" publishes as "Contoso Phishing basics".
 - **Make a copy for a client.** One dialog: a name and folder, the profile, then any company details the profile doesn't fill. It makes a new project (a copy with new IDs, as `.haouapkg` import does), applies everything and opens it. Publishing stays one click, in the profile's LMS standard.
 - **Pre-publish warning.** Fixed colours that bypass the profile are listed, with a Fix link.
+- **Contrast warning** (user, 22 Oct). Applying a profile, and the pre-publish check, list text whose contrast with what is behind it is below 4.5:1, with a Fix link. A warning, never a block; colours are never changed automatically.
 
 ### L. Animations, the timeline and layouts
 

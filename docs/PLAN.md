@@ -282,7 +282,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 **J2. Client profiles and brand kits** (ADR 0015)
 1. Client profile files in a shared folder chosen in Settings; logo slots; apply with a preview, including the LMS standard and default company details.
-2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; the fixed-colour warning.
+2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; the fixed-colour warning; a contrast warning below 4.5:1 when applying a kit and in the pre-publish check (a warning with a Fix link, never a block or an automatic change).
 
 **L. Animations, the timeline and layouts**
 1. Entrance/exit engine (fade, fly, float) with logical directions, reduced motion.
@@ -431,3 +431,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - Schema 2 is the first real migration: the colours the starter, templates and sample used become roles, by exact match only. New objects, the starter, the templates and the sample use roles.
   - Found while building it: the manifest's `schemaVersion` was never rewritten after a migration (ADR 0004). It now is, through a new `set_schema_version` command.
   - The player's own accent colour moves to J2, with client profiles, because it needs a course.json change.
+- **22 Oct 2026 (J1 checked by the user):**
+  - An older project looks the same, and changing Primary updates buttons and panel borders. A very light Primary makes white button text hard to read; that is the author's choice, so there is no automatic text colour.
+  - Added to J2: a contrast warning (below 4.5:1) when applying a kit and in the pre-publish check, with a Fix link, never a block or an automatic change.
+  - The player's accent moving to J2 is agreed. ADR 0015 and decision 40 stay Proposed until J2 is built and the user has applied a kit.
