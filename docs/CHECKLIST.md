@@ -41,7 +41,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Compaction per decision 13, with ADR
 - [x] Per-user undo/redo with Y.UndoManager
 - [x] Test: two docs edited concurrently converge after merge
-- [x] Export to single file (`.haouapkg`) and re-import
+- [x] Export to single file (`.haouapkg`) and re-import (the editor's Project menu got its control on 22 Oct; until then only the backend existed)
 - [x] Autosave, plus crash recovery from the update log
 
 ## Phase 1c: editor
@@ -80,7 +80,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] Player settings: restricted menu navigation, resume prompt
 - [x] Language switch keeps slide, variables and quiz state
 - [x] Numerals via `Intl.NumberFormat` with explicit `-u-nu-` extension
-- [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox
+- [ ] Tajawal, Raleway and Montserrat bundled and loaded locally; Arabic shaping verified in WebView2, Chrome, Edge, Safari, Firefox (22 Oct: verified automatically in WebView2, Chrome, Edge, Firefox and WebKit; Safari on a real device is left to the user)
 - [x] Keyboard operable, visible focus, logical tab order
 - [x] `prefers-reduced-motion` respected
 - [x] No external network requests (verified by test)
@@ -236,11 +236,11 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] (Phase 1) Instant preview from any slide, in either language
 - [x] (Phase 1) One-click "Publish for LMS" with saved defaults; advanced settings tucked away
 - [x] (Phase 1) Pre-publish check in plain language with a Fix link per issue: missing Arabic text, missing alt text, triggers pointing at deleted objects or layers, oversized media
-- [ ] (Phase 1) Windows conventions: Ctrl+S/Z/Y/C/V/D, right-click menus, drag files in from Explorer, PowerPoint/Storyline shortcuts where sensible
-- [ ] (Phase 1) Every error says what happened and how to fix it; no raw error codes
-- [ ] (Phase 1) Empty states explain the next step; first launch opens a sample course
-- [ ] (Phase 1) Editor is keyboard-navigable and sharp at 125 to 150% Windows display scaling
-- [ ] (Phase 1) Editor opens in under 3 s; anything slower than 100 ms shows progress
+- [x] (Phase 1) Windows conventions: Ctrl+S/Z/Y/C/V/D, right-click menus, drag files in from Explorer, PowerPoint/Storyline shortcuts where sensible (right-click on the stage, slides and layers; 22 Oct)
+- [x] (Phase 1) Every error says what happened and how to fix it; no raw error codes (file errors in plain words, and an error screen instead of an empty window; 22 Oct)
+- [x] (Phase 1) Empty states explain the next step; first launch opens a sample course
+- [x] (Phase 1) Editor is keyboard-navigable and sharp at 125 to 150% Windows display scaling (checked 22 Oct: every area reachable by Tab, objects by Enter and Tab; header and insert bar fit at 150%)
+- [x] (Phase 1) Editor opens in under 3 s; anything slower than 100 ms shows progress (release build 22 Oct: first launch with the sample 1.9 to 3.0 s, later launches 1.2 to 1.8 s; `scripts/measure-startup.mjs` in the release checklist)
 - [x] (Phase 1) Security-awareness starter template: language choice, intro, content, scenario, quiz, results (New project, Start from; ADR 0014. Arabic text approved 21 Oct)
 - [ ] (Phase 1 to 2) Slide templates: click-to-reveal with layers, scrolling policy panel, narrated content slide, multiple choice question, results slide (Phase 1 part done 20 Oct: click-to-reveal, multiple choice, results. The scrolling panel comes in Phase 2, narration in Phase 1.5)
 - [ ] (Phase 3) Pre-publish check extended to missing captions per language

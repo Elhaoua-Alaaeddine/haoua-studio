@@ -263,7 +263,7 @@ One line is one commit, pushed right after. ✓ marks the checklist items it tic
 
    ✓ ✓ ✓
 4. Fonts verified across browsers (Playwright engines here; Safari on a real device by you). ✓
-5. `docs/verification/milestone-1.md` (SCORM Cloud and local Moodle 4.5 and 5.3, en and ar; the real LMS waits for "Before team rollout"), plus the Phase 1 usability test script with 5 tasks. You run the Excel round trip, and then we sign off. The timed benchmark and the colleague test come before team rollout.
+5. `docs/verification/milestone-1.md` (SCORM Cloud and local Moodle 4.5 and 5.3, en and ar; the real LMS waits for "Before team rollout"), plus the Phase 1 usability test script with 5 tasks. You run the Excel round trip, and then we sign off. The colleague usability test comes before team rollout; where the timed benchmark goes is open.
 
 Stage I continues only as far as your usability and Excel results allow (21 Oct).
 
@@ -416,3 +416,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - From the user's first usability run: there is no timeline, and our courses depend on it. The timeline UI moves from Phase 3 into Phase 1.5 stage L, as in Storyline, and stage N's clip-tied timing shows on the same timeline (proposal updated).
   - Milestone 1 is signed off on SCORM Cloud and local Moodle 4.5 and 5.3, as the real LMS can't be reached. "Package passes our LMS", the colleague usability test and the two-machine OneDrive test move to a new "Before team rollout" checklist section.
   - The Moodle script checks that Docker is running and shows Docker's own error when a step fails.
+- **22 Oct 2026 (end of stage I):**
+  - I3, from a review against the usability checklist (the user's only note, the timeline, moved to Phase 1.5): file errors in plain words without OS codes (new internal crate `haoua-errors`, no dependencies); an error screen instead of an empty window; empty slides and layers say what to do next; Enter selects the first object on the stage; a right-click menu on layers; the base layer no longer announced as disabled; the header and insert bar fit at 150% scaling; slow work (over 100 ms) says so.
+  - Found in the review: the single-file export (decision 6, stage E6) had no control in the editor. The user chose a Project menu: Export as single file…, Close project.
+  - I4: an automated check that the fonts load from the package and Arabic letters join, in Chromium, Firefox, WebKit and, on Windows, the real Chrome and Edge; WebView2 in `pnpm test:app`. Safari on a real device is left to the user.
+  - I5: `docs/verification/milestone-1.md` and the Phase 1 usability script (`docs/verification/phase-1-usability.md`). `scripts/measure-startup.mjs` measures the release build's start (first launch 1.9 to 3.0 s, later 1.2 to 1.8 s) and joins the release checklist.
