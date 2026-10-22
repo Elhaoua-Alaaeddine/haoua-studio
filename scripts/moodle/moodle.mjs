@@ -62,11 +62,44 @@ function compose(v, args, options = {}) {
     HAOUA_MOODLE_PRIVATE_DIR: join(ROOT, 'private'),
   };
   const fileArgs = files.flatMap((file) => ['-f', file]);
-  return execFileSync('docker', ['compose', ...fileArgs, ...args], {
-    stdio: 'inherit',
+  // Output goes to the terminal unless the caller wants it (pipe) or not at all (quiet). Docker's
+  // errors are kept either way, so a failure shows what Docker said.
+  const capture = options.stdio === 'pipe' || options.quiet;
+  const result = spawnSync('docker', ['compose', ...fileArgs, ...args], {
     env,
-    ...options,
+    encoding: 'utf8',
+    stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+    maxBuffer: 64 * 1024 * 1024,
   });
+  if (result.error) throw new StepFailed(`Docker could not be run: ${result.error.message}`);
+  if (result.status !== 0) {
+    const said = capture ? (result.stderr || result.stdout || '').trim() : '';
+    throw new StepFailed(
+      `"docker compose ${args.join(' ')}" failed for Moodle ${v.name}.` +
+        (said ? `\nDocker said:\n${said}` : ' Docker’s message is above.'),
+    );
+  }
+  return result.stdout ?? '';
+}
+
+/** A step that failed, with what to tell the user; printed without a Node stack trace. */
+class StepFailed extends Error {}
+
+/** Stops with a plain sentence when Docker isn't installed or its engine isn't running. */
+function requireDocker() {
+  const info = spawnSync('docker', ['info', '--format', '{{.ServerVersion}}'], {
+    encoding: 'utf8',
+  });
+  if (info.error) {
+    throw new StepFailed(
+      'Docker isn’t installed, or isn’t on the PATH. Install Docker Desktop, start it, then run this again.',
+    );
+  }
+  if (info.status !== 0) {
+    throw new StepFailed(
+      'Docker Desktop isn’t running. Start it, wait for the engine to start, then run this again.',
+    );
+  }
 }
 
 /** Runs PHP in the web server, from Moodle's folder. */
@@ -184,7 +217,7 @@ function up(name) {
 
 function stop(name, quiet = false) {
   if (!existsSync(DOCKER)) return;
-  compose(version(name), ['stop'], quiet ? { stdio: 'ignore' } : {});
+  compose(version(name), ['stop'], quiet ? { quiet: true } : {});
 }
 
 /** Removes the containers, the database and the code volume of one version. */
@@ -249,4 +282,14 @@ if (!commands[command]) {
   );
   process.exit(1);
 }
-commands[command]();
+try {
+  // Everything but cloning moodle-docker needs the Docker engine.
+  if (command !== 'get') requireDocker();
+  commands[command]();
+} catch (error) {
+  // A known failure is said plainly; anything else keeps its message, without a stack trace.
+  console.error(
+    error instanceof StepFailed ? error.message : `The Moodle script stopped: ${error.message}`,
+  );
+  process.exit(1);
+}

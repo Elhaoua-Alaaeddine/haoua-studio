@@ -38,7 +38,7 @@ It isn't in CI or the pre-push hook: it needs Docker and takes a few minutes per
 
 ## Running it
 
-You need Docker Desktop, running, and Git.
+You need Docker Desktop, running, and Git. If Docker Desktop isn't running, the script says so and stops; when a Docker step fails, it prints what Docker said.
 
 | Command | What it does |
 | --- | --- |
