@@ -7,6 +7,8 @@ import type { ProjectBackend, ProjectContents } from './backend';
 export class MemoryProjectFolder {
   readonly logs = new Map<string, Uint8Array[]>();
   readonly snapshots = new Map<string, Uint8Array[]>();
+  /** The manifest's schema version, as the last migration recorded it. */
+  schemaVersion: number | null = null;
 
   /** A backend acting as one device. */
   device(deviceId: string): MemoryBackend {
@@ -42,5 +44,8 @@ export class MemoryBackend implements ProjectBackend {
     if (this.failWrites) throw new Error('The disk is full.');
     this.folder.snapshots.set(this.deviceId, [snapshot.slice()]);
     this.folder.logs.set(this.deviceId, []);
+  }
+  async recordSchemaVersion(version: number): Promise<void> {
+    this.folder.schemaVersion = version;
   }
 }

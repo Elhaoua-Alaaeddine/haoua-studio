@@ -35,6 +35,9 @@ export class TauriBackend implements ProjectBackend {
   async compact(snapshot: Uint8Array): Promise<void> {
     await invoke('compact_project', snapshot);
   }
+  async recordSchemaVersion(version: number): Promise<void> {
+    await invoke('set_schema_version', { schemaVersion: version });
+  }
 }
 
 /** This installation's device ID, created once on first run. */

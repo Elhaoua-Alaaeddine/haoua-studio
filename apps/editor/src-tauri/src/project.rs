@@ -9,8 +9,9 @@ use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
     CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
     create_project as store_create, ensure_device_id, export_package as store_export,
-    import_asset as store_import, import_asset_bytes as store_import_bytes,
+    find_manifest, import_asset as store_import, import_asset_bytes as store_import_bytes,
     import_package as store_import_package, open_project as store_open, read_project as store_read,
+    set_schema_version as store_set_schema_version,
 };
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{InvokeBody, Request, Response};
@@ -171,6 +172,17 @@ pub fn append_update(state: State<'_, AppState>, request: Request<'_>) -> Comman
     if let Some(writer) = project.writer.as_mut() {
         writer.append(update).map_err(message)?;
     }
+    Ok(())
+}
+
+/// Records the open project's schema version in its `.haoua` manifest after the editor
+/// migrated the course (ADR 0004): the manifest's only rewrite.
+#[tauri::command]
+pub fn set_schema_version(state: State<'_, AppState>, schema_version: u32) -> CommandResult<()> {
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    let manifest = find_manifest(&project.root).map_err(message)?;
+    store_set_schema_version(&manifest, schema_version).map_err(message)?;
     Ok(())
 }
 

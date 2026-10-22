@@ -79,7 +79,16 @@ export class ProjectSession {
     }, REMOTE_ORIGIN);
     const session = new ProjectSession(doc, backend, notes, options);
     // A new, empty project has no schema version yet; the editor sets the course up.
-    if (readSchemaVersion(doc) !== undefined) migrateDoc(doc);
+    if (readSchemaVersion(doc) !== undefined) {
+      const migrated = migrateDoc(doc);
+      // The manifest says which version the course is now (ADR 0004). The course itself
+      // opens either way; a failure is a note, and the next open tries again.
+      if (migrated.applied.length > 0) {
+        await backend.recordSchemaVersion(migrated.to).catch(() => {
+          session.notes.push('the manifest could not record the new schema version');
+        });
+      }
+    }
     if (contents.updates.length >= (options.compactAfterUpdates ?? COMPACT_AFTER_UPDATES)) {
       try {
         await session.compact();

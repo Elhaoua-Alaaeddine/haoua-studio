@@ -16,4 +16,6 @@ export interface ProjectBackend {
   append(update: Uint8Array): Promise<void>;
   /** Saves a snapshot of the whole course and retires this device's older logs (ADR 0005). */
   compact(snapshot: Uint8Array): Promise<void>;
+  /** Records the course's schema version in the manifest after a migration (ADR 0004). */
+  recordSchemaVersion(version: number): Promise<void>;
 }

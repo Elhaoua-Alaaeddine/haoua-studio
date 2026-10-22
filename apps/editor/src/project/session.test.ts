@@ -42,6 +42,36 @@ describe('ProjectSession', () => {
     );
   });
 
+  it('migrates an older course on opening, saves it, and records the version in the manifest', async () => {
+    const { folder, session, course, slide } = await savedProject();
+    const base = course.baseLayerId(slide);
+    const panel = course.addObject(slide, base, {
+      type: 'shape',
+      name: 'Panel',
+      rect: { x: 0, y: 0, width: 100, height: 100 },
+      style: { fill: '#F8FAFC' },
+    });
+    // As schema 1 saved it.
+    session.doc.getMap('meta').set('schemaVersion', 1);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(folder.schemaVersion).toBeNull();
+
+    const reopened = await ProjectSession.open(folder.device('devAAAAAAAAA'));
+    expect(reopened.doc.getMap('meta').get('schemaVersion')).toBe(2);
+    expect(folder.schemaVersion).toBe(2);
+    const stored = new CourseDoc(reopened.doc).storedStyle({
+      slideId: slide,
+      layerId: base,
+      objectId: panel,
+    });
+    expect(stored?.fill).toBe('role:background');
+    // The migration is saved like any edit: the next open has nothing left to migrate.
+    await vi.advanceTimersByTimeAsync(1000);
+    folder.schemaVersion = null;
+    await ProjectSession.open(folder.device('devAAAAAAAAA'));
+    expect(folder.schemaVersion).toBeNull();
+  });
+
   it('batches quick edits and waits for a pause before writing', async () => {
     const { folder, course } = await savedProject();
     course.addSlide({ title: { en: 'Second' } });

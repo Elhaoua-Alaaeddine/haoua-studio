@@ -11,6 +11,7 @@ permissions = [
   "allow-read-project",
   "allow-append-update",
   "allow-compact-project",
+  "allow-set-schema-version",
   "allow-import-asset",
   "allow-import-asset-bytes",
   "allow-export-package",

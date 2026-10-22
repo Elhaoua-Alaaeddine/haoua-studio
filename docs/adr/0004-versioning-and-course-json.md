@@ -23,6 +23,7 @@ Adding an optional field bumps neither number: readers fill in defaults and igno
 - `migrateDoc` runs the missing steps in order, in one transaction with `MIGRATION_ORIGIN`, so a migration is never on anyone's undo stack. A gap in the chain stops before changing anything.
 - Two devices can migrate the same course before syncing, so a migration must converge: set map keys to values computed from existing data, never append to arrays, and never create a nested type another device may create too. A new collection becomes a new top-level type, since those are shared by name.
 - After a migration the `.haoua` manifest's `schemaVersion` is rewritten. That is one of the two moments the manifest is written, which keeps it single-writer.
+  - Wired in stage J1 (22 Oct 2026), with the first real migration: after opening runs a migration, the editor calls `set_schema_version`, which rewrites the manifest only when its version differs. A failure is logged, and the next open tries again.
 - A device running an older app that receives updates with a higher `schemaVersion` stops editing and asks the user to update. Loading and sync enforce this.
 
 **course.json.** `toCourseJson(doc)` turns the document into the types in `@haoua/course-format`:

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-set-schema-version"
+description = "Enables the set_schema_version command without any pre-configured scope."
+commands.allow = ["set_schema_version"]
+
+[[permission]]
+identifier = "deny-set-schema-version"
+description = "Denies the set_schema_version command without any pre-configured scope."
+commands.deny = ["set_schema_version"]

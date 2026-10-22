@@ -426,3 +426,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - An audit of every ticked Phase 0 and Phase 1 item found nothing else unreachable: each is in the editor's UI, or internal on purpose (`docs/verification/milestone-1.md`).
   - The real-LMS test account and the timed benchmark move to "Before team rollout".
   - Milestone 1 is signed off on SCORM Cloud and local Moodle 4.5 and 5.3. Phase 1.5 starts with stage J1.
+- **22 Oct 2026 (end of stage J1):**
+  - Colour roles are built (ADR 0015, "Stage J1 as built"): a colour is `#RRGGBB` or `role:<name>` with an optional tint, in object styles and in text. The palette is edited in Course settings, Colours, and kept in the document; course.json and the player are unchanged because export resolves roles.
+  - Schema 2 is the first real migration: the colours the starter, templates and sample used become roles, by exact match only. New objects, the starter, the templates and the sample use roles.
+  - Found while building it: the manifest's `schemaVersion` was never rewritten after a migration (ADR 0004). It now is, through a new `set_schema_version` command.
+  - The player's own accent colour moves to J2, with client profiles, because it needs a course.json change.
