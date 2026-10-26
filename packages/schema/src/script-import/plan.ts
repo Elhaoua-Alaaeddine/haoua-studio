@@ -1,5 +1,6 @@
-import type { Language, LocalizedText } from '@haoua/course-format';
+import type { Language, LocalizedText, RichText } from '@haoua/course-format';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
+import { planMarked, usesMarkers } from './markers';
 import { type Pairing, pairLines, type SegmentDraft } from './pair';
 import { linesToRich, type Placeholders } from './rich';
 import {
@@ -21,6 +22,8 @@ export interface ScriptPlan {
   /** From the results row, when both languages agree (or only one gives it). */
   passMark: number | null;
   issues: ScriptIssue[];
+  /** The script uses the writing convention's markers and was imported by them. */
+  marked: boolean;
 }
 
 export type PlannedSlideKind = 'content' | 'question' | 'scenario' | 'result';
@@ -34,6 +37,8 @@ export interface PlannedSlide {
   pairing: Pairing;
   question?: PlannedQuestion;
   scenario?: PlannedScenario;
+  /** `[SCREEN]` blocks of a marked script: on-screen text, one text box each. */
+  screen?: Array<Record<Language, RichText>>;
 }
 
 export interface PlannedQuestion {
@@ -59,7 +64,10 @@ export type ScriptIssue =
   | { kind: 'optionsDiffer'; slide: number }
   | { kind: 'passMarkDisagrees'; slide: number }
   | { kind: 'unknownPlaceholder'; slide: number; name: string }
-  | { kind: 'unrecognisedRow'; row: number };
+  | { kind: 'unrecognisedRow'; row: number }
+  | { kind: 'markersDiffer'; slide: number }
+  | { kind: 'unmarkedLines'; slide: number }
+  | { kind: 'slidesDiffer'; en: number; ar: number };
 
 export class NoScriptTableError extends Error {
   constructor() {
@@ -89,6 +97,23 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
   if (!table) throw new NoScriptTableError();
   const columns = languageColumns(table);
   const issues: ScriptIssue[] = [];
+  if (usesMarkers(table)) {
+    const seen = new Set<string>();
+    const marked = planMarked(
+      table,
+      columns,
+      (slide) => ({
+        variableId: (name) => options.variableId?.(name),
+        onUnknown: (name) => {
+          if (seen.has(`${slide}:${name}`)) return;
+          seen.add(`${slide}:${name}`);
+          issues.push({ kind: 'unknownPlaceholder', slide, name });
+        },
+      }),
+      issues,
+    );
+    return { ...marked, issues, marked: true };
+  }
   const slides: PlannedSlide[] = [];
   let passMarks: { en: number | null; ar: number | null; slide: number } | null = null;
 
@@ -142,7 +167,7 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
     if (en !== null && ar !== null && en !== ar) issues.push({ kind: 'passMarkDisagrees', slide });
     else mark = en ?? ar;
   }
-  return { slides, passMark: mark, issues };
+  return { slides, passMark: mark, issues, marked: false };
 }
 
 // The table ------------------------------------------------------------------------------------

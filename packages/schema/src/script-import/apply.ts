@@ -44,6 +44,33 @@ export function applyScriptPlan(
   });
 }
 
+/** A marked script's `[SCREEN]` blocks, one text box each, under the title. */
+function addScreenText(
+  course: CourseDoc,
+  slideId: string,
+  blocks: ReadonlyArray<Record<'en' | 'ar', RichText>>,
+): void {
+  if (!blocks.length) return;
+  const stage = course.stageSize();
+  const sx = stage.width / 1280;
+  const sy = stage.height / 720;
+  const top = 170;
+  const height = Math.max(60, Math.floor((680 - top) / blocks.length) - 20);
+  blocks.forEach((content, index) => {
+    course.addObject(slideId, course.baseLayerId(slideId), {
+      type: 'text',
+      name: `Screen text ${index + 1}`,
+      rect: {
+        x: Math.round(80 * sx),
+        y: Math.round((top + index * (height + 20)) * sy),
+        width: Math.round(1120 * sx),
+        height: Math.round(height * sy),
+      },
+      content,
+    });
+  });
+}
+
 function setTitle(course: CourseDoc, slideId: string, title: LocalizedText): void {
   for (const language of LANGUAGES) course.setSlideTitle(slideId, language, title[language]);
 }
@@ -108,6 +135,7 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       const index = afterId === null ? ids.length : ids.indexOf(afterId) + 1;
       const id = course.addSlide({ title: slide.title, index });
       addTitle(course, id, slide.title.en, slide.title.ar);
+      addScreenText(course, id, slide.screen ?? []);
       return id;
     }
   }

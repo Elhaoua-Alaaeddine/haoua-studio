@@ -1,0 +1,237 @@
+import type { Language, LocalizedText, RichText } from '@haoua/course-format';
+import { cellLines, type ScriptLine, withoutStart } from './lines';
+import type { SegmentDraft } from './pair';
+import type { PlannedSlide, ScriptIssue } from './plan';
+import { linesToRich, type Placeholders } from './rich';
+import type { WordTable } from './word';
+
+/**
+ * The writing convention (stage K, user 21 Oct): a marker starts a line, the same ASCII
+ * marker in both columns. A script that uses `[SLIDE]` imports strictly by its markers:
+ * - `[SLIDE] Title` starts a slide;
+ * - `[SCREEN]` on-screen text and `[VO]` narration, each for the lines after it;
+ * - `[Q]`, `[A]`, `[B]`… and `[CORRECT] B` a question;
+ * - `[SCENARIO]`, `[OPTION A]` and `[OUTCOME A]` a scenario;
+ * - `[PASS] 80%` the pass mark.
+ * Slides pair by order in each column; within a slide, both languages must use the same
+ * markers in the same order, or the slide is kept whole and listed.
+ */
+const MARKER =
+  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
+
+type Marker = string;
+
+interface Section {
+  marker: Marker;
+  /** The marker's own line, without the marker; then the lines after it. */
+  lines: ScriptLine[];
+}
+
+interface MarkedSlide {
+  title: string;
+  sections: Section[];
+  /** Lines before the first marker, after `[SLIDE]`. */
+  unmarked: ScriptLine[];
+}
+
+function markerOf(line: ScriptLine): { marker: Marker; rest: ScriptLine | null } | null {
+  const match = line.text.match(MARKER);
+  if (!match) return null;
+  const marker = (match[1] ?? '').toUpperCase().replace(/\s+/g, ' ');
+  const rest = withoutStart(line, match[0].length);
+  return { marker, rest: rest.text ? rest : null };
+}
+
+/** True when the script uses the convention: a line starting with `[SLIDE]`. */
+export function usesMarkers(table: WordTable): boolean {
+  return table.rows.some((row) =>
+    row.some((cell) => cellLines(cell).some((line) => markerOf(line)?.marker === 'SLIDE')),
+  );
+}
+
+function slidesOf(lines: readonly ScriptLine[]): MarkedSlide[] {
+  const slides: MarkedSlide[] = [];
+  for (const line of lines) {
+    const found = markerOf(line);
+    if (found?.marker === 'SLIDE') {
+      slides.push({ title: found.rest?.text ?? '', sections: [], unmarked: [] });
+      continue;
+    }
+    const slide = slides[slides.length - 1];
+    if (!slide) continue;
+    if (found) slide.sections.push({ marker: found.marker, lines: found.rest ? [found.rest] : [] });
+    else {
+      const section = slide.sections[slide.sections.length - 1];
+      if (section) section.lines.push(line);
+      else slide.unmarked.push(line);
+    }
+  }
+  return slides;
+}
+
+const text = (lines: readonly ScriptLine[]) =>
+  lines
+    .map((line) => line.text)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export interface MarkedPlan {
+  slides: PlannedSlide[];
+  passMark: number | null;
+}
+
+export function planMarked(
+  table: WordTable,
+  columns: { en: number; ar: number },
+  placeholdersFor: (slide: number) => Placeholders,
+  issues: ScriptIssue[],
+): MarkedPlan {
+  const column = (index: number) => table.rows.flatMap((row) => cellLines(row[index] ?? []));
+  const en = slidesOf(column(columns.en));
+  const ar = slidesOf(column(columns.ar));
+  if (en.length !== ar.length) issues.push({ kind: 'slidesDiffer', en: en.length, ar: ar.length });
+  const slides: PlannedSlide[] = [];
+  let passMark: number | null = null;
+  const empty: MarkedSlide = { title: '', sections: [], unmarked: [] };
+
+  for (let index = 0; index < Math.max(en.length, ar.length); index++) {
+    const number = index + 1;
+    const left = en[index] ?? empty;
+    const right = ar[index] ?? empty;
+    const placeholders = placeholdersFor(number);
+    const rich = (lines: readonly ScriptLine[]) => linesToRich(lines, placeholders);
+    const title: LocalizedText = { en: left.title, ar: right.title };
+    if (left.unmarked.length || right.unmarked.length)
+      issues.push({ kind: 'unmarkedLines', slide: number });
+    for (const [language, slide] of [
+      ['en', left],
+      ['ar', right],
+    ] as const) {
+      if (!slide.sections.length && (language === 'en' ? right : left).sections.length) {
+        issues.push({ kind: 'missingLanguage', slide: number, language });
+      }
+    }
+    const sequence = (slide: MarkedSlide) =>
+      slide.sections.map((section) => section.marker).join(',');
+    const both = left.sections.length > 0 && right.sections.length > 0;
+    if (both && sequence(left) !== sequence(right)) {
+      issues.push({ kind: 'markersDiffer', slide: number });
+      const all = (slide: MarkedSlide) => [
+        ...slide.unmarked,
+        ...slide.sections.flatMap((s) => s.lines),
+      ];
+      slides.push({
+        number,
+        title,
+        kind: 'content',
+        pairing: 'none',
+        segments: [
+          {
+            kind: 'text',
+            level: 0,
+            paired: false,
+            text: { en: rich(all(left)), ar: rich(all(right)) },
+          },
+        ],
+        screen: [],
+      });
+      continue;
+    }
+    // Both languages have the same sections now (or one has none yet).
+    const shape = left.sections.length ? left : right;
+    const sections = shape.sections.map((section, at) => ({
+      marker: section.marker,
+      en: left.sections[at]?.lines ?? [],
+      ar: right.sections[at]?.lines ?? [],
+    }));
+    const segment = (
+      kind: SegmentDraft['kind'],
+      s: { en: ScriptLine[]; ar: ScriptLine[] },
+    ): SegmentDraft => ({
+      kind,
+      level: 0,
+      paired: true,
+      text: { en: rich(s.en), ar: rich(s.ar) },
+    });
+    const segments: SegmentDraft[] = [];
+    if (left.unmarked.length || right.unmarked.length) {
+      segments.push(segment('text', { en: left.unmarked, ar: right.unmarked }));
+    }
+    const screen: Array<Record<Language, RichText>> = [];
+    const choices: LocalizedText[] = [];
+    const options: LocalizedText[] = [];
+    let prompt: LocalizedText | null = null;
+    let situation: LocalizedText | null = null;
+    let correct: { en: string; ar: string } | null = null;
+    for (const section of sections) {
+      const words = { en: text(section.en), ar: text(section.ar) };
+      if (section.marker === 'VO') segments.push(segment('text', section));
+      else if (section.marker === 'SCREEN')
+        screen.push({ en: rich(section.en), ar: rich(section.ar) });
+      else if (section.marker === 'Q') {
+        prompt = words;
+        segments.push(segment('question', section));
+      } else if (/^[A-F]$/.test(section.marker)) {
+        choices.push(words);
+        segments.push(segment('choice', section));
+      } else if (section.marker === 'CORRECT') {
+        correct = { en: words.en.toUpperCase(), ar: words.ar.toUpperCase() };
+      } else if (section.marker === 'SCENARIO') {
+        situation = words;
+        segments.push(segment('text', section));
+      } else if (section.marker.startsWith('OPTION')) {
+        options.push(words);
+        segments.push(segment('option', section));
+      } else if (section.marker.startsWith('OUTCOME')) {
+        segments.push(segment('outcome', section));
+      } else if (section.marker === 'PASS') {
+        const value = Number(
+          (words.en || words.ar)
+            .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+            .match(/\d{1,3}/)?.[0],
+        );
+        if (Number.isFinite(value) && value <= 100) passMark = value;
+      }
+    }
+    const base = { number, title, pairing: 'full' as const, segments, screen };
+    if (prompt) {
+      const letter = (value: string | undefined) => {
+        const found = value?.match(/[A-F]/)?.[0];
+        return found ? found.charCodeAt(0) - 65 : null;
+      };
+      const fromEn = letter(correct?.en);
+      const fromAr = letter(correct?.ar);
+      if (fromEn !== null && fromAr !== null && fromEn !== fromAr)
+        issues.push({ kind: 'answerDisagrees', slide: number });
+      else if (fromEn === null && fromAr === null)
+        issues.push({ kind: 'answerMissing', slide: number, language: 'en' });
+      const chosen =
+        fromEn !== null && fromAr !== null && fromEn !== fromAr ? null : (fromEn ?? fromAr);
+      slides.push({
+        ...base,
+        kind: 'question',
+        question: {
+          prompt,
+          choices,
+          correct: chosen !== null && chosen < choices.length ? chosen : null,
+          trueFalse:
+            choices.length === 2 &&
+            /^true$/i.test(choices[0]?.en ?? '') &&
+            /^false$/i.test(choices[1]?.en ?? ''),
+        },
+      });
+    } else if (situation || options.length) {
+      slides.push({
+        ...base,
+        kind: 'scenario',
+        scenario: { prompt: situation ?? { en: '', ar: '' }, options },
+      });
+    } else if (sections.some((section) => section.marker === 'PASS')) {
+      slides.push({ ...base, kind: 'result' });
+    } else {
+      slides.push({ ...base, kind: 'content' });
+    }
+  }
+  return { slides, passMark };
+}

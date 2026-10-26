@@ -9,9 +9,13 @@ use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::Path;
 
+mod template;
+
 use haoua_xml::{Node, XmlError, parse, read_part, relationships};
 use serde::{Deserialize, Serialize};
 use zip::ZipArchive;
+
+pub use template::write_script_template;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -1,0 +1,47 @@
+# Writing a course script for Haoua Studio
+
+One page for script writers and translators. Haoua Studio imports the script, so the course is built from your words exactly as you wrote them.
+
+## The table
+
+- Start from the template: in Haoua Studio, **Project › Save the Word template for scripts…**, then open the `.dotx` in Word.
+- One table, two columns: **English on the left, Arabic on the right.**
+- Each slide is two rows: a header row with `[SLIDE]` and its title, then a row with its script.
+- Text outside the table isn't imported. Notes to the builder can go there.
+
+## Markers
+
+Start each line with a marker. Use **the same marker in both columns, in the same order**, typed in English letters in the Arabic column too.
+
+| Marker | What follows it |
+| --- | --- |
+| `[SLIDE] Title` | A new slide and its title (in the header row) |
+| `[SCREEN]` | Text learners read on the slide |
+| `[VO]` | Narration. Start a new `[VO]` for each part that will be recorded on its own |
+| `[Q]` | A question |
+| `[A]`, `[B]`, `[C]`… | Its answers, one per line |
+| `[CORRECT] B` | The right answer: the same letter in both columns, even in Arabic |
+| `[SCENARIO]` | A situation the learner must decide on |
+| `[OPTION A]`, `[OPTION B]`… | What the learner can choose |
+| `[OUTCOME A]`, `[OUTCOME B]`… | What happens after each option |
+| `[PASS] 80%` | The pass mark, on the results slide |
+
+A marker's text can be on its line or on the lines after it. Everything up to the next marker belongs to it.
+
+## Bullets and headings
+
+- Use Word's own bullets and numbering, in both languages.
+- Keep each point and its explanation together, the same way in both columns: one `[VO]` for each point.
+- If the Arabic needs a different number of points from the English, tell the course builder. Haoua lists the slide so the two can be matched.
+
+## Company details
+
+Never write a client's name or details. Write a placeholder in curly brackets, the same in both columns: `{ClientName}`, `{ITSupportEmail}`, `{PolicyName}`. The course fills them in for each client, and a script with placeholders can be shared, or given to an approved AI tool, without client information.
+
+## Scripts without markers
+
+Older scripts without markers still import. Haoua pairs the two columns as best it can and lists anything it isn't sure of, but markers are faster and certain.
+
+## Translators: the Excel translation table
+
+In a cell, **Alt+Enter twice** starts a new paragraph, and **Alt+Enter once** starts a new line in the same paragraph. Bold, italic, underline and colour are kept; font and size are not.

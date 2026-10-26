@@ -224,3 +224,48 @@ fn serialises_for_the_editor_in_camel_case_without_empty_fields() {
         r#"{"blocks":[{"type":"paragraph","rightToLeft":true,"runs":[{"text":"Hi"}]}]}"#
     );
 }
+
+#[test]
+fn the_script_template_reads_back_as_a_two_column_table_with_every_marker() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("Script template.dotx");
+    haoua_docx::write_script_template(&path).unwrap();
+    let doc = haoua_docx::read_document(&path).unwrap();
+    let table = doc
+        .blocks
+        .iter()
+        .find_map(|block| match block {
+            Block::Table(table) => Some(table),
+            Block::Paragraph(_) => None,
+        })
+        .expect("a table");
+    assert!(table.rows.iter().all(|row| row.len() == 2));
+    let text = |column: usize| -> String {
+        table
+            .rows
+            .iter()
+            .flat_map(|row| paragraphs(&row[column]))
+            .map(|p| p.runs.iter().map(|r| r.text.as_str()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    for marker in [
+        "[SLIDE]",
+        "[SCREEN]",
+        "[VO]",
+        "[Q]",
+        "[A]",
+        "[B]",
+        "[CORRECT]",
+        "[SCENARIO]",
+        "[OPTION A]",
+        "[OUTCOME A]",
+        "[PASS]",
+    ] {
+        assert!(text(0).contains(marker), "English column lacks {marker}");
+        assert!(text(1).contains(marker), "Arabic column lacks {marker}");
+    }
+    // The Arabic column reads right to left.
+    let arabic = paragraphs(&table.rows[1][1])[0];
+    assert!(arabic.right_to_left);
+}

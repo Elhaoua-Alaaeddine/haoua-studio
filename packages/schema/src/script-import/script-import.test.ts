@@ -446,3 +446,98 @@ describe('applying a script import', () => {
     expect(course.roots.segments.size).toBe(0);
   });
 });
+
+describe('importing a script that uses the writing convention', () => {
+  const marked = (rows: Array<[WordBlock[], WordBlock[]]>): WordDocument => ({
+    blocks: [{ type: 'table', rows: rows.map(([en, ar]) => [en, ar]) }],
+  });
+
+  it('imports by its markers: slides, narration, on-screen text, a question and the pass mark', () => {
+    const result = planScriptImport(
+      marked([
+        [[p('[SLIDE] Passwords')], [p('[SLIDE] كلمات المرور')]],
+        [
+          [
+            p('[SCREEN] Use a passphrase'),
+            p('[VO] A long passphrase is easier to remember.'),
+            p('[VO]'),
+            p('And harder to guess.'),
+          ],
+          [
+            p('[SCREEN] استخدم عبارة مرور'),
+            p('[VO] العبارة الطويلة أسهل في التذكر.'),
+            p('[VO]'),
+            p('وأصعب في التخمين.'),
+          ],
+        ],
+        [[p('[SLIDE] Check')], [p('[SLIDE] تحقق')]],
+        [
+          [
+            p('[Q] Which is strongest?'),
+            p('[A] password1'),
+            p('[B] three-random-words'),
+            p('[CORRECT] B'),
+          ],
+          [
+            p('[Q] أيها الأقوى؟'),
+            p('[A] password1'),
+            p('[B] three-random-words'),
+            p('[CORRECT] B'),
+          ],
+        ],
+        [
+          [p('[SLIDE] Results'), p('[PASS] 75%')],
+          [p('[SLIDE] النتائج'), p('[PASS] ٧٥٪')],
+        ],
+      ]),
+    );
+    expect(result.marked).toBe(true);
+    expect(result.issues).toEqual([]);
+    expect(result.passMark).toBe(75);
+    const [content, question, results] = result.slides;
+    expect(content).toMatchObject({
+      kind: 'content',
+      title: { en: 'Passwords', ar: 'كلمات المرور' },
+    });
+    expect(content?.segments.map((s) => text(s.text.en))).toEqual([
+      'A long passphrase is easier to remember.',
+      'And harder to guess.',
+    ]);
+    expect(content?.screen?.map((s) => text(s.ar))).toEqual(['استخدم عبارة مرور']);
+    expect(question?.question).toMatchObject({ prompt: { en: 'Which is strongest?' }, correct: 1 });
+    expect(question?.segments.map((s) => s.kind)).toEqual(['question', 'choice', 'choice']);
+    expect(results?.kind).toBe('result');
+  });
+
+  it('keeps a slide whole when the languages use different markers, and lists it', () => {
+    const result = planScriptImport(
+      marked([
+        [
+          [p('[SLIDE] Tips'), p('[VO] One.'), p('[VO] Two.')],
+          [p('[SLIDE] نصائح'), p('[VO] واحد واثنان.')],
+        ],
+      ]),
+    );
+    expect(result.slides[0]?.segments).toEqual([expect.objectContaining({ paired: false })]);
+    expect(result.issues).toEqual([{ kind: 'markersDiffer', slide: 1 }]);
+  });
+
+  it('puts each [SCREEN] block on the slide as a text box under the title', () => {
+    const { course } = newTestCourse();
+    const result = planScriptImport(
+      marked([
+        [
+          [p('[SLIDE] Tips'), p('[SCREEN] Lock it'), p('[SCREEN] Report it')],
+          [p('[SLIDE] نصائح'), p('[SCREEN] اقفله'), p('[SCREEN] أبلغ عنه')],
+        ],
+      ]),
+    );
+    const [id] = applyScriptPlan(course, result);
+    const names = course
+      .objectIds(id as string, course.baseLayerId(id as string))
+      .map((objectId) =>
+        course.object(id as string, course.baseLayerId(id as string), objectId).get('name'),
+      );
+    expect(names).toEqual(['Title', 'Screen text 1', 'Screen text 2']);
+  });
+});
