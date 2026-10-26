@@ -1,0 +1,95 @@
+import type { ScriptLine } from './lines';
+
+/**
+ * Heading-aware grouping (stage K, measured on our scripts): a cell's lines become groups
+ * first, then points inside each group. A group is a block of paragraphs, a heading with what
+ * follows it, or a bullet or numbered point with the paragraphs under it. Points under a
+ * heading, and bullets under a numbered point, are that group's children.
+ */
+export interface ScriptNode {
+  kind: 'block' | 'heading' | 'bullet' | 'number';
+  /** The first line is bold. */
+  bold: boolean;
+  lines: ScriptLine[];
+  children: ScriptNode[];
+}
+
+/** Lines that end a sentence are not headings, however short. */
+const SENTENCE_END = /[.!]["”»']?$/;
+const STRONG_HEADING_MAX = 90;
+const WEAK_HEADING_MAX = 60;
+/** An Arabic point's explanation, written as a list item under a bold one. */
+const BODY_AS_ITEM_MIN = 40;
+
+export function groupLines(lines: readonly ScriptLine[]): ScriptNode[] {
+  const top: ScriptNode[] = [];
+  let heading: ScriptNode | null = null;
+  let item: ScriptNode | null = null;
+  let child: ScriptNode | null = null;
+  const node = (kind: ScriptNode['kind'], line: ScriptLine): ScriptNode => ({
+    kind,
+    bold: line.bold,
+    lines: [line],
+    children: [],
+  });
+
+  lines.forEach((line, index) => {
+    const next = lines[index + 1];
+    if (line.list) {
+      // A sentence written as a list item right after a bold point with nothing under it yet
+      // is that point's explanation (Arabic writers do this).
+      if (
+        item?.bold &&
+        item.lines.length === 1 &&
+        item.children.length === 0 &&
+        !line.bold &&
+        line.text.length > BODY_AS_ITEM_MIN
+      ) {
+        item.lines.push(line);
+        return;
+      }
+      const point = node(line.list, line);
+      if (line.list === 'bullet' && item?.kind === 'number') {
+        item.children.push(point);
+        child = point;
+        return;
+      }
+      if (heading) heading.children.push(point);
+      else top.push(point);
+      item = point;
+      child = null;
+      return;
+    }
+    const strong = line.styledHeading || (line.bold && line.text.length <= STRONG_HEADING_MAX);
+    const weak =
+      !line.bold && line.text.length <= WEAK_HEADING_MAX && !SENTENCE_END.test(line.text);
+    // Inside a point, a short line is its sub-heading or first line, unless points follow it.
+    const isHeading =
+      next !== undefined &&
+      (strong || (weak && (!item || (item.kind === 'bullet' && next.list !== null))));
+    if (isHeading) {
+      heading = node('heading', line);
+      top.push(heading);
+      item = null;
+      child = null;
+      return;
+    }
+    if (item) {
+      (child ?? item).lines.push(line);
+      return;
+    }
+    if (heading) {
+      heading.lines.push(line);
+      return;
+    }
+    const last = top[top.length - 1];
+    if (last?.kind === 'block') last.lines.push(line);
+    else top.push(node('block', line));
+  });
+  return top;
+}
+
+/** Every line of a node and its children, in order. */
+export function nodeLines(node: ScriptNode): ScriptLine[] {
+  return [...node.lines, ...node.children.flatMap(nodeLines)];
+}

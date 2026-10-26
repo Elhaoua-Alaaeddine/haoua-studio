@@ -1,0 +1,448 @@
+import { plainText, type RichText } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { newTestCourse } from '../test-utils';
+import { createUndoManager } from '../undo';
+import { applyScriptPlan } from './apply';
+import { NoScriptTableError, type PlanOptions, planScriptImport } from './plan';
+import type { WordBlock, WordDocument, WordParagraph, WordRun } from './word';
+
+// Synthetic scripts shaped like ours: a two-column table, a header row per slide.
+
+const p = (text: string, extra: Partial<WordParagraph> = {}): WordParagraph => ({
+  type: 'paragraph',
+  runs: [{ text }],
+  ...extra,
+});
+const bold = (text: string): WordParagraph => ({ type: 'paragraph', runs: [{ text, bold: true }] });
+const runs = (...list: WordRun[]): WordParagraph => ({ type: 'paragraph', runs: list });
+const item = (text: string, numbered = false, isBold = false): WordParagraph => ({
+  type: 'paragraph',
+  list: { level: 0, numbered },
+  runs: [{ text, bold: isBold }],
+});
+const green = (text: string): WordParagraph => runs({ text, color: '#00B050' });
+
+type Slide = [string, string, WordBlock[], WordBlock[]];
+
+function script(
+  slides: Slide[],
+  options: { arabicFirst?: boolean; before?: WordBlock[][][] } = {},
+): WordDocument {
+  const rows: WordBlock[][][] = [...(options.before ?? [])];
+  for (const [enHeader, arHeader, en, ar] of slides) {
+    rows.push([[p(enHeader)], [p(arHeader)]], [en, ar]);
+  }
+  const ordered = options.arabicFirst ? rows.map(([en, ar]) => [ar ?? [], en ?? []]) : rows;
+  return { blocks: [p('Course script'), { type: 'table', rows: ordered }] };
+}
+
+const text = (rich: RichText | undefined) => plainText(rich ?? []);
+
+function plan(slides: Slide[], options: PlanOptions = {}) {
+  return planScriptImport(script(slides), options);
+}
+
+describe('planning a script import', () => {
+  it('finds the slides by their header rows, in either column order, with titles in both languages', () => {
+    const doc = script(
+      [
+        ['Slide 1: Welcome', 'الشريحة 1: مرحبا', [p('Hello.')], [p('أهلاً.')]],
+        [
+          'Question 1',
+          'السؤال 1',
+          [p('Is it safe?'), p('A. Yes\nB. No'), p('Correct answer: B')],
+          [p('هل هو آمن؟'), p('أ- نعم'), green('ب- لا')],
+        ],
+        [
+          'Slide 3: Results',
+          'الشريحة : النتائج',
+          [p('Passing Score: 80%')],
+          [p('درجة النجاح: 80%')],
+        ],
+      ],
+      { arabicFirst: true, before: [[[p('English')], [p('Arabic')]]] },
+    );
+    const result = planScriptImport(doc);
+    expect(result.slides.map((s) => [s.kind, s.title.en, s.title.ar])).toEqual([
+      ['content', 'Welcome', 'مرحبا'],
+      ['question', 'Question 1', 'السؤال 1'],
+      ['result', 'Results', 'النتائج'],
+    ]);
+    expect(result.passMark).toBe(80);
+    expect(result.issues).toEqual([]);
+  });
+
+  it('pairs an English heading and body in one paragraph with an Arabic bold heading and its body', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Passwords',
+        'الشريحة 1: كلمات المرور',
+        [
+          p('Strong passwords\nUse at least twelve characters.'),
+          p('Lock your screen\nPress Windows+L when you leave.'),
+        ],
+        [
+          bold('كلمات مرور قوية'),
+          p('استخدم اثني عشر حرفاً على الأقل.'),
+          bold('اقفل شاشتك'),
+          p('اضغط ويندوز+L عند مغادرتك.'),
+        ],
+      ],
+    ]);
+    const [slide] = slides;
+    expect(slide?.pairing).toBe('full');
+    expect(slide?.segments.map((s) => [s.kind, s.level, s.paired])).toEqual([
+      ['text', 0, true],
+      ['text', 0, true],
+    ]);
+    expect(text(slide?.segments[0]?.text.en)).toBe(
+      'Strong passwords\nUse at least twelve characters.',
+    );
+    expect(text(slide?.segments[0]?.text.ar)).toBe(
+      'كلمات مرور قوية\nاستخدم اثني عشر حرفاً على الأقل.',
+    );
+    // The English line break stays a line break inside one paragraph.
+    expect(slide?.segments[0]?.text.en).toHaveLength(1);
+    expect(issues).toEqual([]);
+  });
+
+  it('keeps an Arabic explanation written as a list item with the bold point above it', () => {
+    const { slides } = plan([
+      [
+        'Slide 1: Report it',
+        'الشريحة 1: أبلغ عنه',
+        [
+          item('Report it\nTell the IT team at once, even if you are not sure.', true),
+          item('Change your password\nDo it from a device you trust.', true),
+        ],
+        [
+          item('أبلغ عنه', true, true),
+          item('أخبر فريق تقنية المعلومات فوراً، حتى لو لم تكن متأكداً مما حدث.', true),
+          item('غيّر كلمة المرور', true, true),
+          item('افعل ذلك من جهاز تثق به ولا يستخدمه أحد غيرك في العمل.', true),
+        ],
+      ],
+    ]);
+    expect(slides[0]?.pairing).toBe('full');
+    expect(slides[0]?.segments.map((s) => s.kind)).toEqual(['point', 'point']);
+  });
+
+  it('makes typed bullets under a typed number that point’s own, paired one by one', () => {
+    const { slides } = plan([
+      [
+        'Slide 1: Check',
+        'الشريحة 1: تحقق',
+        [p('1. Check the sender'), p('• Name'), p('• Address'), p('2. Check the link')],
+        [
+          item('تحقق من المرسل', true, true),
+          item('الاسم'),
+          item('العنوان'),
+          item('تحقق من الرابط', true, true),
+        ],
+      ],
+    ]);
+    expect(slides[0]?.segments.map((s) => [s.kind, s.level])).toEqual([
+      ['point', 0],
+      ['point', 1],
+      ['point', 1],
+      ['point', 0],
+    ]);
+    expect(text(slides[0]?.segments[1]?.text.en)).toBe('Name');
+  });
+
+  it('keeps points that don’t pair with their heading, and lists the slide', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Recap',
+        'الشريحة 1: الخلاصة',
+        [
+          p('Remember:'),
+          item('Lock your screen.'),
+          item('Report odd emails.'),
+          item('Use strong passwords.'),
+        ],
+        [
+          p('تذكر:'),
+          item('اقفل شاشتك.'),
+          item('أبلغ عن الرسائل الغريبة.'),
+          p('استخدم كلمات مرور قوية.'),
+        ],
+      ],
+    ]);
+    expect(slides[0]?.pairing).toBe('groups');
+    expect(slides[0]?.segments).toHaveLength(1);
+    expect(slides[0]?.segments[0]?.text.en.at(-1)).toMatchObject({ type: 'bulletList' });
+    expect(issues).toEqual([{ kind: 'pointsTogether', slide: 1 }]);
+  });
+
+  it('keeps a slide whose groups don’t pair as one unpaired segment, for the pairing view', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Two ideas',
+        'الشريحة 1: فكرتان',
+        [bold('First idea'), p('Its explanation.'), bold('Second idea'), p('Another one.')],
+        [bold('الفكرة الأولى'), p('شرحها والفكرة الثانية معاً.')],
+      ],
+    ]);
+    expect(slides[0]?.pairing).toBe('none');
+    expect(slides[0]?.segments).toHaveLength(1);
+    expect(slides[0]?.segments[0]).toMatchObject({ kind: 'text', paired: false });
+    expect(text(slides[0]?.segments[0]?.text.en)).toBe(
+      'First idea\nIts explanation.\nSecond idea\nAnother one.',
+    );
+    expect(issues).toEqual([{ kind: 'unpaired', slide: 1 }]);
+  });
+
+  it('reads questions: choices on their own lines or in one, the right answer cross-checked', () => {
+    const { slides, issues } = plan([
+      [
+        'Question 1',
+        'السؤال 1',
+        [
+          p('Which password is strongest?'),
+          p('A. password1\nB. Summer2024\nC. correct-horse-battery-staple\nD. 123456'),
+          p('Correct answer: C'),
+        ],
+        [
+          p('أي كلمة مرور هي الأقوى؟'),
+          p('أ- password1'),
+          p('ب- Summer2024'),
+          green('ج- correct-horse-battery-staple'),
+          p('د- 123456'),
+        ],
+      ],
+      [
+        'Q2',
+        'س 2',
+        [
+          p('Is a USB stick found in the car park safe?'),
+          p('A. Yes B. No'),
+          p('Correct Answer: B'),
+        ],
+        [p('هل الذاكرة التي وجدتها في الموقف آمنة؟'), green('أ- نعم'), p('ب- لا')],
+      ],
+      [
+        'Q3',
+        'س 3',
+        [p('Phishing only happens by email.'), p('A. True\nB. False'), p('Correct answer: B')],
+        [p('التصيّد يحدث بالبريد فقط.'), p('أ- صح'), green('ب- خطأ')],
+      ],
+    ]);
+    const [first, second, third] = slides;
+    expect(first?.question).toEqual({
+      prompt: { en: 'Which password is strongest?', ar: 'أي كلمة مرور هي الأقوى؟' },
+      choices: [
+        { en: 'password1', ar: 'password1' },
+        { en: 'Summer2024', ar: 'Summer2024' },
+        { en: 'correct-horse-battery-staple', ar: 'correct-horse-battery-staple' },
+        { en: '123456', ar: '123456' },
+      ],
+      correct: 2,
+      trueFalse: false,
+    });
+    expect(first?.segments.map((s) => s.kind)).toEqual([
+      'question',
+      'choice',
+      'choice',
+      'choice',
+      'choice',
+    ]);
+    expect(text(first?.segments[1]?.text.ar)).toBe('password1');
+    // The languages disagree: no right answer is set, and the author is told.
+    expect(second?.question?.choices).toHaveLength(2);
+    expect(second?.question?.correct).toBeNull();
+    expect(third?.question).toMatchObject({ trueFalse: true, correct: 1 });
+    expect(issues).toEqual([{ kind: 'answerDisagrees', slide: 2 }]);
+  });
+
+  it('reads a scenario: the situation, the options and what each one leads to', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Scenario',
+        'الشريحة 1: سيناريو',
+        [
+          p('Sam gets a call from someone who says they are from IT.'),
+          p('Prompt on screen: What should Sam do?'),
+          p('A. Give the password'),
+          p('B. Hang up and call IT back'),
+          p('Option A - Risky'),
+          p('The caller takes over the account.'),
+          p('Option B - Safe'),
+          p('IT confirms the call was a scam.'),
+        ],
+        [
+          p('يتلقى سامي اتصالاً من شخص يقول إنه من قسم تقنية المعلومات.'),
+          p('ماذا يجب أن يفعل سامي؟'),
+          p('أ- إعطاء كلمة المرور'),
+          p('ب- إنهاء المكالمة والاتصال بالقسم'),
+          p('الخيار أ'),
+          p('يستولي المتصل على الحساب.'),
+          p('الخيار ب'),
+          p('يؤكد القسم أن المكالمة كانت احتيالاً.'),
+        ],
+      ],
+    ]);
+    const [scenario] = slides;
+    expect(scenario?.kind).toBe('scenario');
+    expect(scenario?.scenario).toEqual({
+      prompt: { en: 'What should Sam do?', ar: 'ماذا يجب أن يفعل سامي؟' },
+      options: [
+        { en: 'Give the password', ar: 'إعطاء كلمة المرور' },
+        { en: 'Hang up and call IT back', ar: 'إنهاء المكالمة والاتصال بالقسم' },
+      ],
+    });
+    expect(scenario?.segments.map((s) => s.kind)).toEqual([
+      'text',
+      'option',
+      'option',
+      'outcome',
+      'outcome',
+    ]);
+    expect(text(scenario?.segments[4]?.text.ar)).toBe('يؤكد القسم أن المكالمة كانت احتيالاً.');
+    expect(issues).toEqual([]);
+  });
+
+  it('reads the pass mark in Arabic-Indic digits too, and flags languages that disagree', () => {
+    const agree = plan([
+      ['Slide 1: Results', 'الشريحة 1: النتائج', [p('Pass mark: 70%')], [p('درجة النجاح: ٧٠٪')]],
+    ]);
+    expect(agree.passMark).toBe(70);
+    const differ = plan([
+      [
+        'Slide 1: Results',
+        'الشريحة 1: النتائج',
+        [p('Passing score: 70%')],
+        [p('درجة النجاح: 80%')],
+      ],
+    ]);
+    expect(differ.passMark).toBeNull();
+    expect(differ.issues).toEqual([{ kind: 'passMarkDisagrees', slide: 1 }]);
+  });
+
+  it('turns placeholders into variable references and lists the ones the course doesn’t have', () => {
+    const { slides, issues } = plan(
+      [
+        [
+          'Slide 1: Help',
+          'الشريحة 1: المساعدة',
+          [p('Call {ITSupportPhone} or ask {Manager}.')],
+          [p('اتصل بـ {ITSupportPhone}.')],
+        ],
+      ],
+      { variableId: (name) => (name === 'ITSupportPhone' ? 'var000000001' : undefined) },
+    );
+    const en = slides[0]?.segments[0]?.text.en[0];
+    expect(en).toEqual({
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Call ' },
+        { type: 'variable', variableId: 'var000000001' },
+        { type: 'text', text: ' or ask {Manager}.' },
+      ],
+    });
+    expect(issues).toEqual([{ kind: 'unknownPlaceholder', slide: 1, name: 'Manager' }]);
+  });
+
+  it('lists rows before the first slide and slides written in one language only', () => {
+    const doc = script([['Slide 1: Only English', '', [p('Just English here.')], []]], {
+      before: [[[p('Notes for the builder')], [p('')]]],
+    });
+    expect(planScriptImport(doc).issues).toEqual([
+      { kind: 'unrecognisedRow', row: 1 },
+      { kind: 'missingLanguage', slide: 1, language: 'ar' },
+    ]);
+  });
+
+  it('says plainly when the document has no script table', () => {
+    expect(() => planScriptImport({ blocks: [p('Just a letter.')] })).toThrow(NoScriptTableError);
+    expect(() => planScriptImport({ blocks: [p('Just a letter.')] })).toThrow(
+      /English column and an Arabic column/,
+    );
+  });
+});
+
+describe('applying a script import', () => {
+  it('adds the slides, their scripts and the pass mark in one undo step', () => {
+    const { doc, course } = newTestCourse();
+    const existing = course.addSlide({ title: { en: 'Language' } });
+    const undo = createUndoManager(doc, { captureTimeoutMs: 0 });
+    const planned = plan([
+      [
+        'Slide 1: Passwords',
+        'الشريحة 1: كلمات المرور',
+        [bold('Strong'), p('Twelve characters.')],
+        [bold('قوية'), p('اثنا عشر حرفاً.')],
+      ],
+      [
+        'Q1',
+        'س 1',
+        [p('Safe?'), p('A. Yes\nB. No\nC. Maybe'), p('Correct answer: B')],
+        [p('آمن؟'), p('أ- نعم'), green('ب- لا'), p('ج- ربما')],
+      ],
+      [
+        'Slide 3: Scenario',
+        'الشريحة 3: سيناريو',
+        [
+          p('What now?'),
+          p('A. Click'),
+          p('B. Report'),
+          p('C. Ignore'),
+          p('Option A'),
+          p('Bad.'),
+          p('Option B'),
+          p('Good.'),
+          p('Option C'),
+          p('Risky.'),
+        ],
+        [
+          p('ماذا الآن؟'),
+          p('أ- انقر'),
+          p('ب- أبلغ'),
+          p('ج- تجاهل'),
+          p('الخيار أ'),
+          p('سيئ.'),
+          p('الخيار ب'),
+          p('جيد.'),
+          p('الخيار ج'),
+          p('خطر.'),
+        ],
+      ],
+      [
+        'Slide 4: Results',
+        'الشريحة 4: النتائج',
+        [p('Passing score: 60%')],
+        [p('درجة النجاح: 60%')],
+      ],
+    ]);
+    const ids = applyScriptPlan(course, planned);
+    expect(course.slideIds()).toEqual([existing, ...ids]);
+    const slides = ids.map((id) => course.slide(id));
+    expect(slides.map((slide) => slide.get('kind'))).toEqual([
+      'content',
+      'question',
+      'content',
+      'result',
+    ]);
+    expect(course.segments(ids[0] as string).map((s) => s.code)).toEqual(['S02_01']);
+    expect(course.segments(ids[1] as string).map((s) => s.code)).toEqual([
+      'S03_01',
+      'S03_02',
+      'S03_03',
+      'S03_04',
+    ]);
+
+    const question = ids[1] as string;
+    const choices = course.choiceIds(question);
+    expect(choices).toHaveLength(3);
+    expect(course.question(question).get('correctChoiceId')).toBe(choices[1]);
+    // Three option buttons, three outcome layers.
+    const scenario = ids[2] as string;
+    expect(course.layerIds(scenario)).toHaveLength(3);
+    expect(course.publishSettings()).toBeDefined();
+    expect(doc.getMap('settings').get('quiz')).toMatchObject({ passMarkPercent: 60 });
+
+    undo.undo();
+    expect(course.slideIds()).toEqual([existing]);
+    expect(course.roots.segments.size).toBe(0);
+  });
+});

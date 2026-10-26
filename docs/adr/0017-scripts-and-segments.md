@@ -30,6 +30,21 @@ The team writes every course as a two-column English | Arabic Word script before
 
 **Unpaired slides.** When the two languages can't be split the same way, the slide keeps one segment holding its whole script in each language, marked `paired: false`, until the author pairs it. Replacing a slide's script is one step, and segments whose code stays keep their ID.
 
+**Reading Word.** `haoua-docx` (an internal crate on the approved `zip` and `quick-xml`) reads the .docx as paragraphs and tables with their formatting resolved as Word shows it: document defaults, paragraph and character styles, direct formatting, Word's complex-script bold for Arabic runs, list numbering (with overrides and `numId 0`) and headings by style or outline level. Deleted tracked changes are skipped; links, fields and content controls are read. The rules below are TypeScript (`packages/schema/src/script-import`), tested with synthetic scripts.
+
+**Import rules for scripts without markers** (measured on our three scripts, 22 Oct):
+- The script is the largest table with two or more columns. The column with the most Arabic letters is Arabic and the other English; with no Arabic yet, English is first.
+- A header row starts a slide: "Slide 4: …", "Question 1" or "Q2" in English, or "الشريحة 4: …" (sometimes without a number), "السؤال 1" or "س 2" in Arabic. Rows are paired by order, because slide numbers disagree between the languages and some Arabic headers are empty. Rows before the first header are listed unless they only name the languages.
+- Each cell's paragraphs are split at their line breaks: English writers often put a point's heading and its explanation in one paragraph.
+- Heading-aware grouping. A heading is a Word heading, a bold line of up to 90 characters, or a plain line of up to 60 that doesn't end a sentence and has something after it; inside a point, a short line only starts a heading when points follow it. Groups come first (a block of paragraphs, a heading with what follows, a point with its paragraphs), then the points under a heading or bullets under a numbered point. Word's bullets and typed "•", "-" or "1." both count. A sentence written as a list item right after a bold point with nothing under it yet is that point's explanation.
+- Groups pair when both languages have as many. Points pair when their group's do; otherwise they stay with their group. When the groups don't pair, the slide is one unpaired segment (`paired: false`) and is listed for the pairing view.
+- A question has "Correct answer: B" in English or a green choice in Arabic. Its choices are lettered A./B. or أ-/ب-, on their own lines or several to a line. The two languages' answers are cross-checked; when they disagree, no right answer is set and the author is told. Two choices True and False make a true/false question.
+- A scenario has "Option A" or "الخيار أ" sections: the situation before the choices, the choices, and what each option leads to. The prompt is the last line before the choices that asks a question.
+- The pass mark comes from "Passing score: 50%" or "درجة النجاح: 50%" (Arabic-Indic digits too). When the two disagree, it isn't set and the author is told.
+- `{Name}` placeholders become references to the course variable of that name. Unknown names are listed and kept as typed.
+
+**What importing makes.** One undo step, after the chosen slide. Content slides get their title. Questions use the question template, with the prompt, the choices and the right answer. Scenarios use the scenario template, with the situation and a button per option; each outcome layer asks the author to write what happens, because the script's outcome sections hold directions for the builder. Results use the result template, and the pass mark goes in the quiz settings. Every slide gets its script.
+
 ## Consequences
 
 - course.json and the player don't change: the script is for authoring, recordings and captions.

@@ -1,0 +1,480 @@
+import type { Language, LocalizedText } from '@haoua/course-format';
+import { cellLines, type ScriptLine, withoutStart } from './lines';
+import { type Pairing, pairLines, type SegmentDraft } from './pair';
+import { linesToRich, type Placeholders } from './rich';
+import {
+  cellParagraphs,
+  runsText,
+  type WordBlock,
+  type WordDocument,
+  type WordTable,
+} from './word';
+
+/**
+ * What importing a script would do (stage K), worked out before anything changes so the author
+ * can see it first. Scripts without the writing convention's markers import by rules measured
+ * on our scripts: rows are paired by order, segments by heading-aware grouping, and anything
+ * uncertain is listed, never guessed.
+ */
+export interface ScriptPlan {
+  slides: PlannedSlide[];
+  /** From the results row, when both languages agree (or only one gives it). */
+  passMark: number | null;
+  issues: ScriptIssue[];
+}
+
+export type PlannedSlideKind = 'content' | 'question' | 'scenario' | 'result';
+
+export interface PlannedSlide {
+  /** 1-based, in the script's order. */
+  number: number;
+  kind: PlannedSlideKind;
+  title: LocalizedText;
+  segments: SegmentDraft[];
+  pairing: Pairing;
+  question?: PlannedQuestion;
+  scenario?: PlannedScenario;
+}
+
+export interface PlannedQuestion {
+  prompt: LocalizedText;
+  choices: LocalizedText[];
+  /** Index of the right answer, or null when the script doesn't say. */
+  correct: number | null;
+  trueFalse: boolean;
+}
+
+export interface PlannedScenario {
+  prompt: LocalizedText;
+  options: LocalizedText[];
+}
+
+export type ScriptIssue =
+  | { kind: 'unpaired'; slide: number }
+  | { kind: 'pointsTogether'; slide: number }
+  | { kind: 'missingLanguage'; slide: number; language: Language }
+  | { kind: 'answerDisagrees'; slide: number }
+  | { kind: 'answerMissing'; slide: number; language: Language }
+  | { kind: 'choicesDiffer'; slide: number }
+  | { kind: 'optionsDiffer'; slide: number }
+  | { kind: 'passMarkDisagrees'; slide: number }
+  | { kind: 'unknownPlaceholder'; slide: number; name: string }
+  | { kind: 'unrecognisedRow'; row: number };
+
+export class NoScriptTableError extends Error {
+  constructor() {
+    super(
+      'This document has no script table. A script is a table with an English column and an Arabic column, a row for each slide.',
+    );
+    this.name = 'NoScriptTableError';
+  }
+}
+
+export interface PlanOptions {
+  /** The course variable a `{Name}` placeholder refers to. */
+  variableId?(name: string): string | undefined;
+}
+
+const ARABIC = /[؀-ۿ]/g;
+const LATIN = /[A-Za-z]/g;
+const SLIDE_HEADER_EN = /^\s*(?:slide|screen)\s*(\d+)\s*[:.\-–—]?\s*(.*)$/is;
+// Arabic headers sometimes lose their number ("الشريحة : الخلاصة"); questions are "السؤال 1" or "س 2".
+const SLIDE_HEADER_AR =
+  /^\s*((?:الشريحة|الشاشة)\s*[0-9٠-٩]*|(?:السؤال|س)\s*[0-9٠-٩]+)\s*[:.\-–—]?\s*(.*)$/s;
+const QUESTION_HEADER = /^\s*(?:Q|question)\s*(\d+)\b\s*[:.\-–—]?\s*(.*)$/is;
+const LANGUAGE_LABEL = /^\s*(english|arabic|en|ar|عربي|العربية|الإنجليزية|الانجليزية|إنجليزي)\s*$/i;
+
+export function planScriptImport(document: WordDocument, options: PlanOptions = {}): ScriptPlan {
+  const table = scriptTable(document.blocks);
+  if (!table) throw new NoScriptTableError();
+  const columns = languageColumns(table);
+  const issues: ScriptIssue[] = [];
+  const slides: PlannedSlide[] = [];
+  let passMarks: { en: number | null; ar: number | null; slide: number } | null = null;
+
+  // Rows: a header row starts a slide; the rows under it are its script.
+  type Row = { en: WordBlock[]; ar: WordBlock[] };
+  const groups: { header: Row; body: Row[] }[] = [];
+  table.rows.forEach((cells, index) => {
+    const row = { en: cells[columns.en] ?? [], ar: cells[columns.ar] ?? [] };
+    if (isHeader(row.en, row.ar)) {
+      groups.push({ header: row, body: [] });
+      return;
+    }
+    const current = groups[groups.length - 1];
+    if (current) {
+      current.body.push(row);
+      return;
+    }
+    const text = `${blocksText(row.en)}${blocksText(row.ar)}`.trim();
+    const label = [blocksText(row.en), blocksText(row.ar)].every(
+      (cell) => !cell.trim() || LANGUAGE_LABEL.test(cell),
+    );
+    if (text && !label) issues.push({ kind: 'unrecognisedRow', row: index + 1 });
+  });
+
+  groups.forEach((group, index) => {
+    const number = index + 1;
+    const unknown = new Set<string>();
+    const placeholders: Placeholders = {
+      variableId: (name) => options.variableId?.(name),
+      onUnknown: (name) => unknown.add(name),
+    };
+    const en = group.body.flatMap((row) => cellLines(row.en));
+    const ar = group.body.flatMap((row) => cellLines(row.ar));
+    const slide = planSlide(number, title(group.header), en, ar, placeholders, issues);
+    if (slide.kind === 'result') {
+      const found = { en: passMark(en, 'en'), ar: passMark(ar, 'ar') };
+      if (found.en !== null || found.ar !== null) passMarks = { ...found, slide: number };
+    }
+    for (const language of ['en', 'ar'] as const) {
+      if ((language === 'en' ? en : ar).length === 0 && (language === 'en' ? ar : en).length > 0) {
+        issues.push({ kind: 'missingLanguage', slide: number, language });
+      }
+    }
+    for (const name of unknown) issues.push({ kind: 'unknownPlaceholder', slide: number, name });
+    slides.push(slide);
+  });
+
+  let mark: number | null = null;
+  if (passMarks) {
+    const { en, ar, slide } = passMarks;
+    if (en !== null && ar !== null && en !== ar) issues.push({ kind: 'passMarkDisagrees', slide });
+    else mark = en ?? ar;
+  }
+  return { slides, passMark: mark, issues };
+}
+
+// The table ------------------------------------------------------------------------------------
+
+function blocksText(blocks: readonly WordBlock[]): string {
+  return cellParagraphs(blocks)
+    .map((paragraph) => runsText(paragraph.runs))
+    .join('\n');
+}
+
+/** The largest table with at least two columns: the script, not a cover-page table. */
+function scriptTable(blocks: readonly WordBlock[]): WordTable | null {
+  let best: WordTable | null = null;
+  for (const block of blocks) {
+    if (block.type !== 'table') continue;
+    if (Math.max(0, ...block.rows.map((row) => row.length)) < 2) continue;
+    if (!best || block.rows.length > best.rows.length) best = block;
+  }
+  return best;
+}
+
+/** The column with the most Arabic letters is Arabic; the one with the most Latin letters, English. */
+function languageColumns(table: WordTable): { en: number; ar: number } {
+  const width = Math.max(...table.rows.map((row) => row.length));
+  const count = (pattern: RegExp) =>
+    Array.from({ length: width }, (_, column) =>
+      table.rows.reduce(
+        (sum, row) => sum + (blocksText(row[column] ?? []).match(pattern)?.length ?? 0),
+        0,
+      ),
+    );
+  const arabic = count(ARABIC);
+  const latin = count(LATIN);
+  // A script with no Arabic yet reads as English first, Arabic second.
+  const most = Math.max(...arabic);
+  const ar = most > 0 ? arabic.indexOf(most) : Math.min(1, width - 1);
+  const others = latin.map((value, column) => (column === ar ? -1 : value));
+  return { en: others.indexOf(Math.max(...others)), ar };
+}
+
+function isHeader(en: readonly WordBlock[], ar: readonly WordBlock[]): boolean {
+  const short = (blocks: readonly WordBlock[]) =>
+    cellParagraphs(blocks).filter((p) => runsText(p.runs).trim()).length <= 2;
+  if (!short(en) || !short(ar)) return false;
+  const left = blocksText(en).trim();
+  const right = blocksText(ar).trim();
+  return SLIDE_HEADER_EN.test(left) || QUESTION_HEADER.test(left) || SLIDE_HEADER_AR.test(right);
+}
+
+/** "Slide 2: Warning signs" gives "Warning signs"; "Q1" stays "Q1". */
+function title(header: { en: WordBlock[]; ar: WordBlock[] }): LocalizedText {
+  const clean = (text: string, pattern: RegExp) => {
+    const single = text.replace(/\s+/g, ' ').trim();
+    const rest = single.match(pattern)?.[2]?.trim();
+    return rest || single;
+  };
+  const en = blocksText(header.en);
+  return {
+    en: clean(en, QUESTION_HEADER.test(en) ? QUESTION_HEADER : SLIDE_HEADER_EN),
+    ar: clean(blocksText(header.ar), SLIDE_HEADER_AR),
+  };
+}
+
+// Slides ---------------------------------------------------------------------------------------
+
+const CORRECT_EN = /correct\s+answer\s*[:\-–]?\s*\(?([A-F])\b/i;
+const CHOICE_EN = /^\s*\(?([A-F])[.)]\s+/;
+const CHOICE_AR = /^\s*\(?([أبجدهو])\s*[-.)–]\s*/;
+const OPTION_EN = /^\s*option\s+([A-F])\b/i;
+const OPTION_AR = /^\s*الخيار\s+([أبجدهو])(?=\s|$|[-–:(])/;
+const PASS_EN = /(?:passing\s+(?:score|mark|grade)|pass\s*mark)\s*[:\-–]?\s*(\d{1,3})\s*%/i;
+const PASS_AR = /(?:درجة|علامة|نسبة)\s+النجاح\s*[:\-–]?\s*([0-9٠-٩]{1,3})\s*[%٪]/;
+
+function planSlide(
+  number: number,
+  title: LocalizedText,
+  en: ScriptLine[],
+  ar: ScriptLine[],
+  placeholders: Placeholders,
+  issues: ScriptIssue[],
+): PlannedSlide {
+  const all = (lines: ScriptLine[]) => lines.map((line) => line.text).join('\n');
+  const base = { number, title };
+  if (CORRECT_EN.test(all(en)) || (choiceLines(en, 'en').length > 1 && greenChoice(ar) !== null)) {
+    return planQuestion(base, en, ar, placeholders, issues);
+  }
+  if (PASS_EN.test(all(en)) || PASS_AR.test(all(ar))) {
+    return {
+      ...base,
+      kind: 'result',
+      pairing: 'full',
+      segments: [whole(en, ar, placeholders, true)],
+    };
+  }
+  if (
+    en.some((line) => OPTION_EN.test(line.text)) ||
+    ar.some((line) => OPTION_AR.test(line.text))
+  ) {
+    return planScenario(base, en, ar, placeholders, issues);
+  }
+  const { segments, pairing } = pairLines(en, ar, placeholders);
+  if (en.length > 0 && ar.length > 0) {
+    if (pairing === 'none') issues.push({ kind: 'unpaired', slide: number });
+    if (pairing === 'groups') issues.push({ kind: 'pointsTogether', slide: number });
+  }
+  return { ...base, kind: 'content', segments, pairing };
+}
+
+function whole(
+  en: readonly ScriptLine[],
+  ar: readonly ScriptLine[],
+  placeholders: Placeholders,
+  paired: boolean,
+): SegmentDraft {
+  return {
+    kind: 'text',
+    level: 0,
+    paired,
+    text: { en: linesToRich(en, placeholders), ar: linesToRich(ar, placeholders) },
+  };
+}
+
+/** A line with several choices ("A. Yes B. No") counts as one line per choice. */
+function choiceLines(lines: readonly ScriptLine[], language: Language): ScriptLine[] {
+  const pattern = language === 'en' ? CHOICE_EN : CHOICE_AR;
+  return lines
+    .flatMap((line) =>
+      language === 'en' && CHOICE_EN.test(line.text) ? splitInlineChoices(line) : [line],
+    )
+    .filter((line) => pattern.test(line.text));
+}
+
+function splitInlineChoices(line: ScriptLine): ScriptLine[] {
+  const parts = line.text.split(/\s+(?=[B-F][.)]\s)/);
+  if (parts.length < 2) return [line];
+  return parts.map((text) => ({ ...line, text, runs: [{ text }] }));
+}
+
+/** The Arabic choice written in green: how our Arabic scripts mark the right answer. */
+function greenChoice(lines: readonly ScriptLine[]): number | null {
+  const choices = choiceLines(lines, 'ar');
+  const green = choices
+    .map((line, index) =>
+      line.runs.some((run) => run.text.trim() && isGreen(run.color)) ? index : -1,
+    )
+    .filter((index) => index >= 0);
+  return green.length === 1 ? (green[0] ?? null) : null;
+}
+
+function isGreen(color: string | undefined): boolean {
+  if (!color) return false;
+  const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(color.slice(at, at + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  return g >= 96 && g > r * 1.5 && g > b * 1.2;
+}
+
+function stripChoice(text: string, language: Language): string {
+  return text.replace(language === 'en' ? CHOICE_EN : CHOICE_AR, '').trim();
+}
+
+/** A choice line without its letter. */
+function choiceBody(line: ScriptLine, language: Language): ScriptLine {
+  const letter = line.text.match(language === 'en' ? CHOICE_EN : CHOICE_AR)?.[0] ?? '';
+  return withoutStart(line, letter.length);
+}
+
+function planQuestion(
+  base: { number: number; title: LocalizedText },
+  en: ScriptLine[],
+  ar: ScriptLine[],
+  placeholders: Placeholders,
+  issues: ScriptIssue[],
+): PlannedSlide {
+  const { number } = base;
+  const choices = { en: choiceLines(en, 'en'), ar: choiceLines(ar, 'ar') };
+  const promptOf = (lines: ScriptLine[], language: Language) => {
+    const pattern = language === 'en' ? CHOICE_EN : CHOICE_AR;
+    const first = lines.findIndex((line) => pattern.test(line.text));
+    return (first === -1 ? lines : lines.slice(0, first)).filter(
+      (line) => !CORRECT_EN.test(line.text),
+    );
+  };
+  const prompt = { en: promptOf(en, 'en'), ar: promptOf(ar, 'ar') };
+  const letter = all(en).match(CORRECT_EN)?.[1]?.toUpperCase();
+  const fromEn = letter ? letter.charCodeAt(0) - 65 : null;
+  const fromAr = greenChoice(ar);
+  if (en.length && fromEn === null)
+    issues.push({ kind: 'answerMissing', slide: number, language: 'en' });
+  if (ar.length && fromAr === null)
+    issues.push({ kind: 'answerMissing', slide: number, language: 'ar' });
+  if (fromEn !== null && fromAr !== null && fromEn !== fromAr) {
+    issues.push({ kind: 'answerDisagrees', slide: number });
+  }
+  if (en.length && ar.length && choices.en.length !== choices.ar.length) {
+    issues.push({ kind: 'choicesDiffer', slide: number });
+  }
+  const count = Math.max(choices.en.length, choices.ar.length);
+  const text = (line: ScriptLine | undefined, language: Language) =>
+    line ? stripChoice(line.text, language) : '';
+  const planned: PlannedQuestion = {
+    prompt: { en: plain(prompt.en), ar: plain(prompt.ar) },
+    choices: Array.from({ length: count }, (_, index) => ({
+      en: text(choices.en[index], 'en'),
+      ar: text(choices.ar[index], 'ar'),
+    })),
+    correct: fromEn !== null && fromAr !== null && fromEn !== fromAr ? null : (fromEn ?? fromAr),
+    trueFalse:
+      count === 2 &&
+      /^true$/i.test(text(choices.en[0], 'en')) &&
+      /^false$/i.test(text(choices.en[1], 'en')),
+  };
+  const paired = choices.en.length === choices.ar.length || !en.length || !ar.length;
+  const segments: SegmentDraft[] = [
+    { ...whole(prompt.en, prompt.ar, placeholders, true), kind: 'question' },
+  ];
+  if (paired) {
+    for (let index = 0; index < count; index++) {
+      const pick = (lines: ScriptLine[], language: Language) => {
+        const line = lines[index];
+        return line ? [choiceBody(line, language)] : [];
+      };
+      segments.push({
+        ...whole(pick(choices.en, 'en'), pick(choices.ar, 'ar'), placeholders, true),
+        kind: 'choice',
+      });
+    }
+  } else {
+    segments.push({ ...whole(choices.en, choices.ar, placeholders, false), kind: 'choice' });
+  }
+  return {
+    ...base,
+    kind: 'question',
+    segments,
+    pairing: paired ? 'full' : 'none',
+    question: planned,
+  };
+}
+
+function all(lines: readonly ScriptLine[]): string {
+  return lines.map((line) => line.text).join('\n');
+}
+
+function plain(lines: readonly ScriptLine[]): string {
+  return lines
+    .map((line) => line.text)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * A scenario: the situation, the options the learner picks from, and what each option leads
+ * to (from "Option A" to the next option, or "الخيار أ" in Arabic).
+ */
+function planScenario(
+  base: { number: number; title: LocalizedText },
+  en: ScriptLine[],
+  ar: ScriptLine[],
+  placeholders: Placeholders,
+  issues: ScriptIssue[],
+): PlannedSlide {
+  const { number } = base;
+  const split = (lines: ScriptLine[], language: Language) => {
+    const option = language === 'en' ? OPTION_EN : OPTION_AR;
+    const firstOutcome = lines.findIndex((line) => option.test(line.text));
+    const before = firstOutcome === -1 ? lines : lines.slice(0, firstOutcome);
+    const outcomes: ScriptLine[][] = [];
+    for (const line of firstOutcome === -1 ? [] : lines.slice(firstOutcome)) {
+      if (option.test(line.text)) outcomes.push([]);
+      else outcomes[outcomes.length - 1]?.push(line);
+    }
+    const choices = choiceLines(before, language);
+    const firstChoice = before.findIndex((line) => choices.includes(line));
+    const setup = firstChoice === -1 ? before : before.slice(0, firstChoice);
+    // The question the learner answers: the last line before the choices that asks one.
+    const asks = [...setup].reverse().find((line) => /[?؟]\s*$/.test(line.text));
+    return { setup, choices, outcomes, prompt: asks ? stripLabel(asks.text) : '' };
+  };
+  const left = split(en, 'en');
+  const right = split(ar, 'ar');
+  const both = en.length > 0 && ar.length > 0;
+  const optionsPair = !both || left.choices.length === right.choices.length;
+  const outcomesPair = !both || left.outcomes.length === right.outcomes.length;
+  if (!optionsPair || !outcomesPair) issues.push({ kind: 'optionsDiffer', slide: number });
+  const segments: SegmentDraft[] = [whole(left.setup, right.setup, placeholders, true)];
+  const pairs = (
+    a: ScriptLine[][],
+    b: ScriptLine[][],
+    kind: 'option' | 'outcome',
+    together: boolean,
+  ) => {
+    if (together) {
+      segments.push({ ...whole(a.flat(), b.flat(), placeholders, false), kind });
+      return;
+    }
+    for (let index = 0; index < Math.max(a.length, b.length); index++) {
+      segments.push({ ...whole(a[index] ?? [], b[index] ?? [], placeholders, true), kind });
+    }
+  };
+  const strip = (lines: ScriptLine[], language: Language) =>
+    lines.map((line) => [choiceBody(line, language)]);
+  pairs(strip(left.choices, 'en'), strip(right.choices, 'ar'), 'option', !optionsPair);
+  pairs(left.outcomes, right.outcomes, 'outcome', !outcomesPair);
+  const count = Math.max(left.choices.length, right.choices.length);
+  return {
+    ...base,
+    kind: 'scenario',
+    segments,
+    pairing: optionsPair && outcomesPair ? 'full' : 'none',
+    scenario: {
+      prompt: { en: left.prompt, ar: right.prompt },
+      options: Array.from({ length: count }, (_, index) => ({
+        en: left.choices[index] ? stripChoice(left.choices[index].text, 'en') : '',
+        ar: right.choices[index] ? stripChoice(right.choices[index].text, 'ar') : '',
+      })),
+    },
+  };
+}
+
+/** "Prompt on screen: What should Aisha do?" gives the question itself. */
+function stripLabel(text: string): string {
+  const colon = text.indexOf(':');
+  return colon > 0 && colon < 30 ? text.slice(colon + 1).trim() : text.trim();
+}
+
+function passMark(lines: readonly ScriptLine[], language: Language): number | null {
+  const match = all(lines).match(language === 'en' ? PASS_EN : PASS_AR)?.[1];
+  if (!match) return null;
+  const western = match.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+  const value = Number(western);
+  return value >= 0 && value <= 100 ? value : null;
+}

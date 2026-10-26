@@ -16,6 +16,7 @@ export * from './rich-text';
 export * from './roots';
 export * from './sample';
 export * from './script';
+export * from './script-import';
 export * from './templates';
 export * from './translation';
 export * from './translation-table';

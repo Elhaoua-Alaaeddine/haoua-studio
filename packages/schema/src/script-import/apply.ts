@@ -1,0 +1,114 @@
+import { LANGUAGES, type LocalizedText, type RichText } from '@haoua/course-format';
+import type { CourseDoc } from '../course-doc';
+import {
+  addQuestionSlide,
+  addResultSlide,
+  addScenarioSlide,
+  addTitle,
+  type ScenarioContent,
+} from '../templates';
+import type { PlannedSlide, ScriptPlan } from './plan';
+
+function paragraph(text: string): RichText {
+  return text ? [{ type: 'paragraph', content: [{ type: 'text', text }] }] : [];
+}
+
+/**
+ * Adds a planned script to the course after `afterId` (at the end when null), in one undo
+ * step. Each script slide becomes a slide with its script:
+ * - content: a slide with its title on it; what learners read is chosen from the script later;
+ * - question: the question template with the prompt, the choices and the right answer;
+ * - scenario: the scenario template with the situation and one button per option, whose
+ *   outcome layers ask the author to write what happens (the script's outcome is in the
+ *   Script tab);
+ * - result: the result template, and the pass mark in the quiz settings.
+ *
+ * Returns each planned slide's new slide ID, in order.
+ */
+export function applyScriptPlan(
+  course: CourseDoc,
+  plan: ScriptPlan,
+  afterId: string | null = null,
+): string[] {
+  return course.transact(() => {
+    let previous = afterId ?? course.slideIds().at(-1) ?? null;
+    const ids: string[] = [];
+    for (const slide of plan.slides) {
+      const id = addPlannedSlide(course, slide, previous);
+      for (const segment of slide.segments) course.addSegment(id, segment);
+      ids.push(id);
+      previous = id;
+    }
+    if (plan.passMark !== null) course.updateSettings({ quiz: { passMarkPercent: plan.passMark } });
+    return ids;
+  });
+}
+
+function setTitle(course: CourseDoc, slideId: string, title: LocalizedText): void {
+  for (const language of LANGUAGES) course.setSlideTitle(slideId, language, title[language]);
+}
+
+function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string | null): string {
+  switch (slide.kind) {
+    case 'question': {
+      const question = slide.question;
+      const id = addQuestionSlide(
+        course,
+        afterId,
+        question?.trueFalse ? 'trueFalse' : 'multipleChoice',
+      );
+      setTitle(course, id, slide.title);
+      if (!question) return id;
+      const prompt = course.promptObjectId(id);
+      if (prompt) {
+        const address = { slideId: id, layerId: course.baseLayerId(id), objectId: prompt };
+        for (const language of LANGUAGES) {
+          course.setRichText(address, language, paragraph(question.prompt[language]));
+        }
+      }
+      if (!question.trueFalse) {
+        // The template starts with four empty choices; the script says how many.
+        let choices = course.choiceIds(id);
+        while (choices.length > question.choices.length && choices.length > 2) {
+          course.removeChoice(id, choices[choices.length - 1] as string);
+          choices = course.choiceIds(id);
+        }
+        while (choices.length < question.choices.length) {
+          course.addChoice(id, {});
+          choices = course.choiceIds(id);
+        }
+        question.choices.forEach((choice, index) => {
+          const choiceId = choices[index];
+          if (!choiceId) return;
+          for (const language of LANGUAGES) {
+            course.setChoiceText(id, choiceId, language, choice[language]);
+          }
+        });
+      }
+      const correct =
+        question.correct === null ? undefined : course.choiceIds(id)[question.correct];
+      if (correct) course.updateQuestion(id, { correctChoiceId: correct });
+      return id;
+    }
+    case 'scenario': {
+      const scenario = slide.scenario;
+      const content: ScenarioContent = { title: slide.title };
+      if (scenario && (scenario.prompt.en || scenario.prompt.ar))
+        content.situation = scenario.prompt;
+      if (scenario?.options.length) content.options = scenario.options;
+      return addScenarioSlide(course, afterId, content);
+    }
+    case 'result': {
+      const id = addResultSlide(course, afterId);
+      setTitle(course, id, slide.title);
+      return id;
+    }
+    case 'content': {
+      const ids = course.slideIds();
+      const index = afterId === null ? ids.length : ids.indexOf(afterId) + 1;
+      const id = course.addSlide({ title: slide.title, index });
+      addTitle(course, id, slide.title.en, slide.title.ar);
+      return id;
+    }
+  }
+}

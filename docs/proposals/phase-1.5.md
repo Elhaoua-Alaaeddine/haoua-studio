@@ -65,6 +65,13 @@ The working rules stay as they are: one stage per run, a summary and a stop at t
     - one slide where the English has short heading-like lines the Arabic doesn't;
     - the recap, where the Arabic's last point isn't list-formatted.
   - All 4 questions have the same right answer in both languages; the pass mark and the scenario's 2 options are found in both.
+- **Pairing results on all three scripts** (22 Oct, numbers only; the importer's own rules, ADR 0017). Each script has 14 slides: 8 content slides, 4 questions, 1 scenario and 1 results slide.
+  - Content slides fully paired: 6, 7 and 7 of 8. The groups pair on 8, 7 and 8 of 8; the rest keep their points with their group. One slide doesn't pair at all, so it goes to the pairing view: its English headings are plain lines ending in a full stop, and its paragraphs break in different places.
+  - All 12 questions have 4 choices and the same right answer in both languages.
+  - The pass mark (50%) is found in both languages in all three.
+  - The scenarios have 2, 3 and 2 options. One is written in English only; the import lists it.
+  - In one script, 6 of the 14 Arabic header cells are empty; slide numbers differ between the languages in 2 headers per script. Pairing rows by order handles both.
+  - No script uses placeholders yet.
 - **Unpaired slides.** A slide whose segments don't pair keeps its whole script as one segment per language and is listed for the pairing view: two columns, where the author joins or splits segments until they match. Nothing is paired automatically when the counts differ.
 - **Company-detail placeholders** (user, 21 Oct). Scripts may write `{ClientName}`, `{ITSupportEmail}` and the other company details; the importer turns them into variable references. One script then serves every client, and a script given to an outside AI holds no client names. An unknown `{…}` is flagged, not imported as text.
 - **Import report.** What was imported, and what needs attention. Unrecognised rows, a right answer that disagrees between the languages, unknown placeholders and unpaired slides each have a Go to link.

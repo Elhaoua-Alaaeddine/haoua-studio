@@ -2,6 +2,7 @@ import {
   BUILT_IN_VARIABLES,
   type Inline,
   type Language,
+  type LocalizedText,
   type Rect,
   type RichText,
   roleColour,
@@ -148,7 +149,7 @@ export function addQuestionSlide(
 }
 
 /** A title box across the top of the slide. */
-function addTitle(course: CourseDoc, slideId: string, en: string, ar: string): void {
+export function addTitle(course: CourseDoc, slideId: string, en: string, ar: string): void {
   const at = scaler(course);
   course.addObject(slideId, course.baseLayerId(slideId), {
     type: 'text',
@@ -239,39 +240,56 @@ export function addRevealSlide(course: CourseDoc, afterId: string | null): strin
   });
 }
 
+/** What a scenario says, when it comes from a script; the template's defaults otherwise. */
+export interface ScenarioContent {
+  title?: LocalizedText;
+  situation?: LocalizedText;
+  /** The buttons' labels, one per option. */
+  options?: LocalizedText[];
+}
+
 /**
- * A scenario after `afterId`: a situation and two options, each showing its own feedback
- * layer that closes again, so the learner can try both. Not scored. Returns its ID.
+ * A scenario after `afterId`: a situation and its options (two by default), each showing its
+ * own feedback layer that closes again, so the learner can try them all. Not scored. Returns
+ * its ID.
  */
-export function addScenarioSlide(course: CourseDoc, afterId: string | null): string {
+export function addScenarioSlide(
+  course: CourseDoc,
+  afterId: string | null,
+  content: ScenarioContent = {},
+): string {
   return course.transact(() => {
     const at = scaler(course);
-    const slideId = course.addSlide({
-      title: { en: 'What would you do?', ar: 'ماذا ستفعل؟' },
-      index: insertAt(course, afterId),
-    });
+    const title = content.title ?? { en: 'What would you do?', ar: 'ماذا ستفعل؟' };
+    const slideId = course.addSlide({ title, index: insertAt(course, afterId) });
     const base = course.baseLayerId(slideId);
-    addTitle(course, slideId, 'What would you do?', 'ماذا ستفعل؟');
+    addTitle(course, slideId, title.en, title.ar);
+    const situation = content.situation ?? INSTRUCTIONS.situation;
     course.addObject(slideId, base, {
       type: 'text',
       name: 'Situation',
       rect: at({ x: 80, y: 170, width: 1120, height: 120 }),
-      content: bilingual(INSTRUCTIONS.situation.en, INSTRUCTIONS.situation.ar),
+      content: bilingual(situation.en, situation.ar),
     });
-    const options = [
+    const options = content.options ?? [
       { en: 'Option A', ar: 'الخيار أ' },
       { en: 'Option B', ar: 'الخيار ب' },
     ];
+    // Side by side and centred: two at 320 wide, more share the row.
+    const gap = 80;
+    const width = Math.min(320, Math.floor((1120 - gap * (options.length - 1)) / options.length));
+    const left = (1280 - (width * options.length + gap * (options.length - 1))) / 2;
     options.forEach((option, index) => {
-      const rect = at({ x: 280 + index * 400, y: 310, width: 320, height: 64 });
+      const name = `Option ${String.fromCharCode(65 + index)}`;
+      const rect = at({ x: left + index * (width + gap), y: 310, width, height: 64 });
       const button = course.addObject(slideId, base, {
         type: 'button',
-        name: `${option.en} button`,
+        name: `${name} button`,
         rect,
         geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
         content: bilingual(option.en, option.ar),
       });
-      const layer = addPanelLayer(course, slideId, option.en, INSTRUCTIONS.outcome, {
+      const layer = addPanelLayer(course, slideId, name, INSTRUCTIONS.outcome, {
         en: 'Close',
         ar: 'إغلاق',
       });
