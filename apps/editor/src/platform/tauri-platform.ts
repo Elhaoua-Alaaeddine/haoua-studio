@@ -1,4 +1,4 @@
-import type { SheetTable } from '@haoua/schema';
+import type { SheetTable, WordDocument } from '@haoua/schema';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -122,6 +122,33 @@ export class TauriPlatform implements Platform {
       filters: [{ name: t('translations.files'), extensions: ['xlsx'] }],
     });
     return picked ?? null;
+  }
+
+  async pickScriptFile(): Promise<string | null> {
+    const picked = await open({
+      title: t('script.openTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('script.files'), extensions: ['docx'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  readScript(path: string): Promise<WordDocument> {
+    return invoke<WordDocument>('read_script', { path });
+  }
+
+  async pickTemplateSave(suggested: string): Promise<string | null> {
+    const picked = await save({
+      title: t('template.saveTitle'),
+      defaultPath: suggested,
+      filters: [{ name: t('template.files'), extensions: ['dotx'] }],
+    });
+    return picked ?? null;
+  }
+
+  saveScriptTemplate(path: string): Promise<string> {
+    return invoke<string>('save_script_template', { path });
   }
 
   async pickTranslationImport(): Promise<string | null> {

@@ -11,17 +11,25 @@ import {
 } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
 import { t } from '../i18n';
+import { fileName } from '../platform/paths';
 
-/** What a new project starts with (ADR 0014). */
-export type ProjectStart = 'starter' | 'blank';
+/** What a new project starts with (ADR 0014; a Word script, stage K). */
+export type ProjectStart = 'starter' | 'blank' | 'script';
 
 interface NewProjectDialogProps {
   children: ReactNode;
   disabled: boolean;
   defaultFolder: string;
   /** Creates and opens the project; returns an error message to show, or null. */
-  onCreate(parent: string, name: string, start: ProjectStart): Promise<string | null>;
+  onCreate(
+    parent: string,
+    name: string,
+    start: ProjectStart,
+    script?: string,
+  ): Promise<string | null>;
   onPickFolder(start: string): Promise<string | null>;
+  /** Asks for the Word script a project starts from. */
+  onPickScript(): Promise<string | null>;
 }
 
 /** Name and place for a new project. The folder defaults to Documents\Haoua Studio. */
@@ -32,6 +40,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [start, setStart] = useState<ProjectStart>('starter');
+  const [script, setScript] = useState<string | null>(null);
   const nameId = useId();
   const errorId = useId();
 
@@ -39,15 +48,16 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     if (!open) return;
     setName('');
     setStart('starter');
+    setScript(null);
     setError(null);
     setFolder(props.defaultFolder);
   }, [open, props.defaultFolder]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || working) return;
+    if (!name.trim() || working || (start === 'script' && !script)) return;
     setWorking(true);
-    const problem = await props.onCreate(folder, name, start);
+    const problem = await props.onCreate(folder, name, start, script ?? undefined);
     setWorking(false);
     if (problem) setError(problem);
     else setOpen(false);
@@ -101,7 +111,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
           </div>
           <fieldset className="grid gap-2">
             <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
-            {(['starter', 'blank'] as const).map((option) => (
+            {(['starter', 'blank', 'script'] as const).map((option) => (
               <label key={option} className="flex items-start gap-2 text-sm">
                 <input
                   type="radio"
@@ -111,19 +121,39 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
                   onChange={() => setStart(option)}
                 />
                 <span className="grid">
-                  {t(option === 'starter' ? 'newProject.starter' : 'newProject.blank')}
+                  {t(`newProject.${option}`)}
                   <span className="text-muted-foreground text-xs">
-                    {t(option === 'starter' ? 'newProject.starterHelp' : 'newProject.blankHelp')}
+                    {t(`newProject.${option}Help`)}
                   </span>
                 </span>
               </label>
             ))}
+            {start === 'script' && (
+              <div className="ms-6 flex items-center gap-2">
+                <span dir="ltr" className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
+                  {script ? fileName(script) : t('newProject.noScript')}
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={async () => {
+                    const picked = await props.onPickScript();
+                    if (picked) setScript(picked);
+                  }}
+                >
+                  {t('newProject.chooseScript')}
+                </Button>
+              </div>
+            )}
           </fieldset>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={!name.trim() || working}>
+            <Button
+              type="submit"
+              disabled={!name.trim() || working || (start === 'script' && !script)}
+            >
               {t('newProject.create')}
             </Button>
           </DialogFooter>

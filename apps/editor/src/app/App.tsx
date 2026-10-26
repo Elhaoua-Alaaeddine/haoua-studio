@@ -139,12 +139,13 @@ export function App({ platform, storage }: AppProps) {
       busy={busy}
       error={error}
       projectsFolder={projectsFolder}
-      onCreate={(parent, name, start) =>
-        open(() => createNewProject(platform, parent, name, start, setSaveError), {
+      onCreate={(parent, name, start, script) =>
+        open(() => createNewProject(platform, parent, name, start, setSaveError, script), {
           inline: true,
         })
       }
       onPickFolder={(start) => platform.pickFolder(start)}
+      onPickScript={() => platform.pickScriptFile()}
       onOpenFile={async () => {
         const path = await platform.pickProjectFile();
         if (path) await openPath(path);

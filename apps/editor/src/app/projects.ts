@@ -20,6 +20,8 @@ export interface OpenedProject {
   course: CourseDoc;
   /** Something to tell the author once it opens, such as where an import went. */
   notice: string | null;
+  /** A Word script to import as soon as the project opens (New project › a Word script). */
+  script?: string;
 }
 
 export const SAMPLE_PROJECT_NAME = 'Phishing basics (sample)';
@@ -35,6 +37,7 @@ export async function createNewProject(
   name: string,
   start: ProjectStart,
   onError: ErrorListener,
+  script?: string,
 ): Promise<OpenedProject> {
   const info = await platform.createProject(parent, name.trim(), SCHEMA_VERSION);
   const session = await ProjectSession.open(platform.backend, { onError });
@@ -46,10 +49,17 @@ export async function createNewProject(
       title: ARABIC.test(title) ? { en: '', ar: title } : { en: title, ar: '' },
     });
     if (start === 'starter') addStarterSlides(course);
-    else course.addSlide();
+    // A script's slides come with its import; the course starts empty.
+    else if (start === 'blank') course.addSlide();
   });
   await session.flush();
-  return { info, session, course, notice: null };
+  return {
+    info,
+    session,
+    course,
+    notice: null,
+    ...(start === 'script' && script ? { script } : {}),
+  };
 }
 
 /**

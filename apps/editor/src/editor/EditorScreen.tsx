@@ -10,6 +10,7 @@ import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
 import { PreviewDialog, type PreviewFrom } from '../preview/PreviewDialog';
 import { PublishDialog } from '../publish/PublishDialog';
+import { ScriptImportDialog } from '../script/ScriptImportDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
@@ -72,6 +73,10 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   const [compare, setCompare] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('properties');
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
+  // A new project started from a Word script opens with that script's import.
+  const [importing, setImporting] = useState<{ path: string | null } | null>(() =>
+    project.script ? { path: project.script } : null,
+  );
   const gaps = useMemo(() => translationGaps(current), [current]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
@@ -228,6 +233,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               session={session}
               name={info.manifest.name}
               notify={notify}
+              onImportScript={() => setImporting({ path: null })}
               onClose={onClose}
             />
           </div>
@@ -269,6 +275,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
           <SidePanel />
         </div>
       </div>
+      {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
       {preview && (
         <PreviewDialog
           start={preview}

@@ -130,6 +130,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Apply a brand kit to a course in one step, with a preview before applying
 - [ ] Company details as bilingual course variables (client name, policy names, IT support email), insertable in any text and in the course title; the published zip name and manifest title use the resolved title
 - [ ] "Make a copy for a client": duplicate, apply kit, fill company details, publish
+- [ ] Placeholders kept as typed by a script import become company-detail references when a project opens, with no re-import (user, 26 Oct)
 - [ ] Pre-publish check warns about fixed colours that bypass the brand kit
 - [ ] Contrast warning: applying a kit and the pre-publish check warn about text whose contrast with what is behind it is below 4.5:1, with a Fix link; never a block, never an automatic colour change (user, 22 Oct)
 
@@ -144,14 +145,14 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Licences for every icon and illustration recorded
 
 ### Script importer
-- [ ] Import a two-column English | Arabic script (.docx): slides, titles and each slide's full narration
-- [ ] Quiz import: questions, choices, correct answer ("Correct Answer" in English, green text in Arabic) and the pass mark from the results row
-- [ ] Scenario import: options and their outcomes as layers
-- [ ] Segments: each slide split into bullets and paragraphs with stable IDs
-- [ ] Script-writing convention for our writers: line markers, the same in both columns, a Word template (.dotx) with the table set up, and a one-page guide; scripts without markers still import, with anything uncertain flagged
-- [ ] Company-detail placeholders in scripts ({ClientName}, {ITSupportEmail}) become variable references, so one script serves every client
+- [x] Import a two-column English | Arabic script (.docx): slides, titles and each slide's full narration (New project › A Word script, or Project › Import script…; ADR 0017)
+- [x] Quiz import: questions, choices, correct answer ("Correct Answer" in English, green text in Arabic) and the pass mark from the results row
+- [x] Scenario import: options and their outcomes as layers (each outcome layer asks the author to write it; the script's outcome is in the Script tab)
+- [x] Segments: each slide split into bullets and paragraphs with stable IDs (Script tab, pairing view, Put on slide and dragging)
+- [x] Script-writing convention for our writers: line markers, the same in both columns, a Word template (.dotx) with the table set up, and a one-page guide; scripts without markers still import, with anything uncertain flagged
+- [x] Company-detail placeholders in scripts ({ClientName}, {ITSupportEmail}) become variable references, so one script serves every client (to course variables of that name now; others stay as typed and block publishing until J2's company details take them over)
 - [ ] **Value check** after the script importer: one real course from a real script with the importer and templates, timed against Storyline, before stages L to O
-- [ ] Import report: what was imported and what needs attention
+- [x] Import report: what was imported and what needs attention
 
 ### AI authoring (rules document and outline file first, MCP later)
 - [ ] Course-outline format: named layouts, presets, icons, colour roles and segments, never pixel positions (ADR)

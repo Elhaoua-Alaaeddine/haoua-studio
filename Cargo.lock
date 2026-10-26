@@ -1424,6 +1424,7 @@ dependencies = [
 name = "haoua-editor"
 version = "0.1.0"
 dependencies = [
+ "haoua-docx",
  "haoua-packager",
  "haoua-sheet",
  "haoua-store",

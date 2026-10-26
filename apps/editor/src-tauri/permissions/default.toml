@@ -22,4 +22,6 @@ permissions = [
   "allow-publish-package",
   "allow-export-translation-table",
   "allow-import-translation-table",
+  "allow-read-script",
+  "allow-save-script-template",
 ]

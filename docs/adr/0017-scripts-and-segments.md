@@ -41,9 +41,23 @@ The team writes every course as a two-column English | Arabic Word script before
 - A question has "Correct answer: B" in English or a green choice in Arabic. Its choices are lettered A./B. or أ-/ب-, on their own lines or several to a line. The two languages' answers are cross-checked; when they disagree, no right answer is set and the author is told. Two choices True and False make a true/false question.
 - A scenario has "Option A" or "الخيار أ" sections: the situation before the choices, the choices, and what each option leads to. The prompt is the last line before the choices that asks a question.
 - The pass mark comes from "Passing score: 50%" or "درجة النجاح: 50%" (Arabic-Indic digits too). When the two disagree, it isn't set and the author is told.
-- `{Name}` placeholders become references to the course variable of that name. Unknown names are listed and kept as typed.
+- `{Name}` placeholders become references to the course variable of that name. Unknown names are listed and kept as typed (user, 26 Oct). The pre-publish check blocks publishing while any `{Placeholder}` is left in text, a title, an answer or alt text, so learners never see one. When J2 adds company details, opening a project turns the ones it can into references, with no re-import.
+
+**Scripts with the convention's markers** import strictly (the markers in `docs/guides/script-writing.md`). A script is marked when a line starts with `[SLIDE]`.
+- Each column is split into slides at its `[SLIDE]` lines, and slides pair by order. Different numbers of slides are listed.
+- Within a slide, both languages must use the same markers in the same order. Otherwise the slide is kept whole as one unpaired segment and listed.
+- Each `[VO]` is one segment: writers decide what is recorded together. Each `[SCREEN]` becomes a text box under the title. `[Q]`, `[A]`… and `[CORRECT]` make a question (the letter cross-checked between the columns), `[SCENARIO]`, `[OPTION X]` and `[OUTCOME X]` a scenario, and `[PASS]` the pass mark. Lines before a slide's first marker are imported as narration and listed.
+
+**The Word template and the guide.** Project › Save the Word template for scripts… writes a `.dotx` from code (`haoua-docx`): a short note above a two-column table with a header row and a sample of every marker in both languages, the Arabic column right to left. Its round trip is tested: the template reads back and imports by its markers. The one-page guide for writers and translators is `docs/guides/script-writing.md`.
 
 **What importing makes.** One undo step, after the chosen slide. Content slides get their title. Questions use the question template, with the prompt, the choices and the right answer. Scenarios use the scenario template, with the situation and a button per option; each outcome layer asks the author to write what happens, because the script's outcome sections hold directions for the builder. Results use the result template, and the pass mark goes in the quiz settings. Every slide gets its script.
+
+**In the editor** (the user's choices, 26 Oct).
+- Importing is in two places: New project › Start from: "A Word script", and Project › Import script…, which adds the slides after the current slide.
+- The dialog shows what the import adds and what needs attention before anything changes. After importing, the same list is the import report, with a Go to for each item.
+- The Script tab sits in the right panel, beside Properties and Triggers. It shows each segment's code, kind and both languages; a segment can be edited (plain text, one paragraph per line), added or deleted.
+- "Put on slide" makes a text box of a segment in both languages. With a text box selected, it adds the segment as that box's next point instead, so a bullet list is built segment by segment. Dragging a segment onto the stage does the same where it is dropped, onto a text box or into a new one. Dragging uses pointer events, because the desktop app keeps HTML drag and drop for files from Explorer.
+- The pairing view lists each language's paragraphs and points side by side. The author ticks where each part starts; Pair is possible once both languages have as many parts, and applies in one undo step.
 
 ## Consequences
 

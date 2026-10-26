@@ -16,8 +16,14 @@ interface HomeScreenProps {
   busy: boolean;
   error: HomeError | null;
   projectsFolder: string;
-  onCreate(parent: string, name: string, start: ProjectStart): Promise<string | null>;
+  onCreate(
+    parent: string,
+    name: string,
+    start: ProjectStart,
+    script?: string,
+  ): Promise<string | null>;
   onPickFolder(start: string): Promise<string | null>;
+  onPickScript(): Promise<string | null>;
   onOpenFile(): void;
   onOpenRecent(project: RecentProject): void;
   onForget(project: RecentProject): void;
@@ -51,6 +57,7 @@ export function HomeScreen(props: HomeScreenProps) {
           defaultFolder={props.projectsFolder}
           onCreate={props.onCreate}
           onPickFolder={props.onPickFolder}
+          onPickScript={props.onPickScript}
         >
           <Button disabled={busy}>
             <FilePlusIcon aria-hidden="true" />

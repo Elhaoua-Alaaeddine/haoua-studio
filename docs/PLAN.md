@@ -276,13 +276,13 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 1. Segments with stable IDs and codes; the Script tab.
 2. .docx reading (zip and quick-xml); import of today's scripts without markers (rows paired by order, real and typed bullets, heading-aware grouping, "Correct Answer" and green Arabic answers, the pass mark, scenarios), flagging anything uncertain.
 3. Company-detail placeholders (`{ClientName}`) become variable references.
-4. Pairing view; import report; the writing convention's markers, its Word template (.dotx), a one-page guide for writers, and strict mode for marked scripts.
+4. Pairing view; import report; the writing convention's markers, its Word template (.dotx), a one-page guide for writers (`docs/guides/script-writing.md`), and strict mode for marked scripts.
 
 **Value check.** Stop: you build one real course from a real script with the importer and the templates, timed against Storyline, before we commit to L to O.
 
 **J2. Client profiles and brand kits** (ADR 0015)
 1. Client profile files in a shared folder chosen in Settings; logo slots; apply with a preview, including the LMS standard and default company details.
-2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; the fixed-colour warning; a contrast warning below 4.5:1 when applying a kit and in the pre-publish check (a warning with a Fix link, never a block or an automatic change).
+2. Company details as bilingual variables, also in the course title (the zip name and manifest title use the resolved title); "Make a copy for a client"; placeholders a script import kept become company-detail references when a project opens; the fixed-colour warning; a contrast warning below 4.5:1 when applying a kit and in the pre-publish check (a warning with a Fix link, never a block or an automatic change).
 
 **L. Animations, the timeline and layouts**
 1. Entrance/exit engine (fade, fly, float) with logical directions, reduced motion.
@@ -435,3 +435,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - An older project looks the same, and changing Primary updates buttons and panel borders. A very light Primary makes white button text hard to read; that is the author's choice, so there is no automatic text colour.
   - Added to J2: a contrast warning (below 4.5:1) when applying a kit and in the pre-publish check, with a Fix link, never a block or an automatic change.
   - The player's accent moving to J2 is agreed. ADR 0015 and decision 40 stay Proposed until J2 is built and the user has applied a kit.
+- **22 to 26 Oct 2026 (stage K so far):**
+  - The pairing count on all three scripts is in the proposal (numbers only): content slides fully paired 6, 7 and 7 of 8; every question's right answer agrees between the languages.
+  - The user's choices (26 Oct): import from New project and from Project › Import script…; the Script tab in the right panel; "Put on slide" and dragging, adding to the selected text box as its next point; placeholders the course lacks stay as typed and block publishing, and J2 turns them into company-detail references when a project opens.
+  - Segments are stored in two new top-level types rather than on each slide (ADR 0017, schema 3), so older courses need no change. New internal crates `haoua-docx` and `haoua-xml` (the XML tree moved out of `haoua-sheet`); no new dependencies.
+- **26 Oct 2026 (end of stage K):** every K item is built and ticked except the value check, which is the user's. The Word template is written from code by `haoua-docx`; the writers' guide is `docs/guides/script-writing.md`. The pre-publish check blocks text that still has a `{Placeholder}` in it.

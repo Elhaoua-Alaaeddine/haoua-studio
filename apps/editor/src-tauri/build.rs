@@ -19,6 +19,8 @@ const COMMANDS: &[&str] = &[
     "publish_package",
     "export_translation_table",
     "import_translation_table",
+    "read_script",
+    "save_script_template",
 ];
 
 fn main() {

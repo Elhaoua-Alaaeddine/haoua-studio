@@ -1,4 +1,4 @@
-import type { SheetTable } from '@haoua/schema';
+import type { SheetTable, WordDocument } from '@haoua/schema';
 import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
@@ -223,6 +223,41 @@ export class MemoryPlatform implements Platform {
 
   async pickTranslationExport(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickScriptFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  /** Word scripts on the pretend disk, as `haoua-docx` would read them. */
+  readonly scripts = new Map<string, WordDocument>();
+
+  async readScript(path: string): Promise<WordDocument> {
+    if (!path.toLowerCase().endsWith('.docx')) {
+      throw new Error(
+        'Choose a Word document (.docx). An older .doc file must be saved as .docx in Word first.',
+      );
+    }
+    const script = [...this.scripts].find(([saved]) => samePath(saved, path))?.[1];
+    if (!script) {
+      throw new Error(
+        'The file could not be read. It isn’t there any more. It may have been moved, renamed or deleted.',
+      );
+    }
+    return structuredClone(script);
+  }
+
+  async pickTemplateSave(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  /** Where the script template was saved, for tests. */
+  readonly templates: string[] = [];
+
+  async saveScriptTemplate(path: string): Promise<string> {
+    const saved = path.toLowerCase().endsWith('.dotx') ? path : `${path}.dotx`;
+    this.templates.push(saved);
+    return saved;
   }
 
   async pickTranslationImport(): Promise<string | null> {

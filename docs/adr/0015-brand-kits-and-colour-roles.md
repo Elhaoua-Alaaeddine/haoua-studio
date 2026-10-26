@@ -35,6 +35,7 @@ Today every colour in a course is a fixed `#RRGGBB`, so rebranding means finding
 - `settings.client` keeps a copy of the profile: its ID, name and version, colours, fonts, logo assets and LMS standard. A project opens and publishes without the profile file. Re-applying the profile updates the copy.
 - A picture object can show a logo slot (`client` or `ours`) instead of a picture. It fits the logo in its box and keeps its proportions.
 - Company details are variables of kind `detail`: a text per language, read-only, inserted into text like other variables. They work in the course title too.
+- Placeholders a script import kept as typed (`{ClientName}`, ADR 0017) become references to the matching company detail when a project opens, with no re-import (user, 26 Oct).
 
 **Applying a profile.**
 - The dialog lists the profiles in the folder, shows the current slide and every slide's thumbnail with the chosen profile, and applies it in one undo step.

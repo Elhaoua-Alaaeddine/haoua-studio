@@ -1,0 +1,221 @@
+import { expect, type Page, test } from '@playwright/test';
+import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+
+// Word scripts (stage K, ADR 0017): imported as slides with their scripts, paired where the
+// languages split the same way, and put on the slide segment by segment. The script is
+// synthetic, shaped as haoua-docx reads a real one.
+
+interface Run {
+  text: string;
+  bold?: boolean;
+  color?: string;
+}
+interface Paragraph {
+  type: 'paragraph';
+  list?: { level: number; numbered: boolean };
+  runs: Run[];
+}
+type Cell = Paragraph[];
+type Scripts = TestWindow & {
+  haouaTest: { scripts: Map<string, { blocks: unknown[] }> };
+};
+
+const p = (text: string): Paragraph => ({ type: 'paragraph', runs: [{ text }] });
+const bold = (text: string): Paragraph => ({ type: 'paragraph', runs: [{ text, bold: true }] });
+const green = (text: string): Paragraph => ({
+  type: 'paragraph',
+  runs: [{ text, color: '#00B050' }],
+});
+
+const SLIDES: Array<[string, string, Cell, Cell]> = [
+  [
+    'Slide 1: Passwords',
+    'الشريحة 1: كلمات المرور',
+    [
+      p('Strong passwords\nUse at least twelve characters.'),
+      p('Lock your screen\nPress Windows+L when you leave.'),
+    ],
+    [
+      bold('كلمات مرور قوية'),
+      p('استخدم اثني عشر حرفاً على الأقل.'),
+      bold('اقفل شاشتك'),
+      p('اضغط ويندوز+L عند مغادرتك.'),
+    ],
+  ],
+  [
+    'Slide 2: Two ideas',
+    'الشريحة 2: فكرتان',
+    [
+      bold('First idea'),
+      p('Report odd emails.'),
+      bold('Second idea'),
+      p('Call {ITSupportPhone} for help.'),
+    ],
+    [bold('الفكرة الأولى'), p('أبلغ عن الرسائل الغريبة واتصل بالدعم للمساعدة.')],
+  ],
+  [
+    'Question 1',
+    'السؤال 1',
+    [
+      p('Which password is strongest?'),
+      p('A. password1\nB. correct-horse-battery-staple\nC. 123456'),
+      p('Correct answer: B'),
+    ],
+    [
+      p('أي كلمة مرور هي الأقوى؟'),
+      p('أ- password1'),
+      green('ب- correct-horse-battery-staple'),
+      p('ج- 123456'),
+    ],
+  ],
+  ['Slide 4: Results', 'الشريحة 4: النتائج', [p('Passing score: 70%')], [p('درجة النجاح: 70%')]],
+];
+
+const FILE = `${PROJECTS}\\Passwords script.docx`;
+
+async function putScript(page: Page) {
+  const rows = SLIDES.flatMap(([en, ar, left, right]) => [
+    [[p(en)], [p(ar)]],
+    [left, right],
+  ]);
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    { file: FILE, rows },
+  );
+}
+
+const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import a Word script' });
+const report = (page: Page) => page.getByRole('dialog', { name: 'Script imported' });
+const slides = (page: Page) =>
+  page.getByRole('listbox', { name: 'Slides in course order' }).getByRole('option');
+const script = (page: Page) => page.getByRole('region', { name: 'The slide’s script' });
+
+test('a new project from a Word script: what it adds first, then a report with Go to', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await putScript(page);
+  await page.getByRole('button', { name: 'New project…' }).click();
+  const newProject = page.getByRole('dialog', { name: 'New project' });
+  await newProject.getByLabel('Project name').fill('Passwords');
+  await newProject.getByLabel('A Word script').check();
+  await expect(newProject.getByRole('button', { name: 'Create' })).toBeDisabled();
+  await answerDialogs(page, FILE);
+  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
+  await expect(newProject).toContainText('Passwords script.docx');
+  await newProject.getByRole('button', { name: 'Create' }).click();
+
+  // Nothing changes until Import.
+  await expect(importDialog(page)).toContainText('From Passwords script.docx');
+  await expect(importDialog(page)).toContainText(
+    '4 slides: 2 content, 1 questions, 0 scenarios and 1 results.',
+  );
+  await expect(importDialog(page)).toContainText('Pass mark: 70%.');
+  await expect(importDialog(page)).toContainText('Needs your attention (2)');
+  await expect(importDialog(page)).toContainText(
+    'Slide 2 (Two ideas): the English and Arabic don’t split',
+  );
+  await expect(importDialog(page)).toContainText('uses {ITSupportPhone}');
+  await expect(slides(page)).toHaveCount(0);
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+
+  await expect(report(page)).toBeVisible();
+  await report(page).getByRole('button', { name: 'Go to' }).first().click();
+  await expect(report(page)).toBeHidden();
+  await expect(slides(page)).toHaveCount(4);
+  await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
+  await expect(script(page)).toContainText('couldn’t be split into the same parts');
+
+  // Pair it: the English becomes one part, like the Arabic.
+  await script(page).getByRole('button', { name: 'Pair…' }).click();
+  const pairing = page.getByRole('dialog', { name: 'Pair the script' });
+  await expect(pairing).toContainText('Ready: 1 parts in each language.');
+  await expect(pairing.getByRole('button', { name: 'Pair', exact: true })).toBeEnabled();
+  await pairing
+    .getByRole('group', { name: 'English: 1 parts' })
+    .getByRole('checkbox')
+    .nth(2)
+    .check();
+  await expect(pairing.getByRole('button', { name: 'Pair', exact: true })).toBeDisabled();
+  await pairing
+    .getByRole('group', { name: 'English: 2 parts' })
+    .getByRole('checkbox')
+    .nth(2)
+    .uncheck();
+  await pairing.getByRole('button', { name: 'Pair', exact: true }).click();
+  await expect(script(page)).not.toContainText('couldn’t be split');
+
+  // The question came in with its answers and the right one.
+  await slides(page).nth(2).click();
+  await page.getByRole('tab', { name: 'Question' }).click();
+  const choiceB = page.locator('[data-question-panel]').getByRole('group', { name: 'Choice B' });
+  await expect(choiceB.getByLabel('Text in English')).toHaveValue('correct-horse-battery-staple');
+  await expect(choiceB.getByRole('radio', { name: 'Right answer' })).toBeChecked();
+});
+
+test('Put on slide makes a text box; with a box selected it adds the next point', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await putScript(page);
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FILE);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+
+  // The first imported slide is selected, right after the sample's first slide.
+  await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Script' }).click();
+  await expect(script(page).getByRole('listitem')).toHaveCount(2);
+  await script(page).getByRole('button', { name: 'Put S02_01 on the slide' }).click();
+  await expect(page.getByText('S02_01 is on the slide in a new text box.')).toBeVisible();
+  // The new box is selected, so the next one becomes its next point.
+  await script(page)
+    .getByRole('button', { name: 'Add S02_02 as the next point of the selected text box' })
+    .click();
+  await expect(page.getByText('S02_02 is the selected box’s next point.')).toBeVisible();
+  const stage = page.locator('.haoua-editor-stage');
+  await expect(stage).toContainText('Strong passwords');
+  await expect(stage.locator('li')).toContainText('Lock your screen');
+
+  // One undo removes the point, another the box; the import itself is one more step.
+  await page.keyboard.press('Control+z');
+  await expect(stage.locator('li')).toHaveCount(0);
+});
+
+test('a segment dragged onto the stage lands where it was dropped', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await putScript(page);
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FILE);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('tab', { name: 'Script' }).click();
+
+  const handle = script(page).getByRole('listitem').first().locator('.cursor-grab');
+  const stage = page.getByRole('application');
+  const box = await stage.boundingBox();
+  if (!box) throw new Error('no stage');
+  await handle.hover();
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.getByText('S02_01 is on the slide in a new text box.')).toBeVisible();
+  await expect(page.locator('.haoua-editor-stage')).toContainText('Strong passwords');
+});
+
+test('the Word template for scripts is saved from the Project menu', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, `${PROJECTS}Script template`);
+  await page.getByRole('menuitem', { name: 'Save the Word template for scripts…' }).click();
+  await expect(
+    page.getByText(`The script template is saved as ${PROJECTS}Script template.dotx.`),
+  ).toBeVisible();
+});

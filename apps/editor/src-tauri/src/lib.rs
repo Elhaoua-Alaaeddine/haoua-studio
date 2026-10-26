@@ -6,6 +6,7 @@ mod launch;
 mod preview;
 mod project;
 mod publish;
+mod script;
 mod translation;
 
 use tauri::{Runtime, Url, plugin::TauriPlugin};
@@ -46,6 +47,8 @@ pub fn run() {
             publish::publish_package,
             translation::export_translation_table,
             translation::import_translation_table,
+            script::read_script,
+            script::save_script_template,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

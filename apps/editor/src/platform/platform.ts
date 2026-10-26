@@ -1,4 +1,4 @@
-import type { SheetTable } from '@haoua/schema';
+import type { SheetTable, WordDocument } from '@haoua/schema';
 import type { ProjectBackend } from '../project/backend';
 import type { ProjectSession } from '../project/session';
 import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
@@ -72,6 +72,14 @@ export interface Platform {
   exportTranslationTable(table: SheetTable, path: string): Promise<string>;
   /** Reads a translated workbook back, with its formatting. */
   importTranslationTable(path: string): Promise<SheetTable>;
+  /** Asks for a Word script (.docx) to import. Null when the author cancels. */
+  pickScriptFile(): Promise<string | null>;
+  /** Reads a Word document as paragraphs and tables, for the script importer (ADR 0017). */
+  readScript(path: string): Promise<WordDocument>;
+  /** Asks where to save the Word template for scripts, suggesting `suggested`. Null when cancelled. */
+  pickTemplateSave(suggested: string): Promise<string | null>;
+  /** Saves the Word template for scripts (.dotx); returns where. */
+  saveScriptTemplate(path: string): Promise<string>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;
   /** Calls `listener` when a second launch asks the running window to open a project file. */
