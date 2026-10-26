@@ -3,12 +3,13 @@ import { t } from '../i18n';
 import { PropertiesPanel } from '../properties/PropertiesPanel';
 import { QuestionPanel } from '../quiz/QuestionPanel';
 import { ResultPanel } from '../quiz/ResultPanel';
+import { ScriptPanel } from '../script/ScriptPanel';
 import { TriggerPanel } from '../triggers/TriggerPanel';
 import { type SideTab, useEditor } from './editor-context';
 
 /**
- * The panel on the right, as in Storyline and PowerPoint: properties and triggers, and on a
- * question or result slide its quiz settings as a form.
+ * The panel on the right, as in Storyline and PowerPoint: properties and triggers, on a
+ * question or result slide its quiz settings as a form, and the slide's script (stage K).
  */
 export function SidePanel() {
   const { current, slideId, sideTab, setSideTab } = useEditor();
@@ -35,12 +36,16 @@ export function SidePanel() {
               {t(quiz === 'question' ? 'quiz.questionTab' : 'quiz.resultTab')}
             </TabsTrigger>
           )}
+          <TabsTrigger value="script">{t('script.title')}</TabsTrigger>
         </TabsList>
         <TabsContent value="properties">
           <PropertiesPanel />
         </TabsContent>
         <TabsContent value="triggers">
           <TriggerPanel />
+        </TabsContent>
+        <TabsContent value="script">
+          <ScriptPanel />
         </TabsContent>
         {slide && quiz && (
           <TabsContent value="quiz">

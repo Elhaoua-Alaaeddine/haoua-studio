@@ -41,6 +41,8 @@ import { t } from '../i18n';
 import { insertPictures } from '../insert/insert-pictures';
 import { StageToolbar } from '../insert/StageToolbar';
 import { withProgress } from '../lib/progress';
+import { putSegmentOnSlide } from '../script/put-on-slide';
+import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { TextEditor } from '../text/TextEditor';
 import { TextToolbar } from '../text/TextToolbar';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
@@ -242,6 +244,41 @@ export function Stage() {
       }),
     [platform, slide, layerId, scale, course, stage, select, notify],
   );
+
+  // A script segment dropped on the stage (stage K): onto a text box it becomes that box's
+  // next point; anywhere else, a new text box where it was dropped.
+  useEffect(() => {
+    const onDrop = (event: Event) => {
+      const { segmentId, clientX, clientY } = (event as CustomEvent<SegmentDrop>).detail;
+      const rect = host.current?.getBoundingClientRect();
+      if (!slide || !rect) return;
+      if (
+        clientX < rect.left ||
+        clientX > rect.right ||
+        clientY < rect.top ||
+        clientY > rect.bottom
+      ) {
+        return;
+      }
+      const segment = course.segments(slide.id).find((candidate) => candidate.id === segmentId);
+      if (!segment) return;
+      const point = { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
+      const hit = hitTest(items, point);
+      const into = hit && hit.object.type === 'text' ? hit.object.id : undefined;
+      undo.stopCapturing();
+      const id = putSegmentOnSlide(
+        course,
+        { slideId: slide.id, layerId },
+        segment,
+        into ? { into } : { at: point },
+      );
+      undo.stopCapturing();
+      select([id]);
+      notify(t(into ? 'script.addedToBox' : 'script.putOnSlide', { code: segment.code }));
+    };
+    window.addEventListener(SEGMENT_DROP, onDrop);
+    return () => window.removeEventListener(SEGMENT_DROP, onDrop);
+  }, [slide, course, items, scale, layerId, undo, select, notify]);
 
   // Stop editing when the box goes away: another slide, a delete, an undo.
   const editingItem = items.find((item) => item.object.id === editing);

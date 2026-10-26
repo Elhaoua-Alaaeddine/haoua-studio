@@ -1,0 +1,202 @@
+import { type Block, LANGUAGES, plainText, type RichText } from '@haoua/course-format';
+import type { Segment } from '@haoua/schema';
+import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Button } from '../components/ui/button';
+import { useEditor } from '../editor/editor-context';
+import { t } from '../i18n';
+import { PairingDialog } from './PairingDialog';
+import { putSegmentOnSlide } from './put-on-slide';
+import { SegmentDialog } from './SegmentDialog';
+import { startSegmentDrag } from './segment-drag';
+
+/** Text with formatting or lists that a plain-text edit would lose. */
+export function isFormatted(rich: RichText): boolean {
+  const formatted = (block: Block): boolean =>
+    block.type !== 'paragraph' ||
+    block.content.some((inline) => inline.type === 'text' && inline.marks !== undefined);
+  return rich.some(formatted);
+}
+
+/**
+ * The slide's script (stage K, ADR 0017): its segments in English and Arabic with their codes.
+ * What learners read is chosen from it: "Put on slide" makes a text box of a segment, or adds
+ * it as the next point of the selected text box (user, 26 Oct); a segment can also be dragged
+ * onto the stage. A slide whose languages couldn't be split the same way is paired here.
+ */
+export function ScriptPanel() {
+  const { course, current, slideId, layerId, selection, select, commit, notify, setSideTab } =
+    useEditor();
+  const [editing, setEditing] = useState<Segment | 'new' | null>(null);
+  const [pairing, setPairing] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
+  const segments = useMemo(
+    () => (slideId ? course.segments(slideId) : []),
+    [course, slideId, current],
+  );
+  const slide = current.slides.find((candidate) => candidate.id === slideId);
+  if (!slide || !slideId) return null;
+
+  const layer = [slide.base, ...slide.layers].find((candidate) => candidate.id === layerId);
+  const only = selection.length === 1 ? selection[0] : undefined;
+  const box = layer?.objects.find((object) => object.id === only && object.type === 'text');
+  const unpaired = segments.some((segment) => !segment.paired);
+
+  const put = (segment: Segment) => {
+    const id = commit(() =>
+      putSegmentOnSlide(course, { slideId, layerId }, segment, box ? { into: box.id } : {}),
+    );
+    select([id]);
+    notify(t(box ? 'script.addedToBox' : 'script.putOnSlide', { code: segment.code }));
+  };
+
+  return (
+    <section aria-label={t('script.region')} className="grid gap-3 px-3 pb-4">
+      {unpaired && (
+        <div
+          role="note"
+          className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+        >
+          <p>{t('script.unpaired')}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => setPairing(true)}
+          >
+            <SplitIcon aria-hidden="true" />
+            {t('script.pair')}
+          </Button>
+        </div>
+      )}
+      {segments.length === 0 ? (
+        <p className="text-muted-foreground text-sm">{t('script.empty')}</p>
+      ) : (
+        <ol className="grid gap-2">
+          {segments.map((segment) => (
+            <li
+              key={segment.id}
+              className="grid gap-1.5 rounded-md border p-2"
+              style={{ marginInlineStart: segment.level ? '1rem' : undefined }}
+            >
+              <div className="flex items-center gap-1">
+                <span
+                  className="cursor-grab text-muted-foreground"
+                  title={t('script.dragHint')}
+                  aria-hidden="true"
+                  onPointerDown={(event) => startSegmentDrag(event, segment.id, segment.code)}
+                >
+                  <GripVerticalIcon className="size-4" />
+                </span>
+                <span dir="ltr" className="font-medium font-mono text-xs">
+                  {segment.code}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {t(`script.kind.${segment.kind}`)}
+                </span>
+                <span className="ms-auto flex items-center">
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t('script.edit', { code: segment.code })}
+                    onClick={() => setEditing(segment)}
+                  >
+                    <PencilIcon aria-hidden="true" />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={t('script.delete', { code: segment.code })}
+                    onClick={() => commit(() => course.removeSegment(segment.id))}
+                  >
+                    <Trash2Icon aria-hidden="true" />
+                  </Button>
+                </span>
+              </div>
+              {LANGUAGES.map((language) => {
+                const words = plainText(segment.text[language]);
+                return (
+                  <p
+                    key={language}
+                    lang={language}
+                    dir={language === 'ar' ? 'rtl' : 'ltr'}
+                    className={
+                      words
+                        ? 'line-clamp-6 whitespace-pre-line text-sm'
+                        : 'text-muted-foreground text-sm italic'
+                    }
+                  >
+                    {words || t(language === 'en' ? 'script.noEnglish' : 'script.noArabic')}
+                  </p>
+                );
+              })}
+              <Button
+                size="sm"
+                variant="outline"
+                className="justify-self-start"
+                aria-label={t(box ? 'script.addToBoxLabel' : 'script.putLabel', {
+                  code: segment.code,
+                })}
+                onClick={() => put(segment)}
+              >
+                {t(box ? 'script.addToBox' : 'script.put')}
+              </Button>
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => setEditing('new')}>
+          <PlusIcon aria-hidden="true" />
+          {t('script.add')}
+        </Button>
+        {segments.length > 0 && !unpaired && (
+          <Button size="sm" variant="ghost" onClick={() => setPairing(true)}>
+            <SplitIcon aria-hidden="true" />
+            {t('script.repair')}
+          </Button>
+        )}
+      </div>
+      {editing && (
+        <SegmentDialog
+          segment={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSave={(fields) => {
+            try {
+              commit(() => {
+                if (editing === 'new') {
+                  course.addSegment(slideId, {
+                    text: fields.text,
+                    ...(fields.code ? { code: fields.code } : {}),
+                  });
+                  return;
+                }
+                if (fields.code !== editing.code) course.setSegmentCode(editing.id, fields.code);
+                for (const language of LANGUAGES) {
+                  if (fields.text[language])
+                    course.setSegmentText(editing.id, language, fields.text[language]);
+                }
+              });
+              setEditing(null);
+              return null;
+            } catch (error) {
+              return error instanceof Error ? error.message : String(error);
+            }
+          }}
+        />
+      )}
+      {pairing && (
+        <PairingDialog
+          segments={segments}
+          onClose={() => setPairing(false)}
+          onPair={(parts) => {
+            commit(() => course.replaceSegments(slideId, parts));
+            setPairing(false);
+            setSideTab('script');
+            notify(t('script.paired', { count: parts.length }));
+          }}
+        />
+      )}
+    </section>
+  );
+}
