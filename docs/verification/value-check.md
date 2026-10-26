@@ -4,7 +4,7 @@ The stop before stages L to O (PLAN, Phase 1.5). You build one real course from 
 
 ## Before you start
 
-- Use a recent Haoua Studio build (\`pnpm build:app\`, or \`pnpm editor\`).
+- Use a recent Haoua Studio build (`pnpm build:app`, or `pnpm editor`).
 - Pick a script you haven't built in Storyline yet, or one whose Storyline build time you know.
 - Work in a new project. Company material stays out of the repository.
 
