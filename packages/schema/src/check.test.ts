@@ -149,6 +149,40 @@ describe('the pre-publish check', () => {
     expect(codes(checkCourse(toCourseJson(doc)))).toContain('warning:noResultSlide');
   });
 
+  it('blocks a script placeholder left in text, titles or answers, in either language', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide({ title: { en: 'Help', ar: 'مساعدة {ClientName}' } });
+    const box = course.addObject(slideId, course.baseLayerId(slideId), {
+      type: 'text',
+      name: 'Body',
+      rect: { x: 0, y: 0, width: 100, height: 40 },
+      content: {
+        en: [{ type: 'paragraph', content: [{ type: 'text', text: 'Call {ITSupportPhone}.' }] }],
+      },
+    });
+    const placeholders = () =>
+      checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'placeholderText');
+    expect(placeholders()).toEqual([
+      expect.objectContaining({
+        severity: 'error',
+        language: 'en',
+        objectId: box,
+        detail: '{ITSupportPhone}',
+      }),
+      expect.objectContaining({
+        field: 'slideTitle',
+        language: 'ar',
+        slideId,
+        detail: '{ClientName}',
+      }),
+    ]);
+    course.setSlideTitle(slideId, 'ar', 'مساعدة');
+    course.setRichText({ slideId, layerId: course.baseLayerId(slideId), objectId: box }, 'en', [
+      { type: 'paragraph', content: [{ type: 'text', text: 'Call the help desk.' }] },
+    ]);
+    expect(placeholders()).toEqual([]);
+  });
+
   it('blocks a template instruction left as it is, in either language, until it is replaced', () => {
     const { doc, course } = newTestCourse();
     const slideId = addRevealSlide(course, null);

@@ -31,12 +31,13 @@ export type IssueCode =
   | 'hotspotOverArabicPicture'
   | 'noResultSlide'
   | 'templateText'
+  | 'placeholderText'
   | 'duplicateReportingId';
 
 export interface Issue {
   severity: IssueSeverity;
   code: IssueCode;
-  /** For missingInOneLanguage: what is missing, and in which language. */
+  /** For missingInOneLanguage: what is missing, and in which language; for placeholderText, where. */
   field?: GapField;
   language?: Language;
   /** Where to fix it. */
@@ -46,7 +47,7 @@ export interface Issue {
   choiceId?: string;
   /**
    * For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the
-   * text; for duplicateReportingId: the ID.
+   * text; for placeholderText: the placeholder; for duplicateReportingId: the ID.
    */
   detail?: string;
 }
@@ -76,6 +77,7 @@ export function checkCourse(course: Course): Issue[] {
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
   }
+  issues.push(...placeholderIssues(course));
 
   for (const gap of translationGaps(course)) {
     const layerId = gap.objectId ? layerOf(course, gap.slideId, gap.objectId) : undefined;
@@ -264,6 +266,54 @@ function templateTextIssues(slide: Slide): Issue[] {
             detail: left,
           });
         }
+      }
+    }
+  }
+  return issues;
+}
+
+/** A company-detail placeholder as scripts write it: `{ClientName}`. */
+const PLACEHOLDER = /\{[A-Za-z][A-Za-z0-9_]{0,63}\}/;
+
+/**
+ * Text that still has a script's placeholder in it ("{ClientName}"): an error, so learners
+ * never see one as typed (user, 26 Oct 2026). Imports keep placeholders the course has no
+ * detail for yet; once company details exist (stage J2) they become references. One issue per
+ * place and language.
+ */
+function placeholderIssues(course: Course): Issue[] {
+  const issues: Issue[] = [];
+  const check = (text: string, language: Language, where: Omit<Issue, 'severity' | 'code'>) => {
+    const found = text.match(PLACEHOLDER)?.[0];
+    if (found) {
+      issues.push({
+        severity: 'error',
+        code: 'placeholderText',
+        language,
+        detail: found,
+        ...where,
+      });
+    }
+  };
+  for (const language of LANGUAGES) {
+    check(course.title[language], language, { field: 'courseTitle' });
+    for (const slide of course.slides) {
+      check(slide.title[language], language, { field: 'slideTitle', slideId: slide.id });
+      for (const layer of [slide.base, ...slide.layers]) {
+        for (const object of layer.objects) {
+          const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
+          if ('content' in object) {
+            check(plainText(object.content[language]), language, { field: 'text', ...at });
+          }
+          check(object.altText[language], language, { field: 'altText', ...at });
+        }
+      }
+      for (const choice of slide.question?.choices ?? []) {
+        check(choice.text[language], language, {
+          field: 'choice',
+          slideId: slide.id,
+          choiceId: choice.id,
+        });
       }
     }
   }

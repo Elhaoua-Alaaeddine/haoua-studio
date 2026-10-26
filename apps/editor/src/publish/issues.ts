@@ -71,6 +71,25 @@ export function describeIssue(
         text: t('check.templateText', { ...values, text: issue.detail ?? '' }),
         fix: issue.language ? at({ language: issue.language }) : at(),
       };
+    case 'placeholderText': {
+      const placeholder = issue.detail ?? '';
+      const fix = issue.language ? at({ language: issue.language }) : at();
+      switch (issue.field) {
+        case 'courseTitle':
+          return { text: t('check.placeholderCourseTitle', { ...values, placeholder }), fix: null };
+        case 'slideTitle':
+          return { text: t('check.placeholderSlideTitle', { ...values, placeholder }), fix };
+        case 'altText':
+          return { text: t('check.placeholderAltText', { ...values, placeholder }), fix };
+        case 'choice':
+          return {
+            text: t('check.placeholderChoice', { ...values, placeholder }),
+            fix: issue.language ? at({ language: issue.language, quizTab: true }) : at(),
+          };
+        default:
+          return { text: t('check.placeholderText', { ...values, placeholder }), fix };
+      }
+    }
     case 'duplicateReportingId':
       return {
         text: t(issue.choiceId ? 'check.duplicateChoiceId' : 'check.duplicateQuestionId', {
