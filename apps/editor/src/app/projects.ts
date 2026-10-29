@@ -2,15 +2,19 @@ import {
   addStarterSlides,
   buildSampleCourse,
   CourseDoc,
+  MIGRATION_ORIGIN,
+  newId,
   readSchemaVersion,
   SAMPLE_EMAIL_ASSET,
   SCHEMA_VERSION,
 } from '@haoua/schema';
+import * as Y from 'yjs';
 import sampleEmailSvg from '../../../../samples/assets/email-mockup.svg?raw';
 import type { ProjectStart } from '../home/NewProjectDialog';
 import { t } from '../i18n';
 import { extension, joinPath, parentFolder } from '../platform/paths';
 import type { Platform, ProjectInfo } from '../platform/platform';
+import type { ListedProfile } from '../profiles/profiles';
 import { ProjectSession } from '../project/session';
 
 /** A project open in the editor. */
@@ -22,6 +26,8 @@ export interface OpenedProject {
   notice: string | null;
   /** A Word script to import as soon as the project opens (New project › a Word script). */
   script?: string;
+  /** A client profile to apply as soon as the project opens (Make a copy for a client). */
+  profile?: ListedProfile;
 }
 
 export const SAMPLE_PROJECT_NAME = 'Phishing basics (sample)';
@@ -59,6 +65,46 @@ export async function createNewProject(
     course,
     notice: null,
     ...(start === 'script' && script ? { script } : {}),
+  };
+}
+
+/**
+ * "Make a copy for a client" (stage J2): the open project, saved, becomes a new project with a
+ * new ID (`Name (2)` if the name is taken) and a new course ID, so the LMS sees a course of
+ * its own. The copy opens with the client's profile to apply. If copying fails, the original
+ * opens again.
+ */
+export async function copyForClient(
+  platform: Platform,
+  from: OpenedProject,
+  request: { profile: ListedProfile; parent: string; name: string },
+  onError: ErrorListener,
+): Promise<OpenedProject> {
+  await from.session.flush();
+  const snapshot = Y.encodeStateAsUpdate(from.session.doc);
+  await from.session.close();
+  let info: ProjectInfo;
+  try {
+    info = await platform.copyProject({
+      snapshot,
+      parent: request.parent,
+      name: request.name.trim(),
+      projectId: newId(),
+      schemaVersion: SCHEMA_VERSION,
+      createdAt: new Date().toISOString(),
+    });
+  } catch (problem) {
+    await openProjectFile(platform, from.info.manifestPath, onError).catch(() => null);
+    throw problem;
+  }
+  const session = await ProjectSession.open(platform.backend, { onError });
+  session.doc.transact(() => session.doc.getMap('meta').set('courseId', newId()), MIGRATION_ORIGIN);
+  return {
+    info,
+    session,
+    course: new CourseDoc(session.doc),
+    notice: null,
+    profile: request.profile,
   };
 }
 

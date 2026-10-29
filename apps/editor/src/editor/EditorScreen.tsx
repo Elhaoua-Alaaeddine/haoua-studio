@@ -1,14 +1,31 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
-import { createUndoManager, resolveDetails, translationGaps } from '@haoua/schema';
+import {
+  type ApplyReport,
+  createUndoManager,
+  resolveDetails,
+  translationGaps,
+} from '@haoua/schema';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
 import type { Platform } from '../platform/platform';
 import { PreviewDialog, type PreviewFrom } from '../preview/PreviewDialog';
+import { ApplyProfileDialog, ProfileReport } from '../profiles/ApplyProfileDialog';
+import { ClientProfilesDialog } from '../profiles/ClientProfilesDialog';
+import { CopyForClientDialog } from '../profiles/CopyForClientDialog';
+import { applyProfileFrom, type ListedProfile } from '../profiles/profiles';
 import { PublishDialog } from '../publish/PublishDialog';
 import { ScriptImportDialog } from '../script/ScriptImportDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
@@ -33,11 +50,23 @@ interface EditorScreenProps {
   platform: Platform;
   /** The last save failure, in words for the author; shown while saving keeps failing. */
   saveError: string | null;
+  /** "Make a copy for a client"; returns a problem to show, or null once the copy is open. */
+  onCopyForClient(request: {
+    profile: ListedProfile;
+    parent: string;
+    name: string;
+  }): Promise<string | null>;
   onClose(): void;
 }
 
 /** The open project. Saving is automatic; Ctrl+S and leaving the window save at once. */
-export function EditorScreen({ project, platform, saveError, onClose }: EditorScreenProps) {
+export function EditorScreen({
+  project,
+  platform,
+  saveError,
+  onCopyForClient,
+  onClose,
+}: EditorScreenProps) {
   const { session, info, course } = project;
   const view = useMemo(() => new CourseView(session.doc), [session]);
   // Lives as long as the session's document; both go when the project closes. Typing in a
@@ -73,6 +102,27 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
   const [compare, setCompare] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('properties');
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
+  const [profilesDialog, setProfilesDialog] = useState<'profiles' | 'apply' | 'copy' | null>(null);
+  const [copyReport, setCopyReport] = useState<ApplyReport | null>(null);
+  // A copy made for a client opens with the client's profile applied (stage J2): once, as one
+  // undo step, then the report asks for what the profile doesn't fill.
+  const profileApplied = useRef(false);
+  useEffect(() => {
+    const profile = project.profile;
+    if (!profile || profileApplied.current) return;
+    profileApplied.current = true;
+    const commit = <T,>(change: () => T): T => {
+      undo.stopCapturing();
+      const result = change();
+      undo.stopCapturing();
+      return result;
+    };
+    applyProfileFrom(platform, course, profile, commit)
+      .then(setCopyReport)
+      .catch((problem: unknown) =>
+        notify(problem instanceof Error ? problem.message : String(problem), 'problem'),
+      );
+  }, [project.profile, platform, course, undo, notify]);
   // A new project started from a Word script opens with that script's import.
   const [importing, setImporting] = useState<{ path: string | null } | null>(() =>
     project.script ? { path: project.script } : null,
@@ -239,6 +289,7 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
               name={info.manifest.name}
               notify={notify}
               onImportScript={() => setImporting({ path: null })}
+              onProfiles={(which) => setProfilesDialog(which)}
               onClose={onClose}
             />
           </div>
@@ -280,6 +331,31 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
           <SidePanel />
         </div>
       </div>
+      {profilesDialog === 'profiles' && (
+        <ClientProfilesDialog
+          platform={platform}
+          course={course}
+          onClose={() => setProfilesDialog(null)}
+        />
+      )}
+      {profilesDialog === 'apply' && <ApplyProfileDialog onClose={() => setProfilesDialog(null)} />}
+      {profilesDialog === 'copy' && (
+        <CopyForClientDialog onCopy={onCopyForClient} onClose={() => setProfilesDialog(null)} />
+      )}
+      {copyReport && (
+        <Dialog open onOpenChange={(open) => !open && setCopyReport(null)}>
+          <DialogContent className="max-h-[90vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto]">
+            <DialogHeader>
+              <DialogTitle>{t('copyForClient.reportTitle')}</DialogTitle>
+              <DialogDescription>{t('copyForClient.reportHelp')}</DialogDescription>
+            </DialogHeader>
+            <ProfileReport report={copyReport} onGoTo={() => setCopyReport(null)} />
+            <DialogFooter>
+              <Button onClick={() => setCopyReport(null)}>{t('common.close')}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
       {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
       {preview && (
         <PreviewDialog

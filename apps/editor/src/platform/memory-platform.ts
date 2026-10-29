@@ -3,8 +3,17 @@ import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
 import type { ProjectSession } from '../project/session';
-import { extension, fileName, joinPath, samePath, singleFileName } from './paths';
-import type { ImportedAsset, Platform, ProjectInfo, Published, PublishRequest } from './platform';
+import { extension, fileName, joinPath, parentFolder, samePath, singleFileName } from './paths';
+import type {
+  CopyProjectRequest,
+  ImportedAsset,
+  Platform,
+  ProfileListing,
+  ProjectInfo,
+  Published,
+  PublishRequest,
+  SaveProfileRequest,
+} from './platform';
 
 interface MemoryProject {
   info: ProjectInfo;
@@ -331,6 +340,84 @@ export class MemoryPlatform implements Platform {
     const updates = [...project.folder.snapshots.values(), ...project.folder.logs.values()].flat();
     for (const update of updates) Y.applyUpdate(doc, update);
     this.packages.set(packagePath, { info: project.info, snapshot: Y.encodeStateAsUpdate(doc) });
+  }
+
+  /** Client profiles on the pretend disk: kit.json and logo bytes by entry. */
+  readonly kits = new Map<
+    string,
+    { kit: Record<string, unknown>; logos: Map<string, Uint8Array> }
+  >();
+
+  async listProfiles(folder: string): Promise<ProfileListing> {
+    const kits = [...this.kits]
+      .filter(([path]) => samePath(parentFolder(path), folder))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([path, saved]) => ({ path, kit: structuredClone(saved.kit) }));
+    return { kits, problems: [] };
+  }
+
+  async saveProfile(request: SaveProfileRequest): Promise<string> {
+    let path = request.replacing;
+    if (!path) {
+      path = joinPath(request.folder, `${request.fileName}.haouakit`);
+      for (let number = 2; this.kits.has(path); number++) {
+        path = joinPath(request.folder, `${request.fileName} (${number}).haouakit`);
+      }
+    }
+    const old = this.kits.get(path);
+    const logos = new Map<string, Uint8Array>();
+    const map: Record<string, Record<string, string>> = {};
+    for (const logo of request.logos) {
+      const bytes = logo.source.startsWith('kit:')
+        ? old?.logos.get(logo.source.slice(4))
+        : [...this.files].find(([file]) => samePath(file, logo.source))?.[1];
+      if (!bytes) throw new Error(`Haoua Studio could not open ${logo.source}.`);
+      const entry = `logos/${logo.slot}-${logo.language}.${extension(logo.source)}`;
+      logos.set(entry, bytes.slice());
+      map[logo.slot] = { ...map[logo.slot], [logo.language]: entry };
+    }
+    this.kits.set(path, {
+      kit: { ...(request.kit as Record<string, unknown>), logos: map },
+      logos,
+    });
+    return path;
+  }
+
+  async profileLogo(path: string, entry: string): Promise<Uint8Array> {
+    const bytes = this.kits.get(path)?.logos.get(entry);
+    if (!bytes) throw new Error(`${path} is not a client profile, or it is damaged.`);
+    return bytes.slice();
+  }
+
+  async importProfileLogos(
+    path: string,
+  ): Promise<Array<{ slot: string; language: string; asset: ImportedAsset }>> {
+    const saved = this.kits.get(path);
+    if (!saved) throw new Error(`${path} is not a client profile, or it is damaged.`);
+    const map = (saved.kit.logos ?? {}) as Record<string, Record<string, string>>;
+    const out: Array<{ slot: string; language: string; asset: ImportedAsset }> = [];
+    for (const [slot, languages] of Object.entries(map)) {
+      for (const [language, entry] of Object.entries(languages)) {
+        const bytes = saved.logos.get(entry);
+        if (bytes) out.push({ slot, language, asset: await this.importAssetBytes(bytes, entry) });
+      }
+    }
+    return out;
+  }
+
+  async copyProject(request: CopyProjectRequest): Promise<ProjectInfo> {
+    const from = this.open;
+    if (!from) throw new Error('No project is open. Open or create one first.');
+    let name = request.name.trim();
+    for (let number = 2; this.find(joinPath(request.parent, name)); number++) {
+      name = `${request.name.trim()} (${number})`;
+    }
+    const info = await this.createProject(request.parent, name, request.schemaVersion);
+    info.manifest.projectId = request.projectId;
+    const copy = this.open as MemoryProject | null;
+    copy?.folder.snapshots.set(DEVICE, [request.snapshot.slice()]);
+    for (const [key, bytes] of from.assets) copy?.assets.set(key, bytes.slice());
+    return info;
   }
 
   private find(root: string): MemoryProject | undefined {

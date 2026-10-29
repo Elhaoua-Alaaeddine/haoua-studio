@@ -1,4 +1,4 @@
-import type { SheetTable, WordDocument } from '@haoua/schema';
+import { newId, type SheetTable, type WordDocument } from '@haoua/schema';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -18,7 +18,15 @@ import {
   TauriBackend,
 } from '../project/tauri-backend';
 import { joinPath, singleFileName } from './paths';
-import type { Platform, ProjectInfo, Published, PublishRequest } from './platform';
+import type {
+  CopyProjectRequest,
+  Platform,
+  ProfileListing,
+  ProjectInfo,
+  Published,
+  PublishRequest,
+  SaveProfileRequest,
+} from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
 export class TauriPlatform implements Platform {
@@ -40,6 +48,41 @@ export class TauriPlatform implements Platform {
 
   importPackage(packagePath: string, parent: string): Promise<ProjectInfo> {
     return this.opened(importPackage(packagePath, parent));
+  }
+
+  copyProject(request: CopyProjectRequest): Promise<ProjectInfo> {
+    // The course is the raw body; the rest rides in headers, percent-encoded.
+    const header = (value: string | number) => encodeURIComponent(String(value));
+    return this.opened(
+      invoke<ProjectInfo>('copy_project', request.snapshot, {
+        headers: {
+          'x-parent': header(request.parent),
+          'x-name': header(request.name),
+          'x-project-id': header(request.projectId),
+          'x-schema-version': header(request.schemaVersion),
+          'x-created-at': header(request.createdAt),
+          'x-session-id': header(newId()),
+        },
+      }),
+    );
+  }
+
+  listProfiles(folder: string): Promise<ProfileListing> {
+    return invoke<ProfileListing>('list_client_profiles', { folder });
+  }
+
+  saveProfile(request: SaveProfileRequest): Promise<string> {
+    return invoke<string>('save_client_profile', { ...request });
+  }
+
+  async profileLogo(path: string, entry: string): Promise<Uint8Array> {
+    return new Uint8Array(await invoke<ArrayBuffer>('client_profile_logo', { path, entry }));
+  }
+
+  importProfileLogos(
+    path: string,
+  ): Promise<Array<{ slot: string; language: string; asset: ImportedAsset }>> {
+    return invoke('import_client_profile_logos', { path });
   }
 
   async closeProject(): Promise<void> {

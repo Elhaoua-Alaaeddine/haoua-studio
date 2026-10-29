@@ -1,0 +1,507 @@
+import { COLOUR_ROLES, LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  CLIENT_NAME_DETAIL,
+  type ClientProfile,
+  type CourseDoc,
+  DEFAULT_SETTINGS,
+  isDetailName,
+  LOGO_SLOTS,
+  type LogoSlot,
+  newId,
+  parseProfile,
+  profileJson,
+} from '@haoua/schema';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { ROLE_NAMES } from '../components/ColourRoleField';
+import { Button } from '../components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { ColorField, TextField } from '../components/ui/fields';
+import { NativeSelect } from '../components/ui/native-select';
+import { t } from '../i18n';
+import { fileName } from '../platform/paths';
+import type { Platform, ProfileLogoSource } from '../platform/platform';
+import { FONTS } from '../settings/fonts';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+import { type ListedProfile, logoUrl, useProfiles } from './profiles';
+
+type LogoLanguage = 'base' | 'ar';
+/** What happens to one logo when the profile is saved. */
+type LogoChoice =
+  | { kind: 'keep'; entry: string }
+  | { kind: 'file'; path: string }
+  | { kind: 'none' };
+type LogoChoices = Record<`${LogoSlot}-${LogoLanguage}`, LogoChoice>;
+
+interface Draft {
+  path: string | null;
+  profile: ClientProfile;
+  logos: LogoChoices;
+}
+
+function emptyProfile(): ClientProfile {
+  return parseProfile({ id: newId(), name: '', version: 0 });
+}
+
+function draftFrom(
+  listed: ListedProfile | null,
+  profile = listed?.profile ?? emptyProfile(),
+): Draft {
+  const logos = {} as LogoChoices;
+  for (const slot of LOGO_SLOTS) {
+    for (const language of ['base', 'ar'] as const) {
+      const entry = profile.logos[slot]?.[language];
+      logos[`${slot}-${language}`] = entry ? { kind: 'keep', entry } : { kind: 'none' };
+    }
+  }
+  return { path: listed?.path ?? null, profile, logos };
+}
+
+/** A new profile from the open course: its colours, fonts, LMS standard and details. */
+function fromCourse(course: CourseDoc): ClientProfile {
+  const details = course.details();
+  const clientName = details.find((detail) => detail.name === CLIENT_NAME_DETAIL)?.value;
+  const fonts = course.roots.settings.get('fonts') as Partial<Record<Language, string>> | undefined;
+  return {
+    ...emptyProfile(),
+    name: clientName?.en || clientName?.ar || '',
+    clientName: clientName ?? { en: '', ar: '' },
+    colours: course.palette(),
+    fonts: { ...DEFAULT_SETTINGS.fonts, ...fonts },
+    standard: course.publishSettings().standard,
+    details: details
+      .filter((detail) => detail.name !== CLIENT_NAME_DETAIL)
+      .map(({ name, value }) => ({ name, value })),
+  };
+}
+
+/**
+ * Client profiles (stage J2, ADR 0015; the user's choice of a dialog, 29 Oct): the profiles in
+ * the shared folder on the left, the chosen one's form on the right. The folder is chosen at
+ * the top and remembered on this computer.
+ */
+export function ClientProfilesDialog({
+  platform,
+  course,
+  onClose,
+}: {
+  platform: Platform;
+  /** The open course, for "New from this course"; null on the home screen. */
+  course: CourseDoc | null;
+  onClose(): void;
+}) {
+  const { folder, setFolder, profiles, problems, error, reload } = useProfiles(platform);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [status, setStatus] = useState<{ text: string; problem: boolean } | null>(null);
+
+  const changeFolder = async () => {
+    const picked = await platform.pickFolder(folder ?? '');
+    if (picked) {
+      setFolder(picked);
+      setDraft(null);
+    }
+  };
+
+  const save = async (current: Draft) => {
+    const name = current.profile.name.trim();
+    if (!name) {
+      setStatus({ text: t('profiles.nameNeeded'), problem: true });
+      return;
+    }
+    const logos: ProfileLogoSource[] = [];
+    for (const slot of LOGO_SLOTS) {
+      for (const language of ['base', 'ar'] as const) {
+        const choice = current.logos[`${slot}-${language}`];
+        if (choice.kind === 'keep') logos.push({ slot, language, source: `kit:${choice.entry}` });
+        if (choice.kind === 'file') logos.push({ slot, language, source: choice.path });
+      }
+    }
+    const profile = { ...current.profile, name, version: current.profile.version + 1 };
+    try {
+      const path = await platform.saveProfile({
+        folder: folder ?? '',
+        replacing: current.path,
+        fileName: name.replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/, '') || 'Client',
+        kit: profileJson(profile),
+        logos,
+      });
+      await reload();
+      setDraft(null);
+      setStatus({ text: t('profiles.saved', { name, path }), problem: false });
+    } catch (problem) {
+      setStatus({
+        text: problem instanceof Error ? problem.message : String(problem),
+        problem: true,
+      });
+    }
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] max-w-5xl grid-rows-[auto_auto_minmax(0,1fr)]">
+        <DialogHeader>
+          <DialogTitle>{t('profiles.title')}</DialogTitle>
+          <DialogDescription>{t('profiles.help')}</DialogDescription>
+        </DialogHeader>
+        <div className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{t('profiles.folder')}</span>
+          <span dir="ltr" className="min-w-0 flex-1 truncate">
+            {folder}
+          </span>
+          <Button size="sm" variant="outline" onClick={() => void changeFolder()}>
+            {t('profiles.changeFolder')}
+          </Button>
+        </div>
+        <div className="grid min-h-0 grid-cols-[14rem_minmax(0,1fr)] gap-4">
+          <nav aria-label={t('profiles.list')} className="grid content-start gap-1 overflow-y-auto">
+            {profiles.length === 0 && (
+              <p className="text-muted-foreground text-sm">{t('profiles.empty')}</p>
+            )}
+            {profiles.map((listed) => (
+              <Button
+                key={listed.path}
+                variant={draft?.path === listed.path ? 'secondary' : 'ghost'}
+                className="justify-start"
+                onClick={() => setDraft(draftFrom(listed))}
+              >
+                {listed.profile.name || fileName(listed.path, true)}
+              </Button>
+            ))}
+            {problems.map((name) => (
+              <p key={name} className="text-destructive text-xs">
+                {t('profiles.unreadable', { name })}
+              </p>
+            ))}
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              onClick={() => setDraft(draftFrom(null))}
+            >
+              <PlusIcon aria-hidden="true" />
+              {t('profiles.new')}
+            </Button>
+            {course && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDraft(draftFrom(null, fromCourse(course)))}
+              >
+                {t('profiles.fromCourse')}
+              </Button>
+            )}
+          </nav>
+          <div className="min-h-0 overflow-y-auto pe-1">
+            {(error || status) && (
+              <p
+                role={error || status?.problem ? 'alert' : 'status'}
+                className={
+                  error || status?.problem ? 'mb-3 text-destructive text-sm' : 'mb-3 text-sm'
+                }
+              >
+                {error ?? status?.text}
+              </p>
+            )}
+            {draft ? (
+              <ProfileForm
+                key={draft.path ?? draft.profile.id}
+                platform={platform}
+                draft={draft}
+                onChange={setDraft}
+                onSave={(current) => void save(current)}
+              />
+            ) : (
+              <p className="text-muted-foreground text-sm">{t('profiles.pick')}</p>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProfileForm({
+  platform,
+  draft,
+  onChange,
+  onSave,
+}: {
+  platform: Platform;
+  draft: Draft;
+  onChange(draft: Draft): void;
+  onSave(draft: Draft): void;
+}) {
+  const { profile } = draft;
+  const set = (patch: Partial<ClientProfile>) =>
+    onChange({ ...draft, profile: { ...profile, ...patch } });
+  const standardId = useId();
+  const fontId = useId();
+
+  return (
+    <form
+      className="grid gap-5"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSave(draft);
+      }}
+    >
+      <section className="grid gap-3">
+        <TextField
+          label={t('profiles.name')}
+          value={profile.name}
+          onCommit={(name) => set({ name })}
+        />
+        {LANGUAGES.map((language) => (
+          <TextField
+            key={language}
+            label={t('profiles.clientName', { language: t(LANGUAGE_NAMES[language]) })}
+            value={profile.clientName[language]}
+            lang={language}
+            dir={language === 'ar' ? 'rtl' : 'ltr'}
+            onCommit={(text) => set({ clientName: { ...profile.clientName, [language]: text } })}
+          />
+        ))}
+      </section>
+
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 font-medium text-sm">{t('profiles.colours')}</legend>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {COLOUR_ROLES.map((role) => (
+            <ColorField
+              key={role}
+              label={t(ROLE_NAMES[role])}
+              value={profile.colours[role]}
+              onCommit={(colour) =>
+                colour && set({ colours: { ...profile.colours, [role]: colour } })
+              }
+            />
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset className="grid gap-3 sm:grid-cols-3">
+        <legend className="mb-2 font-medium text-sm">{t('profiles.fontsAndLms')}</legend>
+        {LANGUAGES.map((language) => (
+          <label key={language} htmlFor={`${fontId}-${language}`} className="grid gap-1 text-xs">
+            <span className="text-muted-foreground">
+              {t('profiles.font', { language: t(LANGUAGE_NAMES[language]) })}
+            </span>
+            <NativeSelect
+              id={`${fontId}-${language}`}
+              value={profile.fonts[language]}
+              onChange={(event) =>
+                set({ fonts: { ...profile.fonts, [language]: event.target.value } })
+              }
+            >
+              {FONTS[language].map((font) => (
+                <option key={font} value={font}>
+                  {font}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+        ))}
+        <label htmlFor={standardId} className="grid gap-1 text-xs">
+          <span className="text-muted-foreground">{t('publish.standard')}</span>
+          <NativeSelect
+            id={standardId}
+            value={profile.standard}
+            onChange={(event) =>
+              set({ standard: event.target.value === 'scorm12' ? 'scorm12' : 'scorm2004' })
+            }
+          >
+            <option value="scorm2004">{t('publish.scorm2004')}</option>
+            <option value="scorm12">{t('publish.scorm12')}</option>
+          </NativeSelect>
+        </label>
+      </fieldset>
+
+      <fieldset className="grid gap-3">
+        <legend className="mb-2 font-medium text-sm">{t('profiles.logos')}</legend>
+        {LOGO_SLOTS.map((slot) => (
+          <div key={slot} className="grid gap-2 sm:grid-cols-2">
+            {(['base', 'ar'] as const).map((language) => (
+              <LogoPicker
+                key={language}
+                platform={platform}
+                path={draft.path}
+                label={t(language === 'ar' ? 'profiles.logoArabic' : 'profiles.logo', {
+                  slot: t(slot === 'client' ? 'logo.client' : 'logo.ours'),
+                })}
+                choice={draft.logos[`${slot}-${language}`]}
+                onChange={(choice) =>
+                  onChange({ ...draft, logos: { ...draft.logos, [`${slot}-${language}`]: choice } })
+                }
+              />
+            ))}
+          </div>
+        ))}
+      </fieldset>
+
+      <fieldset className="grid gap-2">
+        <legend className="mb-2 font-medium text-sm">{t('details.tab')}</legend>
+        <p className="text-muted-foreground text-xs">{t('profiles.detailsHelp')}</p>
+        {profile.details.map((detail, index) => (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place, in order
+            key={index}
+            className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2"
+          >
+            <TextField
+              label={t('details.name')}
+              value={detail.name}
+              dir="ltr"
+              onCommit={(name) =>
+                set({
+                  details: profile.details.map((d, at) =>
+                    at === index ? { ...d, name: name.trim() } : d,
+                  ),
+                })
+              }
+            />
+            {LANGUAGES.map((language) => (
+              <TextField
+                key={language}
+                label={t(LANGUAGE_NAMES[language])}
+                value={detail.value[language]}
+                lang={language}
+                dir={language === 'ar' ? 'rtl' : 'ltr'}
+                onCommit={(text) =>
+                  set({
+                    details: profile.details.map((d, at) =>
+                      at === index ? { ...d, value: { ...d.value, [language]: text } } : d,
+                    ),
+                  })
+                }
+              />
+            ))}
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('details.delete', { name: detail.name })}
+              onClick={() => set({ details: profile.details.filter((_, at) => at !== index) })}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </Button>
+          </div>
+        ))}
+        {profile.details.some((detail) => !isDetailName(detail.name)) && (
+          <p role="alert" className="text-destructive text-xs">
+            {t('profiles.detailNameRule')}
+          </p>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="justify-self-start"
+          onClick={() =>
+            set({
+              details: [
+                ...profile.details,
+                { name: `Detail${profile.details.length + 1}`, value: { en: '', ar: '' } },
+              ],
+            })
+          }
+        >
+          <PlusIcon aria-hidden="true" />
+          {t('details.add')}
+        </Button>
+      </fieldset>
+
+      <div className="flex items-center gap-2">
+        <Button
+          type="submit"
+          disabled={profile.details.some((detail) => !isDetailName(detail.name))}
+        >
+          {t('profiles.save')}
+        </Button>
+        <span className="text-muted-foreground text-xs">
+          {t('profiles.version', { version: profile.version || 0 })}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+function LogoPicker({
+  platform,
+  path,
+  label,
+  choice,
+  onChange,
+}: {
+  platform: Platform;
+  path: string | null;
+  label: string;
+  choice: LogoChoice;
+  onChange(choice: LogoChoice): void;
+}) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (choice.kind !== 'keep' || !path) {
+      setUrl(null);
+      return;
+    }
+    let made: string | null = null;
+    void logoUrl(platform, path, choice.entry)
+      .then((value) => {
+        made = value;
+        setUrl(value);
+      })
+      .catch(() => setUrl(null));
+    return () => {
+      if (made) URL.revokeObjectURL(made);
+    };
+  }, [platform, path, choice]);
+
+  const choose = async () => {
+    const [picked] = await platform.pickPictures();
+    if (picked) onChange({ kind: 'file', path: picked });
+  };
+
+  return (
+    <div className="grid gap-1 rounded-md border p-2 text-xs">
+      <span className="text-muted-foreground">{label}</span>
+      <div className="flex min-h-12 items-center gap-2">
+        {choice.kind === 'keep' && url && (
+          <img src={url} alt="" className="max-h-12 max-w-24 object-contain" />
+        )}
+        <span dir="ltr" className="min-w-0 flex-1 truncate">
+          {choice.kind === 'file'
+            ? fileName(choice.path)
+            : choice.kind === 'none'
+              ? t('profiles.noLogo')
+              : ''}
+        </span>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          aria-label={t('profiles.chooseLogo', { label })}
+          onClick={() => void choose()}
+        >
+          {t('profiles.choose')}
+        </Button>
+        {choice.kind !== 'none' && (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            aria-label={t('profiles.removeLogo', { label })}
+            onClick={() => onChange({ kind: 'none' })}
+          >
+            {t('profiles.remove')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

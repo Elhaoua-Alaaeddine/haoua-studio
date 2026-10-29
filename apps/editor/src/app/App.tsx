@@ -3,8 +3,11 @@ import { EditorScreen } from '../editor/EditorScreen';
 import { type HomeError, HomeScreen } from '../home/HomeScreen';
 import { forgetProject, loadRecent, type RecentProject, rememberProject } from '../home/recent';
 import type { Platform } from '../platform/platform';
+import { ClientProfilesDialog } from '../profiles/ClientProfilesDialog';
+import type { ListedProfile } from '../profiles/profiles';
 import {
   closeOpenedProject,
+  copyForClient,
   createNewProject,
   type OpenedProject,
   openProjectFile,
@@ -32,6 +35,7 @@ export function App({ platform, storage }: AppProps) {
   const [error, setError] = useState<HomeError | null>(null);
   const [projectsFolder, setProjectsFolder] = useState('');
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [profiles, setProfiles] = useState(false);
   const projectRef = useRef<OpenedProject | null>(null);
   projectRef.current = project;
 
@@ -60,6 +64,26 @@ export function App({ platform, storage }: AppProps) {
         const message = messageOf(problem);
         if (!inline) setError(from ? { message, recent: from } : { message });
         return message;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [platform, storage],
+  );
+
+  /** "Make a copy for a client": the copy replaces this project in the window. */
+  const copy = useCallback(
+    async (request: { profile: ListedProfile; parent: string; name: string }) => {
+      const from = projectRef.current;
+      if (!from) return null;
+      setBusy(true);
+      try {
+        const opened = await copyForClient(platform, from, request, setSaveError);
+        setRecent(rememberProject(storage, opened.info));
+        setProject(opened);
+        return null;
+      } catch (problem) {
+        return messageOf(problem);
       } finally {
         setBusy(false);
       }
@@ -129,33 +153,44 @@ export function App({ platform, storage }: AppProps) {
         project={project}
         platform={platform}
         saveError={saveError}
+        onCopyForClient={copy}
         onClose={() => void close()}
       />
     );
   }
   return (
-    <HomeScreen
-      recent={recent}
-      busy={busy}
-      error={error}
-      projectsFolder={projectsFolder}
-      onCreate={(parent, name, start, script) =>
-        open(() => createNewProject(platform, parent, name, start, setSaveError, script), {
-          inline: true,
-        })
-      }
-      onPickFolder={(start) => platform.pickFolder(start)}
-      onPickScript={() => platform.pickScriptFile()}
-      onOpenFile={async () => {
-        const path = await platform.pickProjectFile();
-        if (path) await openPath(path);
-      }}
-      onOpenRecent={(entry) => void openPath(entry.manifestPath, entry)}
-      onForget={(entry) => {
-        setRecent(forgetProject(storage, entry.manifestPath));
-        setError(null);
-      }}
-      onOpenSample={() => void open(() => openSampleProject(platform, setSaveError))}
-    />
+    <>
+      <HomeScreen
+        recent={recent}
+        busy={busy}
+        error={error}
+        projectsFolder={projectsFolder}
+        onCreate={(parent, name, start, script) =>
+          open(() => createNewProject(platform, parent, name, start, setSaveError, script), {
+            inline: true,
+          })
+        }
+        onPickFolder={(start) => platform.pickFolder(start)}
+        onPickScript={() => platform.pickScriptFile()}
+        onOpenFile={async () => {
+          const path = await platform.pickProjectFile();
+          if (path) await openPath(path);
+        }}
+        onOpenRecent={(entry) => void openPath(entry.manifestPath, entry)}
+        onForget={(entry) => {
+          setRecent(forgetProject(storage, entry.manifestPath));
+          setError(null);
+        }}
+        onOpenSample={() => void open(() => openSampleProject(platform, setSaveError))}
+        onOpenProfiles={() => setProfiles(true)}
+      />
+      {profiles && (
+        <ClientProfilesDialog
+          platform={platform}
+          course={null}
+          onClose={() => setProfiles(false)}
+        />
+      )}
+    </>
   );
 }

@@ -12,6 +12,38 @@ export interface PublishRequest {
   output: string;
 }
 
+/** The client profiles in a folder (stage J2); files that couldn't be read, by name. */
+export interface ProfileListing {
+  kits: Array<{ path: string; kit: unknown }>;
+  problems: string[];
+}
+
+/** A logo to save in a profile: a picture file, or `kit:logos/<file>` to keep the kit's own. */
+export interface ProfileLogoSource {
+  slot: 'client' | 'ours';
+  language: 'base' | 'ar';
+  source: string;
+}
+
+export interface SaveProfileRequest {
+  folder: string;
+  /** The kit file being saved over, or null for a new one. */
+  replacing: string | null;
+  fileName: string;
+  kit: unknown;
+  logos: ProfileLogoSource[];
+}
+
+export interface CopyProjectRequest {
+  /** The course to start from, as a Yjs update. */
+  snapshot: Uint8Array;
+  parent: string;
+  name: string;
+  projectId: string;
+  schemaVersion: number;
+  createdAt: string;
+}
+
 export interface Published {
   path: string;
   files: number;
@@ -80,6 +112,21 @@ export interface Platform {
   pickTemplateSave(suggested: string): Promise<string | null>;
   /** Saves the Word template for scripts (.dotx); returns where. */
   saveScriptTemplate(path: string): Promise<string>;
+  /** The client profiles in `folder` (stage J2, ADR 0015). */
+  listProfiles(folder: string): Promise<ProfileListing>;
+  /** Saves a client profile; returns its path. */
+  saveProfile(request: SaveProfileRequest): Promise<string>;
+  /** A profile's logo, for previews. */
+  profileLogo(path: string, entry: string): Promise<Uint8Array>;
+  /** Copies a profile's logos into the open project's assets. */
+  importProfileLogos(
+    path: string,
+  ): Promise<Array<{ slot: string; language: string; asset: ImportedAsset }>>;
+  /**
+   * "Make a copy for a client": a new project from the open one's course and assets, with a
+   * new ID, never over another (`Name (2)`); it becomes the open project.
+   */
+  copyProject(request: CopyProjectRequest): Promise<ProjectInfo>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;
   /** Calls `listener` when a second launch asks the running window to open a project file. */

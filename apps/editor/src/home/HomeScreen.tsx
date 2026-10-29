@@ -1,4 +1,11 @@
-import { BookOpenIcon, FilePlusIcon, FolderOpenIcon, LoaderCircleIcon, XIcon } from 'lucide-react';
+import {
+  BookOpenIcon,
+  FilePlusIcon,
+  FolderOpenIcon,
+  LoaderCircleIcon,
+  PaletteIcon,
+  XIcon,
+} from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
@@ -28,6 +35,8 @@ interface HomeScreenProps {
   onOpenRecent(project: RecentProject): void;
   onForget(project: RecentProject): void;
   onOpenSample(): void;
+  /** The Client profiles dialog (stage J2). */
+  onOpenProfiles(): void;
 }
 
 /** First screen: start a project, open one, or pick up a recent one. */
@@ -71,6 +80,10 @@ export function HomeScreen(props: HomeScreenProps) {
         <Button variant="outline" disabled={busy} onClick={props.onOpenSample}>
           <BookOpenIcon aria-hidden="true" />
           {t('home.openSample')}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={props.onOpenProfiles}>
+          <PaletteIcon aria-hidden="true" />
+          {t('home.profiles')}
         </Button>
       </div>
 

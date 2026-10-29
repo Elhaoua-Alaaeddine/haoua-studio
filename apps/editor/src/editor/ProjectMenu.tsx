@@ -4,6 +4,7 @@ import {
   FileDownIcon,
   FileTextIcon,
   LogOutIcon,
+  PaletteIcon,
 } from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '../components/ui/button';
@@ -28,6 +29,8 @@ interface ProjectMenuProps {
   notify(text: string, kind?: 'info' | 'problem'): void;
   /** Opens the script import (stage K). */
   onImportScript(): void;
+  /** Opens one of the client-profile dialogs (stage J2). */
+  onProfiles(which: 'profiles' | 'apply' | 'copy'): void;
   onClose(): void;
 }
 
@@ -42,6 +45,7 @@ export function ProjectMenu({
   name,
   notify,
   onImportScript,
+  onProfiles,
   onClose,
 }: ProjectMenuProps) {
   // The import opens a dialog; focus going back to the menu button would close it again.
@@ -103,6 +107,20 @@ export function ProjectMenu({
           <FileDownIcon aria-hidden="true" />
           {t('template.menu')}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {(['apply', 'copy', 'profiles'] as const).map((which) => (
+          <DropdownMenuItem
+            key={which}
+            onSelect={() => {
+              keepFocus.current = true;
+              onProfiles(which);
+            }}
+          >
+            <PaletteIcon aria-hidden="true" />
+            {t(`project.${which}Profile`)}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void exportFile()}>
           <FileArchiveIcon aria-hidden="true" />
           {t('project.export')}

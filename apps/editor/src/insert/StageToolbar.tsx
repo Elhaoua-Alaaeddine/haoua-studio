@@ -1,5 +1,6 @@
 import { type ImageObject, resolveGeometry } from '@haoua/course-format';
 import {
+  BadgeIcon,
   ChevronDownIcon,
   CircleIcon,
   CropIcon,
@@ -26,7 +27,7 @@ import { t } from '../i18n';
 import { withProgress } from '../lib/progress';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
-import { type InsertKind, insertObject } from './insert-objects';
+import { type InsertKind, insertObject, placeNew } from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
 
 interface StageToolbarProps {
@@ -73,6 +74,23 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     );
     if (kind === 'text') onTextAdded(id);
     else select([id]);
+  };
+
+  /** A logo slot (stage J2): a box that shows the client's logo or ours, from the profile. */
+  const addLogo = (slot: 'client' | 'ours') => {
+    const taken = layer.objects.map((object) => resolveGeometry(object.geometry, language));
+    const rect = placeNew({ width: 240, height: 120 }, current.settings.stage, taken);
+    const id = commit(() =>
+      course.addObject(slide.id, layer.id, {
+        type: 'image',
+        name: t(slot === 'client' ? 'logo.client' : 'logo.ours'),
+        rect,
+        media: { base: null },
+        fit: 'contain',
+        logo: slot,
+      }),
+    );
+    select([id]);
   };
 
   /** Mirrors the English layout into Arabic (decision 26 for hotspots), as one undo step. */
@@ -133,6 +151,19 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
         <ImageIcon aria-hidden="true" />
         {t('insert.picture')}
       </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button size="sm" variant="ghost" title={t('insert.logoHint')}>
+            <BadgeIcon aria-hidden="true" />
+            {t('insert.logo')}
+            <ChevronDownIcon aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onSelect={() => addLogo('client')}>{t('logo.client')}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => addLogo('ours')}>{t('logo.ours')}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="ghost" title={t('insert.shapeHint')}>

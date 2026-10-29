@@ -88,6 +88,7 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
   const { course, language, commit } = useEditor();
   const decorativeHelp = useId();
   const tabHelp = useId();
+  const logoId = useId();
   const rect = resolveGeometry(object.geometry, language);
   const own = Object.keys(object.geometry[language] ?? {}) as Array<keyof Rect>;
   const languageName = t(LANGUAGE_NAMES[language]);
@@ -109,6 +110,28 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
           value={object.name}
           onCommit={(name) => setFields({ name })}
         />
+        {object.type === 'image' && (
+          <label htmlFor={logoId} className="grid gap-1 text-xs">
+            <span className="text-muted-foreground">{t('logo.shows')}</span>
+            <NativeSelect
+              id={logoId}
+              value={object.logo ?? 'picture'}
+              onChange={(event) => {
+                const value = event.target.value;
+                commit(() =>
+                  course.setLogoSlot(
+                    address,
+                    value === 'client' || value === 'ours' ? value : null,
+                  ),
+                );
+              }}
+            >
+              <option value="picture">{t('logo.picture')}</option>
+              <option value="client">{t('logo.client')}</option>
+              <option value="ours">{t('logo.ours')}</option>
+            </NativeSelect>
+          </label>
+        )}
       </FieldGroup>
 
       <FieldGroup title={t('props.geometry')}>
