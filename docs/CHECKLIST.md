@@ -123,6 +123,8 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Apply a client profile yourself: make one in Client profiles, apply it with its preview, read the report, undo it, apply again and publish; the zip name and the course title in the LMS carry the client's name (stage J2; deferred by the user, 29 Oct, like every manual check until Phase 1.5 is done)
 - [ ] Make a copy for a client: the copy opens rebranded, asks for the details the profile lacks, publishes as a course of its own in the LMS, and the original is unchanged
 - [ ] A native speaker reviews the Arabic on the script template's first page (what each marker means, and the example)
+- [ ] The timeline by hand (stage L): drag bars, their ends, the timeline's end and cue points with the mouse, snapping and Alt; play and scrub a slide and a layer with the Script tab open beside it; the stage at 125% and 150% Windows scaling
+- [ ] Animations in a published course on the real LMS and SCORM Cloud, in English and Arabic: fade, fly and float from each side, points one by one, a cue-point trigger and a layer's timeline end; then with Windows' "Show animations" turned off (reduced motion), nothing moves
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
@@ -139,10 +141,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Contrast warning: applying a kit and the pre-publish check warn about text whose contrast with what is behind it is below 4.5:1, with a Fix link; never a block, never an automatic colour change (user, 22 Oct)
 
 ### Animation engine, layouts and illustrations
-- [ ] Entrance/exit animation engine: fade, fly and float first (moved from Phase 2); directions mirror in Arabic (fly in from the left becomes from the right)
-- [ ] Timeline UI, as in Storyline (moved from Phase 3, 22 Oct): a row per object, bars for when each appears and disappears, a playhead, drag to change timing, cue points; the slide's length, and so its timeline-end triggers, follow the timeline (cue-point trigger events stay in Phase 3)
-- [ ] Named animation presets (e.g. "points appear one by one"), respecting `prefers-reduced-motion`
-- [ ] Named slide layouts (e.g. title with three points and an illustration) that mirror for Arabic
+- [x] Entrance/exit animation engine: fade, fly and float first (moved from Phase 2); directions mirror in Arabic (fly in from the left becomes from the right)
+- [x] Timeline UI, as in Storyline (moved from Phase 3, 22 Oct): a row per object, bars for when each appears and disappears, a playhead, drag to change timing, cue points; the slide's length, and so its timeline-end triggers, follow the timeline (cue-point trigger events came with it, and layers have their own timelines: user, 29 Oct; ADR 0018)
+- [x] Named animation presets (e.g. "points appear one by one"), respecting `prefers-reduced-motion`
+- [x] Named slide layouts (e.g. title with three points and an illustration) that mirror for Arabic
 - [ ] Icon library based on Phosphor (MIT), outline and fill, recoloured through colour roles, with a searchable picker
 - [ ] Icon motion presets that work on any icon: sway, pulse, float, draw-on, swap (an open padlock closing)
 - [ ] Curated animated security-awareness illustrations with part-based motion, drawn by a designer to our spec; first 12 as agreed 21 Oct (gavel, scales, hook, envelope, social post, browser, USB stick, key, eye, wireless waves, Confidential stamp, ID badge at a door reader)
@@ -182,7 +184,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Motion paths (line and arc), started on timeline start or a cue point
 - [ ] Scrolling panels
 - [ ] Slide transitions (fade)
-- [ ] Layers, advanced: modal layers, hide other layers, layer timelines
+- [ ] Layers, advanced: modal layers, hide other layers, layer timelines (layer timelines done in stage L)
 - [ ] Object states: normal, hover, down, selected, visited, disabled (all states in the current courses are built-in); custom states later
 - [ ] Built-in state behavior for buttons and choices
 - [ ] Trigger events: state changes, variable changes, layer timeline events
@@ -209,7 +211,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Captions (WebVTT) for video, per language (audio captions come from the script in Phase 1.5; today only 1 of 60 caption files is Arabic)
 - [ ] FFmpeg/ffprobe as LGPL sidecar; probe, transcode, normalize audio
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
-- [ ] Cue-point trigger events (the timeline and its cue points come in Phase 1.5)
+- [x] Cue-point trigger events (moved into stage L at the user's request, 29 Oct)
 - [ ] Video object with controls and captions
 - [ ] Seekbar in player chrome
 - [ ] Emphasis animations (1 of 5 courses)
