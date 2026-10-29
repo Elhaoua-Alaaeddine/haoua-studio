@@ -15,7 +15,7 @@ use haoua_xml::{Node, XmlError, parse, read_part, relationships};
 use serde::{Deserialize, Serialize};
 use zip::ZipArchive;
 
-pub use template::write_script_template;
+pub use template::{GUIDE_CAPTION, GuidePage, guide_page, write_script_template};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +34,9 @@ pub enum Block {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Table {
+    /// Word's table title (Table Properties › Alt Text), when it has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
     pub rows: Vec<Vec<Vec<Block>>>,
 }
 
@@ -436,7 +439,12 @@ impl Reader<'_> {
         for row in rows_of(table) {
             rows.push(cells_of(row).map(|cell| self.blocks(cell)).collect());
         }
-        Table { rows }
+        let caption = table
+            .children_named("tblPr")
+            .next()
+            .and_then(|tblpr| child_val(tblpr, "tblCaption"))
+            .map(String::from);
+        Table { caption, rows }
     }
 
     fn paragraph(&self, p: &Node) -> Paragraph {

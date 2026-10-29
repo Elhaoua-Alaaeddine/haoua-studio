@@ -1,6 +1,7 @@
-//! The Word template (.dotx) for the writing convention (stage K, ADR 0017): the two-column
-//! English | Arabic table set up, the Arabic column right to left, and a sample of every
-//! marker. Written from code, so it never drifts from what the importer reads.
+//! The Word template (.dotx) for the writing convention (stage K, ADR 0017): a first page
+//! with the writers' guide in English and Arabic, then the two-column English | Arabic table
+//! set up, the Arabic column right to left, and a sample of every marker. Written from code,
+//! and the guide page from `docs/guides/script-writing.md`, so neither drifts.
 
 use std::fs::File;
 use std::io::Write;
@@ -82,11 +83,82 @@ const SAMPLE: &[SampleSlide] = &[
 ];
 
 const NOTE: &[&str] = &[
-    "One row per slide: English on the left, Arabic on the right.",
-    "Start each line with a marker, the same marker in both columns: [SLIDE], [SCREEN], [VO], [Q], [A] [B] …, [CORRECT], [SCENARIO], [OPTION A], [OUTCOME A], [PASS].",
+    "One row per slide: English on the left, Arabic on the right. The first page explains the markers.",
     "Write company details as placeholders, such as {ClientName}, never the client's name.",
-    "Replace the sample rows with your own. Only the table is imported; this note can stay.",
+    "Replace the sample rows with your own. Only this table is imported; the guide page and this note can stay.",
 ];
+
+/// The writers' guide, the source of the template's first page.
+const GUIDE: &str = include_str!("../../../docs/guides/script-writing.md");
+
+/// The caption the guide page's tables carry, so the importer passes over them.
+pub const GUIDE_CAPTION: &str = "Haoua script guide";
+
+/// The guide's headings and two tables, as the first page shows them.
+pub struct GuidePage {
+    pub title: String,
+    pub arabic_title: String,
+    /// Marker, what follows it in English, the same in Arabic.
+    pub markers: Vec<[String; 3]>,
+    /// English, Arabic.
+    pub example: Vec<[String; 2]>,
+}
+
+/// The rows of the Markdown table under `## heading`, cells without their code marks.
+fn guide_table(heading: &str) -> Vec<Vec<String>> {
+    let Some(start) = GUIDE.find(&format!("\n## {heading}\n")) else {
+        return Vec::new();
+    };
+    GUIDE[start..]
+        .lines()
+        .skip(1)
+        .skip_while(|line| !line.starts_with('|'))
+        .take_while(|line| line.starts_with('|'))
+        .skip(2)
+        .map(|line| {
+            line.trim_matches('|')
+                .split(" | ")
+                .map(|cell| cell.trim().replace('`', ""))
+                .collect()
+        })
+        .collect()
+}
+
+pub fn guide_page() -> GuidePage {
+    let title = GUIDE
+        .lines()
+        .find_map(|line| line.strip_prefix("# "))
+        .unwrap_or_default()
+        .to_string();
+    let arabic_title = GUIDE
+        .lines()
+        .find_map(|line| {
+            line.strip_prefix("**")
+                .and_then(|rest| rest.strip_suffix("**"))
+        })
+        .unwrap_or_default()
+        .to_string();
+    let markers = guide_table("Markers")
+        .into_iter()
+        .filter_map(|row| {
+            Some([
+                row.first()?.clone(),
+                row.get(1)?.clone(),
+                row.get(2)?.clone(),
+            ])
+        })
+        .collect();
+    let example = guide_table("Example")
+        .into_iter()
+        .filter_map(|row| Some([row.first()?.clone(), row.get(1)?.clone()]))
+        .collect();
+    GuidePage {
+        title,
+        arabic_title,
+        markers,
+        example,
+    }
+}
 
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
@@ -120,11 +192,70 @@ fn paragraph(text: &str, arabic: bool, bold: bool) -> String {
 }
 
 fn cell(lines: &[&str], arabic: bool, bold: bool) -> String {
+    sized_cell(lines, arabic, bold, 4680)
+}
+
+fn sized_cell(lines: &[&str], arabic: bool, bold: bool, width: u32) -> String {
     let body: String = lines
         .iter()
         .map(|line| paragraph(line, arabic, bold))
         .collect();
-    format!("<w:tc><w:tcPr><w:tcW w:w=\"4680\" w:type=\"dxa\"/></w:tcPr>{body}</w:tc>")
+    format!("<w:tc><w:tcPr><w:tcW w:w=\"{width}\" w:type=\"dxa\"/></w:tcPr>{body}</w:tc>")
+}
+
+/// A table of the guide page: one row of cells per row, each `(text, arabic, width)`.
+fn guide_table_xml(rows: &[Vec<(&str, bool)>], widths: &[u32], header: bool) -> String {
+    let grid: String = widths
+        .iter()
+        .map(|width| format!("<w:gridCol w:w=\"{width}\"/>"))
+        .collect();
+    let mut xml = format!(
+        "<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:tblW w:w=\"9360\" w:type=\"dxa\"/>\
+         <w:tblCaption w:val=\"{GUIDE_CAPTION}\"/></w:tblPr><w:tblGrid>{grid}</w:tblGrid>"
+    );
+    for (index, row) in rows.iter().enumerate() {
+        let bold = header && index == 0;
+        xml.push_str(if bold {
+            "<w:tr><w:trPr><w:tblHeader/></w:trPr>"
+        } else {
+            "<w:tr>"
+        });
+        for ((text, arabic), width) in row.iter().zip(widths) {
+            xml.push_str(&sized_cell(&[text], *arabic, bold, *width));
+        }
+        xml.push_str("</w:tr>");
+    }
+    xml.push_str("</w:tbl>");
+    xml
+}
+
+/// The first page: the guide's title in both languages, its marker table and its example.
+fn guide_page_xml() -> String {
+    let guide = guide_page();
+    let mut xml = paragraph(&guide.title, false, true);
+    xml.push_str(&paragraph(&guide.arabic_title, true, true));
+    let mut markers = vec![vec![
+        ("Marker", false),
+        ("What follows it", false),
+        ("ما يليه", true),
+    ]];
+    for [marker, english, arabic] in &guide.markers {
+        markers.push(vec![
+            (marker.as_str(), false),
+            (english.as_str(), false),
+            (arabic.as_str(), true),
+        ]);
+    }
+    xml.push_str(&guide_table_xml(&markers, &[2400, 3480, 3480], true));
+    xml.push_str(&paragraph("Example / مثال", false, true));
+    let mut example = vec![vec![("English", false), ("العربية", true)]];
+    for [english, arabic] in &guide.example {
+        example.push(vec![(english.as_str(), false), (arabic.as_str(), true)]);
+    }
+    xml.push_str(&guide_table_xml(&example, &[4680, 4680], true));
+    // The script starts on the next page.
+    xml.push_str("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");
+    xml
 }
 
 fn row(english: &[&str], arabic: &[&str], header: bool) -> String {
@@ -143,7 +274,8 @@ fn row(english: &[&str], arabic: &[&str], header: bool) -> String {
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
 fn document() -> String {
-    let mut body = paragraph("Course script", false, true);
+    let mut body = guide_page_xml();
+    body.push_str(&paragraph("Course script", false, true));
     for line in NOTE {
         body.push_str(&paragraph(line, false, false));
     }

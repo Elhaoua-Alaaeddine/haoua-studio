@@ -1,4 +1,5 @@
 export { applyScriptPlan } from './apply';
+export { MARKER_NAMES } from './markers';
 export type { Pairing, SegmentDraft } from './pair';
 export {
   NoScriptTableError,

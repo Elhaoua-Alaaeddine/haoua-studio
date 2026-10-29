@@ -23,6 +23,8 @@ export interface WordParagraph {
 
 export interface WordTable {
   type: 'table';
+  /** Word's table title; the script template's guide tables say `Haoua script guide`. */
+  caption?: string;
   /** Rows of cells; each cell holds its own blocks. */
   rows: WordBlock[][][];
 }

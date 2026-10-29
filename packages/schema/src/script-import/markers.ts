@@ -16,6 +16,20 @@ import type { WordTable } from './word';
  * Slides pair by order in each column; within a slide, both languages must use the same
  * markers in the same order, or the slide is kept whole and listed.
  */
+/** The markers the importer reads, by name; A stands for every answer letter (A to F). */
+export const MARKER_NAMES = [
+  'SLIDE',
+  'SCREEN',
+  'VO',
+  'Q',
+  'A',
+  'CORRECT',
+  'SCENARIO',
+  'OPTION',
+  'OUTCOME',
+  'PASS',
+] as const;
+
 const MARKER =
   /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
 

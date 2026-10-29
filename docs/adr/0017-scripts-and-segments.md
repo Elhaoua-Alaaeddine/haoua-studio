@@ -1,7 +1,7 @@
 # 0017. Scripts, segments and the script importer
 
 Date: 2026-10-22
-Status: Proposed (stage K, Phase 1.5; built on `docs/proposals/phase-1.5.md`, section K)
+Status: Decided (user, 29 Oct 2026, after the value check)
 
 ## Context
 
@@ -48,7 +48,7 @@ The team writes every course as a two-column English | Arabic Word script before
 - Within a slide, both languages must use the same markers in the same order. Otherwise the slide is kept whole as one unpaired segment and listed.
 - Each `[VO]` is one segment: writers decide what is recorded together. Each `[SCREEN]` becomes a text box under the title. `[Q]`, `[A]`… and `[CORRECT]` make a question (the letter cross-checked between the columns), `[SCENARIO]`, `[OPTION X]` and `[OUTCOME X]` a scenario, and `[PASS]` the pass mark. Lines before a slide's first marker are imported as narration and listed.
 
-**The Word template and the guide.** Project › Save the Word template for scripts… writes a `.dotx` from code (`haoua-docx`): a short note above a two-column table with a header row and a sample of every marker in both languages, the Arabic column right to left. Its round trip is tested: the template reads back and imports by its markers. The one-page guide for writers and translators is `docs/guides/script-writing.md`.
+**The Word template and the guide.** Project › Save the Word template for scripts… writes a `.dotx` from code (`haoua-docx`): a first page with the writers' guide in English and Arabic (the markers and a short example, made from `docs/guides/script-writing.md` when Haoua is built, so it never drifts; user, 29 Oct), then a short note above a two-column table with a header row and a sample of every marker in both languages, the Arabic column right to left. The guide page's tables carry the caption "Haoua script guide", which the importer passes over. A test checks that the guide lists exactly the markers the importer reads. Its round trip is tested: the template reads back and imports by its markers. The one-page guide for writers and translators is `docs/guides/script-writing.md`.
 
 **What importing makes.** One undo step, after the chosen slide. Content slides get their title. Questions use the question template, with the prompt, the choices and the right answer. Scenarios use the scenario template, with the situation and a button per option; each outcome layer asks the author to write what happens, because the script's outcome sections hold directions for the builder. Results use the result template, and the pass mark goes in the quiz settings. Every slide gets its script.
 

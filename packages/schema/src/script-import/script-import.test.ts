@@ -541,3 +541,20 @@ describe('importing a script that uses the writing convention', () => {
     expect(names).toEqual(['Title', 'Screen text 1', 'Screen text 2']);
   });
 });
+
+describe('the writers’ guide', () => {
+  it('is passed over when it is the largest table, as on the template’s first page', () => {
+    const guideTable = {
+      type: 'table' as const,
+      caption: 'Haoua script guide',
+      rows: Array.from({ length: 12 }, () => [[p('[SLIDE] Title')], [p('[SLIDE] عنوان')]]),
+    };
+    const result = planScriptImport({
+      blocks: [
+        guideTable,
+        ...script([['Slide 1: Real', 'الشريحة 1: حقيقية', [p('Hello.')], [p('أهلاً.')]]]).blocks,
+      ],
+    });
+    expect(result.slides.map((s) => s.title.en)).toEqual(['Real']);
+  });
+});

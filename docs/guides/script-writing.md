@@ -1,5 +1,7 @@
 # Writing a course script for Haoua Studio
 
+**كتابة نص الدورة لـ Haoua Studio**
+
 One page for script writers and translators. Haoua Studio imports the script, so the course is built from your words exactly as you wrote them.
 
 ## The table
@@ -13,20 +15,30 @@ One page for script writers and translators. Haoua Studio imports the script, so
 
 Start each line with a marker. Use **the same marker in both columns, in the same order**, typed in English letters in the Arabic column too.
 
-| Marker | What follows it |
-| --- | --- |
-| `[SLIDE] Title` | A new slide and its title (in the header row) |
-| `[SCREEN]` | Text learners read on the slide |
-| `[VO]` | Narration. Start a new `[VO]` for each part that will be recorded on its own |
-| `[Q]` | A question |
-| `[A]`, `[B]`, `[C]`… | Its answers, one per line |
-| `[CORRECT] B` | The right answer: the same letter in both columns, even in Arabic |
-| `[SCENARIO]` | A situation the learner must decide on |
-| `[OPTION A]`, `[OPTION B]`… | What the learner can choose |
-| `[OUTCOME A]`, `[OUTCOME B]`… | What happens after each option |
-| `[PASS] 80%` | The pass mark, on the results slide |
+| Marker | What follows it | ما يليه |
+| --- | --- | --- |
+| `[SLIDE] Title` | A new slide and its title (in the header row) | شريحة جديدة وعنوانها (في صف العنوان) |
+| `[SCREEN]` | Text learners read on the slide | نص يقرؤه المتعلّم على الشريحة |
+| `[VO]` | Narration. Start a new `[VO]` for each part that will be recorded on its own | التعليق الصوتي. ابدأ `[VO]` جديداً لكل جزء يُسجَّل وحده |
+| `[Q]` | A question | سؤال |
+| `[A]`, `[B]`, `[C]`… | Its answers, one per line | إجاباته، كل إجابة في سطر |
+| `[CORRECT] B` | The right answer: the same letter in both columns, even in Arabic | الإجابة الصحيحة: الحرف نفسه في العمودين، حتى في العربية |
+| `[SCENARIO]` | A situation the learner must decide on | موقف على المتعلّم أن يتخذ فيه قراراً |
+| `[OPTION A]`, `[OPTION B]`… | What the learner can choose | ما يمكن للمتعلّم أن يختاره |
+| `[OUTCOME A]`, `[OUTCOME B]`… | What happens after each option | ما يحدث بعد كل خيار |
+| `[PASS] 80%` | The pass mark, on the results slide | درجة النجاح، في شريحة النتائج |
 
 A marker's text can be on its line or on the lines after it. Everything up to the next marker belongs to it.
+
+The template's first page shows the markers and this example in both languages. It is made from this guide.
+
+## Example
+
+| English | Arabic |
+| --- | --- |
+| `[SLIDE] Lock your screen` | `[SLIDE] اقفل شاشتك` |
+| `[SCREEN] Windows+L before you leave` | `[SCREEN] ويندوز+L قبل أن تغادر` |
+| `[VO] Anyone passing can read an open screen.` | `[VO] يستطيع أي مارّ أن يقرأ شاشة مفتوحة.` |
 
 ## Bullets and headings
 

@@ -178,11 +178,14 @@ function blocksText(blocks: readonly WordBlock[]): string {
     .join('\n');
 }
 
+/** The script template's guide page tables (haoua-docx), never a script. */
+export const GUIDE_CAPTION = 'Haoua script guide';
+
 /** The largest table with at least two columns: the script, not a cover-page table. */
 function scriptTable(blocks: readonly WordBlock[]): WordTable | null {
   let best: WordTable | null = null;
   for (const block of blocks) {
-    if (block.type !== 'table') continue;
+    if (block.type !== 'table' || block.caption === GUIDE_CAPTION) continue;
     if (Math.max(0, ...block.rows.map((row) => row.length)) < 2) continue;
     if (!best || block.rows.length > best.rows.length) best = block;
   }

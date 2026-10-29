@@ -226,19 +226,46 @@ fn serialises_for_the_editor_in_camel_case_without_empty_fields() {
 }
 
 #[test]
+fn the_writers_guide_is_read_from_the_markdown_in_both_languages() {
+    let guide = haoua_docx::guide_page();
+    assert!(guide.title.starts_with("Writing a course script"));
+    assert!(guide.arabic_title.contains("كتابة"));
+    assert!(guide.markers.len() >= 10);
+    assert!(
+        guide
+            .markers
+            .iter()
+            .all(|[marker, en, ar]| marker.starts_with('[') && !en.is_empty() && !ar.is_empty())
+    );
+    assert_eq!(guide.example.len(), 3);
+}
+
+#[test]
 fn the_script_template_reads_back_as_a_two_column_table_with_every_marker() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("Script template.dotx");
     haoua_docx::write_script_template(&path).unwrap();
     let doc = haoua_docx::read_document(&path).unwrap();
-    let table = doc
+    let tables: Vec<_> = doc
         .blocks
         .iter()
-        .find_map(|block| match block {
+        .filter_map(|block| match block {
             Block::Table(table) => Some(table),
             Block::Paragraph(_) => None,
         })
-        .expect("a table");
+        .collect();
+    // The guide page's two tables come first, captioned so the importer passes over them.
+    assert_eq!(tables.len(), 3);
+    assert!(
+        tables[..2]
+            .iter()
+            .all(|table| table.caption.as_deref() == Some(haoua_docx::GUIDE_CAPTION))
+    );
+    let guide = haoua_docx::guide_page();
+    assert_eq!(tables[0].rows.len(), guide.markers.len() + 1);
+    assert_eq!(tables[1].rows.len(), guide.example.len() + 1);
+    let table = tables[2];
+    assert_eq!(table.caption, None);
     assert!(table.rows.iter().all(|row| row.len() == 2));
     let text = |column: usize| -> String {
         table
