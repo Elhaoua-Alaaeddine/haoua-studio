@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
-import { createUndoManager, translationGaps } from '@haoua/schema';
+import { createUndoManager, resolveDetails, translationGaps } from '@haoua/schema';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -78,6 +78,9 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     project.script ? { path: project.script } : null,
   );
   const gaps = useMemo(() => translationGaps(current), [current]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
+  const details = useMemo(() => course.details(), [course, current]);
+  const publishable = useMemo(() => resolveDetails(current, details), [current, details]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
@@ -146,6 +149,8 @@ export function EditorScreen({ project, platform, saveError, onClose }: EditorSc
     course,
     view,
     current,
+    publishable,
+    details,
     undo,
     slideId: shownSlideId,
     selectSlide,

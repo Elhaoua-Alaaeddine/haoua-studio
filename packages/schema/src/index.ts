@@ -3,6 +3,7 @@ export * from './clipboard';
 export * from './clone';
 export * from './course-doc';
 export * from './defaults';
+export * from './details';
 export * from './export';
 export * from './ids';
 export * from './localized';

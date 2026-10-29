@@ -11,8 +11,10 @@ import {
   DialogTrigger,
 } from '../components/ui/dialog';
 import { NativeSelect } from '../components/ui/native-select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { CompanyDetails } from './CompanyDetails';
 
 const TYPES: Array<[VariableType, Parameters<typeof t>[0]]> = [
   ['boolean', 'variables.typeBoolean'],
@@ -23,7 +25,7 @@ const TYPES: Array<[VariableType, Parameters<typeof t>[0]]> = [
 /**
  * The course's variables: name, type and the value each has when the course starts. Built-in
  * variables are listed too, read-only. Triggers and text refer to variables by ID, so a
- * rename shows everywhere at once.
+ * rename shows everywhere at once. Company details have a tab of their own (stage J2).
  */
 export function VariablesDialog() {
   const { current, course, commit } = useEditor();
@@ -52,43 +54,54 @@ export function VariablesDialog() {
           <DialogTitle>{t('variables.title')}</DialogTitle>
           <DialogDescription>{t('variables.description')}</DialogDescription>
         </DialogHeader>
-        {current.variables.length === 0 ? (
-          <p className="text-muted-foreground text-sm">{t('variables.empty')}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-start text-muted-foreground text-xs">
-                <th className="pb-1 text-start font-medium">{t('variables.name')}</th>
-                <th className="pb-1 text-start font-medium">{t('variables.type')}</th>
-                <th className="pb-1 text-start font-medium">{t('variables.startValue')}</th>
-                <th>
-                  <span className="sr-only">{t('variables.actions')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {current.variables.map((variable) => (
-                <VariableRow
-                  key={variable.id}
-                  variable={variable}
-                  autoFocus={focusId === variable.id}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
-        <Button size="sm" variant="outline" className="justify-self-start" onClick={add}>
-          <PlusIcon aria-hidden="true" />
-          {t('variables.add')}
-        </Button>
-        <section className="grid gap-1 border-t pt-3 text-sm">
-          <h3 className="font-medium text-xs text-muted-foreground uppercase tracking-wide">
-            {t('variables.builtIn')}
-          </h3>
-          <p>{t('variables.builtInScore')}</p>
-          <p>{t('variables.builtInProgress')}</p>
-          <p>{t('variables.builtInLanguage')}</p>
-        </section>
+        <Tabs defaultValue="variables" className="grid gap-3">
+          <TabsList>
+            <TabsTrigger value="variables">{t('variables.tab')}</TabsTrigger>
+            <TabsTrigger value="details">{t('details.tab')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details">
+            <CompanyDetails />
+          </TabsContent>
+          <TabsContent value="variables" className="grid gap-3">
+            {current.variables.length === 0 ? (
+              <p className="text-muted-foreground text-sm">{t('variables.empty')}</p>
+            ) : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-start text-muted-foreground text-xs">
+                    <th className="pb-1 text-start font-medium">{t('variables.name')}</th>
+                    <th className="pb-1 text-start font-medium">{t('variables.type')}</th>
+                    <th className="pb-1 text-start font-medium">{t('variables.startValue')}</th>
+                    <th>
+                      <span className="sr-only">{t('variables.actions')}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {current.variables.map((variable) => (
+                    <VariableRow
+                      key={variable.id}
+                      variable={variable}
+                      autoFocus={focusId === variable.id}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <Button size="sm" variant="outline" className="justify-self-start" onClick={add}>
+              <PlusIcon aria-hidden="true" />
+              {t('variables.add')}
+            </Button>
+            <section className="grid gap-1 border-t pt-3 text-sm">
+              <h3 className="font-medium text-xs text-muted-foreground uppercase tracking-wide">
+                {t('variables.builtIn')}
+              </h3>
+              <p>{t('variables.builtInScore')}</p>
+              <p>{t('variables.builtInProgress')}</p>
+              <p>{t('variables.builtInLanguage')}</p>
+            </section>
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

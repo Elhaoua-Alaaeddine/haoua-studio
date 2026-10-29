@@ -26,6 +26,7 @@ import {
 import * as Y from 'yjs';
 import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
+import { readDetails, resolveDetails } from './details';
 import { readLocalized } from './localized';
 import { orderedIds } from './order';
 import { readPalette } from './palette';
@@ -44,22 +45,30 @@ import {
  * The plain, versioned course the player reads (ADR 0004). Read-only: the document is not
  * changed. Collections come out in display order; anything unknown or damaged is skipped.
  */
-export function toCourseJson(doc: Y.Doc): Course {
+/**
+ * `resolveDetails: false` keeps company details as references and `{Name}`, as the editor
+ * shows them; preview, publishing and the pre-publish check use the resolved course.
+ */
+export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } = {}): Course {
   const roots = getRoots(doc);
   const palette = readPalette(roots.settings);
   const slides = ordered(roots.slideOrder, roots.slides)
     .map(readSlide)
     .map((slide) => resolveSlideColours(slide, palette));
   const settings = readSettings(roots.settings);
-  return {
-    formatVersion: COURSE_FORMAT_VERSION,
-    id: getString(roots.meta, 'courseId'),
-    title: readLocalized(getEntity(roots.settings, 'title')),
-    settings,
-    variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
-    slides,
-    assets: referencedAssets(slides, settings.logo, roots.assets),
-  };
+  // Company details are written out (stage J2): the player never sees a placeholder.
+  return resolveDetails(
+    {
+      formatVersion: COURSE_FORMAT_VERSION,
+      id: getString(roots.meta, 'courseId'),
+      title: readLocalized(getEntity(roots.settings, 'title')),
+      settings,
+      variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
+      slides,
+      assets: referencedAssets(slides, settings.logo, roots.assets),
+    },
+    options.resolveDetails === false ? [] : readDetails(doc),
+  );
 }
 
 function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | undefined): YEntity[] {

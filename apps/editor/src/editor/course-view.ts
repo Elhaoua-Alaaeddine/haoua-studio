@@ -26,7 +26,9 @@ export class CourseView {
 
   readonly current = (): Course => {
     if (this.cached?.version !== this.version) {
-      this.cached = { version: this.version, course: toCourseJson(this.doc) };
+      // Company details stay references here; the editor resolves them to publish and preview.
+      const course = toCourseJson(this.doc, { resolveDetails: false });
+      this.cached = { version: this.version, course };
     }
     return this.cached.course;
   };

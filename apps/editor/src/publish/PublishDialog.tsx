@@ -28,7 +28,8 @@ const STANDARD_NAMES: Record<PublishStandard, Parameters<typeof t>[0]> = {
  */
 export function PublishDialog() {
   const editor = useEditor();
-  const { course, current, platform, notify } = editor;
+  // What learners get: company details written out.
+  const { course, publishable: current, platform, notify } = editor;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);

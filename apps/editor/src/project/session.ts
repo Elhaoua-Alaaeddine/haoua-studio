@@ -1,4 +1,10 @@
-import { migrateDoc, REMOTE_ORIGIN, readSchemaVersion } from '@haoua/schema';
+import {
+  convertPlaceholders,
+  MIGRATION_ORIGIN,
+  migrateDoc,
+  REMOTE_ORIGIN,
+  readSchemaVersion,
+} from '@haoua/schema';
 import * as Y from 'yjs';
 import { t } from '../i18n';
 import type { ProjectBackend } from './backend';
@@ -88,6 +94,9 @@ export class ProjectSession {
           session.notes.push('the manifest could not record the new schema version');
         });
       }
+      // {ClientName} typed in text becomes a reference to that company detail (user, 26 Oct).
+      // Saved like a migration and kept off the undo stack.
+      convertPlaceholders(doc, MIGRATION_ORIGIN);
     }
     if (contents.updates.length >= (options.compactAfterUpdates ?? COMPACT_AFTER_UPDATES)) {
       try {

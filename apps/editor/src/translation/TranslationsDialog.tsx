@@ -92,7 +92,7 @@ export function TranslationsDialog() {
       const path = await platform.pickTranslationExport(suggested);
       if (!path) return;
       const saved = await platform.exportTranslationTable(
-        translationTable(rows, tableContext(current)),
+        translationTable(rows, tableContext(current, editor.details)),
         path,
       );
       notify(t('translations.exported', { path: saved }));
@@ -103,7 +103,7 @@ export function TranslationsDialog() {
       const path = await platform.pickTranslationImport();
       if (!path) return;
       const table = await platform.importTranslationTable(path);
-      const plan = planTranslationImport(current, table, tableContext(current));
+      const plan = planTranslationImport(current, table, tableContext(current, editor.details));
       if (plan === 'notExported') {
         setProblem(t('translations.notExported'));
         return;
@@ -347,7 +347,7 @@ function PlainCell({
 
 /** Rich text as it reads, with its bold, italic, underline and colour; variables by name. */
 function RichPreview({ rich, language }: { rich: RichText; language: Language }) {
-  const { current } = useEditor();
+  const { current, details } = useEditor();
   const lines: Inline[][] = [];
   const walk = (blocks: RichText) => {
     for (const block of blocks) {
@@ -381,7 +381,7 @@ function RichPreview({ rich, language }: { rich: RichText; language: Language })
                 key={at}
                 className="rounded bg-violet-100 px-1 text-violet-800 dark:bg-violet-950 dark:text-violet-200"
               >
-                {`{${variableLabel(current, inline.variableId)}}`}
+                {`{${variableLabel(current, inline.variableId, details)}}`}
               </bdi>
             ) : null,
           )}

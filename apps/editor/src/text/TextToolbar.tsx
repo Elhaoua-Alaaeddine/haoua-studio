@@ -102,7 +102,7 @@ export function TextToolbar({
     }),
   });
   const chain = () => editor.chain().focus();
-  const { current } = useEditor();
+  const { current, details } = useEditor();
   /** Score and progress read as percentages; other numbers as plain numbers. */
   const insertVariable = (variableId: string, format: 'number' | 'percent' | null) =>
     chain().insertContent({ type: 'variable', attrs: { variableId, format } }).run();
@@ -245,6 +245,12 @@ export function TextToolbar({
             </DropdownMenuItem>
           ))}
           {current.variables.length > 0 && <DropdownMenuSeparator />}
+          {details.map((detail) => (
+            <DropdownMenuItem key={detail.id} onSelect={() => insertVariable(detail.id, null)}>
+              {detail.name}
+            </DropdownMenuItem>
+          ))}
+          {details.length > 0 && <DropdownMenuSeparator />}
           {[BUILT_IN_VARIABLES.score, BUILT_IN_VARIABLES.progress].map((id) => (
             <DropdownMenuItem key={id} onSelect={() => insertVariable(id, 'percent')}>
               {variableLabel(current, id)}

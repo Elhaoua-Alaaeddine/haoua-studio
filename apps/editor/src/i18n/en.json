@@ -779,5 +779,14 @@
   "template.saveTitle": "Save the Word template for scripts",
   "template.files": "Word template",
   "template.fileName": "Haoua script template.dotx",
-  "template.saved": "The script template is saved as {path}. Open it in Word to start a new script."
+  "template.saved": "The script template is saved as {path}. Open it in Word to start a new script.",
+  "variables.tab": "Variables",
+  "details.tab": "Company details",
+  "details.description": "The client’s name, policy names, the IT support email: the same course, filled in for each client. Insert one into text like a variable, or write {Name} in a title or an answer. A client profile fills them in.",
+  "details.empty": "No company details yet.",
+  "details.name": "Name (written {Name})",
+  "details.add": "Add a company detail",
+  "details.nameOf": "Name of {name}",
+  "details.valueOf": "{name} in {language}",
+  "details.delete": "Delete {name}"
 }

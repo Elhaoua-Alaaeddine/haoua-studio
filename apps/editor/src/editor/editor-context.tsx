@@ -1,5 +1,5 @@
 import type { Course, Language } from '@haoua/course-format';
-import type { CourseDoc, TranslationGap } from '@haoua/schema';
+import type { CourseDoc, Detail, TranslationGap } from '@haoua/schema';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
 import type { OpenedProject } from '../app/projects';
@@ -12,8 +12,12 @@ export interface Editor {
   platform: Platform;
   course: CourseDoc;
   view: CourseView;
-  /** The course as course.json, current as of the last change. */
+  /** The course as course.json, current as of the last change, company details unresolved. */
   current: Course;
+  /** The course as learners get it: company details written out (preview, publish, check). */
+  publishable: Course;
+  /** The course's company details (stage J2). */
+  details: Detail[];
   undo: Y.UndoManager;
   /** The slide on the stage; null when the course has no slides. */
   slideId: string | null;

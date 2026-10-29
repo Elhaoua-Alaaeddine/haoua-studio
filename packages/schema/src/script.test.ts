@@ -118,8 +118,11 @@ describe('script segments', () => {
   it('schema 3 marks courses that may have scripts; older courses migrate without changes', () => {
     const { doc } = newTestCourse();
     getRoots(doc).meta.set('schemaVersion', 2);
-    expect(migrateDoc(doc).applied).toEqual(['Slides can have a script']);
-    expect(readSchemaVersion(doc)).toBe(3);
+    expect(migrateDoc(doc).applied).toEqual([
+      'Slides can have a script',
+      'Courses can have company details and a client profile',
+    ]);
+    expect(readSchemaVersion(doc)).toBe(4);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

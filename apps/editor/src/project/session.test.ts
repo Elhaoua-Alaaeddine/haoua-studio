@@ -57,8 +57,8 @@ describe('ProjectSession', () => {
     expect(folder.schemaVersion).toBeNull();
 
     const reopened = await ProjectSession.open(folder.device('devAAAAAAAAA'));
-    expect(reopened.doc.getMap('meta').get('schemaVersion')).toBe(3);
-    expect(folder.schemaVersion).toBe(3);
+    expect(reopened.doc.getMap('meta').get('schemaVersion')).toBe(4);
+    expect(folder.schemaVersion).toBe(4);
     const stored = new CourseDoc(reopened.doc).storedStyle({
       slideId: slide,
       layerId: base,
@@ -242,5 +242,31 @@ describe('compaction on open', () => {
     const session = await ProjectSession.open(failing, { compactAfterUpdates: 1 });
     expect(titles(session.doc)).toEqual(['First']);
     expect(session.notes).toContain('compaction failed; it will be tried next time');
+  });
+});
+
+describe('company details on open', () => {
+  it('turns typed placeholders into references and saves that, with nothing to undo', async () => {
+    const { folder, course, slide } = await savedProject();
+    const detail = course.addDetail('ClientName', { en: 'Contoso' });
+    course.addSegment(slide, {
+      text: {
+        en: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello {ClientName}' }] }],
+      },
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    const reopened = await ProjectSession.open(folder.device('devAAAAAAAAA'));
+    const [segment] = new CourseDoc(reopened.doc).segments(slide);
+    expect(segment?.text.en).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Hello ' },
+          { type: 'variable', variableId: detail },
+        ],
+      },
+    ]);
+    expect(reopened.hasUnsavedChanges).toBe(true);
+    expect(createUndoManager(reopened.doc).canUndo()).toBe(false);
   });
 });

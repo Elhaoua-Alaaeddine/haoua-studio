@@ -19,6 +19,9 @@ export interface CourseRoots {
   segments: Y.Map<YEntity>;
   /** One order for the whole course; a slide's script is its segments in this order. */
   segmentOrder: Y.Array<string>;
+  /** Company details, by ID (stage J2). */
+  details: Y.Map<YEntity>;
+  detailOrder: Y.Array<string>;
 }
 
 export function getRoots(doc: Y.Doc): CourseRoots {
@@ -32,6 +35,8 @@ export function getRoots(doc: Y.Doc): CourseRoots {
     slideOrder: doc.getArray('slideOrder'),
     segments: doc.getMap('segments'),
     segmentOrder: doc.getArray('segmentOrder'),
+    details: doc.getMap('details'),
+    detailOrder: doc.getArray('detailOrder'),
   };
 }
 

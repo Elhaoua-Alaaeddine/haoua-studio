@@ -48,7 +48,8 @@ interface PreviewDialogProps {
  * message. See ADR 0010.
  */
 export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
-  const { current, platform } = useEditor();
+  // What learners get: company details written out.
+  const { publishable: current, platform } = useEditor();
   const frame = useRef<HTMLIFrameElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const logHeading = useId();

@@ -826,7 +826,7 @@ export function Stage() {
                       dir={
                         object.textDirection[language] ?? current.settings.textDirection[language]
                       }
-                      variableLabel={(id) => variableLabel(current, id)}
+                      variableLabel={(id) => variableLabel(current, id, editor.details)}
                       undo={undo}
                       onExit={stopEditing}
                       onReady={setTextEditor}

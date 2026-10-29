@@ -36,6 +36,7 @@ import {
   type PublishStandard,
   TRUE_FALSE_CHOICES,
 } from './defaults';
+import { type Detail, isDetailName, readDetails } from './details';
 import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { moveId, orderedIds, removeId } from './order';
@@ -348,9 +349,10 @@ export class CourseDoc {
   addVariable(init: VariableInit): string {
     const name = init.name.trim();
     if (name === '') throw new Error('Give the variable a name.');
-    const taken = [...this.roots.variables.values()].some(
-      (variable) => getString(variable, 'name').toLowerCase() === name.toLowerCase(),
-    );
+    const taken =
+      [...this.roots.variables.values()].some(
+        (variable) => getString(variable, 'name').toLowerCase() === name.toLowerCase(),
+      ) || this.details().some((detail) => detail.name.toLowerCase() === name.toLowerCase());
     if (taken) throw new Error(`A variable named "${name}" already exists. Choose another name.`);
     const defaultValue = init.defaultValue ?? VARIABLE_DEFAULTS[init.type];
     if (typeof defaultValue !== typeof VARIABLE_DEFAULTS[init.type]) {
@@ -382,10 +384,11 @@ export class CourseDoc {
   renameVariable(variableId: string, name: string): void {
     const trimmed = name.trim();
     if (trimmed === '') throw new Error('Give the variable a name.');
-    const taken = [...this.roots.variables.entries()].some(
-      ([id, variable]) =>
-        id !== variableId && getString(variable, 'name').toLowerCase() === trimmed.toLowerCase(),
-    );
+    const taken =
+      [...this.roots.variables.entries()].some(
+        ([id, variable]) =>
+          id !== variableId && getString(variable, 'name').toLowerCase() === trimmed.toLowerCase(),
+      ) || this.details().some((detail) => detail.name.toLowerCase() === trimmed.toLowerCase());
     if (taken)
       throw new Error(`A variable named "${trimmed}" already exists. Choose another name.`);
     this.transact(() => this.variable(variableId).set('name', trimmed));
@@ -527,6 +530,66 @@ export class CourseDoc {
       question.set('reportingId', fresh);
       renameChoices(question, old, fresh);
     });
+  }
+
+  // Company details (stage J2) ----------------------------------------------------------------
+
+  details(): Detail[] {
+    return readDetails(this.doc);
+  }
+
+  /** Adds a company detail; `{name}` then refers to it. Names are unique among details and variables. */
+  addDetail(name: string, value: Partial<LocalizedText> = {}): string {
+    return this.transact(() => {
+      this.checkDetailName(name, null);
+      const id = this.createId();
+      const detail = new Y.Map<unknown>();
+      this.roots.details.set(id, detail);
+      detail.set('id', id);
+      detail.set('name', name);
+      detail.set('value', localizedMap(value));
+      this.roots.detailOrder.push([id]);
+      return id;
+    });
+  }
+
+  renameDetail(detailId: string, name: string): void {
+    this.transact(() => {
+      this.checkDetailName(name, detailId);
+      this.detail(detailId).set('name', name);
+    });
+  }
+
+  setDetailValue(detailId: string, language: Language, text: string): void {
+    this.transact(() =>
+      requireEntity(this.detail(detailId), 'value', 'detail value').set(language, text),
+    );
+  }
+
+  /** Deletes a detail. Text that referred to it shows "Deleted variable", as for variables. */
+  removeDetail(detailId: string): void {
+    this.transact(() => {
+      this.roots.details.delete(detailId);
+      removeId(this.roots.detailOrder, detailId);
+    });
+  }
+
+  private detail(detailId: string): YEntity {
+    const detail = this.roots.details.get(detailId);
+    if (!detail) throw new Error('That company detail no longer exists. It may have been deleted.');
+    return detail;
+  }
+
+  private checkDetailName(name: string, except: string | null): void {
+    if (!isDetailName(name)) {
+      throw new Error(
+        'A company detail’s name starts with a letter and uses only letters, digits and _, such as ClientName.',
+      );
+    }
+    const taken =
+      this.details().some((detail) => detail.id !== except && detail.name === name) ||
+      [...this.roots.variables.values()].some((variable) => getString(variable, 'name') === name);
+    if (taken) throw new Error(`The name ${name} is already used in this course.`);
   }
 
   // Scripts (stage K) -------------------------------------------------------------------------
