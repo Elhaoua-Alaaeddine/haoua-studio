@@ -19,6 +19,8 @@ export interface TriggerNames {
   layer(id: string): string;
   slide(id: string): string;
   variable(id: string): string;
+  /** A cue point of the layer's timeline (stage L). */
+  cuePoint(id: string): string;
   /** True when describing a layer's triggers rather than the base layer's. */
   onLayer: boolean;
   language: Language;
@@ -45,6 +47,10 @@ export function namesFor(
         : t('triggers.slideNumber', { number: index });
     },
     variable: (id) => variableLabel(course, id),
+    cuePoint: (id) => {
+      const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId);
+      return layer?.cuePoints?.find((cue) => cue.id === id)?.name ?? t('triggers.deletedCuePoint');
+    },
     onLayer: layerId !== slide.base.id,
     language,
   };
@@ -62,6 +68,8 @@ export function describeEvent(event: TriggerEvent, names: TriggerNames): string 
       return t(names.onLayer ? 'triggers.whenLayerOpens' : 'triggers.whenSlideStarts');
     case 'timelineEnd':
       return t('triggers.whenTimelineEnds');
+    case 'cuePoint':
+      return t('triggers.whenCuePoint', { cue: names.cuePoint(event.cuePointId) });
     case 'click':
       return t('triggers.whenClicks', {
         target:

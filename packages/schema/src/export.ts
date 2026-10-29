@@ -42,6 +42,7 @@ import {
   getString,
   type YEntity,
 } from './roots';
+import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
 
 /**
  * The plain, versioned course the player reads (ADR 0004). Read-only: the document is not
@@ -233,7 +234,12 @@ function readSlide(slide: YEntity): Slide {
     kind,
     title: readLocalized(getEntity(slide, 'title')),
     durationMs: getNumber(slide, 'durationMs', DEFAULT_SLIDE_DURATION_MS),
-    base: base ? readLayer(base) : { id: '', name: '', objects: [], triggers: [] },
+    base: base
+      ? {
+          ...readLayer(base),
+          durationMs: getNumber(slide, 'durationMs', DEFAULT_SLIDE_DURATION_MS),
+        }
+      : { id: '', name: '', objects: [], triggers: [] },
     layers: layers.map(readLayer),
     ...(kind === 'question' && question
       ? { question: readQuestion(question, [base, ...layers]) }
@@ -250,6 +256,8 @@ function readLayer(layer: YEntity): Layer {
     name: getString(layer, 'name'),
     objects: children(layer, 'objects', 'objectOrder').flatMap(readObject),
     triggers: children(layer, 'triggers', 'triggerOrder').map(readTrigger),
+    durationMs: getNumber(layer, 'durationMs', DEFAULT_LAYER_DURATION_MS),
+    cuePoints: readCuePoints(layer.get('cuePoints')),
   };
 }
 
@@ -283,9 +291,11 @@ function readObject(object: YEntity): CourseObject[] {
       timeline && typeof timeline === 'object'
         ? (plain(timeline) as CourseObject['timeline'])
         : { startMs: 0, endMs: null },
-    animations: (
-      getArray<CourseObject['animations'][number]>(object, 'animations')?.toArray() ?? []
-    ).map(plain),
+    animations: readAnimations(
+      (getArray<CourseObject['animations'][number]>(object, 'animations')?.toArray() ?? []).map(
+        plain,
+      ),
+    ),
     hiddenAtStart: getBoolean(object, 'hiddenAtStart', false),
   };
   const shape = (

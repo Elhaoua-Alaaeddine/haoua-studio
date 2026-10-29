@@ -11,6 +11,7 @@ import {
 import { type LmsAdapter, matchLanguage } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { label } from './chrome/labels';
+import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { fitStage } from './render/fit';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
@@ -70,7 +71,10 @@ export class Player {
   private view: SlideView | undefined;
   /** False until the learner has answered the resume prompt; timelines wait for it. */
   private started = false;
-  private timelineTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Each running timeline's timers, by layer: the base layer's and every shown layer's. */
+  private readonly timelines = new Map<string, Array<ReturnType<typeof setTimeout>>>();
+  /** Objects inside their time on a running timeline. */
+  private readonly onTimeline = new Set<string>();
   private readonly listeners = new Set<PlayerListener>();
   private readonly chrome: Chrome | undefined;
   private readonly lms: LmsBridge | undefined;
@@ -235,7 +239,7 @@ export class Player {
     this.lms?.terminate();
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
-    clearTimeout(this.timelineTimer);
+    this.stopTimelines();
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onResize);
     this.listeners.clear();
@@ -278,6 +282,13 @@ export class Player {
     if (next.slideIndex !== previous.slideIndex || next.language !== previous.language) {
       this.render();
     } else {
+      // A layer shown starts its own timeline; a layer hidden stops it.
+      for (const id of next.visibleLayers) {
+        if (!previous.visibleLayers.includes(id)) this.startTimeline(id);
+      }
+      for (const id of previous.visibleLayers) {
+        if (!next.visibleLayers.includes(id)) this.stopTimeline(id);
+      }
       this.syncVisibility();
       if (next.variables !== previous.variables || next.quiz.score !== previous.quiz.score) {
         this.refreshVariables();
@@ -345,15 +356,93 @@ export class Player {
     this.scheduleTimeline();
   }
 
-  /** The slide's timeline ends after its duration; a new slide or language restarts it. */
+  /**
+   * The slide's timeline, and each shown layer's, from the start: objects come and go at
+   * their times with their animations, cue points and the end reach the triggers (stage L,
+   * ADR 0018). A new slide or language starts them again.
+   */
   private scheduleTimeline(): void {
-    clearTimeout(this.timelineTimer);
+    this.stopTimelines();
     const slide = this.course.slides[this.state.slideIndex];
     if (!this.started || !slide) return;
+    this.startTimeline(slide.base.id);
+    for (const id of this.state.visibleLayers) this.startTimeline(id);
+    this.syncVisibility();
+  }
+
+  private stopTimelines(): void {
+    for (const id of [...this.timelines.keys()]) this.stopTimeline(id);
+    this.onTimeline.clear();
+  }
+
+  private stopTimeline(layerId: string): void {
+    for (const timer of this.timelines.get(layerId) ?? []) clearTimeout(timer);
+    this.timelines.delete(layerId);
+  }
+
+  private poseContext(): PoseContext {
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return {
+      stage: this.course.settings.stage,
+      language: this.state.language,
+      rtl: this.course.settings.textDirection[this.state.language] === 'rtl',
+      reducedMotion: reduced,
+    };
+  }
+
+  private startTimeline(layerId: string): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    const layer = slide && [slide.base, ...slide.layers].find((l) => l.id === layerId);
+    if (!slide || !layer || !this.started) return;
+    this.stopTimeline(layerId);
     const visit = this.state.slideIndex;
-    this.timelineTimer = setTimeout(() => {
-      if (this.state.slideIndex === visit) this.dispatch({ type: 'timelineEnd' });
-    }, slide.durationMs);
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+    const at = (ms: number, run: () => void) =>
+      timers.push(
+        setTimeout(() => {
+          if (this.state.slideIndex === visit) run();
+        }, ms),
+      );
+    const context = this.poseContext();
+    for (const object of layer.objects) {
+      const { startMs, endMs } = object.timeline;
+      const enter = () => {
+        this.onTimeline.add(object.id);
+        this.syncVisibility();
+        const entrance = entranceOf(object);
+        const element = this.view?.objects.get(object.id);
+        if (entrance && element && !element.hidden)
+          playAnimation(element, object, entrance, context);
+      };
+      if (startMs <= 0) {
+        this.onTimeline.add(object.id);
+        timers.push(setTimeout(enter, 0));
+      } else {
+        this.onTimeline.delete(object.id);
+        at(startMs, enter);
+      }
+      if (endMs !== null) {
+        const exit = exitOf(object);
+        if (exit) {
+          at(Math.max(startMs, endMs - exit.durationMs), () => {
+            const element = this.view?.objects.get(object.id);
+            if (element && !element.hidden) playAnimation(element, object, exit, context);
+          });
+        }
+        at(endMs, () => {
+          this.onTimeline.delete(object.id);
+          this.syncVisibility();
+        });
+      }
+    }
+    for (const cue of layer.cuePoints ?? []) {
+      at(cue.atMs, () => this.dispatch({ type: 'cuePoint', layerId, cuePointId: cue.id }));
+    }
+    const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
+    at(duration, () => this.dispatch({ type: 'timelineEnd', layerId }));
+    this.timelines.set(layerId, timers);
   }
 
   private syncVisibility(): void {
@@ -365,7 +454,9 @@ export class Player {
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) {
         const override = this.state.objectVisibility[object.id];
-        setObjectVisible(this.view, object.id, override ?? !object.hiddenAtStart);
+        // Shown by a trigger or hidden by one; otherwise when its time on the timeline comes.
+        const timed = !this.started || this.onTimeline.has(object.id);
+        setObjectVisible(this.view, object.id, override ?? (!object.hiddenAtStart && timed));
       }
     }
     syncChoices(

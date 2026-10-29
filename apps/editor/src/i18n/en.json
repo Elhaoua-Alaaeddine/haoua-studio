@@ -857,5 +857,8 @@
   "copyForClient.create": "Make the copy",
   "copyForClient.reportTitle": "Copy made for the client",
   "copyForClient.reportHelp": "This is the copy, with the client’s profile applied. Fill what the profile doesn’t have, then publish.",
-  "home.profiles": "Client profiles"
+  "home.profiles": "Client profiles",
+  "triggers.whenCuePoint": "When the timeline reaches {cue}",
+  "triggers.deletedCuePoint": "a deleted cue point",
+  "check.brokenCuePoint": "a deleted cue point"
 }

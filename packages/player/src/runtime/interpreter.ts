@@ -15,7 +15,10 @@ import { type PlayerState, variableValue } from './state';
 /** Things that happen to a course while it plays. */
 export type PlayerEvent =
   | { type: 'slideStart' }
-  | { type: 'timelineEnd' }
+  /** A layer's timeline ended; the base layer's when no layer is given. */
+  | { type: 'timelineEnd'; layerId?: string }
+  /** A layer's timeline reached one of its cue points (stage L). */
+  | { type: 'cuePoint'; layerId: string; cuePointId: string }
   | { type: 'click'; target: ClickTarget };
 
 /** Work the interpreter asks the player to do outside the state: the outside world. */
@@ -96,6 +99,12 @@ function matchingTriggers(course: Course, state: PlayerState, pending: Pending):
   }
   const event = pending.event;
   if (!event) return [];
+  // A timeline's end and its cue points belong to that layer's timeline only.
+  if (event.type === 'timelineEnd' || event.type === 'cuePoint') {
+    const layerId = event.layerId ?? baseLayerId(course, state);
+    const layer = activeLayers(course, state).find((l) => l.id === layerId);
+    return layer?.triggers.filter((trigger) => eventMatches(trigger, event)) ?? [];
+  }
   return activeLayers(course, state).flatMap((layer) =>
     layer.triggers.filter((trigger) => eventMatches(trigger, event)),
   );
@@ -104,6 +113,9 @@ function matchingTriggers(course: Course, state: PlayerState, pending: Pending):
 function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
   const expected = trigger.event;
   if (event.type === 'timelineEnd') return expected.type === 'timelineEnd';
+  if (event.type === 'cuePoint') {
+    return expected.type === 'cuePoint' && expected.cuePointId === event.cuePointId;
+  }
   if (event.type !== 'click' || expected.type !== 'click') return false;
   const [a, b] = [expected.target, event.target];
   if (a.kind === 'object' && b.kind === 'object') return a.objectId === b.objectId;

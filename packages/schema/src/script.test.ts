@@ -121,8 +121,9 @@ describe('script segments', () => {
     expect(migrateDoc(doc).applied).toEqual([
       'Slides can have a script',
       'Courses can have company details and a client profile',
+      'Layers have timelines, cue points and animations',
     ]);
-    expect(readSchemaVersion(doc)).toBe(4);
+    expect(readSchemaVersion(doc)).toBe(5);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

@@ -172,6 +172,11 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
       if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
         if (!objects.has(trigger.event.target.objectId)) missing.push('object');
       }
+      // A cue point belongs to the timeline of the trigger's own layer (stage L).
+      if (trigger.event.type === 'cuePoint') {
+        const cueId = trigger.event.cuePointId;
+        if (!(layer.cuePoints ?? []).some((cue) => cue.id === cueId)) missing.push('cuePoint');
+      }
       for (const condition of trigger.conditions) {
         if (!variables.has(condition.variableId)) missing.push('variable');
       }

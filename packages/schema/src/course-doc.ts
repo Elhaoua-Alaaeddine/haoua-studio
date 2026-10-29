@@ -1,11 +1,13 @@
 import {
   type Action,
+  type AnimationSpec,
   type Asset,
   type BoxStyle,
   type ColourRole,
   type Condition,
   type CourseSettings,
   type CropRect,
+  type CuePoint,
   type DirectionOverride,
   LANGUAGES,
   type Language,
@@ -63,6 +65,12 @@ import {
   type SegmentKind,
   slideCodePrefix,
 } from './script';
+import {
+  DEFAULT_LAYER_DURATION_MS,
+  MIN_DURATION_MS,
+  readAnimations,
+  readCuePoints,
+} from './timeline';
 import { SCHEMA_VERSION } from './version';
 
 export interface CourseInit {
@@ -537,6 +545,122 @@ export class CourseDoc {
       question.set('reportingId', fresh);
       renameChoices(question, old, fresh);
     });
+  }
+
+  // Timelines (stage L) -------------------------------------------------------------------------
+
+  /** A layer's timeline length: the slide's for the base layer, the layer's own otherwise. */
+  timelineDuration(slideId: string, layerId: string): number {
+    if (layerId === this.baseLayerId(slideId)) {
+      return getNumberOr(this.slide(slideId), 'durationMs', DEFAULT_SLIDE_DURATION_MS);
+    }
+    return getNumberOr(this.layer(slideId, layerId), 'durationMs', DEFAULT_LAYER_DURATION_MS);
+  }
+
+  /** Sets a timeline's length; it never ends before what is on it starts. */
+  setTimelineDuration(slideId: string, layerId: string, durationMs: number): void {
+    this.transact(() => {
+      const latest = Math.max(
+        0,
+        ...this.objectIds(slideId, layerId).map((id) => {
+          const timeline = this.object(slideId, layerId, id).get('timeline') as
+            | TimelineRange
+            | undefined;
+          return timeline?.startMs ?? 0;
+        }),
+        ...this.cuePoints(slideId, layerId).map((cue) => cue.atMs),
+      );
+      const value = Math.round(Math.max(MIN_DURATION_MS, latest, durationMs));
+      if (layerId === this.baseLayerId(slideId)) this.slide(slideId).set('durationMs', value);
+      else this.layer(slideId, layerId).set('durationMs', value);
+    });
+  }
+
+  /**
+   * When an object shows on its layer's timeline. Ending after the timeline's end makes the
+   * timeline longer, as in Storyline; `endMs: null` shows it to the end.
+   */
+  setTiming(address: ObjectAddress, timing: TimelineRange): void {
+    this.transact(() => {
+      const startMs = Math.max(0, Math.round(timing.startMs));
+      const endMs =
+        timing.endMs === null
+          ? null
+          : Math.max(startMs + MIN_DURATION_MS, Math.round(timing.endMs));
+      this.objectAt(address).set('timeline', { startMs, endMs });
+      const duration = this.timelineDuration(address.slideId, address.layerId);
+      const needed = Math.max(endMs ?? 0, startMs + MIN_DURATION_MS);
+      if (needed > duration) this.setTimelineDuration(address.slideId, address.layerId, needed);
+    });
+  }
+
+  /** Replaces an object's entrance and exit (one of each at most). */
+  setAnimations(address: ObjectAddress, animations: AnimationSpec[]): void {
+    this.transact(() => {
+      const list = this.objectAt(address).get('animations');
+      const clean = readAnimations(plain(animations));
+      if (list instanceof Y.Array) {
+        list.delete(0, list.length);
+        list.insert(0, clean);
+      } else {
+        this.objectAt(address).set('animations', Y.Array.from(clean));
+      }
+    });
+  }
+
+  cuePoints(slideId: string, layerId: string): CuePoint[] {
+    return readCuePoints(this.layer(slideId, layerId).get('cuePoints'));
+  }
+
+  /** Adds a cue point to a layer's timeline, named "Cue 1", "Cue 2"… unless named. */
+  addCuePoint(slideId: string, layerId: string, atMs: number, name?: string): string {
+    return this.transact(() => {
+      const cues = this.cuePoints(slideId, layerId);
+      let number = cues.length + 1;
+      while (cues.some((cue) => cue.name === `Cue ${number}`)) number++;
+      const id = this.createId();
+      const at = Math.max(0, Math.round(atMs));
+      this.layer(slideId, layerId).set('cuePoints', [
+        ...cues,
+        { id, name: name ?? `Cue ${number}`, atMs: at },
+      ]);
+      if (at > this.timelineDuration(slideId, layerId))
+        this.setTimelineDuration(slideId, layerId, at);
+      return id;
+    });
+  }
+
+  updateCuePoint(
+    slideId: string,
+    layerId: string,
+    cueId: string,
+    patch: { name?: string; atMs?: number },
+  ): void {
+    this.transact(() => {
+      const cues = this.cuePoints(slideId, layerId).map((cue) =>
+        cue.id === cueId
+          ? {
+              ...cue,
+              ...(patch.name !== undefined ? { name: patch.name.trim() || cue.name } : {}),
+              ...(patch.atMs !== undefined ? { atMs: Math.max(0, Math.round(patch.atMs)) } : {}),
+            }
+          : cue,
+      );
+      this.layer(slideId, layerId).set('cuePoints', cues);
+      const at = cues.find((cue) => cue.id === cueId)?.atMs ?? 0;
+      if (at > this.timelineDuration(slideId, layerId))
+        this.setTimelineDuration(slideId, layerId, at);
+    });
+  }
+
+  /** Deletes a cue point. Triggers that waited for it show as broken in the check. */
+  removeCuePoint(slideId: string, layerId: string, cueId: string): void {
+    this.transact(() =>
+      this.layer(slideId, layerId).set(
+        'cuePoints',
+        this.cuePoints(slideId, layerId).filter((cue) => cue.id !== cueId),
+      ),
+    );
   }
 
   // Company details (stage J2) ----------------------------------------------------------------
@@ -1079,7 +1203,6 @@ export class CourseDoc {
     });
   }
 
-  /** Changes an object's box style; only the fields given change. */
   /** Makes a picture a logo slot (the client's logo or ours), or a picture again with null. */
   setLogoSlot(address: ObjectAddress, slot: 'client' | 'ours' | null): void {
     this.transact(() => {
@@ -1089,6 +1212,7 @@ export class CourseDoc {
     });
   }
 
+  /** Changes an object's box style; only the fields given change. */
   setStyle(address: ObjectAddress, patch: StyleInit): void {
     this.transact(() => {
       const object = this.objectAt(address);
@@ -1409,6 +1533,11 @@ const SEGMENT_CODE_RULE = 'A segment code uses only letters, digits, _ and -, up
 
 function codeTaken(code: string): string {
   return `Another part of the script already uses the code ${code}.`;
+}
+
+function getNumberOr(entity: YEntity, key: string, fallback: number): number {
+  const value = entity.get(key);
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
 function segmentFragment(segment: YEntity, language: Language): Y.XmlFragment {

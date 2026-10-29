@@ -337,7 +337,9 @@
               }
             ]
           }
-        ]
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
       },
       "layers": []
     },
@@ -597,7 +599,9 @@
               }
             ]
           }
-        ]
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
       },
       "layers": [
         {
@@ -806,7 +810,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "durationMs": 5000,
+          "cuePoints": []
         }
       ]
     },
@@ -1129,7 +1135,9 @@
               }
             ]
           }
-        ]
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
       },
       "layers": [
         {
@@ -1290,7 +1298,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "durationMs": 5000,
+          "cuePoints": []
         }
       ]
     },
@@ -1428,7 +1438,9 @@
               }
             ]
           }
-        ]
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
       },
       "layers": [
         {
@@ -1630,7 +1642,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "durationMs": 5000,
+          "cuePoints": []
         },
         {
           "id": "s00000000048",
@@ -1831,7 +1845,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "durationMs": 5000,
+          "cuePoints": []
         }
       ],
       "question": {
@@ -2056,7 +2072,9 @@
               }
             ]
           }
-        ]
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
       },
       "layers": [
         {
@@ -2128,7 +2146,9 @@
               }
             }
           ],
-          "triggers": []
+          "triggers": [],
+          "durationMs": 5000,
+          "cuePoints": []
         },
         {
           "id": "s00000000060",
@@ -2284,7 +2304,9 @@
                 }
               ]
             }
-          ]
+          ],
+          "durationMs": 5000,
+          "cuePoints": []
         }
       ],
       "result": {

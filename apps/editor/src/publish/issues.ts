@@ -136,4 +136,5 @@ const BROKEN = {
   layer: 'check.brokenLayer',
   slide: 'check.brokenSlide',
   variable: 'check.brokenVariable',
+  cuePoint: 'check.brokenCuePoint',
 } as const;

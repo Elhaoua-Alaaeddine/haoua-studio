@@ -4,6 +4,7 @@ import { CLIENT_PROFILES_MIGRATION } from './details';
 import { MIGRATION_ORIGIN } from './origins';
 import { getRoots } from './roots';
 import { SCRIPTS_MIGRATION } from './script';
+import { TIMELINE_MIGRATION } from './timeline';
 import { SCHEMA_VERSION } from './version';
 
 export interface Migration {
@@ -23,6 +24,7 @@ export const MIGRATIONS: readonly Migration[] = [
   COLOUR_ROLES_MIGRATION,
   SCRIPTS_MIGRATION,
   CLIENT_PROFILES_MIGRATION,
+  TIMELINE_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

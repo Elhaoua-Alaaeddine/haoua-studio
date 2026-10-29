@@ -64,9 +64,30 @@ export function resolveMedia(media: MediaRef, language: Language): string | null
 
 // Objects -------------------------------------------------------------------------------------
 
-/** Placeholder for Phase 2 animations. The list is empty in Phase 1 but always present. */
+/** Entrances and exits (stage L, ADR 0018); more effects come in Phase 2. */
+export type AnimationEffect = 'fade' | 'fly' | 'float';
+
+/**
+ * Where a fly or float comes from, or goes to. `start` and `end` follow the reading
+ * direction: the start side is the left in English and the right in Arabic.
+ */
+export type AnimationDirection = 'start' | 'end' | 'top' | 'bottom';
+
 export interface AnimationSpec {
-  kind: 'entrance' | 'exit' | 'motionPath';
+  kind: 'entrance' | 'exit';
+  effect: AnimationEffect;
+  /** Fly and float; fade ignores it. */
+  direction: AnimationDirection;
+  durationMs: number;
+  /** A text box's paragraphs and list items one after another, this far apart. */
+  byParagraph?: { stepMs: number };
+}
+
+/** A named moment on a timeline, which triggers can wait for. */
+export interface CuePoint {
+  id: string;
+  name: string;
+  atMs: number;
 }
 
 export interface TimelineRange {
@@ -181,6 +202,8 @@ export type ClickTarget =
 export type TriggerEvent =
   | { type: 'timelineStart' }
   | { type: 'timelineEnd' }
+  /** The layer's timeline reaches one of its cue points (stage L). */
+  | { type: 'cuePoint'; cuePointId: string }
   | { type: 'click'; target: ClickTarget };
 
 export type SlideTarget =
@@ -292,6 +315,12 @@ export interface Layer {
   /** Back to front. */
   objects: CourseObject[];
   triggers: Trigger[];
+  /**
+   * The layer's own timeline (stage L): it starts when the layer is shown. The base layer's
+   * is the slide's `durationMs`. Older courses have none: 5 seconds.
+   */
+  durationMs?: number;
+  cuePoints?: CuePoint[];
 }
 
 export type SlideKind = 'content' | 'question' | 'result';
