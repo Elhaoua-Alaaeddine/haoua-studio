@@ -6,7 +6,7 @@ import {
   type Rect,
   resolveGeometry,
 } from '@haoua/course-format';
-import type { ObjectAddress } from '@haoua/schema';
+import { applyLayout, LAYOUTS, type ObjectAddress, readSlideLayout } from '@haoua/schema';
 import { useId } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
@@ -14,6 +14,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { AnimationFields } from './AnimationFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   text: 'props.typeText',
@@ -80,7 +81,37 @@ function SlideProperties({ slideId }: { slideId: string }) {
         />
       ))}
       <p className="text-muted-foreground text-xs">{t('props.slideHelp')}</p>
+      <SlideLayoutField slideId={slideId} />
     </FieldGroup>
+  );
+}
+
+/**
+ * The slide's named layout (stage L): its objects take the layout's slots, the Arabic layout
+ * mirrored; choosing another moves them. "None" keeps them where they are.
+ */
+function SlideLayoutField({ slideId }: { slideId: string }) {
+  const { course, commit, current } = useEditor();
+  const id = useId();
+  // Re-read on every change of the course.
+  void current;
+  const chosen = readSlideLayout(course.slide(slideId))?.id ?? '';
+  return (
+    <label htmlFor={id} className="grid gap-1 text-xs">
+      <span className="text-muted-foreground">{t('layout.label')}</span>
+      <NativeSelect
+        id={id}
+        value={chosen}
+        onChange={(event) => commit(() => applyLayout(course, slideId, event.target.value || null))}
+      >
+        <option value="">{t('layout.none')}</option>
+        {LAYOUTS.map((layout) => (
+          <option key={layout.id} value={layout.id}>
+            {t(`layout.${layout.id}`)}
+          </option>
+        ))}
+      </NativeSelect>
+    </label>
   );
 }
 
@@ -295,6 +326,8 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
           {t('props.tabHelp')}
         </p>
       </FieldGroup>
+
+      <AnimationFields object={object} address={address} />
 
       <FieldGroup title={t('props.visibility')}>
         <CheckboxField

@@ -42,6 +42,12 @@ export interface Editor {
   commit<T>(change: () => T): T;
   /** Tells the author something in the bar under the header; problems are announced. */
   notify(text: string, kind?: 'info' | 'problem'): void;
+  /**
+   * Where the timeline's playhead is (stage L): the stage shows the edited layer as it is at
+   * that moment. Null when not timing: the stage shows everything for editing.
+   */
+  playhead: number | null;
+  setPlayhead(ms: number | null): void;
   /** The side panel's tab: properties, triggers, the quiz form of a quiz slide, or the script. */
   sideTab: SideTab;
   setSideTab(tab: SideTab): void;

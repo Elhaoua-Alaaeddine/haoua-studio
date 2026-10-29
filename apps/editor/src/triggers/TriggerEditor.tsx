@@ -80,17 +80,22 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
   const variables = readable(course);
   const ownVariables = course.variables;
   const onLayer = layerId !== slide.base.id;
+  // Cue points of this trigger's own timeline: the slide's, or the layer's (stage L).
+  const cues = [slide.base, ...slide.layers].find((layer) => layer.id === layerId)?.cuePoints ?? [];
 
   const eventValue =
     trigger.event.type === 'click'
       ? trigger.event.target.kind === 'object'
         ? `object:${trigger.event.target.objectId}`
         : `player:${trigger.event.target.button}`
-      : trigger.event.type;
+      : trigger.event.type === 'cuePoint'
+        ? `cue:${trigger.event.cuePointId}`
+        : trigger.event.type;
 
   const setEvent = (value: string) => {
     let event: TriggerEvent;
     if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
+    else if (value.startsWith('cue:')) event = { type: 'cuePoint', cuePointId: value.slice(4) };
     else if (value.startsWith('player:'))
       event = {
         type: 'click',
@@ -149,6 +154,15 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
             {t(onLayer ? 'triggerEditor.layerOpens' : 'triggerEditor.slideStarts')}
           </option>
           <option value="timelineEnd">{t('triggerEditor.timelineEnds')}</option>
+          {cues.length > 0 && (
+            <optgroup label={t('triggerEditor.cuePoints')}>
+              {cues.map((cue) => (
+                <option key={cue.id} value={`cue:${cue.id}`}>
+                  {t('triggerEditor.reachesCue', { name: cue.name })}
+                </option>
+              ))}
+            </optgroup>
+          )}
           <optgroup label={t('triggerEditor.learnerClicks')}>
             {objects.map(({ object }) => (
               <option key={object.id} value={`object:${object.id}`}>

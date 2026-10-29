@@ -112,7 +112,7 @@ export function LayersPanel() {
   return (
     <section
       aria-label={t('layers.region')}
-      className="flex h-40 shrink-0 flex-col border-t bg-background"
+      className="flex w-72 shrink-0 flex-col border-s bg-background"
     >
       <div className="flex items-center gap-1 border-b px-2 py-1">
         <h2 className="px-1 font-medium text-sm">{t('layers.title')}</h2>

@@ -7,7 +7,7 @@ import {
   resolveGeometry,
   resolveMedia,
 } from '@haoua/course-format';
-import { fitStage, renderSlide, type SlideView } from '@haoua/player/render';
+import { applyPoseAt, fitStage, renderSlide, type SlideView } from '@haoua/player/render';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
@@ -120,6 +120,9 @@ export function Stage() {
   } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const { stage } = current.settings;
+  const { playhead } = editor;
+  // Timing redraws the slide; leaving it redraws it again, everything shown for editing.
+  const timing = playhead !== null;
   const area = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<SlideView | null>(null);
@@ -206,7 +209,28 @@ export function Stage() {
     if (cropped) cropped.style.visibility = 'hidden';
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl, editing, cropping, layerId]);
+  }, [drawing, assetUrl, editing, cropping, layerId, timing]);
+
+  // On the timeline's playhead (stage L), the edited layer shows as learners see it then:
+  // what has appeared, mid-entrance or mid-exit. Hidden-at-start objects stay hidden.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: \	iming\ re-applies the poses after the redraw it causes
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !slide || playhead === null) return;
+    const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
+    const context = {
+      stage,
+      language,
+      rtl: current.settings.textDirection[language] === 'rtl',
+      reducedMotion: false,
+    };
+    for (const object of layer.objects) {
+      const element = view.objects.get(object.id);
+      if (!element) continue;
+      applyPoseAt(element, object, playhead, context);
+      if (object.hiddenAtStart) element.hidden = true;
+    }
+  }, [playhead, slide, layerId, language, stage, current.settings.textDirection, timing]);
 
   // Cropping ends when its picture is no longer the one selected.
   const croppedItem = items.find((item) => item.object.id === cropping);

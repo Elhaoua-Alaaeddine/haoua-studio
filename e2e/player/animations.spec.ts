@@ -1,0 +1,98 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// Timelines and animations in the player (stage L, ADR 0018), in every browser: an object
+// appears at its time, flies in from the start side (the left in English, the right in Arabic),
+// without movement when the learner asks for reduced motion, and a cue point runs its trigger.
+
+interface Course {
+  slides: Array<{
+    durationMs: number;
+    base: {
+      objects: Array<{ id: string; timeline: unknown; animations: unknown[] }>;
+      triggers: unknown[];
+      cuePoints?: unknown[];
+    };
+    layers: Array<{ id: string }>;
+  }>;
+}
+
+/** The sample, with the second slide's first object flying in after 0.8 s. */
+async function timedSample(page: Page, change?: (course: Course) => void) {
+  await page.route('**/sample/course.json', async (route) => {
+    const response = await route.fetch();
+    const course = (await response.json()) as Course;
+    const slide = course.slides[1];
+    const object = slide?.base.objects[0];
+    if (!slide || !object) throw new Error('the sample changed');
+    slide.durationMs = 60_000;
+    object.timeline = { startMs: 800, endMs: null };
+    object.animations = [{ kind: 'entrance', effect: 'fly', direction: 'start', durationMs: 4000 }];
+    change?.(course);
+    await route.fulfill({ response, json: course });
+  });
+  return async () => {
+    const response = await page.request.get('/sample/course.json');
+    return ((await response.json()) as Course).slides[1]?.base.objects[0]?.id ?? '';
+  };
+}
+
+/** The first keyframe of the object's running animation: where it flies in from. */
+function firstFrame(page: Page, id: string) {
+  return page.evaluate((objectId) => {
+    const element = document.querySelector<HTMLElement>(`[data-object-id="${objectId}"]`);
+    const effect = element?.getAnimations()[0]?.effect as KeyframeEffect | null | undefined;
+    return effect ? String(effect.getKeyframes()[0]?.transform ?? '') : null;
+  }, id);
+}
+
+const object = (page: Page, id: string) => page.locator(`[data-object-id="${id}"]`);
+
+test('an object appears at its time and flies in from the start side', async ({ page }) => {
+  const objectId = await timedSample(page);
+  await page.goto('/dev/index.html?slide=2');
+  const id = await objectId();
+  await expect(object(page, id)).toBeHidden();
+  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  // From the left in English: a negative offset.
+  await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(-\d/);
+});
+
+test('in Arabic the start side is the right', async ({ page }) => {
+  const objectId = await timedSample(page);
+  await page.goto('/dev/index.html?slide=2&lang=ar');
+  const id = await objectId();
+  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(\d/);
+});
+
+test('with reduced motion, it fades in without moving', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const objectId = await timedSample(page);
+  await page.goto('/dev/index.html?slide=2');
+  const id = await objectId();
+  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  await expect.poll(() => firstFrame(page, id)).toBe('none');
+});
+
+test('a cue point runs its trigger', async ({ page }) => {
+  let layerId = '';
+  const objectId = await timedSample(page, (course) => {
+    const slide = course.slides[1];
+    const layer = slide?.layers[0];
+    if (!slide || !layer) throw new Error('the sample changed');
+    layerId = layer.id;
+    slide.base.cuePoints = [{ id: 'cue000000001', name: 'Open', atMs: 1000 }];
+    slide.base.triggers.push({
+      id: 'cuetrigger01',
+      enabled: true,
+      event: { type: 'cuePoint', cuePointId: 'cue000000001' },
+      conditions: [],
+      actions: [{ type: 'showLayer', layerId: layer.id }],
+    });
+  });
+  await page.goto('/dev/index.html?slide=2');
+  await objectId();
+  // The page can finish loading before the course is fetched: wait for the layer's ID.
+  await expect.poll(() => layerId).not.toBe('');
+  await expect(page.locator(`[data-layer-id="${layerId}"]`)).toBeVisible({ timeout: 10_000 });
+});

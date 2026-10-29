@@ -32,6 +32,7 @@ import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
 import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
+import { TimelinePanel } from '../timeline/TimelinePanel';
 import { ComparePanel } from '../translation/ComparePanel';
 import { LanguageToggle } from '../translation/LanguageToggle';
 import { TranslationsDialog } from '../translation/TranslationsDialog';
@@ -89,14 +90,18 @@ export function EditorScreen({
   const [slideId, setSlideId] = useState<string | null>(() => current.slides[0]?.id ?? null);
   const [selection, setSelection] = useState<string[]>([]);
   const [layerId, setLayerId] = useState<string | null>(null);
+  // Timing on the timeline; another slide or layer goes back to editing.
+  const [playhead, setPlayhead] = useState<number | null>(null);
   const selectLayer = useCallback((id: string | null) => {
     setLayerId(id);
     setSelection([]);
+    setPlayhead(null);
   }, []);
   const selectSlide = useCallback((id: string | null) => {
     setLayerId(null);
     setSlideId(id);
     setSelection([]);
+    setPlayhead(null);
   }, []);
   const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
   const [compare, setCompare] = useState(false);
@@ -220,6 +225,8 @@ export function EditorScreen({
     notify,
     sideTab,
     setSideTab,
+    playhead,
+    setPlayhead,
     commit: (change) => {
       undo.stopCapturing();
       const result = change();
@@ -326,7 +333,11 @@ export function EditorScreen({
               <Stage />
               {compare && <ComparePanel />}
             </div>
-            <LayersPanel />
+            {/* As in Storyline: the timeline, with the slide's layers beside it. */}
+            <div className="flex h-56 shrink-0 border-t">
+              <TimelinePanel />
+              <LayersPanel />
+            </div>
           </div>
           <SidePanel />
         </div>
