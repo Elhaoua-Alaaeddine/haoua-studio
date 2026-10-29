@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PALETTE, parseRole, resolveColour, roleColour, tintHex } from './colours';
+import {
+  contrastRatio,
+  DEFAULT_PALETTE,
+  MIN_CONTRAST,
+  parseRole,
+  resolveColour,
+  roleColour,
+  tintHex,
+} from './colours';
 
 describe('colour roles', () => {
   it('writes and reads roles with a tint', () => {
@@ -28,5 +36,16 @@ describe('colour roles', () => {
     expect(tintHex('#FFFFFF', -50)).toBe('#808080');
     expect(tintHex('#1E40AF', 100)).toBe('#FFFFFF');
     expect(tintHex('#1E40AF', -100)).toBe('#000000');
+  });
+});
+
+describe('contrast', () => {
+  it('measures as WCAG does', () => {
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contrastRatio('#FFFFFF', '#FFFFFF')).toBe(1);
+    // The starter's body text on white, and white text on its primary buttons.
+    expect(contrastRatio('#1F2937', '#FFFFFF')).toBeGreaterThan(MIN_CONTRAST);
+    expect(contrastRatio('#FFFFFF', '#1E40AF')).toBeGreaterThan(MIN_CONTRAST);
+    expect(contrastRatio('#FFFFFF', '#FACC15')).toBeLessThan(MIN_CONTRAST);
   });
 });

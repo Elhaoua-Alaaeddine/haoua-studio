@@ -80,3 +80,23 @@ export function tintHex(hex: string, tint: number): string {
 function clampTint(tint: number): number {
   return Number.isFinite(tint) ? Math.max(-100, Math.min(100, Math.round(tint))) : 0;
 }
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const channel = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * WCAG's contrast ratio of two `#RRGGBB` colours, from 1 (the same) to 21 (black on white).
+ * Body text needs 4.5:1 (level AA).
+ */
+export function contrastRatio(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** The ratio body text needs (WCAG AA). */
+export const MIN_CONTRAST = 4.5;

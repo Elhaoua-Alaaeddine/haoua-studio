@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-import-client-profile-logos"
+description = "Enables the import_client_profile_logos command without any pre-configured scope."
+commands.allow = ["import_client_profile_logos"]
+
+[[permission]]
+identifier = "deny-import-client-profile-logos"
+description = "Denies the import_client_profile_logos command without any pre-configured scope."
+commands.deny = ["import_client_profile_logos"]

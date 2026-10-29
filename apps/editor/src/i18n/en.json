@@ -790,5 +790,9 @@
   "details.valueOf": "{name} in {language}",
   "details.delete": "Delete {name}",
   "settings.accent": "Player accent",
-  "settings.accentHelp": "The colour of the player’s bar buttons and of what is selected or current. A course colour follows the client’s profile."
+  "settings.accentHelp": "The colour of the player’s bar buttons and of what is selected or current. A course colour follows the client’s profile.",
+  "check.lowContrast": "“{name}” on slide {slide} has text at {ratio} contrast with what is behind it; text needs at least 4.5:1 to be easy to read. Change its colour or its background.",
+  "check.lowContrastPlayer": "White on the player’s accent colour is {ratio}; it needs at least 4.5:1. Choose a darker accent in Course settings › Player.",
+  "check.emptyLogoSlot": "“{name}” on slide {slide} is a logo slot, but the course has no logo for it yet. Apply a client profile, or show a picture instead.",
+  "check.fixedColour": "“{name}” on slide {slide} uses the fixed colour {colour}, so the client’s colours won’t reach it. Choose one of the course’s colours instead."
 }

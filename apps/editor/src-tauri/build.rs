@@ -21,6 +21,11 @@ const COMMANDS: &[&str] = &[
     "import_translation_table",
     "read_script",
     "save_script_template",
+    "copy_project",
+    "list_client_profiles",
+    "save_client_profile",
+    "client_profile_logo",
+    "import_client_profile_logos",
 ];
 
 fn main() {

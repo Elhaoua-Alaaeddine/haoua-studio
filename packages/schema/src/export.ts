@@ -31,6 +31,7 @@ import { readDetails, resolveDetails } from './details';
 import { readLocalized } from './localized';
 import { orderedIds } from './order';
 import { readPalette } from './palette';
+import { readLogos } from './profile';
 import { readContent, readGeometry, readMedia, readTextDirection } from './read';
 import {
   getArray,
@@ -53,9 +54,11 @@ import {
 export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } = {}): Course {
   const roots = getRoots(doc);
   const palette = readPalette(roots.settings);
+  const logos = readLogos(roots.settings);
   const slides = ordered(roots.slideOrder, roots.slides)
     .map(readSlide)
-    .map((slide) => resolveSlideColours(slide, palette));
+    .map((slide) => resolveSlideColours(slide, palette))
+    .map((slide) => resolveLogoSlots(slide, logos));
   const read = readSettings(roots.settings);
   // The player's accent follows its colour role (stage J2), primary for older courses.
   const accent = resolveColour(read.player.accent ?? roleColour('primary'), palette);
@@ -85,6 +88,21 @@ function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | und
 
 function children(parent: YEntity, mapKey: string, orderKey: string): YEntity[] {
   return ordered(getArray<string>(parent, orderKey), getEntity(parent, mapKey));
+}
+
+// Logos ---------------------------------------------------------------------------------------
+
+/** A logo slot shows the course's logo for it (the client profile's), or nothing yet. */
+function resolveLogoSlots(slide: Slide, logos: ReturnType<typeof readLogos>): Slide {
+  const layer = (l: Layer): Layer => ({
+    ...l,
+    objects: l.objects.map((object) =>
+      object.type === 'image' && object.logo
+        ? { ...object, media: logos[object.logo] ?? { base: null } }
+        : object,
+    ),
+  });
+  return { ...slide, base: layer(slide.base), layers: slide.layers.map(layer) };
 }
 
 // Colours -------------------------------------------------------------------------------------
@@ -290,6 +308,7 @@ function readObject(object: YEntity): CourseObject[] {
         {
           ...common,
           type: 'image',
+          ...logoField(object),
           media: readMedia(object),
           fit: fit === 'cover' || fit === 'fill' ? fit : 'contain',
           crop:
@@ -305,6 +324,11 @@ function readObject(object: YEntity): CourseObject[] {
       // An object type from a newer editor: leave it out rather than break the course.
       return [];
   }
+}
+
+function logoField(object: YEntity): { logo?: 'client' | 'ours' } {
+  const slot = object.get('logo');
+  return slot === 'client' || slot === 'ours' ? { logo: slot } : {};
 }
 
 function textParts(object: YEntity, type: 'text' | 'button' | 'shape') {

@@ -139,6 +139,11 @@ export interface CropRect {
 
 export interface ImageObject extends ObjectBase {
   type: 'image';
+  /**
+   * A logo slot (stage J2): the picture is the client's logo or ours, from the course's client
+   * profile, already in `media`. The player ignores it; the editor shows which slot it is.
+   */
+  logo?: 'client' | 'ours';
   media: MediaRef;
   fit: 'contain' | 'cover' | 'fill';
   crop: CropRect | null;

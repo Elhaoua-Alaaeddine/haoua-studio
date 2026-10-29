@@ -4,6 +4,7 @@
 mod frames;
 mod launch;
 mod preview;
+mod profiles;
 mod project;
 mod publish;
 mod script;
@@ -41,6 +42,7 @@ pub fn run() {
             project::import_asset_bytes,
             project::export_package,
             project::import_package,
+            project::copy_project,
             project::close_project,
             launch::projects_folder,
             launch::launch_path,
@@ -49,6 +51,10 @@ pub fn run() {
             translation::import_translation_table,
             script::read_script,
             script::save_script_template,
+            profiles::list_client_profiles,
+            profiles::save_client_profile,
+            profiles::client_profile_logo,
+            profiles::import_client_profile_logos,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

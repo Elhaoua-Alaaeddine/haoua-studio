@@ -1,3 +1,4 @@
+export * from './brand-check';
 export * from './check';
 export * from './clipboard';
 export * from './clone';
@@ -11,6 +12,7 @@ export * from './migrations';
 export * from './order';
 export * from './origins';
 export * from './palette';
+export * from './profile';
 export * from './read';
 export * from './reporting-label';
 export * from './rich-text';

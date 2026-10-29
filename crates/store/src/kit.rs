@@ -1,0 +1,389 @@
+//! Client profiles (brand kits, stage J2, ADR 0015): `<Name>.haouakit` files, one per client,
+//! in a shared folder (OneDrive or SharePoint works). A kit is a zip of `kit.json` and its
+//! logos under `logos/`. What `kit.json` means is the editor's business; this module lists
+//! kits, saves one, and reads or imports its logos. Only `logos/<file>` entries are read.
+
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use zip::write::SimpleFileOptions;
+use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
+
+use crate::assets::{ImportedAsset, import_asset_bytes};
+use crate::error::{Result, StoreError};
+use crate::fs_util::{TEMP_EXTENSION, is_valid_file_name};
+
+pub const KIT_EXTENSION: &str = "haouakit";
+const KIT_JSON: &str = "kit.json";
+const LOGOS_DIR: &str = "logos";
+/// A kit's logos are pictures; the largest real logo is far smaller.
+const MAX_LOGO_BYTES: u64 = 20 * 1024 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KitEntry {
+    pub path: String,
+    pub kit: Value,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KitListing {
+    pub kits: Vec<KitEntry>,
+    /// Kit files that couldn't be read, by file name: damaged, or still syncing.
+    pub problems: Vec<String>,
+}
+
+/// One logo to save: `source` is a picture file on disk, or `kit:logos/<file>` to keep one
+/// from the kit being replaced.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LogoSource {
+    /// `client` or `ours`.
+    pub slot: String,
+    /// `base` or `ar`.
+    pub language: String,
+    pub source: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KitLogo {
+    pub slot: String,
+    pub language: String,
+    pub asset: ImportedAsset,
+}
+
+fn damaged(path: &Path) -> StoreError {
+    StoreError::NotAKit(path.display().to_string())
+}
+
+fn is_kit(path: &Path) -> bool {
+    path.extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(KIT_EXTENSION))
+}
+
+/// The kits in `folder`, sorted by file name. A folder that isn't there yet has none.
+pub fn list_kits(folder: &Path) -> Result<KitListing> {
+    let mut listing = KitListing::default();
+    let Ok(entries) = fs::read_dir(folder) else {
+        return Ok(listing);
+    };
+    let mut paths: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_file() && is_kit(path))
+        .collect();
+    paths.sort();
+    for path in paths {
+        match read_kit(&path) {
+            Ok(kit) => listing.kits.push(KitEntry {
+                path: path.display().to_string(),
+                kit,
+            }),
+            Err(_) => listing.problems.push(
+                path.file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            ),
+        }
+    }
+    Ok(listing)
+}
+
+fn open_kit(path: &Path) -> Result<ZipArchive<File>> {
+    if !is_kit(path) {
+        return Err(damaged(path));
+    }
+    let file = File::open(path).map_err(|error| StoreError::io("open", path, error))?;
+    ZipArchive::new(file).map_err(|_| damaged(path))
+}
+
+pub fn read_kit(path: &Path) -> Result<Value> {
+    let mut zip = open_kit(path)?;
+    let mut text = String::new();
+    zip.by_name(KIT_JSON)
+        .map_err(|_| damaged(path))?
+        .read_to_string(&mut text)
+        .map_err(|_| damaged(path))?;
+    serde_json::from_str(&text).map_err(|_| damaged(path))
+}
+
+/// `logos/<file>`, where the file name is plain.
+fn is_logo_entry(entry: &str) -> bool {
+    entry
+        .strip_prefix(&format!("{LOGOS_DIR}/"))
+        .is_some_and(|name| is_valid_file_name(name) && !name.contains('/'))
+}
+
+/// A logo's bytes, for the editor's previews.
+pub fn read_kit_logo(path: &Path, entry: &str) -> Result<Vec<u8>> {
+    if !is_logo_entry(entry) {
+        return Err(damaged(path));
+    }
+    let mut zip = open_kit(path)?;
+    let file = zip.by_name(entry).map_err(|_| damaged(path))?;
+    if file.size() > MAX_LOGO_BYTES {
+        return Err(damaged(path));
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_LOGO_BYTES)
+        .read_to_end(&mut bytes)
+        .map_err(|_| damaged(path))?;
+    Ok(bytes)
+}
+
+fn extension_of(name: &str) -> String {
+    Path::new(name)
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase()
+}
+
+const LOGO_TYPES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+/// Saves a kit: over `replacing` when given, else as `<folder>/<file name>.haouakit`, or
+/// `<file name> (2).haouakit` when that is taken. `kit.json` gets a `logos` map of what was
+/// saved. Written to a temporary file first, so a synced folder never sees half a kit.
+pub fn save_kit(
+    folder: &Path,
+    replacing: Option<&Path>,
+    file_name: &str,
+    kit: &Value,
+    logos: &[LogoSource],
+) -> Result<String> {
+    if !is_valid_file_name(file_name) {
+        return Err(StoreError::InvalidName(file_name.to_string()));
+    }
+    let output = match replacing {
+        Some(path) if is_kit(path) => path.to_path_buf(),
+        Some(path) => return Err(damaged(path)),
+        None => {
+            fs::create_dir_all(folder).map_err(|error| StoreError::io("create", folder, error))?;
+            let mut candidate = folder.join(format!("{file_name}.{KIT_EXTENSION}"));
+            let mut number = 2;
+            while candidate.exists() {
+                candidate = folder.join(format!("{file_name} ({number}).{KIT_EXTENSION}"));
+                number += 1;
+            }
+            candidate
+        }
+    };
+
+    let mut files: Vec<(String, Vec<u8>)> = Vec::new();
+    let mut map = serde_json::Map::new();
+    for logo in logos {
+        if !["client", "ours"].contains(&logo.slot.as_str())
+            || !["base", "ar"].contains(&logo.language.as_str())
+        {
+            return Err(StoreError::InvalidName(format!(
+                "{}/{}",
+                logo.slot, logo.language
+            )));
+        }
+        let (bytes, ext) = if let Some(entry) = logo.source.strip_prefix("kit:") {
+            let from = replacing.ok_or_else(|| damaged(&output))?;
+            (read_kit_logo(from, entry)?, extension_of(entry))
+        } else {
+            let source = Path::new(&logo.source);
+            let ext = extension_of(&logo.source);
+            if !LOGO_TYPES.contains(&ext.as_str()) {
+                return Err(StoreError::UnsupportedFile(ext));
+            }
+            let bytes = fs::read(source).map_err(|error| StoreError::io("open", source, error))?;
+            (bytes, ext)
+        };
+        let entry = format!("{LOGOS_DIR}/{}-{}.{ext}", logo.slot, logo.language);
+        map.entry(logo.slot.clone())
+            .or_insert_with(|| Value::Object(serde_json::Map::new()))
+            .as_object_mut()
+            .map(|slot| slot.insert(logo.language.clone(), Value::String(entry.clone())));
+        files.push((entry, bytes));
+    }
+    let mut kit = kit.clone();
+    if let Some(object) = kit.as_object_mut() {
+        object.insert("logos".into(), Value::Object(map));
+    }
+    let json = serde_json::to_vec_pretty(&kit).map_err(|_| damaged(&output))?;
+    files.insert(0, (KIT_JSON.into(), json));
+
+    let temp = output.with_extension(TEMP_EXTENSION);
+    let write = || -> std::io::Result<()> {
+        let mut zip = ZipWriter::new(File::create(&temp)?);
+        let options = SimpleFileOptions::default()
+            .compression_method(CompressionMethod::Deflated)
+            .last_modified_time(DateTime::default());
+        for (name, bytes) in &files {
+            zip.start_file(name.as_str(), options)?;
+            zip.write_all(bytes)?;
+        }
+        zip.finish()?.sync_all()?;
+        fs::rename(&temp, &output)
+    };
+    write().map_err(|error| {
+        let _ = fs::remove_file(&temp);
+        StoreError::io("save", &output, error)
+    })?;
+    Ok(output.display().to_string())
+}
+
+/// Copies the kit's logos into the project's assets, so the course keeps them without the kit.
+pub fn import_kit_logos(root: &Path, path: &Path) -> Result<Vec<KitLogo>> {
+    let kit = read_kit(path)?;
+    let mut imported = Vec::new();
+    let Some(logos) = kit.get("logos").and_then(Value::as_object) else {
+        return Ok(imported);
+    };
+    for (slot, languages) in logos {
+        let Some(languages) = languages.as_object() else {
+            continue;
+        };
+        for (language, entry) in languages {
+            let Some(entry) = entry.as_str() else {
+                continue;
+            };
+            let bytes = read_kit_logo(path, entry)?;
+            let name = entry.rsplit('/').next().unwrap_or(entry);
+            imported.push(KitLogo {
+                slot: slot.clone(),
+                language: language.clone(),
+                asset: import_asset_bytes(root, &bytes, name)?,
+            });
+        }
+    }
+    Ok(imported)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn saves_lists_and_replaces_kits_with_their_logos() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("Brand kits");
+        let logo = dir.path().join("logo.svg");
+        fs::write(&logo, "<svg/>").unwrap();
+        let kit = json!({"formatVersion": 1, "name": "Contoso", "clientName": "Contoso"});
+        let first = save_kit(
+            &folder,
+            None,
+            "Contoso",
+            &kit,
+            &[LogoSource {
+                slot: "client".into(),
+                language: "base".into(),
+                source: logo.display().to_string(),
+            }],
+        )
+        .unwrap();
+        assert!(first.ends_with("Contoso.haouakit"));
+        // The same name again makes "Contoso (2)", never overwrites.
+        let second = save_kit(&folder, None, "Contoso", &kit, &[]).unwrap();
+        assert!(second.ends_with("Contoso (2).haouakit"));
+
+        let listing = list_kits(&folder).unwrap();
+        assert_eq!(listing.kits.len(), 2);
+        let saved = listing
+            .kits
+            .iter()
+            .find(|entry| entry.path == first)
+            .unwrap();
+        assert_eq!(
+            saved.kit["logos"],
+            json!({"client": {"base": "logos/client-base.svg"}})
+        );
+        assert_eq!(
+            read_kit_logo(Path::new(&first), "logos/client-base.svg").unwrap(),
+            b"<svg/>"
+        );
+
+        // Replacing keeps a logo from the old kit.
+        let renamed = json!({"formatVersion": 1, "name": "Contoso Ltd"});
+        save_kit(
+            &folder,
+            Some(Path::new(&first)),
+            "ignored",
+            &renamed,
+            &[LogoSource {
+                slot: "client".into(),
+                language: "ar".into(),
+                source: "kit:logos/client-base.svg".into(),
+            }],
+        )
+        .unwrap();
+        let kit = read_kit(Path::new(&first)).unwrap();
+        assert_eq!(kit["name"], "Contoso Ltd");
+        assert_eq!(
+            kit["logos"],
+            json!({"client": {"ar": "logos/client-ar.svg"}})
+        );
+    }
+
+    #[test]
+    fn imports_logos_into_the_project_and_reads_nothing_outside_logos() {
+        let dir = tempfile::tempdir().unwrap();
+        let logo = dir.path().join("ours.png");
+        fs::write(&logo, [137u8, 80, 78, 71]).unwrap();
+        let path = save_kit(
+            dir.path(),
+            None,
+            "Ours",
+            &json!({}),
+            &[LogoSource {
+                slot: "ours".into(),
+                language: "base".into(),
+                source: logo.display().to_string(),
+            }],
+        )
+        .unwrap();
+        let project = dir.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        let logos = import_kit_logos(&project, Path::new(&path)).unwrap();
+        assert_eq!(logos.len(), 1);
+        assert_eq!(logos[0].slot, "ours");
+        assert_eq!(logos[0].asset.ext, "png");
+        assert!(read_kit_logo(Path::new(&path), "kit.json").is_err());
+        assert!(read_kit_logo(Path::new(&path), "logos/../kit.json").is_err());
+    }
+
+    #[test]
+    fn lists_unreadable_kits_as_problems_and_a_missing_folder_as_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("Broken.haouakit"), "not a zip").unwrap();
+        let listing = list_kits(dir.path()).unwrap();
+        assert!(listing.kits.is_empty());
+        assert_eq!(listing.problems, ["Broken.haouakit"]);
+        assert!(
+            list_kits(&dir.path().join("nowhere"))
+                .unwrap()
+                .kits
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn refuses_logos_that_are_not_pictures() {
+        let dir = tempfile::tempdir().unwrap();
+        let text = dir.path().join("notes.txt");
+        fs::write(&text, "hi").unwrap();
+        let error = save_kit(
+            dir.path(),
+            None,
+            "Kit",
+            &json!({}),
+            &[LogoSource {
+                slot: "client".into(),
+                language: "base".into(),
+                source: text.display().to_string(),
+            }],
+        )
+        .unwrap_err();
+        assert!(matches!(error, StoreError::UnsupportedFile(_)));
+    }
+}

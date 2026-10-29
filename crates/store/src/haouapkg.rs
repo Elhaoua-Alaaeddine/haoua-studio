@@ -195,3 +195,99 @@ fn is_allowed_entry(name: &str) -> bool {
 fn is_sha256(value: &str) -> bool {
     value.len() == 64 && value.bytes().all(|b| b.is_ascii_hexdigit())
 }
+
+/// "Make a copy for a client" (stage J2): a new project `name` in `parent` (or `name (2)`,
+/// never overwriting) with a new project ID, the course as `snapshot` (this device's), and
+/// every asset of the project at `root`. The editor then applies the client's profile to it.
+pub fn copy_project(
+    root: &Path,
+    device_id: &str,
+    snapshot: &[u8],
+    parent: &Path,
+    manifest: &ProjectManifest,
+) -> Result<OpenedProject> {
+    if !is_device_id(device_id) {
+        return Err(StoreError::InvalidName(device_id.to_string()));
+    }
+    let name = manifest.name.trim();
+    if !is_valid_file_name(name) {
+        return Err(StoreError::InvalidName(manifest.name.clone()));
+    }
+    let folder = free_folder_name(parent, name);
+    let copy = crate::manifest::create_project(
+        parent,
+        &ProjectManifest {
+            name: folder,
+            ..manifest.clone()
+        },
+    )?;
+    let snapshots = copy.root.join(SNAPSHOTS_DIR).join(device_id);
+    fs::create_dir_all(&snapshots).map_err(|error| StoreError::io("create", &snapshots, error))?;
+    let snapshot_path = snapshots.join(format!("{}.{SNAPSHOT_EXTENSION}", sha256_hex(snapshot)));
+    crate::fs_util::write_atomic(&snapshot_path, snapshot)?;
+    let from = root.join(ASSETS_DIR);
+    if let Ok(entries) = fs::read_dir(&from) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if !entry.path().is_file() || name.ends_with(&format!(".{TEMP_EXTENSION}")) {
+                continue;
+            }
+            let target = copy.root.join(ASSETS_DIR).join(&name);
+            fs::copy(entry.path(), &target)
+                .map_err(|error| StoreError::io("copy", &target, error))?;
+        }
+    }
+    Ok(copy)
+}
+
+#[cfg(test)]
+mod copy_tests {
+    use super::*;
+    use crate::manifest::create_project;
+
+    #[test]
+    fn copies_the_course_and_its_assets_into_a_new_project_without_overwriting() {
+        let dir = tempfile::tempdir().unwrap();
+        let source = create_project(
+            dir.path(),
+            &ProjectManifest::new("source000001", "Phishing", 4, "2026-10-29T00:00:00Z"),
+        )
+        .unwrap();
+        fs::write(source.root.join(ASSETS_DIR).join("abc.png"), [1u8, 2]).unwrap();
+        let manifest = ProjectManifest::new(
+            "copy00000001",
+            "Contoso - Phishing",
+            4,
+            "2026-10-29T00:00:00Z",
+        );
+        let first = copy_project(
+            &source.root,
+            "devAAAAAAAAA",
+            b"snapshot",
+            dir.path(),
+            &manifest,
+        )
+        .unwrap();
+        assert_eq!(first.manifest.name, "Contoso - Phishing");
+        assert_eq!(first.manifest.project_id, "copy00000001");
+        assert_eq!(
+            fs::read(first.root.join(ASSETS_DIR).join("abc.png")).unwrap(),
+            [1, 2]
+        );
+        let snapshot = first
+            .root
+            .join(SNAPSHOTS_DIR)
+            .join("devAAAAAAAAA")
+            .join(format!("{}.{SNAPSHOT_EXTENSION}", sha256_hex(b"snapshot")));
+        assert_eq!(fs::read(snapshot).unwrap(), b"snapshot");
+        let second = copy_project(
+            &source.root,
+            "devAAAAAAAAA",
+            b"snapshot",
+            dir.path(),
+            &manifest,
+        )
+        .unwrap();
+        assert_eq!(second.manifest.name, "Contoso - Phishing (2)");
+    }
+}

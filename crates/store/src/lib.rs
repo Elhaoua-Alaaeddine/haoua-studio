@@ -10,6 +10,7 @@ pub mod device;
 pub mod error;
 pub mod fs_util;
 pub mod haouapkg;
+pub mod kit;
 pub mod log;
 pub mod manifest;
 pub mod paths;
@@ -19,7 +20,11 @@ pub use assets::{ImportedAsset, import_asset, import_asset_bytes};
 pub use compaction::{CompactionReport, RETENTION, compact};
 pub use device::ensure_device_id;
 pub use error::{Result, StoreError};
-pub use haouapkg::{export_package, import_package};
+pub use haouapkg::{copy_project, export_package, import_package};
+pub use kit::{
+    KIT_EXTENSION, KitEntry, KitListing, KitLogo, LogoSource, import_kit_logos, list_kits,
+    read_kit, read_kit_logo, save_kit,
+};
 pub use log::{DEFAULT_ROTATE_BYTES, LogWriter, decode_log};
 pub use manifest::{
     OpenedProject, ProjectManifest, create_project, find_manifest, open_project, set_schema_version,

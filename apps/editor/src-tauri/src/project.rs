@@ -8,9 +8,10 @@ use std::time::SystemTime;
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
     CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
-    create_project as store_create, ensure_device_id, export_package as store_export,
-    find_manifest, import_asset as store_import, import_asset_bytes as store_import_bytes,
-    import_package as store_import_package, open_project as store_open, read_project as store_read,
+    copy_project as store_copy, create_project as store_create, ensure_device_id,
+    export_package as store_export, find_manifest, import_asset as store_import,
+    import_asset_bytes as store_import_bytes, import_package as store_import_package,
+    open_project as store_open, read_project as store_read,
     set_schema_version as store_set_schema_version,
 };
 use serde::{Deserialize, Serialize};
@@ -283,6 +284,54 @@ pub fn export_package(
     let project = state.project.lock().map_err(message)?;
     let project = project.as_ref().ok_or(NO_PROJECT)?;
     store_export(&project.root, &device_id, &snapshot, &PathBuf::from(output)).map_err(message)
+}
+
+/// "Make a copy for a client" (stage J2): a new project from the open one, with a new ID, the
+/// course as sent (raw bytes, a snapshot) and every asset; then it is the open project. The
+/// rest comes percent-encoded in headers: `x-parent`, `x-name`, `x-project-id`,
+/// `x-schema-version`, `x-created-at` and `x-session-id`.
+#[tauri::command]
+pub fn copy_project(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    request: Request<'_>,
+) -> CommandResult<ProjectInfo> {
+    let InvokeBody::Raw(snapshot) = request.body() else {
+        return Err("The course was not sent as bytes.".into());
+    };
+    let header = |name: &str| {
+        request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .and_then(percent_decode)
+            .ok_or_else(|| format!("The copy's {name} is missing."))
+    };
+    let device_id = state
+        .device_id
+        .lock()
+        .map_err(message)?
+        .clone()
+        .ok_or(NO_DEVICE)?;
+    let root = state.project_root().ok_or(NO_PROJECT)?;
+    let schema_version = header("x-schema-version")?
+        .parse::<u32>()
+        .map_err(|_| "The copy's schema version is not a number.".to_string())?;
+    let manifest = ProjectManifest::new(
+        &header("x-project-id")?,
+        &header("x-name")?,
+        schema_version,
+        &header("x-created-at")?,
+    );
+    let opened = store_copy(
+        &root,
+        &device_id,
+        snapshot,
+        &PathBuf::from(header("x-parent")?),
+        &manifest,
+    )
+    .map_err(message)?;
+    remember(&app, &state, opened, header("x-session-id")?)
 }
 
 /// Unpacks a .haouapkg into a new project folder in `parent` and opens it.

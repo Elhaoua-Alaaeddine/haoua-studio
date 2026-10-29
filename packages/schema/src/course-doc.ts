@@ -128,7 +128,14 @@ export type ObjectInit = ObjectInitBase &
     | ({ type: 'text' | 'button' } & TextInit)
     | ({ type: 'shape'; shape?: ShapeKind } & TextInit)
     | { type: 'choiceList'; style?: StyleInit }
-    | { type: 'image'; media: MediaRef; fit?: 'contain' | 'cover' | 'fill'; crop?: CropRect | null }
+    | {
+        type: 'image';
+        media: MediaRef;
+        fit?: 'contain' | 'cover' | 'fill';
+        crop?: CropRect | null;
+        /** A logo slot: shows the client profile's logo instead of `media` (stage J2). */
+        logo?: 'client' | 'ours';
+      }
     | { type: 'hotspot'; shape?: ShapeKind }
   );
 
@@ -913,6 +920,7 @@ export class CourseDoc {
           object.set('media', new Y.Map<unknown>(Object.entries(plain(init.media))));
           object.set('fit', init.fit ?? 'contain');
           object.set('crop', init.crop ? plain(init.crop) : null);
+          if (init.logo) object.set('logo', init.logo);
           break;
         case 'hotspot':
           object.set('shape', init.shape ?? 'rectangle');
@@ -1072,6 +1080,15 @@ export class CourseDoc {
   }
 
   /** Changes an object's box style; only the fields given change. */
+  /** Makes a picture a logo slot (the client's logo or ours), or a picture again with null. */
+  setLogoSlot(address: ObjectAddress, slot: 'client' | 'ours' | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      if (slot) object.set('logo', slot);
+      else object.delete('logo');
+    });
+  }
+
   setStyle(address: ObjectAddress, patch: StyleInit): void {
     this.transact(() => {
       const object = this.objectAt(address);

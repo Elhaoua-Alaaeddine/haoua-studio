@@ -2,8 +2,11 @@ import {
   BUILT_IN_VARIABLES,
   type Course,
   type CourseObject,
+  contrastRatio,
   LANGUAGES,
   type Language,
+  type Layer,
+  MIN_CONTRAST,
   plainText,
   type RichText,
   resolveGeometry,
@@ -32,6 +35,10 @@ export type IssueCode =
   | 'noResultSlide'
   | 'templateText'
   | 'placeholderText'
+  | 'lowContrast'
+  | 'lowContrastPlayer'
+  | 'emptyLogoSlot'
+  | 'fixedColour'
   | 'duplicateReportingId';
 
 export interface Issue {
@@ -47,7 +54,8 @@ export interface Issue {
   choiceId?: string;
   /**
    * For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the
-   * text; for placeholderText: the placeholder; for duplicateReportingId: the ID.
+   * text; for placeholderText: the placeholder; for duplicateReportingId: the ID; for
+   * lowContrast: the ratio (`3.1:1`); for fixedColour: the colour.
    */
   detail?: string;
 }
@@ -76,8 +84,18 @@ export function checkCourse(course: Course): Issue[] {
     }
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
+    issues.push(...contrastIssues(slide));
   }
   issues.push(...placeholderIssues(course));
+  // The player's own buttons are white on its accent.
+  const accent = course.settings.player.accent;
+  if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
+    issues.push({
+      severity: 'warning',
+      code: 'lowContrastPlayer',
+      detail: ratio('#FFFFFF', accent),
+    });
+  }
 
   for (const gap of translationGaps(course)) {
     const layerId = gap.objectId ? layerOf(course, gap.slideId, gap.objectId) : undefined;
@@ -266,6 +284,102 @@ function templateTextIssues(slide: Slide): Issue[] {
             detail: left,
           });
         }
+      }
+    }
+  }
+  return issues;
+}
+
+function ratio(a: string, b: string): string {
+  return `${contrastRatio(a, b).toFixed(1)}:1`;
+}
+
+/** What a text box's text sits on: its own fill. */
+function fillOf(object: CourseObject): string | null {
+  return 'style' in object && object.type !== 'choiceList' ? (object.style.fill ?? null) : null;
+}
+
+/** Every colour a text box's text uses: its own and its runs'. */
+function textColours(object: CourseObject): string[] {
+  if (!('content' in object) || !('style' in object)) return [];
+  const colours = new Set<string>();
+  const walk = (rich: RichText) => {
+    for (const block of rich) {
+      if (block.type === 'paragraph') {
+        for (const inline of block.content) {
+          if (inline.type === 'text' && inline.text.trim()) {
+            colours.add(inline.marks?.color ?? object.style.text.color);
+          }
+        }
+      } else block.items.forEach(walk);
+    }
+  };
+  for (const language of LANGUAGES) walk(object.content[language]);
+  return [...colours];
+}
+
+/**
+ * Text with less than 4.5:1 contrast against what it sits on (user, 22 Oct 2026): its own
+ * fill, else the topmost filled object under its centre on its layer or the base layer, else
+ * the white slide. A picture underneath can't be measured, so that text is passed over. A
+ * warning with a Fix link, never a block, and colours are never changed automatically.
+ */
+function contrastIssues(slide: Slide): Issue[] {
+  const issues: Issue[] = [];
+  const check = (layer: Layer, below: CourseObject[]) => {
+    layer.objects.forEach((object, index) => {
+      const colours = textColours(object);
+      if (!colours.length) return;
+      let background = fillOf(object);
+      if (!background) {
+        const rect = resolveGeometry(object.geometry, 'en');
+        const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+        const under = [...below, ...layer.objects.slice(0, index)].reverse().find((other) => {
+          const box = resolveGeometry(other.geometry, 'en');
+          const inside =
+            centre.x >= box.x &&
+            centre.x <= box.x + box.width &&
+            centre.y >= box.y &&
+            centre.y <= box.y + box.height;
+          return inside && (other.type === 'image' || fillOf(other) !== null);
+        });
+        if (under?.type === 'image') return;
+        background = (under ? fillOf(under) : null) ?? '#FFFFFF';
+      }
+      const behind = background;
+      const worst = colours.reduce((low, colour) =>
+        contrastRatio(colour, behind) < contrastRatio(low, behind) ? colour : low,
+      );
+      if (contrastRatio(worst, behind) < MIN_CONTRAST) {
+        issues.push({
+          severity: 'warning',
+          code: 'lowContrast',
+          slideId: slide.id,
+          layerId: layer.id,
+          objectId: object.id,
+          detail: ratio(worst, behind),
+        });
+      }
+    });
+  };
+  check(slide.base, []);
+  for (const layer of slide.layers) check(layer, slide.base.objects);
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const object of layer.objects) {
+      if (
+        object.type === 'image' &&
+        object.logo &&
+        object.media.base === null &&
+        !object.media.en &&
+        !object.media.ar
+      ) {
+        issues.push({
+          severity: 'warning',
+          code: 'emptyLogoSlot',
+          slideId: slide.id,
+          layerId: layer.id,
+          objectId: object.id,
+        });
       }
     }
   }

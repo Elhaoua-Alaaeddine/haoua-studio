@@ -1,0 +1,223 @@
+import {
+  COLOUR_ROLES,
+  DEFAULT_PALETTE,
+  LANGUAGES,
+  type Language,
+  type LocalizedText,
+  type MediaRef,
+  type Palette,
+} from '@haoua/course-format';
+import type { CourseDoc } from './course-doc';
+import { DEFAULT_SETTINGS, type PublishStandard } from './defaults';
+import { convertPlaceholders, isDetailName } from './details';
+import { LOCAL_ORIGIN } from './origins';
+import type { YEntity } from './roots';
+
+/**
+ * A client profile (brand kit, stage J2, ADR 0015): what changes between clients' copies of
+ * a course. Saved as `kit.json` inside a `.haouakit`; the logos travel beside it.
+ */
+export const PROFILE_FORMAT_VERSION = 1;
+
+export type LogoSlot = 'client' | 'ours';
+export const LOGO_SLOTS: readonly LogoSlot[] = ['client', 'ours'];
+
+export interface ClientProfile {
+  formatVersion: number;
+  id: string;
+  /** The profile's name, as the list shows it. */
+  name: string;
+  /** The client's name in each language; it fills the `ClientName` detail. */
+  clientName: LocalizedText;
+  /** One more each time the profile is saved, so a course knows its copy is older. */
+  version: number;
+  colours: Palette;
+  fonts: Record<Language, string>;
+  standard: PublishStandard;
+  details: Array<{ name: string; value: LocalizedText }>;
+  /** Entries in the kit (`logos/client-base.png`), per slot and language. */
+  logos: Partial<Record<LogoSlot, { base?: string; ar?: string }>>;
+}
+
+/** The detail a profile's client name fills. */
+export const CLIENT_NAME_DETAIL = 'ClientName';
+
+const HEX = /^#[0-9A-Fa-f]{6}$/;
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function localized(value: unknown): LocalizedText {
+  const object = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  return { en: text(object.en), ar: text(object.ar) };
+}
+
+/**
+ * A profile read from `kit.json`, tolerant of what an older or newer Haoua wrote: anything
+ * missing or malformed takes its default. Throws for something that is no profile at all.
+ */
+export function parseProfile(value: unknown): ClientProfile {
+  if (!value || typeof value !== 'object') throw new Error('This file is not a client profile.');
+  const kit = value as Record<string, unknown>;
+  const colours = { ...DEFAULT_PALETTE };
+  const stored =
+    kit.colours && typeof kit.colours === 'object' ? (kit.colours as Record<string, unknown>) : {};
+  for (const role of COLOUR_ROLES) {
+    const colour = stored[role];
+    if (typeof colour === 'string' && HEX.test(colour)) colours[role] = colour.toUpperCase();
+  }
+  const fonts =
+    kit.fonts && typeof kit.fonts === 'object' ? (kit.fonts as Record<string, unknown>) : {};
+  const logos: ClientProfile['logos'] = {};
+  const storedLogos =
+    kit.logos && typeof kit.logos === 'object' ? (kit.logos as Record<string, unknown>) : {};
+  for (const slot of LOGO_SLOTS) {
+    const entry = storedLogos[slot];
+    if (!entry || typeof entry !== 'object') continue;
+    const { base, ar } = entry as Record<string, unknown>;
+    logos[slot] = {
+      ...(typeof base === 'string' ? { base } : {}),
+      ...(typeof ar === 'string' ? { ar } : {}),
+    };
+  }
+  return {
+    formatVersion:
+      typeof kit.formatVersion === 'number' ? kit.formatVersion : PROFILE_FORMAT_VERSION,
+    id: text(kit.id),
+    name: text(kit.name),
+    clientName: localized(kit.clientName),
+    version: typeof kit.version === 'number' ? kit.version : 1,
+    colours,
+    fonts: {
+      en: text(fonts.en) || DEFAULT_SETTINGS.fonts.en,
+      ar: text(fonts.ar) || DEFAULT_SETTINGS.fonts.ar,
+    },
+    standard: kit.standard === 'scorm12' ? 'scorm12' : 'scorm2004',
+    details: Array.isArray(kit.details)
+      ? kit.details.flatMap((detail) => {
+          const { name, value: detailValue } = (detail ?? {}) as Record<string, unknown>;
+          return typeof name === 'string' && isDetailName(name)
+            ? [{ name, value: localized(detailValue) }]
+            : [];
+        })
+      : [],
+    logos,
+  };
+}
+
+/** What `kit.json` holds; the logos map is written by the store from the logo files. */
+export function profileJson(profile: ClientProfile): Omit<ClientProfile, 'logos'> {
+  const { logos: _logos, ...rest } = profile;
+  return { ...rest, formatVersion: PROFILE_FORMAT_VERSION };
+}
+
+/** The company details a profile fills: its own, and `ClientName` from the client's name. */
+export function profileDetails(profile: ClientProfile): ClientProfile['details'] {
+  const named = profile.details.some((detail) => detail.name === CLIENT_NAME_DETAIL);
+  const clientName = profile.clientName.en || profile.clientName.ar;
+  return named || !clientName
+    ? profile.details
+    : [{ name: CLIENT_NAME_DETAIL, value: profile.clientName }, ...profile.details];
+}
+
+/** The copy of a profile a course keeps, so it opens and publishes without the file. */
+export interface ClientCopy {
+  id: string;
+  name: string;
+  version: number;
+}
+
+export function readClientCopy(settings: YEntity): ClientCopy | null {
+  const value = settings.get('client');
+  if (!value || typeof value !== 'object') return null;
+  const copy = value as Record<string, unknown>;
+  return {
+    id: text(copy.id),
+    name: text(copy.name),
+    version: typeof copy.version === 'number' ? copy.version : 1,
+  };
+}
+
+/** The course's logos, per slot, as asset references. */
+export function readLogos(settings: YEntity): Partial<Record<LogoSlot, MediaRef>> {
+  const value = settings.get('logos');
+  if (!value || typeof value !== 'object') return {};
+  const logos = value as Record<string, unknown>;
+  const out: Partial<Record<LogoSlot, MediaRef>> = {};
+  for (const slot of LOGO_SLOTS) {
+    const media = logos[slot];
+    if (media && typeof media === 'object') out[slot] = { ...(media as MediaRef) };
+  }
+  return out;
+}
+
+export interface ApplyReport {
+  /** Details the course didn't have, added from the profile. */
+  added: string[];
+  /** Details the course had without a value in some language, filled from the profile. */
+  filled: string[];
+  /** Details the course had filled differently: its values stay. */
+  kept: string[];
+  /** Details the course has that the profile doesn't fill and that are still empty. */
+  missing: string[];
+}
+
+/**
+ * Applies a profile to the course in one step (the caller's undo step): its colours, fonts,
+ * LMS standard and logos, and the company details the course hasn't filled. Text and layout
+ * don't change. `logos` are the profile's logos as this project's assets.
+ */
+export function applyProfile(
+  course: CourseDoc,
+  profile: ClientProfile,
+  logos: Partial<Record<LogoSlot, MediaRef>>,
+): ApplyReport {
+  return course.transact(() => {
+    for (const role of COLOUR_ROLES) course.setRoleColour(role, profile.colours[role]);
+    course.updateSettings({ fonts: profile.fonts });
+    course.setPublishStandard(profile.standard);
+    course.roots.settings.set('logos', JSON.parse(JSON.stringify(logos)));
+    course.roots.settings.set('client', {
+      id: profile.id,
+      name: profile.name,
+      version: profile.version,
+    } satisfies ClientCopy);
+
+    const report: ApplyReport = { added: [], filled: [], kept: [], missing: [] };
+    const filling = profileDetails(profile);
+    for (const { name, value } of filling) {
+      const existing = course.details().find((detail) => detail.name === name);
+      if (!existing) {
+        course.addDetail(name, value);
+        report.added.push(name);
+        continue;
+      }
+      let filled = false;
+      let differs = false;
+      for (const language of LANGUAGES) {
+        if (!existing.value[language].trim() && value[language].trim()) {
+          course.setDetailValue(existing.id, language, value[language]);
+          filled = true;
+        } else if (value[language].trim() && existing.value[language] !== value[language]) {
+          differs = true;
+        }
+      }
+      if (filled) report.filled.push(name);
+      if (differs) report.kept.push(name);
+    }
+    const filledNames = new Set(filling.map((detail) => detail.name));
+    for (const detail of course.details()) {
+      if (filledNames.has(detail.name)) continue;
+      if (LANGUAGES.some((language) => !detail.value[language].trim()))
+        report.missing.push(detail.name);
+    }
+    convertPlaceholders(course.doc, LOCAL_ORIGIN);
+    return report;
+  });
+}
+
+/** The client copy a course has, read from its settings map. */
+export function courseClient(course: CourseDoc): ClientCopy | null {
+  return readClientCopy(course.roots.settings);
+}

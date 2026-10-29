@@ -90,6 +90,14 @@ export function describeIssue(
           return { text: t('check.placeholderText', { ...values, placeholder }), fix };
       }
     }
+    case 'lowContrast':
+      return { text: t('check.lowContrast', { ...values, ratio: issue.detail ?? '' }), fix: at() };
+    case 'lowContrastPlayer':
+      return { text: t('check.lowContrastPlayer', { ratio: issue.detail ?? '' }), fix: null };
+    case 'emptyLogoSlot':
+      return { text: t('check.emptyLogoSlot', values), fix: at() };
+    case 'fixedColour':
+      return { text: t('check.fixedColour', { ...values, colour: issue.detail ?? '' }), fix: at() };
     case 'duplicateReportingId':
       return {
         text: t(issue.choiceId ? 'check.duplicateChoiceId' : 'check.duplicateQuestionId', {

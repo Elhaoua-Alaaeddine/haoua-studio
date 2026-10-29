@@ -20,6 +20,10 @@ pub enum StoreError {
     )]
     NewerFormat,
     #[error(
+        "{0} is not a client profile, or it is damaged. If it is in a synced folder, wait for it to finish syncing."
+    )]
+    NotAKit(String),
+    #[error(
         "Haoua Studio can't use .{0} files. Save the file as PNG, JPEG, GIF, WebP or SVG and import it again."
     )]
     UnsupportedFile(String),

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-client-profile-logo"
+description = "Enables the client_profile_logo command without any pre-configured scope."
+commands.allow = ["client_profile_logo"]
+
+[[permission]]
+identifier = "deny-client-profile-logo"
+description = "Denies the client_profile_logo command without any pre-configured scope."
+commands.deny = ["client_profile_logo"]
