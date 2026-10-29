@@ -1,7 +1,7 @@
 # 0018. The timeline, entrances and exits, presets and layouts
 
 Date: 2026-10-29
-Status: Proposed (stage L, Phase 1.5; built on `docs/proposals/phase-1.5.md`, section L, and the user's notes of 29 Oct)
+Status: Decided (user, 29 Oct 2026, after stage L)
 
 ## Context
 
