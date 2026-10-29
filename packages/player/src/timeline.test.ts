@@ -66,7 +66,7 @@ describe('the player’s timelines (stage L)', () => {
     ];
     const root = document.createElement('div');
     const player = new Player(root, course);
-    const shown = () => player.state.visibleLayers.includes(layer.id);
+    const shown = () => player.snapshot.visibleLayers.includes(layer.id);
     vi.advanceTimersByTime(999);
     expect(shown()).toBe(false);
     vi.advanceTimersByTime(1);
