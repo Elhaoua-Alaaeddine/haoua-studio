@@ -29,7 +29,15 @@ fn fixture() -> (tempfile::TempDir, PackageInput) {
     fs::create_dir_all(fonts.join("tajawal")).unwrap();
     fs::write(player.join("haoua-player.js"), "/* player */").unwrap();
     fs::write(player.join("haoua-player.css"), "/* styles */").unwrap();
-    fs::write(fonts.join("fonts.css"), "@font-face {}").unwrap();
+    fs::write(
+        fonts.join("fonts.css"),
+        "@font-face {
+  font-family: \"Tajawal\";
+  src: url(\"tajawal/tajawal-arabic-400-normal.woff2\") format(\"woff2\");
+}
+",
+    )
+    .unwrap();
     fs::write(fonts.join("README.md"), "not shipped").unwrap();
     fs::write(fonts.join("tajawal").join("OFL.txt"), "licence").unwrap();
     fs::write(
@@ -42,7 +50,8 @@ fn fixture() -> (tempfile::TempDir, PackageInput) {
     let image = dir.path().join("email-mockup.svg");
     fs::write(&image, "<svg/>").unwrap();
     let input = PackageInput {
-        course_json: r#"{"formatVersion":1}"#.into(),
+        course_json: r#"{"formatVersion":1,"settings":{"fonts":{"en":"Tajawal","ar":"Tajawal"}}}"#
+            .into(),
         course_id: "course000001".into(),
         title: "Phishing basics (sample) / أساسيات التصيّد الاحتيالي (نسخة تجريبية)".into(),
         standard: Standard::Scorm2004,
@@ -190,7 +199,7 @@ fn writes_the_same_zip_every_time() {
         .unwrap()
         .read_to_string(&mut course)
         .unwrap();
-    assert_eq!(course, r#"{"formatVersion":1}"#);
+    assert!(course.starts_with(r#"{"formatVersion":1,"#));
 }
 
 #[test]

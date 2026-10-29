@@ -92,7 +92,9 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
             fs::read(&path).map_err(|_| PackageError::MissingPlayer(path.display().to_string()))?;
         files.insert(name.into(), bytes);
     }
-    add_folder(&input.fonts_dir, "fonts", &mut files)
+    // Only the fonts the course uses (user, 29 Oct).
+    let families = crate::fonts::used_families(&input.course_json);
+    crate::fonts::add_fonts(&input.fonts_dir, &families, &mut files)
         .map_err(|_| PackageError::MissingFonts(input.fonts_dir.display().to_string()))?;
     for asset in &input.assets {
         let bytes =
@@ -122,21 +124,6 @@ fn is_jpeg(key: &str) -> bool {
 }
 
 /// Every file under `dir`, except the README, at `prefix/<relative path>` with `/` separators.
-fn add_folder(dir: &Path, prefix: &str, files: &mut PackageFiles) -> std::io::Result<()> {
-    let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<Result<_, _>>()?;
-    entries.sort_by_key(|entry| entry.file_name());
-    for entry in entries {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        let path = entry.path();
-        if entry.file_type()?.is_dir() {
-            add_folder(&path, &format!("{prefix}/{name}"), files)?;
-        } else if name != "README.md" {
-            files.insert(format!("{prefix}/{name}"), fs::read(&path)?);
-        }
-    }
-    Ok(())
-}
-
 /// Writes the package as a zip. Files are stored in path order with a fixed date, so
 /// publishing the same course twice gives the same bytes.
 pub fn write_zip(files: &PackageFiles, output: &Path) -> Result<(), PackageError> {

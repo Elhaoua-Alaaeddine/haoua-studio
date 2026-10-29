@@ -27,10 +27,22 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 
-/** The fonts every package carries (decision 10); nothing else can be chosen. */
+/**
+ * The fonts Haoua ships (decision 10; six more on 29 Oct). A package carries only those its
+ * course uses. The Arabic fonts have Latin letters too, so English can use them.
+ */
+const ARABIC_FONTS = ['Tajawal', 'Cairo', 'IBM Plex Sans Arabic'];
 const FONTS: Record<Language, string[]> = {
-  en: ['Raleway', 'Montserrat'],
-  ar: ['Tajawal'],
+  en: [
+    'Raleway',
+    'Montserrat',
+    'IBM Plex Sans',
+    'Open Sans',
+    'Lato',
+    'Titillium Web',
+    ...ARABIC_FONTS,
+  ],
+  ar: ARABIC_FONTS,
 };
 
 const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {

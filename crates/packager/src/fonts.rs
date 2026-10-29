@@ -1,0 +1,161 @@
+//! Only the fonts a course uses go into its package (user, 29 Oct 2026): each language's font
+//! and every font a run of text names. `fonts.css` keeps the rules of those families, and
+//! only the files those rules load ship, with each family's licence.
+
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+use serde_json::Value;
+
+use crate::package::PackageFiles;
+
+/// The families course.json uses: `settings.fonts` and every `font` mark.
+pub fn used_families(course_json: &str) -> BTreeSet<String> {
+    let mut families = BTreeSet::new();
+    let Ok(course) = serde_json::from_str::<Value>(course_json) else {
+        return families;
+    };
+    if let Some(fonts) = course.pointer("/settings/fonts").and_then(Value::as_object) {
+        families.extend(fonts.values().filter_map(Value::as_str).map(String::from));
+    }
+    collect_marks(&course, &mut families);
+    families
+}
+
+fn collect_marks(value: &Value, families: &mut BTreeSet<String>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(font) = map
+                .get("marks")
+                .and_then(|marks| marks.get("font"))
+                .and_then(Value::as_str)
+            {
+                families.insert(font.to_string());
+            }
+            for child in map.values() {
+                collect_marks(child, families);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_marks(item, families);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// One `@font-face` rule: its family and the file it loads (`tajawal/x.woff2`).
+struct Rule<'a> {
+    text: &'a str,
+    family: Option<String>,
+    file: Option<String>,
+}
+
+fn rules(css: &str) -> (String, Vec<Rule<'_>>) {
+    let mut parts = css.split("@font-face");
+    let head = parts.next().unwrap_or_default().trim_end().to_string();
+    let rules = parts
+        .map(|text| {
+            let value = |name: &str| {
+                let at = text.find(name)? + name.len();
+                let rest = &text[at..];
+                let end = rest.find([';', ')'])?;
+                Some(
+                    rest[..end]
+                        .trim()
+                        .trim_matches('"')
+                        .trim_matches('\'')
+                        .to_string(),
+                )
+            };
+            Rule {
+                text,
+                family: value("font-family:"),
+                file: value("url("),
+            }
+        })
+        .collect();
+    (head, rules)
+}
+
+/// Adds `fonts/fonts.css` with the used families' rules, their files and their licences.
+pub fn add_fonts(
+    fonts_dir: &Path,
+    families: &BTreeSet<String>,
+    files: &mut PackageFiles,
+) -> std::io::Result<()> {
+    let css = fs::read_to_string(fonts_dir.join("fonts.css"))?;
+    let (head, rules) = rules(&css);
+    let mut out = head;
+    out.push('\n');
+    let mut folders = BTreeSet::new();
+    for rule in rules {
+        let Some(family) = &rule.family else { continue };
+        if !families.contains(family) {
+            continue;
+        }
+        out.push_str("\n@font-face");
+        out.push_str(rule.text.trim_end());
+        out.push('\n');
+        if let Some(file) = &rule.file {
+            let path = fonts_dir.join(file);
+            files.insert(format!("fonts/{file}"), fs::read(&path)?);
+            if let Some((folder, _)) = file.split_once('/') {
+                folders.insert(folder.to_string());
+            }
+        }
+    }
+    for folder in folders {
+        let licence = fonts_dir.join(&folder).join("OFL.txt");
+        files.insert(format!("fonts/{folder}/OFL.txt"), fs::read(licence)?);
+    }
+    files.insert("fonts/fonts.css".into(), out.into_bytes());
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_the_language_fonts_and_every_font_mark() {
+        let json = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"}},
+            "slides":[{"content":{"en":[{"type":"paragraph","content":[
+              {"type":"text","text":"Hi","marks":{"bold":true,"font":"Lato"}}]}]}}]}"#;
+        assert_eq!(
+            used_families(json).into_iter().collect::<Vec<_>>(),
+            ["Lato", "Raleway", "Tajawal"]
+        );
+    }
+
+    #[test]
+    fn keeps_only_the_used_families_rules_files_and_licences() {
+        let dir = tempfile::tempdir().unwrap();
+        for folder in ["tajawal", "lato"] {
+            fs::create_dir_all(dir.path().join(folder)).unwrap();
+            fs::write(dir.path().join(folder).join("OFL.txt"), folder).unwrap();
+            fs::write(dir.path().join(folder).join("a.woff2"), [1u8]).unwrap();
+        }
+        fs::write(
+            dir.path().join("fonts.css"),
+            "/* fonts */\n\n@font-face {\n  font-family: \"Tajawal\";\n  src: url(\"tajawal/a.woff2\") format(\"woff2\");\n}\n\n@font-face {\n  font-family: \"Lato\";\n  src: url(\"lato/a.woff2\") format(\"woff2\");\n}\n",
+        )
+        .unwrap();
+        let mut files = PackageFiles::new();
+        let used = BTreeSet::from(["Tajawal".to_string()]);
+        add_fonts(dir.path(), &used, &mut files).unwrap();
+        assert_eq!(
+            files.keys().collect::<Vec<_>>(),
+            [
+                "fonts/fonts.css",
+                "fonts/tajawal/OFL.txt",
+                "fonts/tajawal/a.woff2"
+            ]
+        );
+        let css = String::from_utf8(files["fonts/fonts.css"].clone()).unwrap();
+        assert!(css.starts_with("/* fonts */"));
+        assert!(css.contains("Tajawal") && !css.contains("Lato"));
+    }
+}

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
-// The course fonts (decision 10): Tajawal, Raleway and Montserrat load from the package in
-// every browser, and Arabic letters join (shaping). Runs in Chromium, Firefox and WebKit, and
+// The course fonts (decision 10; six more added 29 Oct) load from the package in every browser,
+// and Arabic letters join (shaping) in each Arabic font. Runs in Chromium, Firefox and WebKit, and
 // on Windows also in the real Chrome and Edge (playwright.config.ts).
 
-test('Arabic letters join in Tajawal, and every course font loads from the package', async ({
+test('Arabic letters join in each Arabic font, and every course font loads from the package', async ({
   page,
   baseURL,
 }) => {
@@ -19,17 +19,23 @@ test('Arabic letters join in Tajawal, and every course font loads from the packa
     const loaded: Record<string, boolean> = {};
     for (const [family, sample] of [
       ['Tajawal', 'ب'],
+      ['Cairo', 'ب'],
+      ['IBM Plex Sans Arabic', 'ب'],
       ['Raleway', 'a'],
       ['Montserrat', 'a'],
+      ['IBM Plex Sans', 'a'],
+      ['Open Sans', 'a'],
+      ['Lato', 'a'],
+      ['Titillium Web', 'a'],
     ] as const) {
       const faces = await document.fonts.load(`16px "${family}"`, sample);
       loaded[family] = faces.length > 0 && faces.every((face) => face.status === 'loaded');
     }
     // Four joined behs are much narrower than four kept apart by zero-width non-joiners:
     // without shaping, both would be four isolated letters of the same width.
-    const width = (text: string) => {
+    const width = (text: string, family: string) => {
       const span = document.createElement('span');
-      span.style.font = '40px "Tajawal"';
+      span.style.font = `40px "${family}"`;
       span.style.whiteSpace = 'nowrap';
       span.textContent = text;
       document.body.append(span);
@@ -37,19 +43,29 @@ test('Arabic letters join in Tajawal, and every course font loads from the packa
       span.remove();
       return measured;
     };
-    return {
-      loaded,
-      joined: width('بببب'),
-      apart: width('ب‌ب‌ب‌ب'),
-    };
+    const shaping: Record<string, boolean> = {};
+    for (const family of ['Tajawal', 'Cairo', 'IBM Plex Sans Arabic']) {
+      const joined = width('بببب', family);
+      shaping[family] = joined > 0 && joined < width('ب‌ب‌ب‌ب', family) * 0.8;
+    }
+    return { loaded, shaping };
   });
 
-  expect(result.loaded).toEqual({ Tajawal: true, Raleway: true, Montserrat: true });
-  expect(result.joined).toBeGreaterThan(0);
-  expect(result.joined).toBeLessThan(result.apart * 0.8);
+  expect(Object.values(result.loaded)).toEqual(Array(9).fill(true));
+  expect(result.shaping).toEqual({ Tajawal: true, Cairo: true, 'IBM Plex Sans Arabic': true });
   // Every font file came from the package, none from the internet.
-  for (const family of ['tajawal', 'raleway', 'montserrat']) {
-    expect(fontUrls.some((url) => url.includes(family))).toBe(true);
+  for (const family of [
+    'tajawal',
+    'cairo',
+    'ibm-plex-sans-arabic',
+    'raleway',
+    'montserrat',
+    'ibm-plex-sans',
+    'open-sans',
+    'lato',
+    'titillium-web',
+  ]) {
+    expect(fontUrls.some((url) => url.includes(`/${family}/`))).toBe(true);
   }
   expect(fontUrls.filter((url) => !url.startsWith(baseURL ?? ''))).toEqual([]);
 });
