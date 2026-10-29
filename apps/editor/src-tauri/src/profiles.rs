@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
     KitListing, KitLogo, LogoSource, import_kit_logos, list_kits, read_kit_logo, save_kit,
 };
@@ -25,15 +26,19 @@ pub fn list_client_profiles(folder: String) -> Result<KitListing, String> {
 
 #[tauri::command]
 pub fn save_client_profile(
+    state: State<'_, AppState>,
     folder: String,
     replacing: Option<String>,
     file_name: String,
     kit: Value,
     logos: Vec<LogoSource>,
 ) -> Result<String, String> {
+    // "New from this course" takes logos from the open project's assets.
+    let assets = state.project_root().map(|root| root.join(ASSETS_DIR));
     save_kit(
         Path::new(&folder),
         replacing.as_deref().map(Path::new),
+        assets.as_deref(),
         &file_name,
         &kit,
         &logos,

@@ -27,6 +27,7 @@ async function makeContoso(page: Page) {
   await dialog.getByLabel('Profile name').fill('Contoso');
   await dialog.getByLabel('Client’s name in English').fill('Contoso');
   await dialog.getByLabel('Client’s name in Arabic').fill('كونتوسو');
+  await dialog.getByLabel('Client’s name in Arabic').blur();
   await dialog.getByLabel('Primary').fill('#0f766e');
   await dialog.getByRole('button', { name: 'Add a company detail' }).click();
   await dialog.getByLabel('Name (written {Name})').fill('ITSupportEmail');
@@ -135,4 +136,37 @@ test('a copy for a client is a new project with the profile applied, asking for 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Contoso - Phishing basics (sample)',
   );
+});
+
+test('a profile made from this course carries the course’s logos', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await makeContoso(page);
+  await projectMenu(page, 'Apply client profile…');
+  const apply = page.getByRole('dialog', { name: 'Apply a client profile' });
+  await apply.getByLabel('Contoso').check();
+  await apply.getByRole('button', { name: 'Apply profile' }).click();
+  await page
+    .getByRole('dialog', { name: 'Client profile applied' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+
+  await projectMenu(page, 'Client profiles…');
+  const dialog = profilesDialog(page);
+  await dialog.getByRole('button', { name: 'New from this course' }).click();
+  await expect(dialog.getByLabel('Client’s name in English')).toHaveValue('Contoso');
+  await expect(dialog.getByLabel('Client’s name in Arabic')).toHaveValue('كونتوسو');
+  await expect(dialog.locator('img')).toHaveCount(1);
+  await dialog.getByLabel('Profile name').fill('Contoso again');
+  await dialog.getByRole('button', { name: 'Save profile' }).click();
+  await expect(dialog).toContainText('Contoso again is saved');
+  const logos = await page.evaluate(() => {
+    const kits = (
+      window as unknown as {
+        haouaTest: { kits: Map<string, { kit: { name: string; logos: unknown } }> };
+      }
+    ).haouaTest.kits;
+    return [...kits.values()].find((saved) => saved.kit.name === 'Contoso again')?.kit.logos;
+  });
+  expect(logos).toEqual({ client: { base: 'logos/client-base.png' } });
 });

@@ -18,7 +18,10 @@ export interface ProfileListing {
   problems: string[];
 }
 
-/** A logo to save in a profile: a picture file, or `kit:logos/<file>` to keep the kit's own. */
+/**
+ * A logo to save in a profile: a picture file, `kit:logos/<file>` to keep the kit's own, or
+ * `asset:<key>` for a picture of the open project.
+ */
 export interface ProfileLogoSource {
   slot: 'client' | 'ours';
   language: 'base' | 'ar';

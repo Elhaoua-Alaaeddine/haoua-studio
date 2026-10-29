@@ -1,4 +1,4 @@
-import { COLOUR_ROLES, LANGUAGES, type Language } from '@haoua/course-format';
+import { COLOUR_ROLES, LANGUAGES, type Language, type MediaRef } from '@haoua/course-format';
 import {
   CLIENT_NAME_DETAIL,
   type ClientProfile,
@@ -10,6 +10,7 @@ import {
   newId,
   parseProfile,
   profileJson,
+  readLogos,
 } from '@haoua/schema';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
@@ -36,6 +37,7 @@ type LogoLanguage = 'base' | 'ar';
 type LogoChoice =
   | { kind: 'keep'; entry: string }
   | { kind: 'file'; path: string }
+  | { kind: 'asset'; key: string }
   | { kind: 'none' };
 type LogoChoices = Record<`${LogoSlot}-${LogoLanguage}`, LogoChoice>;
 
@@ -52,12 +54,19 @@ function emptyProfile(): ClientProfile {
 function draftFrom(
   listed: ListedProfile | null,
   profile = listed?.profile ?? emptyProfile(),
+  /** The course's own logos, for "New from this course". */
+  fromAssets: Partial<Record<LogoSlot, MediaRef>> = {},
 ): Draft {
   const logos = {} as LogoChoices;
   for (const slot of LOGO_SLOTS) {
     for (const language of ['base', 'ar'] as const) {
       const entry = profile.logos[slot]?.[language];
-      logos[`${slot}-${language}`] = entry ? { kind: 'keep', entry } : { kind: 'none' };
+      const asset = fromAssets[slot]?.[language];
+      logos[`${slot}-${language}`] = entry
+        ? { kind: 'keep', entry }
+        : asset
+          ? { kind: 'asset', key: asset }
+          : { kind: 'none' };
     }
   }
   return { path: listed?.path ?? null, profile, logos };
@@ -120,6 +129,7 @@ export function ClientProfilesDialog({
         const choice = current.logos[`${slot}-${language}`];
         if (choice.kind === 'keep') logos.push({ slot, language, source: `kit:${choice.entry}` });
         if (choice.kind === 'file') logos.push({ slot, language, source: choice.path });
+        if (choice.kind === 'asset') logos.push({ slot, language, source: `asset:${choice.key}` });
       }
     }
     const profile = { ...current.profile, name, version: current.profile.version + 1 };
@@ -191,7 +201,9 @@ export function ClientProfilesDialog({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setDraft(draftFrom(null, fromCourse(course)))}
+                onClick={() =>
+                  setDraft(draftFrom(null, fromCourse(course), readLogos(course.roots.settings)))
+                }
               >
                 {t('profiles.fromCourse')}
               </Button>
@@ -446,6 +458,11 @@ function LogoPicker({
 }) {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
+    // The course's own logo ("New from this course") shows from the project's assets.
+    if (choice.kind === 'asset') {
+      setUrl(platform.assetUrl(choice.key));
+      return;
+    }
     if (choice.kind !== 'keep' || !path) {
       setUrl(null);
       return;
@@ -471,7 +488,7 @@ function LogoPicker({
     <div className="grid gap-1 rounded-md border p-2 text-xs">
       <span className="text-muted-foreground">{label}</span>
       <div className="flex min-h-12 items-center gap-2">
-        {choice.kind === 'keep' && url && (
+        {(choice.kind === 'keep' || choice.kind === 'asset') && url && (
           <img src={url} alt="" className="max-h-12 max-w-24 object-contain" />
         )}
         <span dir="ltr" className="min-w-0 flex-1 truncate">

@@ -37,8 +37,9 @@ pub struct KitListing {
     pub problems: Vec<String>,
 }
 
-/// One logo to save: `source` is a picture file on disk, or `kit:logos/<file>` to keep one
-/// from the kit being replaced.
+/// One logo to save: `source` is a picture file on disk, `kit:logos/<file>` to keep one from
+/// the kit being replaced, or `asset:<key>` for a picture of the open project ("New from this
+/// course").
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LogoSource {
@@ -152,6 +153,7 @@ const LOGO_TYPES: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "svg"];
 pub fn save_kit(
     folder: &Path,
     replacing: Option<&Path>,
+    assets: Option<&Path>,
     file_name: &str,
     kit: &Value,
     logos: &[LogoSource],
@@ -185,7 +187,15 @@ pub fn save_kit(
                 logo.slot, logo.language
             )));
         }
-        let (bytes, ext) = if let Some(entry) = logo.source.strip_prefix("kit:") {
+        let (bytes, ext) = if let Some(key) = logo.source.strip_prefix("asset:") {
+            let dir = assets.ok_or_else(|| damaged(&output))?;
+            if !is_valid_file_name(key) || key.contains('/') {
+                return Err(StoreError::InvalidName(key.to_string()));
+            }
+            let path = dir.join(key);
+            let bytes = fs::read(&path).map_err(|error| StoreError::io("open", &path, error))?;
+            (bytes, extension_of(key))
+        } else if let Some(entry) = logo.source.strip_prefix("kit:") {
             let from = replacing.ok_or_else(|| damaged(&output))?;
             (read_kit_logo(from, entry)?, extension_of(entry))
         } else {
@@ -273,6 +283,7 @@ mod tests {
         let first = save_kit(
             &folder,
             None,
+            None,
             "Contoso",
             &kit,
             &[LogoSource {
@@ -284,7 +295,7 @@ mod tests {
         .unwrap();
         assert!(first.ends_with("Contoso.haouakit"));
         // The same name again makes "Contoso (2)", never overwrites.
-        let second = save_kit(&folder, None, "Contoso", &kit, &[]).unwrap();
+        let second = save_kit(&folder, None, None, "Contoso", &kit, &[]).unwrap();
         assert!(second.ends_with("Contoso (2).haouakit"));
 
         let listing = list_kits(&folder).unwrap();
@@ -308,6 +319,7 @@ mod tests {
         save_kit(
             &folder,
             Some(Path::new(&first)),
+            None,
             "ignored",
             &renamed,
             &[LogoSource {
@@ -332,6 +344,7 @@ mod tests {
         fs::write(&logo, [137u8, 80, 78, 71]).unwrap();
         let path = save_kit(
             dir.path(),
+            None,
             None,
             "Ours",
             &json!({}),
@@ -368,12 +381,48 @@ mod tests {
     }
 
     #[test]
+    fn takes_a_logo_from_the_open_projects_assets() {
+        let dir = tempfile::tempdir().unwrap();
+        let assets = dir.path().join("assets");
+        fs::create_dir_all(&assets).unwrap();
+        fs::write(assets.join("abc.png"), [137u8, 80]).unwrap();
+        let logo = |source: &str| LogoSource {
+            slot: "client".into(),
+            language: "base".into(),
+            source: source.into(),
+        };
+        let path = save_kit(
+            dir.path(),
+            None,
+            Some(&assets),
+            "Kit",
+            &json!({}),
+            &[logo("asset:abc.png")],
+        )
+        .unwrap();
+        assert_eq!(
+            read_kit_logo(Path::new(&path), "logos/client-base.png").unwrap(),
+            [137, 80]
+        );
+        let outside = save_kit(
+            dir.path(),
+            None,
+            Some(&assets),
+            "Kit",
+            &json!({}),
+            &[logo("asset:../kit.json")],
+        );
+        assert!(matches!(outside, Err(StoreError::InvalidName(_))));
+    }
+
+    #[test]
     fn refuses_logos_that_are_not_pictures() {
         let dir = tempfile::tempdir().unwrap();
         let text = dir.path().join("notes.txt");
         fs::write(&text, "hi").unwrap();
         let error = save_kit(
             dir.path(),
+            None,
             None,
             "Kit",
             &json!({}),

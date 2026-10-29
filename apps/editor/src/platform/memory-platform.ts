@@ -370,7 +370,9 @@ export class MemoryPlatform implements Platform {
     for (const logo of request.logos) {
       const bytes = logo.source.startsWith('kit:')
         ? old?.logos.get(logo.source.slice(4))
-        : [...this.files].find(([file]) => samePath(file, logo.source))?.[1];
+        : logo.source.startsWith('asset:')
+          ? this.open?.assets.get(logo.source.slice(6))
+          : [...this.files].find(([file]) => samePath(file, logo.source))?.[1];
       if (!bytes) throw new Error(`Haoua Studio could not open ${logo.source}.`);
       const entry = `logos/${logo.slot}-${logo.language}.${extension(logo.source)}`;
       logos.set(entry, bytes.slice());

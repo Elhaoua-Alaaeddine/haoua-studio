@@ -1,7 +1,7 @@
 # 0015. Client profiles, brand kits and colour roles
 
 Date: 2026-10-21
-Status: Proposed (reviewed by the user 21 Oct 2026; built in Phase 1.5, stages J1 and J2, see `docs/proposals/phase-1.5.md`)
+Status: Decided (user, 29 Oct 2026, after stage J2)
 
 ## Context
 

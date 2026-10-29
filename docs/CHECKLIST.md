@@ -120,6 +120,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Usability test with 2 to 3 colleagues: 5 real tasks, watch without helping, fix the top issues (Phase 1's before rollout, then every phase)
 - [ ] Test: project survives being copied into a OneDrive-synced folder and opened on a second machine (`docs/verification/two-machines.md`)
 - [ ] Timed benchmark: rebuild one existing course and compare against Storyline (moved from Phase 1, 22 Oct: it only means something once Phase 1.5 brings the timeline, animations and voiceovers)
+- [ ] Apply a client profile yourself: make one in Client profiles, apply it with its preview, read the report, undo it, apply again and publish; the zip name and the course title in the LMS carry the client's name (stage J2; deferred by the user, 29 Oct, like every manual check until Phase 1.5 is done)
+- [ ] Make a copy for a client: the copy opens rebranded, asks for the details the profile lacks, publishes as a course of its own in the LMS, and the original is unchanged
+- [ ] A native speaker reviews the Arabic on the script template's first page (what each marker means, and the example)
+- [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
