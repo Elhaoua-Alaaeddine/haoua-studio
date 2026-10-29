@@ -126,13 +126,13 @@ Checks that need people, machines or systems we don't have yet. They come after 
 ### Brand kits and rebranding
 - [x] Colour roles in the schema (primary, secondary, accent, text-accent, plus body text and background), usable by text, shapes and icons, with a migration from fixed colours (ADR 0015; stage J1, before the script importer). Text, runs of text, fills and borders use them now; icons will when they arrive (stage M), and the player's own accent with client profiles (J2)
 - [x] Starter templates and the sample course use colour roles, not fixed colours
-- [ ] Client profile (brand kit): client logo slot plus our logo slot (each with per-language variants), colour roles, optional fonts, the client's default LMS standard and default company details; one file per client in a shared folder chosen in Settings
-- [ ] Apply a brand kit to a course in one step, with a preview before applying
-- [ ] Company details as bilingual course variables (client name, policy names, IT support email), insertable in any text and in the course title; the published zip name and manifest title use the resolved title
-- [ ] "Make a copy for a client": duplicate, apply kit, fill company details, publish
-- [ ] Placeholders kept as typed by a script import become company-detail references when a project opens, with no re-import (user, 26 Oct)
-- [ ] Pre-publish check warns about fixed colours that bypass the brand kit
-- [ ] Contrast warning: applying a kit and the pre-publish check warn about text whose contrast with what is behind it is below 4.5:1, with a Fix link; never a block, never an automatic colour change (user, 22 Oct)
+- [x] Client profile (brand kit): client logo slot plus our logo slot (each with per-language variants), colour roles, optional fonts, the client's default LMS standard and default company details; one file per client in a shared folder chosen in Settings (the folder is chosen in the Client profiles dialog, and fonts are those Haoua ships: user, 29 Oct)
+- [x] Apply a brand kit to a course in one step, with a preview before applying
+- [x] Company details as bilingual course variables (client name, policy names, IT support email), insertable in any text and in the course title; the published zip name and manifest title use the resolved title
+- [x] "Make a copy for a client": duplicate, apply kit, fill company details, publish
+- [x] Placeholders kept as typed by a script import become company-detail references when a project opens, with no re-import (user, 26 Oct)
+- [x] Pre-publish check warns about fixed colours that bypass the brand kit (once a profile is applied; white and black aside)
+- [x] Contrast warning: applying a kit and the pre-publish check warn about text whose contrast with what is behind it is below 4.5:1, with a Fix link; never a block, never an automatic colour change (user, 22 Oct)
 
 ### Animation engine, layouts and illustrations
 - [ ] Entrance/exit animation engine: fade, fly and float first (moved from Phase 2); directions mirror in Arabic (fly in from the left becomes from the right)

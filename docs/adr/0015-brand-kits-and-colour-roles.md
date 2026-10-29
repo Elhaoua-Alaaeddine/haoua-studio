@@ -97,6 +97,35 @@ Today every colour in a course is a fixed `#RRGGBB`, so rebranding means finding
 
 **Moved to J2.** The player's own accent colour (its bar and buttons) needs the resolved colour in course.json, a small format change. It is built with client profiles.
 
+## Stage J2 as built (29 Oct 2026)
+
+The user's choices (29 Oct): a Client profiles dialog; the shared folder chosen in it; fonts from those Haoua ships, client font files later; logo slots from Insert and from a picture's Properties.
+
+**The profile file.** `<Name>.haouakit`, a zip of `kit.json` and `logos/<slot>-<language>.<ext>`, in the shared folder (`Documents\Haoua Studio\Brand kits` until another is chosen, which each computer remembers). `kit.json` holds the format version, an ID, the profile's name, the client's name per language, a version (one more on every save), the six colours, a font per language, the LMS standard and the company details. The store lists, saves (over the same file, or `Name (2)` for a new one, through a temporary file) and reads them; unreadable files are listed by name. Only `logos/<file>` entries are ever read.
+
+**Fonts.** The profile picks from the fonts Haoua ships, nine since 29 Oct (Cairo, IBM Plex Sans Arabic, IBM Plex Sans, Open Sans, Lato and Titillium Web added). A package carries only the fonts its course uses.
+
+**Company details.** Two more top-level types, `details` and `detailOrder` (schema 4, which also covers the course's profile copy, its logos and logo slots). A detail has a name (`ClientName`) and a text per language. Text refers to it like a variable; titles, answers, alt text and player labels write `{Name}`. Export writes them out:
+- in Arabic, a value with no Arabic letters is isolated left to right, so an email stays one unit;
+- an empty value stays `{Name}`, which the pre-publish check blocks;
+- the editor shows them unresolved (as names), so the translation table keeps references; preview, publishing, the check, the zip name and the manifest title use the resolved course.
+
+Opening a project turns `{Name}` typed in rich text into references to the detail of that name, saved like a migration and off the undo stack. Adding or renaming a detail, or applying a profile, does the same within that step. Two devices converting the same text before syncing could each insert a reference; that is visible and rare, and accepted.
+
+**Applying.** Project › Apply client profile… previews the current slide and every slide with the profile, with the logos from the kit, and lists the text that would fall below 4.5:1. Applying copies the logos into the project and then, in one undo step, sets the colours, fonts, LMS standard and logos, keeps a copy of the profile's ID, name and version, adds the details the course lacks, fills the languages it left empty, keeps its own differing values, and turns typed placeholders into references. The report lists each of those, asks for the details the profile doesn't fill, and lists text that is hard to read with Go to.
+
+**Logo slots.** A picture can show the client's logo or ours (Insert › Logo, or Properties › Shows); export fills it from the course's logos, so the player is unchanged. An empty slot is a warning.
+
+**The player's accent** is a colour role (Course settings › Player › Player accent, primary by default). course.json has it as `settings.player.accent`, an optional field; the player sets it and a light shade.
+
+**Checks** (warnings with Fix links, never a block, never a colour change):
+- text below 4.5:1 against its own fill, else the topmost filled object under its centre on its layer or the base layer, else the white slide; text over a picture is passed over, since a picture can't be measured;
+- white on the player's accent below 4.5:1;
+- fixed colours once a profile is applied, white and black aside (read from the document, since course.json has every role resolved);
+- an empty logo slot.
+
+**Make a copy for a client.** A profile, a name (the client's name in front of this project's) and a folder. The project is saved, copied with a new project ID, a new course ID (the LMS sees a course of its own) and every asset, and never over another (`Name (2)`). The copy opens with the profile applied as one undo step and the report asking for what the profile lacks. If copying fails, the original opens again.
+
 ## Consequences
 
 - Rebranding a course for a client is one step with a preview, including its LMS standard. The starter and the sample are built with roles, so new courses are brandable from the start.
