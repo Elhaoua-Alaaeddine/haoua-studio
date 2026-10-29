@@ -45,6 +45,17 @@ describe('Player', () => {
     player.destroy();
   });
 
+  it('takes the course’s accent colour, and a light shade of it, for its own controls', () => {
+    const root = document.createElement('div');
+    const course = testCourse();
+    course.settings.player.accent = '#0F766E';
+    const player = new Player(root, course);
+    expect(root.style.getPropertyValue('--haoua-accent')).toBe('#0F766E');
+    expect(root.style.getPropertyValue('--haoua-accent-soft')).toMatch(/^#[0-9A-F]{6}$/i);
+    player.destroy();
+    expect(root.style.getPropertyValue('--haoua-accent')).toBe('');
+  });
+
   it('cleans up after itself', () => {
     const { root, player } = mount();
     player.destroy();

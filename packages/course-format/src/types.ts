@@ -316,6 +316,11 @@ export interface CourseSettings {
     resumePrompt: boolean;
     showMenu: boolean;
     showProgress: boolean;
+    /**
+     * The player's own accent (its bar, buttons and current item), `#RRGGBB`. In the editor a
+     * colour role, `role:primary` by default (stage J2). Older courses have none.
+     */
+    accent?: string;
   };
   /** Per-course overrides of the built-in player labels. */
   labels: Record<Language, Record<string, string>>;

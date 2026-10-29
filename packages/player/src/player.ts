@@ -4,6 +4,7 @@ import {
   type Course,
   LANGUAGES,
   type Language,
+  tintHex,
   type VariableType,
   type VariableValue,
 } from '@haoua/course-format';
@@ -101,6 +102,12 @@ export class Player {
     );
 
     root.classList.add('haoua-player');
+    // The course's accent (a client's brand colour, stage J2); the stylesheet's otherwise.
+    const accent = course.settings.player.accent;
+    if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
+      root.style.setProperty('--haoua-accent', accent);
+      root.style.setProperty('--haoua-accent-soft', tintHex(accent, 92));
+    }
     this.viewport = document.createElement('div');
     this.viewport.className = 'haoua-viewport';
     this.stage = document.createElement('div');
@@ -234,6 +241,8 @@ export class Player {
     this.listeners.clear();
     this.root.replaceChildren();
     this.root.classList.remove('haoua-player');
+    this.root.style.removeProperty('--haoua-accent');
+    this.root.style.removeProperty('--haoua-accent-soft');
   }
 
   // Internals ---------------------------------------------------------------------------------

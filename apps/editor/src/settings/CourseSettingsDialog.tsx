@@ -6,11 +6,12 @@ import {
   PLAYER_LABEL_KEYS,
   type PlayerLabel,
   resolveMedia,
+  roleColour,
   type TextDirection,
 } from '@haoua/course-format';
 import { SettingsIcon } from 'lucide-react';
 import { useId } from 'react';
-import { ROLE_NAMES } from '../components/ColourRoleField';
+import { ColourRoleField, ROLE_NAMES } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -276,6 +277,8 @@ function QuizSettings() {
 function PlayerSettings() {
   const { current, course, commit, platform, assetUrl, notify, language } = useEditor();
   const { player, logo } = current.settings;
+  // As stored: a colour role, so a client profile's colours reach the player too.
+  const storedPlayer = course.roots.settings.get('player') as { accent?: string } | undefined;
   const set = (patch: Partial<typeof player>) =>
     commit(() => course.updateSettings({ player: patch }));
   const logoKey = logo ? resolveMedia(logo, language) : null;
@@ -303,6 +306,13 @@ function PlayerSettings() {
   };
   return (
     <div className="grid gap-3">
+      <ColourRoleField
+        label={t('settings.accent')}
+        value={storedPlayer?.accent ?? roleColour('primary')}
+        palette={course.palette()}
+        onCommit={(accent) => set({ accent: accent ?? roleColour('primary') })}
+      />
+      <p className="-mt-2 text-muted-foreground text-xs">{t('settings.accentHelp')}</p>
       <CheckboxField
         label={t('settings.showMenu')}
         checked={player.showMenu}

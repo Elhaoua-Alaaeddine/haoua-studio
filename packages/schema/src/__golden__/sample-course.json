@@ -28,7 +28,8 @@
       "restrictedNavigation": false,
       "resumePrompt": true,
       "showMenu": true,
-      "showProgress": true
+      "showProgress": true,
+      "accent": "#1E40AF"
     },
     "labels": {
       "en": {},

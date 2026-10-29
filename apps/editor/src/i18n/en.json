@@ -788,5 +788,7 @@
   "details.add": "Add a company detail",
   "details.nameOf": "Name of {name}",
   "details.valueOf": "{name} in {language}",
-  "details.delete": "Delete {name}"
+  "details.delete": "Delete {name}",
+  "settings.accent": "Player accent",
+  "settings.accentHelp": "The colour of the player’s bar buttons and of what is selected or current. A course colour follows the client’s profile."
 }

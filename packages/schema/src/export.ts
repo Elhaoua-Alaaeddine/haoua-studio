@@ -16,6 +16,7 @@ import {
   type ResultSettings,
   type RichText,
   resolveColour,
+  roleColour,
   type ShapeKind,
   type Slide,
   type SlideKind,
@@ -55,7 +56,10 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
   const slides = ordered(roots.slideOrder, roots.slides)
     .map(readSlide)
     .map((slide) => resolveSlideColours(slide, palette));
-  const settings = readSettings(roots.settings);
+  const read = readSettings(roots.settings);
+  // The player's accent follows its colour role (stage J2), primary for older courses.
+  const accent = resolveColour(read.player.accent ?? roleColour('primary'), palette);
+  const settings = { ...read, player: { ...read.player, accent } };
   // Company details are written out (stage J2): the player never sees a placeholder.
   return resolveDetails(
     {

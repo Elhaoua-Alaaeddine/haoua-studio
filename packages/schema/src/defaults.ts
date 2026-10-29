@@ -20,7 +20,13 @@ export const DEFAULT_SETTINGS: Omit<CourseSettings, 'labels'> = {
   numerals: 'latn',
   fonts: { en: 'Raleway', ar: 'Tajawal' },
   quiz: { passMarkPercent: 80, allowRetry: true },
-  player: { restrictedNavigation: false, resumePrompt: true, showMenu: true, showProgress: true },
+  player: {
+    restrictedNavigation: false,
+    resumePrompt: true,
+    showMenu: true,
+    showProgress: true,
+    accent: roleColour('primary'),
+  },
 };
 
 /** The SCORM versions Haoua publishes; chosen at Publish, 2004 by default (decision 1). */
