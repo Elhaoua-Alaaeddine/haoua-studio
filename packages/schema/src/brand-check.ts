@@ -57,6 +57,8 @@ export function fixedColourIssues(doc: Y.Doc): Issue[] {
           | undefined;
         const content = getEntity(object, 'content') ? readContent(object) : null;
         const colour =
+          // An icon's own colour (stage M).
+          fixed(object.get('colour')) ??
           fixed(style?.fill) ??
           fixed(style?.stroke) ??
           fixed(style?.text?.color) ??

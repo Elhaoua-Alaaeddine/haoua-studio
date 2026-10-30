@@ -39,6 +39,7 @@ export type IssueCode =
   | 'lowContrastPlayer'
   | 'emptyLogoSlot'
   | 'fixedColour'
+  | 'placeholderIllustration'
   | 'duplicateReportingId';
 
 export interface Issue {
@@ -79,6 +80,10 @@ export function checkCourse(course: Course): Issue[] {
         const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
         if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
           issues.push({ severity: 'warning', code: 'missingAltText', ...at });
+        }
+        // Our stand-in drawings are never finished artwork (stage M).
+        if (object.type === 'illustration' && object.illustration.placeholder) {
+          issues.push({ severity: 'warning', code: 'placeholderIllustration', ...at });
         }
       }
     }
@@ -130,9 +135,10 @@ export function checkCourse(course: Course): Issue[] {
   ];
 }
 
-/** Pictures and hotspots speak to screen readers unless marked decorative. */
+/** Pictures, hotspots, icons and illustrations speak to screen readers unless decorative. */
 function needsAltText(object: CourseObject): boolean {
-  return (object.type === 'image' || object.type === 'hotspot') && !object.decorative;
+  const visual = ['image', 'hotspot', 'icon', 'illustration'].includes(object.type);
+  return visual && !object.decorative;
 }
 
 function questionIssues(slide: Slide): Issue[] {

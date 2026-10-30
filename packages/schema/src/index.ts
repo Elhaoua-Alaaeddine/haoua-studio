@@ -26,4 +26,5 @@ export * from './timeline';
 export * from './translation';
 export * from './translation-table';
 export * from './undo';
+export * from './vectors';
 export * from './version';

@@ -9,3 +9,4 @@ export * from './digits';
 export * from './labels';
 export * from './rich-text';
 export * from './types';
+export * from './vector';

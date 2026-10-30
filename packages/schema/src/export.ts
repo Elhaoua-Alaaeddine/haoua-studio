@@ -10,6 +10,7 @@ import {
   type Layer,
   type LocalizedText,
   type MediaRef,
+  mapDrawingColours,
   type Palette,
   plainText,
   type Question,
@@ -43,6 +44,7 @@ import {
   type YEntity,
 } from './roots';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
+import { readDrawing, readGlyph, readMotion, readParts } from './vectors';
 
 /**
  * The plain, versioned course the player reads (ADR 0004). Read-only: the document is not
@@ -123,6 +125,15 @@ function resolveSlideColours(slide: Slide, palette: Palette): Slide {
         fill: resolveColour(style.fill, palette),
         stroke: resolveColour(style.stroke, palette),
         text: { ...style.text, color: resolveColour(style.text.color, palette) },
+      };
+    }
+    if (resolved.type === 'icon') resolved.colour = resolveColour(resolved.colour, palette);
+    if (resolved.type === 'illustration') {
+      resolved.illustration = {
+        ...resolved.illustration,
+        drawing: mapDrawingColours(resolved.illustration.drawing, (colour) =>
+          resolveColour(colour, palette),
+        ),
       };
     }
     if (resolved.content) {
@@ -330,6 +341,38 @@ function readObject(object: YEntity): CourseObject[] {
     }
     case 'hotspot':
       return [{ ...common, type: 'hotspot', shape }];
+    case 'icon': {
+      const glyph = readGlyph(object.get('glyph'));
+      if (!glyph) return [];
+      return [
+        {
+          ...common,
+          type: 'icon',
+          glyph,
+          colour: getString(object, 'colour', roleColour('primary')),
+          motion: readMotion(object.get('motion')),
+          swapTo: readGlyph(object.get('swapTo')),
+        },
+      ];
+    }
+    case 'illustration': {
+      const stored = object.get('illustration');
+      const { id, placeholder, drawing } = (stored ?? {}) as Record<string, unknown>;
+      const read = readDrawing(drawing);
+      if (!read) return [];
+      return [
+        {
+          ...common,
+          type: 'illustration',
+          illustration: {
+            id: typeof id === 'string' ? id : '',
+            placeholder: placeholder === true,
+            drawing: read,
+          },
+          parts: readParts(object.get('parts')),
+        },
+      ];
+    }
     default:
       // An object type from a newer editor: leave it out rather than break the course.
       return [];

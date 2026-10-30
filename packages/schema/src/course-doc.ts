@@ -9,15 +9,20 @@ import {
   type CropRect,
   type CuePoint,
   type DirectionOverride,
+  type IconGlyph,
+  type IllustrationObject,
+  type IllustrationPart,
   LANGUAGES,
   type Language,
   type LocalizedText,
   type MediaRef,
+  type Motion,
   type Palette,
   plainText,
   type Rect,
   type ResultSettings,
   type RichText,
+  roleColour,
   type ShapeKind,
   type SlideKind,
   type TextStyle,
@@ -71,6 +76,7 @@ import {
   readAnimations,
   readCuePoints,
 } from './timeline';
+import { readParts } from './vectors';
 import { SCHEMA_VERSION } from './version';
 
 export interface CourseInit {
@@ -145,6 +151,19 @@ export type ObjectInit = ObjectInitBase &
         logo?: 'client' | 'ours';
       }
     | { type: 'hotspot'; shape?: ShapeKind }
+    | {
+        type: 'icon';
+        glyph: IconGlyph;
+        /** A colour role or `#RRGGBB`; the course's primary colour by default. */
+        colour?: string;
+        motion?: Motion | null;
+        swapTo?: IconGlyph | null;
+      }
+    | {
+        type: 'illustration';
+        illustration: IllustrationObject['illustration'];
+        parts: IllustrationPart[];
+      }
   );
 
 /** Plain object fields the editor changes directly. */
@@ -157,6 +176,11 @@ export interface ObjectFields {
   shape?: ShapeKind;
   fit?: 'contain' | 'cover' | 'fill';
   crop?: CropRect | null;
+  glyph?: IconGlyph;
+  colour?: string;
+  motion?: Motion | null;
+  swapTo?: IconGlyph | null;
+  parts?: IllustrationPart[];
 }
 
 const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
@@ -168,6 +192,11 @@ const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
   shape: ['shape', 'hotspot'],
   fit: ['image'],
   crop: ['image'],
+  glyph: ['icon'],
+  colour: ['icon'],
+  motion: ['icon'],
+  swapTo: ['icon'],
+  parts: ['illustration'],
 };
 
 /** Where an object lives. */
@@ -316,6 +345,27 @@ export class CourseDoc {
   storedStyle(address: ObjectAddress): BoxStyle | null {
     const style = this.objectAt(address).get('style');
     return style && typeof style === 'object' ? (plain(style) as BoxStyle) : null;
+  }
+
+  /** An icon's colour as stored, a role where it uses one (stage M); null for other objects. */
+  storedColour(address: ObjectAddress): string | null {
+    const colour = this.objectAt(address).get('colour');
+    return typeof colour === 'string' ? colour : null;
+  }
+
+  /** Sets how one part of an illustration moves (stage M); null keeps it still. */
+  setPartMotion(address: ObjectAddress, partName: string, motion: Motion | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const parts = readParts(object.get('parts'));
+      if (!parts.some((part) => part.name === partName)) {
+        throw new Error(`This illustration has no part “${partName}”.`);
+      }
+      object.set(
+        'parts',
+        plain(parts.map((part) => (part.name === partName ? { ...part, motion } : part))),
+      );
+    });
   }
 
   /** The slide size, as course.json gives it. */
@@ -1048,6 +1098,16 @@ export class CourseDoc {
           break;
         case 'hotspot':
           object.set('shape', init.shape ?? 'rectangle');
+          break;
+        case 'icon':
+          object.set('glyph', plain(init.glyph));
+          object.set('colour', init.colour ?? roleColour('primary'));
+          object.set('motion', init.motion ? plain(init.motion) : null);
+          object.set('swapTo', init.swapTo ? plain(init.swapTo) : null);
+          break;
+        case 'illustration':
+          object.set('illustration', plain(init.illustration));
+          object.set('parts', plain(init.parts));
           break;
       }
       return id;

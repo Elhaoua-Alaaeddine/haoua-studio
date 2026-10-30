@@ -58,7 +58,10 @@ const PLAIN_BOX: BoxStyle = {
   text: BODY_TEXT,
 };
 
-export const DEFAULT_STYLES: Record<Exclude<ObjectType, 'image' | 'hotspot'>, BoxStyle> = {
+export const DEFAULT_STYLES: Record<
+  Exclude<ObjectType, 'image' | 'hotspot' | 'icon' | 'illustration'>,
+  BoxStyle
+> = {
   text: PLAIN_BOX,
   shape: { ...PLAIN_BOX, fill: roleColour('secondary'), padding: 16, verticalAlign: 'middle' },
   button: {

@@ -1,4 +1,5 @@
 import type { RichText } from './rich-text';
+import type { VectorDrawing } from './vector';
 
 /** Every course holds both languages; the learner can switch at any time. */
 export const LANGUAGES = ['en', 'ar'] as const;
@@ -181,13 +182,73 @@ export interface ChoiceListObject extends ObjectBase {
   style: BoxStyle;
 }
 
+/**
+ * Motion while an object shows (stage M, ADR 0019), separate from its entrance and exit:
+ * sway (rock around the pivot), pulse (grow and shrink), float (bob up and down), draw-on
+ * (trace the outlines, then fill), swap (turn into another icon), spin (turn round) and, for
+ * an illustration's part, blink (close quickly top to bottom and open again, as an eye does).
+ * Under `prefers-reduced-motion` nothing moves: a draw-on shows drawn, a swap changes at once.
+ */
+export type MotionPreset = 'sway' | 'pulse' | 'float' | 'drawOn' | 'swap' | 'spin' | 'blink';
+
+export interface Motion {
+  preset: MotionPreset;
+  /** One sway, pulse, float or turn; or the whole draw-on or swap. */
+  durationMs: number;
+  /** After the object appears. */
+  delayMs: number;
+  /** Repeats while the object shows (sway, pulse, float, spin and blink). */
+  loop: boolean;
+}
+
+/** One icon from the icon library (Phosphor, MIT), with its drawing. */
+export interface IconGlyph {
+  /** The library's name, such as `lightbulb`. */
+  name: string;
+  /** Outline or filled. */
+  weight: 'regular' | 'fill';
+  drawing: VectorDrawing;
+}
+
+export interface IconObject extends ObjectBase {
+  type: 'icon';
+  glyph: IconGlyph;
+  /** `#RRGGBB`; in the editor usually a colour role. */
+  colour: string;
+  motion: Motion | null;
+  /** What a swap turns the icon into. */
+  swapTo: IconGlyph | null;
+}
+
+/** A named part of an illustration, with the point it turns and grows around. */
+export interface IllustrationPart {
+  name: string;
+  /** In the drawing's own units; the part's middle when null. */
+  pivot: [number, number] | null;
+  motion: Motion | null;
+}
+
+export interface IllustrationObject extends ObjectBase {
+  type: 'illustration';
+  illustration: {
+    /** The library's ID, such as `lightbulb-idea`. */
+    id: string;
+    /** One of our own stand-in drawings, not finished artwork: the pre-publish check says so. */
+    placeholder: boolean;
+    drawing: VectorDrawing;
+  };
+  parts: IllustrationPart[];
+}
+
 export type CourseObject =
   | TextObject
   | ShapeObject
   | ButtonObject
   | ImageObject
   | HotspotObject
-  | ChoiceListObject;
+  | ChoiceListObject
+  | IconObject
+  | IllustrationObject;
 
 export type ObjectType = CourseObject['type'];
 
