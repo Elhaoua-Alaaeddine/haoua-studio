@@ -50,6 +50,21 @@ export function nextName(kind: InsertKind, names: string[]): string {
   }
 }
 
+/** `base`, or "base 2", "base 3"… when the slide already has it. */
+export function uniqueName(base: string, names: string[]): string {
+  if (!names.includes(base)) return base;
+  for (let number = 2; ; number++) {
+    const name = `${base} ${number}`;
+    if (!names.includes(name)) return name;
+  }
+}
+
+/** The size a new icon or illustration starts at, keeping the drawing's shape. */
+export function drawingSize(viewBox: readonly number[], width: number): Size {
+  const [, , w = 1, h = 1] = viewBox;
+  return { width, height: Math.round((width * h) / w) };
+}
+
 function initFor(kind: InsertKind, name: string, rect: Box): ObjectInit {
   switch (kind) {
     case 'text':

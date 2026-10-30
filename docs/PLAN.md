@@ -447,3 +447,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 - **29 Oct 2026 (stage L):**
   - The user deferred every manual check until Phase 1.5 is done: they are listed in "Before team rollout", and own tests are enough to continue. ADR 0015 and decision 40 are Decided. "New from this course" carries the course's logos.
   - Stage L is built (ADR 0018, decision 43, Proposed): layer timelines and cue points, fade, fly and float with logical directions and reduced motion, timeline-end and cue-point triggers (cue points moved forward from Phase 3), the timeline in the bottom panel beside the layers, animation presets and named layouts. Schema 5.
+- **30 Oct 2026 (stage M):**
+  - ADR 0018 and decision 43 are Decided.
+  - Stage M is built (ADR 0019, decision 44, Proposed): Phosphor icons with a searchable picker, recoloured by colour roles; icon motion (sway, pulse, float, draw-on, swap); the illustration format with named parts, pivots and part motion (adding spin and blink, which the agreed eye needs); icons and illustrations on the timeline like any object; Phosphor's MIT notice in packages with icons; `docs/licences.md`. Schema 6.
+  - The designer's spec is `docs/guides/illustration-spec.md`, with the twelve agreed on 21 Oct. No designer is arranged yet: the library has two placeholders of our own, marked as such, and "Designer delivers the first 12 illustrations" is in "Before team rollout".

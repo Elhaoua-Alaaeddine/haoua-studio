@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>PLACEHOLDER: a process. Our own stand-in for testing, not finished artwork.</title>
+  <!-- The dashed frame marks every placeholder. -->
+  <rect class="role-secondary-stroke" x="8" y="8" width="784" height="584" rx="24" fill="none" stroke-width="4" stroke-dasharray="16 12"/>
+  <g id="part-big-gear" data-motion="spin" data-duration="8000">
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(45 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(90 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(135 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(180 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(225 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(270 320 330)"/>
+    <rect class="role-primary" x="300" y="170" width="40" height="50" rx="6" transform="rotate(315 320 330)"/>
+    <circle class="role-primary" cx="320" cy="330" r="130"/>
+    <circle class="role-background" cx="320" cy="330" r="50"/>
+  </g>
+  <circle id="pivot-big-gear" cx="320" cy="330" r="6"/>
+  <g id="part-small-gear" data-motion="spin" data-duration="5000">
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5"/>
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5" transform="rotate(60 580 200)"/>
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5" transform="rotate(120 580 200)"/>
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5" transform="rotate(180 580 200)"/>
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5" transform="rotate(240 580 200)"/>
+    <rect class="role-accent" x="565" y="115" width="30" height="35" rx="5" transform="rotate(300 580 200)"/>
+    <circle class="role-accent" cx="580" cy="200" r="70"/>
+    <circle class="role-background" cx="580" cy="200" r="26"/>
+  </g>
+  <circle id="pivot-small-gear" cx="580" cy="200" r="6"/>
+</svg>

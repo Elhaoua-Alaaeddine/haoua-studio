@@ -125,12 +125,15 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] A native speaker reviews the Arabic on the script template's first page (what each marker means, and the example)
 - [ ] The timeline by hand (stage L): drag bars, their ends, the timeline's end and cue points with the mouse, snapping and Alt; play and scrub a slide and a layer with the Script tab open beside it; the stage at 125% and 150% Windows scaling
 - [ ] Animations in a published course on the real LMS and SCORM Cloud, in English and Arabic: fade, fly and float from each side, points one by one, a cue-point trigger and a layer's timeline end; then with Windows' "Show animations" turned off (reduced motion), nothing moves
+- [ ] Designer delivers the first 12 illustrations to `docs/guides/illustration-spec.md`, with copyright assigned to us in writing; each gets its row in `docs/licences.md` and replaces the placeholders in the library
+- [ ] Icons and illustrations by hand (stage M): the picker's search and arrow keys, outline and filled, colour roles, each motion on the stage and with the playhead; an icon and a placeholder illustration in a published course on the real LMS and SCORM Cloud, in English and Arabic, with Windows' "Show animations" on and off; the zip has `licences/phosphor-icons.txt`
+- [ ] Draw-on and blink in Safari on a real Apple device (WebKit passes in our tests)
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
 ### Brand kits and rebranding
-- [x] Colour roles in the schema (primary, secondary, accent, text-accent, plus body text and background), usable by text, shapes and icons, with a migration from fixed colours (ADR 0015; stage J1, before the script importer). Text, runs of text, fills and borders use them now; icons will when they arrive (stage M), and the player's own accent with client profiles (J2)
+- [x] Colour roles in the schema (primary, secondary, accent, text-accent, plus body text and background), usable by text, shapes and icons, with a migration from fixed colours (ADR 0015; stage J1, before the script importer). Text, runs of text, fills and borders use them, icons and illustrations since stage M, and the player's own accent since J2
 - [x] Starter templates and the sample course use colour roles, not fixed colours
 - [x] Client profile (brand kit): client logo slot plus our logo slot (each with per-language variants), colour roles, optional fonts, the client's default LMS standard and default company details; one file per client in a shared folder chosen in Settings (the folder is chosen in the Client profiles dialog, and fonts are those Haoua ships: user, 29 Oct)
 - [x] Apply a brand kit to a course in one step, with a preview before applying
@@ -145,10 +148,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Timeline UI, as in Storyline (moved from Phase 3, 22 Oct): a row per object, bars for when each appears and disappears, a playhead, drag to change timing, cue points; the slide's length, and so its timeline-end triggers, follow the timeline (cue-point trigger events came with it, and layers have their own timelines: user, 29 Oct; ADR 0018)
 - [x] Named animation presets (e.g. "points appear one by one"), respecting `prefers-reduced-motion`
 - [x] Named slide layouts (e.g. title with three points and an illustration) that mirror for Arabic
-- [ ] Icon library based on Phosphor (MIT), outline and fill, recoloured through colour roles, with a searchable picker
-- [ ] Icon motion presets that work on any icon: sway, pulse, float, draw-on, swap (an open padlock closing)
-- [ ] Curated animated security-awareness illustrations with part-based motion, drawn by a designer to our spec; first 12 as agreed 21 Oct (gavel, scales, hook, envelope, social post, browser, USB stick, key, eye, wireless waves, Confidential stamp, ID badge at a door reader)
-- [ ] Licences for every icon and illustration recorded
+- [x] Icon library based on Phosphor (MIT), outline and fill, recoloured through colour roles, with a searchable picker (stage M, ADR 0019; brand logos left out)
+- [x] Icon motion presets that work on any icon: sway, pulse, float, draw-on, swap (an open padlock closing); still under reduced motion, a swap changing at once (stage M, ADR 0019)
+- [ ] Curated animated security-awareness illustrations with part-based motion, drawn by a designer to our spec; first 12 as agreed 21 Oct (gavel, scales, hook, envelope, social post, browser, USB stick, key, eye, wireless waves, Confidential stamp, ID badge at a door reader). Stage M built the format, the importer, the library, part motion (with blink, for the eye) and the player, tested with two placeholders of our own; the spec is `docs/guides/illustration-spec.md`. The drawings wait for a designer (Before team rollout)
+- [x] Licences for every icon and illustration recorded (`docs/licences.md`; a test fails if a library illustration has no row; packages with icons carry Phosphor's MIT notice)
 
 ### Script importer
 - [x] Import a two-column English | Arabic script (.docx): slides, titles and each slide's full narration (New project › A Word script, or Project › Import script…; ADR 0017)

@@ -15,6 +15,7 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
+import { IconFields, IllustrationFields } from './DrawingFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   text: 'props.typeText',
@@ -23,6 +24,8 @@ const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   image: 'props.typeImage',
   hotspot: 'props.typeHotspot',
   choiceList: 'props.typeChoices',
+  icon: 'props.typeIcon',
+  illustration: 'props.typeIllustration',
 };
 
 const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
@@ -283,6 +286,8 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
           />
         </FieldGroup>
       )}
+      {object.type === 'icon' && <IconFields object={object} address={address} />}
+      {object.type === 'illustration' && <IllustrationFields object={object} address={address} />}
       {object.type === 'hotspot' && !style && (
         <FieldGroup title={t('props.look')}>
           <ShapeKindField value={object.shape} onChange={(shape) => setFields({ shape })} />

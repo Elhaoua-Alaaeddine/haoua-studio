@@ -1,4 +1,4 @@
-import { type ImageObject, resolveGeometry } from '@haoua/course-format';
+import { type IconGlyph, type ImageObject, resolveGeometry } from '@haoua/course-format';
 import {
   BadgeIcon,
   ChevronDownIcon,
@@ -8,12 +8,14 @@ import {
   ImageIcon,
   ImageUpIcon,
   MousePointerClickIcon,
+  PaletteIcon,
   ShapesIcon,
   SquareDashedIcon,
   SquareIcon,
+  StarIcon,
   TypeIcon,
 } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   DropdownMenu,
@@ -24,10 +26,14 @@ import {
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { IconPicker } from '../icons/IconPicker';
+import { iconTitle } from '../icons/icons';
+import { IllustrationPicker } from '../illustrations/IllustrationPicker';
+import { illustrationContent } from '../illustrations/library';
 import { withProgress } from '../lib/progress';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
-import { type InsertKind, insertObject, placeNew } from './insert-objects';
+import { drawingSize, type InsertKind, insertObject, placeNew, uniqueName } from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
 
 interface StageToolbarProps {
@@ -56,6 +62,7 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     commit,
   } = useEditor();
   const fitHelp = useId();
+  const [picking, setPicking] = useState<'icon' | 'illustration' | null>(null);
   const slide = current.slides.find((s) => s.id === slideId);
   if (!slide) return null;
   const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
@@ -90,6 +97,32 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
         logo: slot,
       }),
     );
+    select([id]);
+  };
+
+  /**
+   * An icon or an illustration (stage M), in the middle of the slide. Both start decorative:
+   * most sit beside text that says the same; one that carries meaning gets alt text instead.
+   */
+  const addDrawing = (
+    init:
+      | { type: 'icon'; glyph: IconGlyph }
+      | ({ type: 'illustration' } & ReturnType<typeof illustrationContent>),
+    base: string,
+    width: number,
+  ) => {
+    const viewBox =
+      init.type === 'icon' ? init.glyph.drawing.viewBox : init.illustration.drawing.viewBox;
+    const taken = layer.objects.map((object) => resolveGeometry(object.geometry, language));
+    const rect = placeNew(drawingSize(viewBox, width), current.settings.stage, taken);
+    const name = uniqueName(
+      base,
+      layer.objects.map((object) => object.name),
+    );
+    const id = commit(() =>
+      course.addObject(slide.id, layer.id, { ...init, name, rect, decorative: true }),
+    );
+    setPicking(null);
     select([id]);
   };
 
@@ -164,6 +197,24 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
           <DropdownMenuItem onSelect={() => addLogo('ours')}>{t('logo.ours')}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setPicking('icon')}
+        title={t('insert.iconHint')}
+      >
+        <StarIcon aria-hidden="true" />
+        {t('insert.icon')}
+      </Button>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setPicking('illustration')}
+        title={t('insert.illustrationHint')}
+      >
+        <PaletteIcon aria-hidden="true" />
+        {t('insert.illustration')}
+      </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button size="sm" variant="ghost" title={t('insert.shapeHint')}>
@@ -262,6 +313,21 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
             {t('pictures.replace')}
           </Button>
         </>
+      )}
+      {picking === 'icon' && (
+        <IconPicker
+          title={t('icons.insertTitle')}
+          onPick={(glyph) => addDrawing({ type: 'icon', glyph }, iconTitle(glyph.name), 96)}
+          onClose={() => setPicking(null)}
+        />
+      )}
+      {picking === 'illustration' && (
+        <IllustrationPicker
+          onPick={(entry) =>
+            addDrawing({ type: 'illustration', ...illustrationContent(entry) }, t(entry.title), 480)
+          }
+          onClose={() => setPicking(null)}
+        />
       )}
       <div className="ms-auto">
         <DropdownMenu>

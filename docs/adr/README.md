@@ -49,3 +49,4 @@ What gets easier, what gets harder, and what to watch.
 - [0016. The course-outline format](0016-course-outline-format.md)
 - [0017. Scripts, segments and the script importer](0017-scripts-and-segments.md)
 - [0018. The timeline, entrances and exits, presets and layouts](0018-timeline-animations-layouts.md)
+- [0019. Icons, illustrations and their motion](0019-icons-and-illustrations.md)

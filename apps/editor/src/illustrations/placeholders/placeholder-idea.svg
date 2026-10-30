@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>PLACEHOLDER: an idea. Our own stand-in for testing, not finished artwork.</title>
+  <!-- The dashed frame marks every placeholder. -->
+  <rect class="role-secondary-stroke" x="8" y="8" width="784" height="584" rx="24" fill="none" stroke-width="4" stroke-dasharray="16 12"/>
+  <g id="part-rays" data-motion="drawOn" data-duration="1200">
+    <path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M400 60 V110 M250 120 L285 155 M550 120 L515 155 M180 270 H230 M570 270 H620"/>
+  </g>
+  <g id="part-bulb" data-motion="pulse" data-duration="1800" data-delay="1200">
+    <circle class="role-primary" cx="400" cy="270" r="110"/>
+    <rect class="role-primary" x="355" y="340" width="90" height="80"/>
+    <rect class="role-bodyText" x="355" y="430" width="90" height="22" rx="8"/>
+    <rect class="role-bodyText" x="365" y="460" width="70" height="22" rx="8"/>
+    <path class="role-background-stroke" fill="none" stroke-width="10" stroke-linecap="round" d="M340 250 A65 65 0 0 1 395 200"/>
+  </g>
+  <circle id="pivot-bulb" cx="400" cy="480" r="6"/>
+</svg>
