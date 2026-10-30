@@ -2,6 +2,7 @@ import {
   BUILT_IN_VARIABLES,
   type ClickTarget,
   type Course,
+  type CourseObject,
   LANGUAGES,
   type Language,
   tintHex,
@@ -13,6 +14,7 @@ import { Chrome } from './chrome/chrome';
 import { label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { fitStage } from './render/fit';
+import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
 import { updateVariables } from './render/rich-text';
 import {
@@ -75,6 +77,8 @@ export class Player {
   private readonly timelines = new Map<string, Array<ReturnType<typeof setTimeout>>>();
   /** Objects inside their time on a running timeline. */
   private readonly onTimeline = new Set<string>();
+  /** Icons and illustrations whose motion is running: they show, on a shown layer. */
+  private readonly moving = new Set<string>();
   private readonly listeners = new Set<PlayerListener>();
   private readonly chrome: Chrome | undefined;
   private readonly lms: LmsBridge | undefined;
@@ -351,6 +355,7 @@ export class Player {
     const slide = this.course.slides[this.state.slideIndex];
     this.view = slide ? renderSlide(slide, this.context()) : undefined;
     this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
+    this.moving.clear();
     this.syncVisibility();
     this.fit();
     this.scheduleTimeline();
@@ -456,7 +461,10 @@ export class Player {
         const override = this.state.objectVisibility[object.id];
         // Shown by a trigger or hidden by one; otherwise when its time on the timeline comes.
         const timed = !this.started || this.onTimeline.has(object.id);
-        setObjectVisible(this.view, object.id, override ?? (!object.hiddenAtStart && timed));
+        const visible = override ?? (!object.hiddenAtStart && timed);
+        setObjectVisible(this.view, object.id, visible);
+        const layerShown = layer === slide.base || this.state.visibleLayers.includes(layer.id);
+        this.syncMotion(object, this.started && visible && layerShown);
       }
     }
     syncChoices(
@@ -470,6 +478,21 @@ export class Player {
     const onSwitch =
       !!this.chrome?.languageSwitch && document.activeElement === this.chrome.languageSwitch;
     if (feedback && this.started && !onSwitch) focusInside(feedback);
+  }
+
+  /**
+   * An icon's or illustration's motion (stage M) starts each time it appears, by its time on
+   * the timeline or by a trigger, and stops when it goes.
+   */
+  private syncMotion(object: CourseObject, shown: boolean): void {
+    const element = this.view?.objects.get(object.id);
+    if (!element || (object.type !== 'icon' && object.type !== 'illustration')) return;
+    if (shown && !this.moving.has(object.id)) {
+      this.moving.add(object.id);
+      playMotion(element, object, this.poseContext().reducedMotion);
+    } else if (!shown && this.moving.delete(object.id)) {
+      clearMotion(element);
+    }
   }
 
   /** The open feedback layer of the slide's question; the last one shown if both are. */

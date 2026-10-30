@@ -4,6 +4,7 @@ import {
   type Rect,
   resolveGeometry,
 } from '@haoua/course-format';
+import { applyMotionAt, clearMotion } from './motion';
 
 /**
  * Entrances and exits (stage L, ADR 0018), worked out as a pose at a time on the object's
@@ -151,6 +152,9 @@ export function applyPoseAt(
       part.style.transform = transform(partPose, undefined);
     });
   }
+  // An icon's or illustration's motion, from when it appeared (stage M).
+  if (pose.visible)
+    applyMotionAt(element, object, t - object.timeline.startMs, context.reducedMotion);
 }
 
 /** Takes the playhead's poses off again: the editor's normal view, everything shown. */
@@ -162,6 +166,7 @@ export function clearPose(element: HTMLElement, object: CourseObject, language: 
     part.style.opacity = '';
     part.style.transform = '';
   }
+  clearMotion(element);
 }
 
 /** Plays an entrance or exit with the Web Animations API, where the browser has it. */

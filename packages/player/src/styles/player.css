@@ -63,6 +63,14 @@ button.haoua-object {
   block-size: 100%;
 }
 
+/* Icons and illustrations (stage M): moving parts may reach past the drawing's edge. */
+.haoua-vector {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
 .haoua-text-content {
   overflow-wrap: break-word;
   line-height: 1.4;

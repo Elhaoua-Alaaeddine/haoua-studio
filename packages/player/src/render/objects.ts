@@ -13,6 +13,7 @@ import {
 } from '@haoua/course-format';
 import { icon } from '../chrome/icons';
 import { renderRichText, type TextContext } from './rich-text';
+import { renderIcon, renderIllustration } from './vector';
 
 export interface RenderContext extends TextContext {
   /** URL of an asset file, from its content-addressed key. */
@@ -113,6 +114,15 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
     }
     case 'choiceList':
       return choiceList(object, context);
+    case 'icon':
+    case 'illustration': {
+      const drawing = object.type === 'icon' ? renderIcon(object) : renderIllustration(object);
+      // A picture to screen readers, named by its alt text; renderObject hides decorative ones.
+      drawing.setAttribute('role', 'img');
+      const label = object.altText[context.language];
+      if (label) drawing.setAttribute('aria-label', label);
+      return drawing;
+    }
   }
 }
 

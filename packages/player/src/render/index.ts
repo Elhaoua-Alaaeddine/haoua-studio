@@ -14,6 +14,14 @@ export {
 } from './animation';
 export { fitStage } from './fit';
 export { formatVariable, numberingFor, numberLocale } from './format';
+export {
+  applyMotionAt,
+  clearMotion,
+  MOTION_REST,
+  type MotionPose,
+  motionPoseAt,
+  playMotion,
+} from './motion';
 export { fontStack, type RenderContext, renderObject } from './objects';
 export { renderRichText, type TextContext, updateVariables } from './rich-text';
 export {
