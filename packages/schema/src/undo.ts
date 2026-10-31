@@ -14,7 +14,14 @@ export function createUndoManager(
 ): Y.UndoManager {
   const roots = getRoots(doc);
   const { settings, assets, variables, variableOrder, slides, slideOrder } = roots;
-  const scripts = [roots.segments, roots.segmentOrder, roots.details, roots.detailOrder];
+  const scripts = [
+    roots.segments,
+    roots.segmentOrder,
+    roots.details,
+    roots.detailOrder,
+    // Voiceover clips (stage N).
+    roots.clips,
+  ];
   return new Y.UndoManager(
     [settings, assets, variables, variableOrder, slides, slideOrder, ...scripts],
     {

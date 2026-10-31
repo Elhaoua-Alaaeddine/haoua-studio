@@ -1,5 +1,5 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
-import { partSegments, textPartsOf } from './clips';
+import { partSegments } from './clips';
 import type { CourseDoc } from './course-doc';
 import { readContent } from './read';
 import {
@@ -185,7 +185,8 @@ export function timeTextToRecordings(course: CourseDoc, slideId: string): string
         if (!first) continue;
         const address = { slideId, layerId, objectId };
         course.setStartsWith(address, { segment: first, offsetMs: 0 });
-        if (codes.filter(Boolean).length > 1 && textPartsOf(content.en).length > 1) {
+        // Points from more than one segment enter as each is heard.
+        if (new Set(codes.filter(Boolean)).size > 1) {
           const animations =
             (object.get('animations') as { toArray(): unknown[] } | undefined)?.toArray() ?? [];
           const entrance = animations.find(

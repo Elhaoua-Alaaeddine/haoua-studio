@@ -1,5 +1,6 @@
 import type { RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import { partSegments } from './clips';
 import { toCourseJson } from './export';
 import {
   matchRecordings,
@@ -15,6 +16,7 @@ import {
   recordingListTable,
 } from './recordings';
 import { newTestCourse } from './test-utils';
+import { createUndoManager } from './undo';
 
 const paragraph = (text: string): RichText => [
   { type: 'paragraph', content: [{ type: 'text', text }] },
@@ -219,6 +221,25 @@ describe('importing recordings', () => {
     expect(json.assets.map((asset) => asset.key)).toEqual(['clip0.mp3']);
   });
 
+  it('matches a box made from a segment of several paragraphs, then a point added to it', () => {
+    const { course, slideId } = courseWithScript();
+    const heading: RichText = [
+      ...paragraph('Strong passwords'),
+      ...paragraph('Use twelve characters.'),
+    ];
+    const code = course.addSegment(slideId, { kind: 'text', text: { en: heading, ar: heading } });
+    const point = course.segments(slideId)[1];
+    const segments = course.segments(slideId);
+    const first = segments.find((segment) => segment.id === code)?.code;
+    expect(
+      partSegments(
+        [...heading, { type: 'bulletList', items: [point?.text.en ?? []] }],
+        segments,
+        'en',
+      ),
+    ).toEqual([first, first, point?.code]);
+  });
+
   it('a later import of the same segments replaces their recording', () => {
     const { course, slideId, codes } = imported();
     const first = codes[0] ?? '';
@@ -237,6 +258,27 @@ describe('importing recordings', () => {
     place('old.mp3');
     place('new.mp3');
     expect(course.clips(slideId).map((clip) => clip.asset)).toEqual(['new.mp3']);
+  });
+
+  it('undoes a recording taken off the slide', () => {
+    const { doc, course, slideId, codes } = imported();
+    const undo = createUndoManager(doc);
+    placeRecordings(course, [
+      {
+        path: 'x',
+        name: 'n',
+        slideId,
+        language: 'en',
+        codes: [codes[0] ?? ''],
+        asset: 'a',
+        durationMs: 1,
+      },
+    ]);
+    undo.stopCapturing();
+    course.removeClip(course.clips(slideId)[0]?.id ?? '');
+    expect(course.clips(slideId)).toHaveLength(0);
+    undo.undo();
+    expect(course.clips(slideId)).toHaveLength(1);
   });
 
   it('removes a slide’s recordings with the slide', () => {

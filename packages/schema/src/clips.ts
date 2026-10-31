@@ -149,13 +149,34 @@ export function textPartsOf(rich: RichText): RichText[] {
 }
 
 /** For each part of the text, the code of the slide's segment with the same text, if any. */
-export function partSegments(rich: RichText, segments: readonly Segment[], language: Language) {
-  return textPartsOf(rich).map((part) => {
-    const text = normalise(plainText(part));
-    if (!text) return null;
-    return (
-      segments.find((segment) => normalise(plainText(segment.text[language])) === text)?.code ??
-      null
-    );
-  });
+export function partSegments(
+  rich: RichText,
+  segments: readonly Segment[],
+  language: Language,
+): Array<string | null> {
+  const parts = textPartsOf(rich).map((part) => normalise(plainText(part)));
+  const codes: Array<string | null> = parts.map(() => null);
+  // A part is a whole segment (a point added with Put on slide), or a run of parts is one
+  // segment's paragraphs in order (a box made from it): they all enter with that segment.
+  const shapes = segments.map((segment) => ({
+    code: segment.code,
+    whole: normalise(plainText(segment.text[language])),
+    pieces: textPartsOf(segment.text[language]).map((piece) => normalise(plainText(piece))),
+  }));
+  for (let index = 0; index < parts.length; index++) {
+    const text = parts[index];
+    if (!text || codes[index]) continue;
+    for (const shape of shapes) {
+      if (shape.whole === text) {
+        codes[index] = shape.code;
+        break;
+      }
+      const run = parts.slice(index, index + shape.pieces.length);
+      if (shape.pieces.length > 1 && run.join('\n') === shape.pieces.join('\n')) {
+        for (let i = 0; i < run.length; i++) codes[index + i] = shape.code;
+        break;
+      }
+    }
+  }
+  return codes;
 }

@@ -73,6 +73,25 @@ const BUILT_IN_TYPES: Record<string, VariableType> = {
   [BUILT_IN_VARIABLES.progress]: 'number',
 };
 
+/**
+ * Whether the browser would refuse to play sound now: Firefox says so outright; Chromium and
+ * Safari play it only once the learner has clicked or pressed a key on the page. Null when
+ * the browser can't tell, so the first refused clip tells instead.
+ */
+function soundBlocked(): boolean | null {
+  const browser = navigator as Navigator & {
+    getAutoplayPolicy?: (type: 'mediaelement') => string;
+    userActivation?: { hasBeenActive: boolean };
+  };
+  if (typeof browser.getAutoplayPolicy === 'function') {
+    try {
+      return browser.getAutoplayPolicy('mediaelement') !== 'allowed';
+    } catch {
+      // Fall back to what the learner has done.
+    }
+  }
+  return browser.userActivation ? !browser.userActivation.hasBeenActive : null;
+}
 /** Plays a course.json inside `root`, using DOM and CSS only. */
 export class Player {
   private state: PlayerState;
@@ -527,11 +546,10 @@ export class Player {
       (layer.audio ?? []).some((clip) => clip.language === this.state.language),
     );
     if (!hasSound) return false;
-    // Browsers play sound only after the learner has clicked or pressed a key on the page.
-    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
-      .userActivation;
-    if (activation?.hasBeenActive) this.soundAllowed = true;
-    return !this.soundAllowed && activation !== undefined;
+    const blocked = soundBlocked();
+    if (blocked === false) this.soundAllowed = true;
+    // Unknown: the slide plays, and a clip the browser refuses brings the overlay instead.
+    return blocked === true;
   }
 
   private playClip(layerId: string, clip: AudioClip, offsetMs: number): void {
