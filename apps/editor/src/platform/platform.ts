@@ -107,6 +107,17 @@ export interface Platform {
   exportTranslationTable(table: SheetTable, path: string): Promise<string>;
   /** Reads a translated workbook back, with its formatting. */
   importTranslationTable(path: string): Promise<SheetTable>;
+  /** Asks where to save the recording list, suggesting `suggested`. Null when cancelled. */
+  pickRecordingListExport(suggested: string): Promise<string | null>;
+  /** Saves the recording list for the voice studio as an Excel workbook (stage N); returns where. */
+  exportRecordingList(table: SheetTable, path: string): Promise<string>;
+  /** Asks for the folder of recordings to import, starting in `start`. Null when cancelled. */
+  pickRecordingsFolder(start: string): Promise<string | null>;
+  /** The audio files directly in `folder` with one of `extensions`, by name (stage N). */
+  listRecordings(
+    folder: string,
+    extensions: string[],
+  ): Promise<Array<{ path: string; name: string }>>;
   /** Asks for a Word script (.docx) to import. Null when the author cancels. */
   pickScriptFile(): Promise<string | null>;
   /** Reads a Word document as paragraphs and tables, for the script importer (ADR 0017). */

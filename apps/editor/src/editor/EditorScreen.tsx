@@ -27,6 +27,8 @@ import { ClientProfilesDialog } from '../profiles/ClientProfilesDialog';
 import { CopyForClientDialog } from '../profiles/CopyForClientDialog';
 import { applyProfileFrom, type ListedProfile } from '../profiles/profiles';
 import { PublishDialog } from '../publish/PublishDialog';
+import { RecordingsDialog } from '../recordings/RecordingsDialog';
+import { exportRecordingList } from '../recordings/recordings';
 import { ScriptImportDialog } from '../script/ScriptImportDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
@@ -109,6 +111,7 @@ export function EditorScreen({
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
   const [profilesDialog, setProfilesDialog] = useState<'profiles' | 'apply' | 'copy' | null>(null);
   const [copyReport, setCopyReport] = useState<ApplyReport | null>(null);
+  const [recordings, setRecordings] = useState(false);
   // A copy made for a client opens with the client's profile applied (stage J2): once, as one
   // undo step, then the report asks for what the profile doesn't fill.
   const profileApplied = useRef(false);
@@ -296,6 +299,11 @@ export function EditorScreen({
               name={info.manifest.name}
               notify={notify}
               onImportScript={() => setImporting({ path: null })}
+              onRecordings={(which) =>
+                which === 'import'
+                  ? setRecordings(true)
+                  : void exportRecordingList(platform, course, current, info.manifest.name, notify)
+              }
               onProfiles={(which) => setProfilesDialog(which)}
               onClose={onClose}
             />
@@ -368,6 +376,7 @@ export function EditorScreen({
         </Dialog>
       )}
       {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
+      {recordings && <RecordingsDialog onClose={() => setRecordings(false)} />}
       {preview && (
         <PreviewDialog
           start={preview}

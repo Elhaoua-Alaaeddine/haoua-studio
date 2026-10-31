@@ -5,6 +5,7 @@ import {
   type Palette,
   type Rect,
   resolveGeometry,
+  resolveLayerTiming,
   resolveMedia,
 } from '@haoua/course-format';
 import { applyPoseAt, fitStage, renderSlide, type SlideView } from '@haoua/player/render';
@@ -217,7 +218,9 @@ export function Stage() {
   useEffect(() => {
     const view = viewRef.current;
     if (!view || !slide || playhead === null) return;
-    const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
+    const shown = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
+    // Timed to the recordings of the language shown (stage N), as the player times them.
+    const layer = resolveLayerTiming(shown, language);
     const context = {
       stage,
       language,

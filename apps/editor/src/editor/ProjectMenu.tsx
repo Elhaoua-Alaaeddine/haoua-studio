@@ -1,7 +1,9 @@
 import {
   ChevronDownIcon,
   FileArchiveIcon,
+  FileAudioIcon,
   FileDownIcon,
+  FileSpreadsheetIcon,
   FileTextIcon,
   LogOutIcon,
   PaletteIcon,
@@ -29,6 +31,8 @@ interface ProjectMenuProps {
   notify(text: string, kind?: 'info' | 'problem'): void;
   /** Opens the script import (stage K). */
   onImportScript(): void;
+  /** Saves the recording list, or opens the recordings import (stage N). */
+  onRecordings(which: 'list' | 'import'): void;
   /** Opens one of the client-profile dialogs (stage J2). */
   onProfiles(which: 'profiles' | 'apply' | 'copy'): void;
   onClose(): void;
@@ -45,6 +49,7 @@ export function ProjectMenu({
   name,
   notify,
   onImportScript,
+  onRecordings,
   onProfiles,
   onClose,
 }: ProjectMenuProps) {
@@ -106,6 +111,20 @@ export function ProjectMenu({
         <DropdownMenuItem onSelect={() => void saveTemplate()}>
           <FileDownIcon aria-hidden="true" />
           {t('template.menu')}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => onRecordings('list')}>
+          <FileSpreadsheetIcon aria-hidden="true" />
+          {t('recordings.listMenu')}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => {
+            keepFocus.current = true;
+            onRecordings('import');
+          }}
+        >
+          <FileAudioIcon aria-hidden="true" />
+          {t('recordings.importMenu')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         {(['apply', 'copy', 'profiles'] as const).map((which) => (

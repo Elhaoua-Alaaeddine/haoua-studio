@@ -28,6 +28,9 @@ const MIME: Record<string, string> = {
   gif: 'image/gif',
   webp: 'image/webp',
   svg: 'image/svg+xml',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  wav: 'audio/wav',
 };
 
 /**
@@ -232,6 +235,29 @@ export class MemoryPlatform implements Platform {
 
   async pickTranslationExport(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickRecordingListExport(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async exportRecordingList(table: SheetTable, path: string): Promise<string> {
+    return this.exportTranslationTable(table, path);
+  }
+
+  async pickRecordingsFolder(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async listRecordings(
+    folder: string,
+    extensions: string[],
+  ): Promise<Array<{ path: string; name: string }>> {
+    return [...this.files.keys()]
+      .filter((path) => samePath(parentFolder(path), folder))
+      .filter((path) => extensions.includes(extension(path).toLowerCase()))
+      .map((path) => ({ path, name: fileName(path) }))
+      .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
   async pickScriptFile(): Promise<string | null> {

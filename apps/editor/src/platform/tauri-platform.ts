@@ -167,6 +167,37 @@ export class TauriPlatform implements Platform {
     return picked ?? null;
   }
 
+  async pickRecordingListExport(suggested: string): Promise<string | null> {
+    const picked = await save({
+      title: t('recordings.saveListTitle'),
+      defaultPath: suggested,
+      filters: [{ name: t('translations.files'), extensions: ['xlsx'] }],
+    });
+    return picked ?? null;
+  }
+
+  exportRecordingList(table: SheetTable, path: string): Promise<string> {
+    // The same Excel writer as the translation table; the table names its own sheet.
+    return invoke<string>('export_translation_table', { table, path });
+  }
+
+  async pickRecordingsFolder(start: string): Promise<string | null> {
+    const picked = await open({
+      title: t('recordings.folderTitle'),
+      directory: true,
+      multiple: false,
+      defaultPath: start,
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  listRecordings(
+    folder: string,
+    extensions: string[],
+  ): Promise<Array<{ path: string; name: string }>> {
+    return invoke('list_recordings', { folder, extensions });
+  }
+
   async pickScriptFile(): Promise<string | null> {
     const picked = await open({
       title: t('script.openTitle'),

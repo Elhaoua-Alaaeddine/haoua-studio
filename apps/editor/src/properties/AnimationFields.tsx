@@ -1,8 +1,9 @@
-import type {
-  AnimationDirection,
-  AnimationEffect,
-  AnimationSpec,
-  CourseObject,
+import {
+  type AnimationDirection,
+  type AnimationEffect,
+  type AnimationSpec,
+  type CourseObject,
+  plainText,
 } from '@haoua/course-format';
 import {
   ANIMATION_PRESETS,
@@ -32,8 +33,13 @@ export function AnimationFields({
   object: CourseObject;
   address: ObjectAddress;
 }) {
-  const { course, commit } = useEditor();
+  const { course, commit, slideId, current } = useEditor();
   const presetId = useId();
+  const startsId = useId();
+  // Re-read with the course: the slide's script, and whether it has recordings.
+  void current;
+  const segments = slideId ? course.segments(slideId) : [];
+  const tied = object.startsWith;
   const set = (animations: AnimationSpec[]) =>
     commit(() => course.setAnimations(address, animations));
   const change = (kind: AnimationSpec['kind'], next: AnimationSpec | null) =>
@@ -60,12 +66,59 @@ export function AnimationFields({
           ))}
         </NativeSelect>
       </label>
+      {segments.length > 0 && (
+        <div className="grid gap-2">
+          <label htmlFor={startsId} className="grid gap-1 text-xs">
+            <span className="text-muted-foreground">{t('timing.startsWith')}</span>
+            <NativeSelect
+              id={startsId}
+              value={tied?.segment ?? ''}
+              onChange={(event) => {
+                const segment = event.target.value;
+                commit(() =>
+                  course.setStartsWith(address, segment ? { segment, offsetMs: 0 } : null),
+                );
+              }}
+            >
+              <option value="">{t('timing.ownTime')}</option>
+              {segments.map((segment) => (
+                <option key={segment.id} value={segment.code}>
+                  {t('timing.segment', {
+                    code: segment.code,
+                    text: plainText(segment.text.en || segment.text.ar).slice(0, 40),
+                  })}
+                </option>
+              ))}
+            </NativeSelect>
+          </label>
+          {tied && (
+            <NumberField
+              label={t('timing.offset')}
+              value={tied.offsetMs / 1000}
+              min={-60}
+              max={60}
+              unit="s"
+              onCommit={(value) =>
+                value !== null &&
+                commit(() =>
+                  course.setStartsWith(address, {
+                    segment: tied.segment,
+                    offsetMs: Math.round(value * 1000),
+                  }),
+                )
+              }
+            />
+          )}
+          <p className="text-muted-foreground text-xs">{t('timing.help')}</p>
+        </div>
+      )}
       {(['entrance', 'exit'] as const).map((kind) => (
         <AnimationRow
           key={kind}
           kind={kind}
           spec={object.animations.find((spec) => spec.kind === kind) ?? null}
           hasText={hasText}
+          hasScript={segments.length > 0}
           onChange={(next) => change(kind, next)}
         />
       ))}
@@ -77,11 +130,13 @@ function AnimationRow({
   kind,
   spec,
   hasText,
+  hasScript,
   onChange,
 }: {
   kind: AnimationSpec['kind'];
   spec: AnimationSpec | null;
   hasText: boolean;
+  hasScript: boolean;
   onChange(spec: AnimationSpec | null): void;
 }) {
   const effectId = useId();
@@ -158,6 +213,16 @@ function AnimationRow({
               onChange(on ? { ...rest, byParagraph: { stepMs: 700 } } : rest);
             }}
           />
+          {spec.byParagraph && hasScript && (
+            <CheckboxField
+              label={t('timing.bySegment')}
+              checked={!!spec.byParagraph.bySegment}
+              onChange={(on) => {
+                const { bySegment: _bySegment, ...parts } = spec.byParagraph ?? { stepMs: 700 };
+                onChange({ ...spec, byParagraph: on ? { ...parts, bySegment: true } : parts });
+              }}
+            />
+          )}
           {spec.byParagraph && (
             <NumberField
               label={t('animation.step')}

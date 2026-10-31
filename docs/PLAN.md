@@ -451,3 +451,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - ADR 0018 and decision 43 are Decided.
   - Stage M is built (ADR 0019, decision 44, Proposed): Phosphor icons with a searchable picker, recoloured by colour roles; icon motion (sway, pulse, float, draw-on, swap); the illustration format with named parts, pivots and part motion (adding spin and blink, which the agreed eye needs); icons and illustrations on the timeline like any object; Phosphor's MIT notice in packages with icons; `docs/licences.md`. Schema 6.
   - The designer's spec is `docs/guides/illustration-spec.md`, with the twelve agreed on 21 Oct. No designer is arranged yet: the library has two placeholders of our own, marked as such, and "Designer delivers the first 12 illustrations" is in "Before team rollout".
+- **31 Oct 2026 (stage N):**
+  - ADR 0019 and decision 44 are Decided, with both choices confirmed: new icons and illustrations start decorative, and illustrations never contain words.
+  - Stage N is built (ADR 0020, decision 45, Proposed): the recording list, the folder import with its unmatched list, clips on the timeline with segment marks, objects and points timed to their segments in each language, the Start overlay, captions with a CC button and WebVTT in packages. Schema 7.
+  - The studio's file naming isn't known yet: ours is used, the patterns are in `recording-names.json`, and "tell Claude Code the studio's file naming" and a test with real recordings are in "Before team rollout".

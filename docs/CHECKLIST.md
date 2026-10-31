@@ -128,6 +128,9 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Designer delivers the first 12 illustrations to `docs/guides/illustration-spec.md`, with copyright assigned to us in writing; each gets its row in `docs/licences.md` and replaces the placeholders in the library
 - [ ] Icons and illustrations by hand (stage M): the picker's search and arrow keys, outline and filled, colour roles, each motion on the stage and with the playhead; an icon and a placeholder illustration in a published course on the real LMS and SCORM Cloud, in English and Arabic, with Windows' "Show animations" on and off; the zip has `licences/phosphor-icons.txt`
 - [ ] Draw-on and blink in Safari on a real Apple device (WebKit passes in our tests)
+- [ ] Tell Claude Code the voice studio's file naming, so it can be added to `packages/schema/src/recording-names.json` (stage N)
+- [ ] A test with real recordings from the studio (stage N): export the recording list and open it in Excel; import the folder; check the clips' lengths, the points entering with their segments in English and Arabic, the captions' timing, and a language switch mid-slide; then in a published course on the real LMS and SCORM Cloud, the Start overlay when the course opens without a click, sound in WebView2, Chrome, Edge and Safari, and the WebVTT files in the zip
+- [ ] A native speaker checks the new Arabic player labels: ابدأ (Start) and التسميات التوضيحية (Captions)
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
@@ -174,12 +177,12 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] (Later) MCP server bundled with Haoua, so AI apps on the same computer can edit an open project
 
 ### Voiceovers and captions (recorded elsewhere; Haoua never generates audio)
-- [ ] Audio playback per slide and per layer in the player (moved from Phase 3), with a Start overlay when the browser blocks sound
-- [ ] Recording list export (Excel) for the voice studio: segment ID, English and Arabic text, file name to use
-- [ ] Recording folder import: clips matched to segments by file name (our convention, ranges such as S04_02-03_en.mp3, plus the studio's existing pattern) and placed on their slide or layer
-- [ ] Animations tied to clip starts, not fixed seconds, so the Arabic version re-times itself to the Arabic audio; clips and clip-tied starts shown on the same timeline
-- [ ] Unmatched files and segments without audio listed after import
-- [ ] Captions from each clip's script text, split into readable lines, in both languages
+- [x] Audio playback per slide and per layer in the player (moved from Phase 3), with a Start overlay when the browser blocks sound (stage N, ADR 0020; a language switch carries on from the segment being heard)
+- [x] Recording list export (Excel) for the voice studio: segment ID, English and Arabic text, file name to use
+- [x] Recording folder import: clips matched to segments by file name (our convention, ranges such as S04_02-03_en.mp3, plus the studio's existing pattern) and placed on their slide or layer (stage N: placed on the base layer; the studio's pattern goes in `recording-names.json` once it is known, Before team rollout)
+- [x] Animations tied to clip starts, not fixed seconds, so the Arabic version re-times itself to the Arabic audio; clips and clip-tied starts shown on the same timeline (points enter as their segments are heard)
+- [x] Unmatched files and segments without audio listed after import
+- [x] Captions from each clip's script text, split into readable lines, in both languages (a CC button in the bar; WebVTT in the package)
 
 ## Phase 2: quizzes, advanced layers, states, animations
 

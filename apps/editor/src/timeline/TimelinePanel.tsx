@@ -1,5 +1,12 @@
-import type { CourseObject, CuePoint, Layer } from '@haoua/course-format';
-import { PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
+import {
+  type AudioClip,
+  type CourseObject,
+  type CuePoint,
+  type Layer,
+  resolveLayerTiming,
+  segmentStartMs,
+} from '@haoua/course-format';
+import { Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -38,6 +45,8 @@ type Drag =
     }
   | { kind: 'duration'; x: number; value: number }
   | { kind: 'cue'; cueId: string; x: number; value: number }
+  | { kind: 'clip'; clipId: string; x: number; value: number }
+  | { kind: 'mark'; clipId: string; index: number; x: number; value: number }
   | { kind: 'scrub' };
 
 /** What a drag shows while it lasts, before it is committed. */
@@ -48,6 +57,31 @@ interface Live {
   endMs?: number | null;
   durationMs?: number;
   atMs?: number;
+  clipId?: string;
+  /** A segment mark being dragged, by its index in the clip. */
+  markIndex?: number;
+}
+
+/** A clip as a drag shows it: moved, or with one of its segment marks moved. */
+function liveClip(clip: AudioClip, live: Live): AudioClip {
+  if (live.markIndex !== undefined && live.atMs !== undefined) {
+    const at = live.atMs;
+    const index = live.markIndex;
+    return {
+      ...clip,
+      segments: clip.segments.map((segment, i) =>
+        i === index ? { ...segment, atMs: at } : segment,
+      ),
+    };
+  }
+  return live.startMs !== undefined ? { ...clip, startMs: live.startMs } : clip;
+}
+
+/** How far a segment mark can go: between its neighbours, at least `MIN` from each. */
+function markRange(clip: AudioClip, index: number): [number, number] {
+  const before = clip.segments[index - 1]?.atMs ?? 0;
+  const after = clip.segments[index + 1]?.atMs ?? clip.durationMs;
+  return [before + MIN, after - MIN];
 }
 
 function layerOf(slide: { base: Layer; layers: Layer[] }, layerId: string): Layer {
@@ -62,8 +96,19 @@ function layerOf(slide: { base: Layer; layers: Layer[] }, layerId: string): Laye
  * the playhead (Alt for none), or moved with the arrow keys: 0.1 s, or 1 s with Shift.
  */
 export function TimelinePanel() {
-  const { current, course, slideId, layerId, selection, select, commit, playhead, setPlayhead } =
-    useEditor();
+  const {
+    current,
+    course,
+    slideId,
+    layerId,
+    selection,
+    select,
+    commit,
+    playhead,
+    setPlayhead,
+    language,
+    assetUrl,
+  } = useEditor();
   const slide = current.slides.find((candidate) => candidate.id === slideId);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -72,11 +117,20 @@ export function TimelinePanel() {
   const frame = useRef<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
 
-  const layer = slide ? layerOf(slide, layerId) : null;
-  const isBase = !!slide && layer?.id === slide.base.id;
-  const durationMs =
-    live?.durationMs ??
-    (slide && layer ? (isBase ? slide.durationMs : (layer.durationMs ?? 5000)) : 5000);
+  const stored = slide ? layerOf(slide, layerId) : null;
+  const isBase = !!slide && stored?.id === slide.base.id;
+  // As it plays in the language being edited: tied objects follow that language's audio.
+  const layer =
+    slide && stored
+      ? resolveLayerTiming(stored, language, isBase ? slide.durationMs : undefined)
+      : null;
+  const clips: AudioClip[] = (layer?.audio ?? [])
+    .filter((clip) => clip.language === language)
+    .map((clip) => (live?.clipId === clip.id ? liveClip(clip, live) : clip));
+  const durationMs = Math.max(
+    live?.durationMs ?? layer?.durationMs ?? 5000,
+    ...clips.map((clip) => clip.startMs + clip.durationMs),
+  );
   const cues: CuePoint[] = (layer?.cuePoints ?? []).map((cue) =>
     live?.cueId === cue.id && live.atMs !== undefined ? { ...cue, atMs: live.atMs } : cue,
   );
@@ -97,8 +151,23 @@ export function TimelinePanel() {
       frame.current = requestAnimationFrame(tick);
     };
     frame.current = requestAnimationFrame(tick);
+    // The language's recordings play along, from the playhead (stage N).
+    const from = playhead ?? 0;
+    const sounds: HTMLAudioElement[] = [];
+    const timers = clips.flatMap((clip) => {
+      if (clip.startMs + clip.durationMs <= from) return [];
+      const play = () => {
+        const sound = new Audio(assetUrl(clip.asset));
+        sound.currentTime = Math.max(0, from - clip.startMs) / 1000;
+        sounds.push(sound);
+        void sound.play().catch(() => {});
+      };
+      return [setTimeout(play, Math.max(0, clip.startMs - from))];
+    });
     return () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
+      for (const timer of timers) clearTimeout(timer);
+      for (const sound of sounds) sound.pause();
     };
   }, [playing, durationMs, setPlayhead]);
 
@@ -116,6 +185,31 @@ export function TimelinePanel() {
 
   const address = (objectId: string) => ({ slideId: slide.id, layerId: layer.id, objectId });
 
+  /**
+   * New timing for an object, in the language being edited. One tied to a segment keeps
+   * following it: its offset from the segment changes, so the other language moves with its
+   * own recording.
+   */
+  const commitTiming = (object: CourseObject, range: CourseObject['timeline']) => {
+    course.setTiming(address(object.id), range);
+    const tied = object.startsWith;
+    const heard = tied ? segmentStartMs(layer, tied.segment, language) : null;
+    if (tied && heard !== null) {
+      course.setStartsWith(address(object.id), {
+        segment: tied.segment,
+        offsetMs: range.startMs - heard,
+      });
+    }
+  };
+
+  /** Sets where a clip's segment starts; the others keep theirs. */
+  const setMark = (clip: AudioClip, index: number, atMs: number) => {
+    const [low, high] = markRange(clip, index);
+    const marks = clip.segments.slice(1).map((segment) => segment.atMs);
+    marks[index - 1] = Math.max(low, Math.min(high, atMs));
+    course.updateClip(clip.id, { marks });
+  };
+
   /** Where a dragged time lands: the nearest other edge, cue point or the playhead. */
   const snap = (value: number, skip: string | null, alt: boolean) => {
     if (alt) return value;
@@ -125,6 +219,10 @@ export function TimelinePanel() {
       ...cues.map((cue) => cue.atMs),
       ...(playhead !== null ? [playhead] : []),
     ];
+    for (const clip of clips) {
+      targets.push(clip.startMs, clip.startMs + clip.durationMs);
+      for (const segment of clip.segments) targets.push(clip.startMs + segment.atMs);
+    }
     for (const object of layer.objects) {
       if (object.id === skip) continue;
       targets.push(object.timeline.startMs, object.timeline.endMs ?? durationMs);
@@ -155,6 +253,20 @@ export function TimelinePanel() {
       setLive({
         cueId: drag.cueId,
         atMs: Math.max(0, snap(drag.value + delta, null, event.altKey)),
+      });
+    } else if (drag.kind === 'clip') {
+      setLive({
+        clipId: drag.clipId,
+        startMs: Math.max(0, snap(drag.value + delta, null, event.altKey)),
+      });
+    } else if (drag.kind === 'mark') {
+      const clip = clips.find((candidate) => candidate.id === drag.clipId);
+      if (!clip) return;
+      const [low, high] = markRange(clip, drag.index);
+      setLive({
+        clipId: drag.clipId,
+        markIndex: drag.index,
+        atMs: Math.max(low, Math.min(high, drag.value + delta)),
       });
     } else {
       const length = drag.endMs - drag.startMs;
@@ -188,9 +300,14 @@ export function TimelinePanel() {
           course.setTimelineDuration(slide.id, layer.id, live.durationMs);
         } else if (drag.kind === 'cue' && live.atMs !== undefined) {
           course.updateCuePoint(slide.id, layer.id, drag.cueId, { atMs: live.atMs });
-        } else if (drag.kind !== 'scrub' && drag.kind !== 'duration' && drag.kind !== 'cue') {
+        } else if (drag.kind === 'clip' && live.startMs !== undefined) {
+          course.updateClip(drag.clipId, { startMs: live.startMs });
+        } else if (drag.kind === 'mark' && live.atMs !== undefined) {
+          const clip = (layer.audio ?? []).find((candidate) => candidate.id === drag.clipId);
+          if (clip) setMark(clip, drag.index, live.atMs);
+        } else if (drag.kind === 'move' || drag.kind === 'start' || drag.kind === 'end') {
           const object = layer.objects.find((candidate) => candidate.id === drag.objectId);
-          if (object) course.setTiming(address(object.id), timing(object));
+          if (object) commitTiming(object, timing(object));
         }
       });
     }
@@ -219,7 +336,7 @@ export function TimelinePanel() {
       const { startMs, endMs } = object.timeline;
       if (part === 'end' && event.key === 'End') {
         event.preventDefault();
-        commit(() => course.setTiming(address(object.id), { startMs, endMs: null }));
+        commit(() => commitTiming(object, { startMs, endMs: null }));
         return;
       }
       const by = step(event);
@@ -228,17 +345,17 @@ export function TimelinePanel() {
       commit(() => {
         if (part === 'move') {
           const start = Math.max(0, startMs + by);
-          course.setTiming(address(object.id), {
+          commitTiming(object, {
             startMs: start,
             endMs: endMs === null ? null : start + (end - startMs),
           });
         } else if (part === 'start') {
-          course.setTiming(address(object.id), {
+          commitTiming(object, {
             startMs: Math.max(0, Math.min(end - MIN, startMs + by)),
             endMs,
           });
         } else {
-          course.setTiming(address(object.id), {
+          commitTiming(object, {
             startMs,
             endMs: Math.max(startMs + MIN, end + by),
           });
@@ -352,6 +469,59 @@ export function TimelinePanel() {
             ))}
           </div>
 
+          {clips.length > 0 && (
+            <div className="contents">
+              <div className="truncate border-b px-2 py-1 font-medium text-xs">
+                {t('timeline.audio', {
+                  language: t(language === 'ar' ? 'script.arabic' : 'script.english'),
+                })}
+              </div>
+              <div className="relative h-7 border-b" style={{ width }}>
+                {clips.map((clip) => (
+                  <ClipBar
+                    key={clip.id}
+                    clip={clip}
+                    durationMs={durationMs}
+                    onPointerDown={(event) =>
+                      begin(event, {
+                        kind: 'clip',
+                        clipId: clip.id,
+                        x: event.clientX,
+                        value: clip.startMs,
+                      })
+                    }
+                    onKey={(event) => {
+                      if (event.key === 'Delete') {
+                        event.preventDefault();
+                        commit(() => course.removeClip(clip.id));
+                        return;
+                      }
+                      const by = step(event);
+                      if (by !== null)
+                        commit(() =>
+                          course.updateClip(clip.id, { startMs: Math.max(0, clip.startMs + by) }),
+                        );
+                    }}
+                    onMarkPointerDown={(event, index) =>
+                      begin(event, {
+                        kind: 'mark',
+                        clipId: clip.id,
+                        index,
+                        x: event.clientX,
+                        value: clip.segments[index]?.atMs ?? 0,
+                      })
+                    }
+                    onMarkKey={(event, index) => {
+                      const by = step(event);
+                      const at = clip.segments[index]?.atMs;
+                      if (by !== null && at !== undefined)
+                        commit(() => setMark(clip, index, at + by));
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
           {rows.length === 0 && (
             <p className="col-span-2 px-3 py-2 text-muted-foreground text-sm">
               {t('timeline.empty')}
@@ -390,6 +560,11 @@ export function TimelinePanel() {
                       picked && 'bg-primary/45',
                     )}
                     style={{ left: px(startMs), width: Math.max(4, px(end - startMs)) }}
+                    title={
+                      object.startsWith
+                        ? t('timeline.tied', { segment: object.startsWith.segment })
+                        : undefined
+                    }
                     onKeyDown={keyBar(object, 'move')}
                     onFocus={() => select([object.id])}
                     onPointerDown={(event) =>
@@ -403,6 +578,12 @@ export function TimelinePanel() {
                       })
                     }
                   >
+                    {object.startsWith && (
+                      <Link2Icon
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-y-0 end-2 my-auto size-3 text-primary"
+                      />
+                    )}
                     {entrance && (
                       <span
                         aria-hidden="true"
@@ -559,6 +740,71 @@ function CueMarker({
         >
           {cue.name}
         </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * A recording on the audio row (stage N): drag or arrow keys to move it, Delete to take it
+ * off the slide. Each segment after the first has a mark where it starts, estimated from its
+ * text until the author moves it; the captions and anything tied to the segment follow.
+ */
+function ClipBar({
+  clip,
+  durationMs,
+  onPointerDown,
+  onKey,
+  onMarkPointerDown,
+  onMarkKey,
+}: {
+  clip: AudioClip;
+  durationMs: number;
+  onPointerDown(event: ReactPointerEvent): void;
+  onKey(event: KeyboardEvent): void;
+  onMarkPointerDown(event: ReactPointerEvent, index: number): void;
+  onMarkKey(event: KeyboardEvent, index: number): void;
+}) {
+  const end = clip.startMs + clip.durationMs;
+  return (
+    <div
+      role="slider"
+      tabIndex={0}
+      aria-label={t('timeline.clip', { name: clip.name })}
+      aria-valuemin={0}
+      aria-valuemax={durationMs}
+      aria-valuenow={clip.startMs}
+      aria-valuetext={t('timeline.barValue', { from: seconds(clip.startMs), to: seconds(end) })}
+      title={t('timeline.clipHint', { name: clip.name })}
+      className="absolute top-1 bottom-1 flex cursor-grab items-center overflow-hidden rounded-sm bg-emerald-500/30 outline-none ring-emerald-700 focus-visible:ring-2"
+      style={{ left: px(clip.startMs), width: Math.max(4, px(clip.durationMs)) }}
+      onPointerDown={onPointerDown}
+      onKeyDown={onKey}
+    >
+      <span className="pointer-events-none truncate px-1 text-[10px]" dir="ltr">
+        {clip.name}
+      </span>
+      {clip.segments.map((segment, index) =>
+        index === 0 ? null : (
+          <span
+            key={segment.code}
+            role="slider"
+            tabIndex={0}
+            aria-label={t('timeline.mark', { code: segment.code })}
+            aria-valuemin={0}
+            aria-valuemax={clip.durationMs}
+            aria-valuenow={segment.atMs}
+            aria-valuetext={seconds(clip.startMs + segment.atMs)}
+            title={t('timeline.markHint', { code: segment.code })}
+            className="absolute inset-y-0 w-1 cursor-ew-resize bg-emerald-700 outline-none focus-visible:ring-2"
+            style={{ left: px(segment.atMs) }}
+            onPointerDown={(event) => onMarkPointerDown(event, index)}
+            onKeyDown={(event) => {
+              event.stopPropagation();
+              onMarkKey(event, index);
+            }}
+          />
+        ),
       )}
     </div>
   );
