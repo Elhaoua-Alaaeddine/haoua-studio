@@ -1,7 +1,7 @@
 # 0019. Icons, illustrations and their motion
 
 Date: 2026-10-30
-Status: Proposed
+Status: Decided (user, 31 Oct 2026, after stage M)
 
 ## Context
 

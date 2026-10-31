@@ -32,13 +32,21 @@ export function readAnimations(value: unknown): AnimationSpec[] {
     const direction = DIRECTIONS.find((candidate) => candidate === spec.direction) ?? 'bottom';
     const durationMs =
       typeof spec.durationMs === 'number' && spec.durationMs > 0 ? spec.durationMs : 500;
-    const step = (spec.byParagraph as { stepMs?: unknown } | undefined)?.stepMs;
+    const parts = spec.byParagraph as { stepMs?: unknown; bySegment?: unknown } | undefined;
+    const step = parts?.stepMs;
     out.push({
       kind,
       effect,
       direction,
       durationMs,
-      ...(typeof step === 'number' && step >= 0 ? { byParagraph: { stepMs: step } } : {}),
+      ...(typeof step === 'number' && step >= 0
+        ? {
+            byParagraph: {
+              stepMs: step,
+              ...(parts?.bySegment === true ? { bySegment: true } : {}),
+            },
+          }
+        : {}),
     });
   }
   // One entrance and one exit at most: the first of each.

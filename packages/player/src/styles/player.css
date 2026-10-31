@@ -203,6 +203,75 @@ ol.haoua-list {
   gap: 8px;
 }
 
+/* Captions (stage N): pressed while they show. */
+.haoua-bar .haoua-cc {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.haoua-bar .haoua-cc[aria-pressed="true"] {
+  background: var(--haoua-accent, #1e40af);
+  border-color: var(--haoua-accent, #1e40af);
+  color: #ffffff;
+}
+
+/* Under the slide's content, inside the stage so it scales with the slide. */
+.haoua-captions {
+  position: absolute;
+  inset-inline: 10%;
+  inset-block-end: 4%;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  font-size: 30px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.haoua-captions[hidden] {
+  display: none;
+}
+
+.haoua-caption-line {
+  padding-block: 2px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  background: rgb(17 24 39 / 0.82);
+  color: #ffffff;
+}
+
+/* The Start overlay, when the browser blocks sound until the learner clicks. */
+.haoua-start {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(17 24 39 / 0.55);
+}
+
+.haoua-start-button {
+  min-block-size: 64px;
+  padding-inline: 40px;
+  border: 0;
+  border-radius: 32px;
+  background: var(--haoua-accent, #1e40af);
+  color: #ffffff;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.haoua-start-button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
 .haoua-nav {
   display: flex;
   gap: 8px;

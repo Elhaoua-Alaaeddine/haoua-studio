@@ -439,6 +439,8 @@
   "labels.resumeNo": "Answer: start over",
   "labels.answerCorrect": "Read out with the ✓ on a right answer",
   "labels.answerIncorrect": "Read out with the ✗ on a wrong answer",
+  "labels.start": "The Start button, when the browser waits for a click before playing sound",
+  "labels.captions": "The CC button, which shows and hides captions",
   "menu.stage": "Stage",
   "menu.slides": "Slide",
   "menu.layers": "Layer",

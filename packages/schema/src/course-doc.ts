@@ -32,6 +32,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { readClip, type StoredClip, slideClips } from './clips';
 import { cloneWithIds, collectEntityIds } from './clone';
 import {
   DEFAULT_PUBLISH,
@@ -540,6 +541,7 @@ export class CourseDoc {
   removeSlide(slideId: string): void {
     this.transact(() => {
       for (const segmentId of this.segmentIds(slideId)) this.removeSegment(segmentId);
+      for (const clip of this.clips(slideId)) this.roots.clips.delete(clip.id);
       this.roots.slides.delete(slideId);
       removeId(this.roots.slideOrder, slideId);
     });
@@ -795,6 +797,62 @@ export class CourseDoc {
     return segment;
   }
 
+  // Voiceover clips (stage N) ----------------------------------------------------------------
+
+  /** A slide's clips, earliest first. */
+  clips(slideId: string): StoredClip[] {
+    return slideClips(this.roots, slideId);
+  }
+
+  clip(clipId: string): StoredClip {
+    const entity = this.roots.clips.get(clipId);
+    const clip = entity ? readClip(entity) : null;
+    if (!clip)
+      throw new Error('That recording is no longer in the course. It may have been removed.');
+    return clip;
+  }
+
+  addClip(init: Omit<StoredClip, 'id'>): string {
+    return this.transact(() => {
+      const id = this.createId();
+      this.roots.clips.set(id, new Y.Map<unknown>(Object.entries(plain({ ...init, id }))));
+      return id;
+    });
+  }
+
+  /** Moves a clip, puts it on another layer, or sets where its segments start in it. */
+  updateClip(
+    clipId: string,
+    patch: Partial<
+      Pick<StoredClip, 'startMs' | 'layerId' | 'marks' | 'durationMs' | 'asset' | 'name'>
+    >,
+  ): void {
+    this.transact(() => {
+      this.clip(clipId);
+      const entity = this.roots.clips.get(clipId) as YEntity;
+      for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) continue;
+        entity.set(key, key === 'startMs' ? Math.max(0, value as number) : plain(value));
+      }
+    });
+  }
+
+  removeClip(clipId: string): void {
+    this.transact(() => this.roots.clips.delete(clipId));
+  }
+
+  /** Ties an object's start to a segment of the script (stage N), or unties it with null. */
+  setStartsWith(
+    address: ObjectAddress,
+    startsWith: { segment: string; offsetMs: number } | null,
+  ): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      if (startsWith) object.set('startsWith', plain(startsWith));
+      else object.delete('startsWith');
+    });
+  }
+
   /** Every segment code in the course. */
   segmentCodes(): string[] {
     return [...this.roots.segments.values()].map((segment) => getString(segment, 'code'));
@@ -990,6 +1048,9 @@ export class CourseDoc {
         throw new Error('The base layer is the slide itself and can’t be deleted.');
       }
       const slide = this.slide(slideId);
+      for (const clip of this.clips(slideId)) {
+        if (clip.layerId === layerId) this.roots.clips.delete(clip.id);
+      }
       requireEntity(slide, 'layers', 'layers').delete(layerId);
       removeId(requireArray(slide, 'layerOrder', 'layer order'), layerId);
       // A question or result that showed this layer now shows none.

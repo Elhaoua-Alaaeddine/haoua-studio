@@ -83,6 +83,14 @@ function between(from: Pose, to: Pose, progress: number): Pose {
   };
 }
 
+/**
+ * When a part enters, after the object appears: each `stepMs` after the one before, or, for
+ * points that enter with their script segments (stage N), when its segment is heard.
+ */
+export function partDelay(parts: NonNullable<AnimationSpec['byParagraph']>, index: number): number {
+  return parts.delaysMs?.[index] ?? index * parts.stepMs;
+}
+
 const easeOut = (p: number) => 1 - (1 - p) ** 2;
 const easeIn = (p: number) => p ** 2;
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
@@ -111,7 +119,7 @@ export function poseAt(object: CourseObject, t: number, context: PoseContext, pa
     // By paragraph, the box itself stays put; each part enters in turn.
     const applies = byParagraph ? part !== undefined : part === undefined;
     if (applies) {
-      const delay = byParagraph && part !== undefined ? part * byParagraph.stepMs : 0;
+      const delay = byParagraph && part !== undefined ? partDelay(byParagraph, part) : 0;
       const progress = clamp((t - startMs - delay) / entrance.durationMs);
       if (progress < 1) pose = between(edgePose(entrance, rect, context), REST, easeOut(progress));
     }
@@ -184,11 +192,11 @@ export function playAnimation(
     transform: transform(pose, rotation) || 'none',
   });
   if (spec.kind === 'entrance' && spec.byParagraph) {
-    const step = spec.byParagraph.stepMs;
+    const parts = spec.byParagraph;
     textParts(element).forEach((part, index) => {
       part.animate([frame(edge), frame(REST)], {
         duration: spec.durationMs,
-        delay: index * step,
+        delay: partDelay(parts, index),
         easing: 'ease-out',
         fill: 'backwards',
       });

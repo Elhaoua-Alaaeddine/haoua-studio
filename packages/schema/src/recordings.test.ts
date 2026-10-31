@@ -1,0 +1,258 @@
+import type { RichText } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { toCourseJson } from './export';
+import {
+  matchRecordings,
+  placeRecordings,
+  segmentsWithoutAudio,
+  timeTextToRecordings,
+} from './recording-import';
+import {
+  RECORDING_NAMING,
+  readRecordingName,
+  recordingCodes,
+  recordingFileName,
+  recordingListTable,
+} from './recordings';
+import { newTestCourse } from './test-utils';
+
+const paragraph = (text: string): RichText => [
+  { type: 'paragraph', content: [{ type: 'text', text }] },
+];
+
+function courseWithScript() {
+  const { doc, course } = newTestCourse();
+  const first = course.addSlide({ title: { en: 'Welcome' } });
+  const slideId = course.addSlide({ title: { en: 'Phishing', ar: 'التصيّد' } });
+  const texts = [
+    ['Phishing emails pretend to be someone you trust.', 'رسائل التصيّد تنتحل صفة جهة تثق بها.'],
+    ['Check the sender.', 'تحقّق من المرسل.'],
+    ['Never share your password.', 'لا تشارك كلمة المرور أبدًا.'],
+  ] as const;
+  for (const [en, ar] of texts) {
+    course.addSegment(slideId, { kind: 'point', text: { en: paragraph(en), ar: paragraph(ar) } });
+  }
+  return { doc, course, first, slideId, codes: course.segments(slideId).map((s) => s.code) };
+}
+
+describe('recording names', () => {
+  it('read ours: one segment, a range and a whole slide, in either language', () => {
+    expect(readRecordingName('S04_03_en.mp3')).toEqual({
+      slide: 'S04',
+      from: 3,
+      to: 3,
+      language: 'en',
+    });
+    expect(readRecordingName('S04_02-03_AR.MP3')).toEqual({
+      slide: 'S04',
+      from: 2,
+      to: 3,
+      language: 'ar',
+    });
+    expect(readRecordingName('s04_ar.m4a')).toEqual({
+      slide: 'S04',
+      from: null,
+      to: null,
+      language: 'ar',
+    });
+    expect(readRecordingName('S04_03_en.wav')?.from).toBe(3);
+  });
+
+  it('ignore anything else', () => {
+    for (const name of ['S04_03_fr.mp3', 'S04_03_en.txt', 'notes.mp3', 'S04_03-02_en.mp3']) {
+      expect(readRecordingName(name), name).toBeNull();
+    }
+  });
+
+  it('take the studio’s own naming from the settings, without code', () => {
+    const studio = {
+      ...RECORDING_NAMING,
+      languages: { en: ['en', 'English'], ar: ['ar', 'Arabic'] },
+      patterns: [...RECORDING_NAMING.patterns, 'Slide {slideNumber} - Line {n} ({lang})'],
+    };
+    expect(readRecordingName('Slide 4 - Line 3 (Arabic).wav', studio)).toEqual({
+      slide: 'S04',
+      from: 3,
+      to: 3,
+      language: 'ar',
+    });
+    expect(readRecordingName('Slide 4 - Line 3 (Arabic).wav')).toBeNull();
+  });
+
+  it('name the files the recording list asks for', () => {
+    expect(recordingFileName('S04_03', 'en')).toBe('S04_03_en.mp3');
+    expect(recordingFileName('S04_03', 'ar')).toBe('S04_03_ar.mp3');
+  });
+
+  it('cover a range only when every segment in it exists', () => {
+    const { course, slideId, codes } = courseWithScript();
+    const segments = course.segments(slideId);
+    const prefix = codes[0]?.split('_')[0] ?? '';
+    expect(recordingCodes({ slide: prefix, from: 1, to: 2, language: 'en' }, segments)).toEqual(
+      codes.slice(0, 2),
+    );
+    expect(
+      recordingCodes({ slide: prefix, from: null, to: null, language: 'en' }, segments),
+    ).toEqual(codes);
+    expect(recordingCodes({ slide: prefix, from: 2, to: 9, language: 'en' }, segments)).toEqual([]);
+  });
+});
+
+describe('the recording list', () => {
+  it('has a row per segment with both texts and both file names', () => {
+    const { course, slideId, codes } = courseWithScript();
+    const table = recordingListTable(
+      [{ number: 2, title: 'Phishing', segments: course.segments(slideId) }],
+      {
+        sheet: 'Recordings',
+        code: 'Code',
+        slide: 'Slide',
+        text: { en: 'English', ar: 'Arabic' },
+        file: { en: 'English file', ar: 'Arabic file' },
+      },
+    );
+    expect(table.columns.map((column) => column.header)).toEqual([
+      'Code',
+      'Slide',
+      'English',
+      'Arabic',
+      'English file',
+      'Arabic file',
+    ]);
+    expect(table.columns[3]?.rightToLeft).toBe(true);
+    expect(table.rows).toHaveLength(3);
+    expect(table.rows[1]?.map((cell) => cell[0]?.text)).toEqual([
+      codes[1],
+      '2. Phishing',
+      'Check the sender.',
+      'تحقّق من المرسل.',
+      `${codes[1]}_en.mp3`,
+      `${codes[1]}_ar.mp3`,
+    ]);
+  });
+});
+
+describe('importing recordings', () => {
+  function imported() {
+    const setup = courseWithScript();
+    const [one, two, three] = setup.codes;
+    const files = [
+      { path: `C:\\rec\\${one}_en.mp3`, name: `${one}_en.mp3` },
+      {
+        path: `C:\\rec\\${two?.replace(/_(\d+)$/, '_$1-03')}_en.mp3`,
+        name: `${two?.split('_')[0]}_02-03_en.mp3`,
+      },
+      { path: 'C:\\rec\\S01_ar.mp3', name: `${setup.codes[0]?.split('_')[0]}_ar.mp3` },
+      { path: 'C:\\rec\\intro music.mp3', name: 'intro music.mp3' },
+      { path: 'C:\\rec\\S77_01_en.mp3', name: 'S77_01_en.mp3' },
+      { path: `C:\\rec\\${three}_en.mp3`, name: `${three}_en.mp3` },
+    ];
+    return { ...setup, files, match: matchRecordings(setup.course, files) };
+  }
+
+  it('matches files to segments, and lists what didn’t match and why', () => {
+    const { match, slideId, codes } = imported();
+    expect(match.matched.map((m) => [m.name, m.language, m.codes])).toEqual([
+      [`${codes[0]}_en.mp3`, 'en', [codes[0]]],
+      [`${codes[1]?.split('_')[0]}_02-03_en.mp3`, 'en', [codes[1], codes[2]]],
+      [`${codes[0]?.split('_')[0]}_ar.mp3`, 'ar', codes],
+    ]);
+    expect(match.matched.every((m) => m.slideId === slideId)).toBe(true);
+    expect(match.unmatched.map((u) => [u.name, u.reason])).toEqual([
+      ['intro music.mp3', 'name'],
+      [`${codes[2]}_en.mp3`, 'twice'],
+      ['S77_01_en.mp3', 'segments'],
+    ]);
+  });
+
+  it('places clips one after another in script order, and times the text to them', () => {
+    const { doc, course, match, slideId, codes } = imported();
+    const durations: Record<string, number> = { en: 2000, ar: 9000 };
+    placeRecordings(
+      course,
+      match.matched.map((m, i) => ({
+        ...m,
+        asset: `clip${i}.mp3`,
+        durationMs: m.codes.length > 1 && m.language === 'en' ? 3000 : (durations[m.language] ?? 0),
+      })),
+    );
+    const clips = course.clips(slideId);
+    expect(clips.map((clip) => [clip.language, clip.startMs, clip.durationMs])).toEqual([
+      ['en', 0, 2000],
+      ['ar', 0, 9000],
+      ['en', 2000, 3000],
+    ]);
+    expect(segmentsWithoutAudio(course).filter((gap) => gap.slideId === slideId)).toEqual([]);
+
+    // A box built point by point from the script, with Put on slide.
+    const layerId = course.baseLayerId(slideId);
+    const box = course.addObject(slideId, layerId, {
+      type: 'text',
+      name: 'Points',
+      rect: { x: 0, y: 0, width: 500, height: 200 },
+      content: {
+        en: [{ type: 'bulletList', items: course.segments(slideId).map((s) => s.text.en) }],
+        ar: [{ type: 'bulletList', items: course.segments(slideId).map((s) => s.text.ar) }],
+      },
+    });
+    expect(timeTextToRecordings(course, slideId)).toEqual([box]);
+    course.registerAsset({
+      key: 'clip0.mp3',
+      sha256: 'x',
+      ext: 'mp3',
+      mime: 'audio/mpeg',
+      bytes: 1,
+      name: 'S02_01_en.mp3',
+    });
+    const json = toCourseJson(doc);
+    const slide = json.slides.find((s) => s.id === slideId);
+    const object = slide?.base.objects.find((o) => o.id === box);
+    expect(object?.startsWith).toEqual({ segment: codes[0], offsetMs: 0 });
+    expect(object?.animations[0]?.byParagraph?.segments).toEqual({ en: codes, ar: codes });
+    expect(slide?.base.audio?.map((clip) => clip.segments.map((s) => s.code))).toEqual([
+      [codes[0]],
+      codes,
+      [codes[1], codes[2]],
+    ]);
+    // Captions in each clip's language; the clips' files go into the package.
+    expect(slide?.base.audio?.[1]?.captions[0]?.lines.join(' ')).toContain('رسائل التصيّد');
+    expect(json.assets.map((asset) => asset.key)).toEqual(['clip0.mp3']);
+  });
+
+  it('a later import of the same segments replaces their recording', () => {
+    const { course, slideId, codes } = imported();
+    const first = codes[0] ?? '';
+    const place = (asset: string) =>
+      placeRecordings(course, [
+        {
+          path: 'x',
+          name: `${first}_en.mp3`,
+          slideId,
+          language: 'en',
+          codes: [first],
+          asset,
+          durationMs: 1000,
+        },
+      ]);
+    place('old.mp3');
+    place('new.mp3');
+    expect(course.clips(slideId).map((clip) => clip.asset)).toEqual(['new.mp3']);
+  });
+
+  it('removes a slide’s recordings with the slide', () => {
+    const { course, slideId, codes } = imported();
+    placeRecordings(course, [
+      {
+        path: 'x',
+        name: 'n',
+        slideId,
+        language: 'en',
+        codes: [codes[0] ?? ''],
+        asset: 'a',
+        durationMs: 1,
+      },
+    ]);
+    course.removeSlide(slideId);
+    expect(course.clips(slideId)).toEqual([]);
+  });
+});

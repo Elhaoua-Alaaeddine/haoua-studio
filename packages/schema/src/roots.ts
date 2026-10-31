@@ -22,6 +22,8 @@ export interface CourseRoots {
   /** Company details, by ID (stage J2). */
   details: Y.Map<YEntity>;
   detailOrder: Y.Array<string>;
+  /** Voiceover clips, by ID; each names its slide and layer (stage N). */
+  clips: Y.Map<YEntity>;
 }
 
 export function getRoots(doc: Y.Doc): CourseRoots {
@@ -37,6 +39,7 @@ export function getRoots(doc: Y.Doc): CourseRoots {
     segmentOrder: doc.getArray('segmentOrder'),
     details: doc.getMap('details'),
     detailOrder: doc.getArray('detailOrder'),
+    clips: doc.getMap('clips'),
   };
 }
 

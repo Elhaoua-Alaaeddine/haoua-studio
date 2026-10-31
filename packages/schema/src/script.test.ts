@@ -123,8 +123,9 @@ describe('script segments', () => {
       'Courses can have company details and a client profile',
       'Layers have timelines, cue points and animations',
       'Icons and illustrations',
+      'Slides can have voiceovers and captions',
     ]);
-    expect(readSchemaVersion(doc)).toBe(6);
+    expect(readSchemaVersion(doc)).toBe(7);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

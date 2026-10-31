@@ -1,3 +1,4 @@
+import type { AudioClip } from './audio';
 import type { RichText } from './rich-text';
 import type { VectorDrawing } from './vector';
 
@@ -81,7 +82,18 @@ export interface AnimationSpec {
   direction: AnimationDirection;
   durationMs: number;
   /** A text box's paragraphs and list items one after another, this far apart. */
-  byParagraph?: { stepMs: number };
+  byParagraph?: {
+    stepMs: number;
+    /**
+     * Each part enters when its script segment is heard (stage N): the part's segment code in
+     * each language, matched by its text, or null for a part with none, which follows the one
+     * before it by `stepMs`.
+     */
+    bySegment?: boolean;
+    segments?: Partial<Record<Language, Array<string | null>>>;
+    /** Worked out for one language by `resolveObjectTiming`: each part's delay. */
+    delaysMs?: number[];
+  };
 }
 
 /** A named moment on a timeline, which triggers can wait for. */
@@ -127,6 +139,12 @@ interface ObjectBase {
   timeline: TimelineRange;
   animations: AnimationSpec[];
   hiddenAtStart: boolean;
+  /**
+   * Starts with a script segment (stage N): `offsetMs` after the segment is heard, in each
+   * language from that language's recording, so the Arabic re-times itself to the Arabic
+   * audio. Without a recording in a language, `timeline` applies.
+   */
+  startsWith?: { segment: string; offsetMs: number };
 }
 
 interface TextContent {
@@ -382,6 +400,8 @@ export interface Layer {
    */
   durationMs?: number;
   cuePoints?: CuePoint[];
+  /** Voiceover clips on this layer's timeline, in both languages (stage N). */
+  audio?: AudioClip[];
 }
 
 export type SlideKind = 'content' | 'question' | 'result';

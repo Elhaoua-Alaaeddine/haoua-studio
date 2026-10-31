@@ -1,6 +1,7 @@
 export * from './brand-check';
 export * from './check';
 export * from './clipboard';
+export * from './clips';
 export * from './clone';
 export * from './course-doc';
 export * from './defaults';
@@ -15,6 +16,8 @@ export * from './origins';
 export * from './palette';
 export * from './profile';
 export * from './read';
+export * from './recording-import';
+export * from './recordings';
 export * from './reporting-label';
 export * from './rich-text';
 export * from './roots';

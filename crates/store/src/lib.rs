@@ -15,6 +15,7 @@ pub mod log;
 pub mod manifest;
 pub mod paths;
 pub mod read;
+pub mod recordings;
 
 pub use assets::{ImportedAsset, import_asset, import_asset_bytes};
 pub use compaction::{CompactionReport, RETENTION, compact};

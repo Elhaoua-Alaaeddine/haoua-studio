@@ -16,6 +16,8 @@ export const PLAYER_LABEL_KEYS = [
   'resumeNo',
   'answerCorrect',
   'answerIncorrect',
+  'start',
+  'captions',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -40,6 +42,8 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     resumeNo: 'Start over',
     answerCorrect: 'Correct answer',
     answerIncorrect: 'Incorrect answer',
+    start: 'Start',
+    captions: 'Captions',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -56,5 +60,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     resumeNo: 'البدء من جديد',
     answerCorrect: 'إجابة صحيحة',
     answerIncorrect: 'إجابة غير صحيحة',
+    start: 'ابدأ',
+    captions: 'التسميات التوضيحية',
   },
 };

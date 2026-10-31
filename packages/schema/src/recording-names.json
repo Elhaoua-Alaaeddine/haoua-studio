@@ -1,0 +1,13 @@
+{
+  "$comment": "How recordings are named (stage N, ADR 0020). Add the voice studio's own naming to 'patterns' (and its language words to 'languages'); no code changes are needed. Tokens: {slide} is the slide part of a segment code, such as S04; {slideNumber} is the slide's number alone, such as 4; {n} is a segment's number, such as 03; {to} is the last segment of a range; {lang} is a language word. Names are matched without their extension and ignoring capitals; the first pattern that matches wins.",
+  "extensions": ["mp3", "m4a", "wav"],
+  "languages": {
+    "en": ["en"],
+    "ar": ["ar"]
+  },
+  "patterns": ["{slide}_{n}-{to}_{lang}", "{slide}_{n}_{lang}", "{slide}_{lang}"],
+  "recordingList": {
+    "pattern": "{slide}_{n}_{lang}",
+    "extension": "mp3"
+  }
+}

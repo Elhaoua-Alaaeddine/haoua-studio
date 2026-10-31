@@ -9,6 +9,7 @@ import { readContent, readGeometry } from './read';
 import { getEntity, getRoots, type YEntity } from './roots';
 import { newTestCourse } from './test-utils';
 import { createUndoManager } from './undo';
+import { SCHEMA_VERSION } from './version';
 
 function session() {
   const { doc, course } = newTestCourse();
@@ -114,12 +115,17 @@ describe('undo', () => {
   it('never undoes a migration or the course setup', () => {
     const { doc, undo } = session();
     migrateDoc(doc, {
-      target: 6,
+      target: SCHEMA_VERSION + 1,
       migrations: [
-        { to: 6, description: 'test', migrate: (target) => getRoots(target).settings.set('x', 1) },
+        {
+          to: SCHEMA_VERSION + 1,
+          description: 'test',
+          migrate: (target) => getRoots(target).settings.set('x', 1),
+        },
       ],
     });
     expect(undo.canUndo()).toBe(false);
-    expect((getRoots(doc).meta as YEntity).get('schemaVersion')).toBe(6);
+    expect((getRoots(doc).meta as YEntity).get('schemaVersion')).toBe(SCHEMA_VERSION + 1);
+    expect(getRoots(doc).settings.get('x')).toBe(1);
   });
 });

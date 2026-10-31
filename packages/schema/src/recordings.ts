@@ -1,0 +1,167 @@
+import { LANGUAGES, type Language, plainText } from '@haoua/course-format';
+import defaults from './recording-names.json';
+import type { Segment } from './script';
+import type { SheetTable } from './translation-table';
+
+/**
+ * Recording file names (stage N, ADR 0020). Ours are `S04_03_en.mp3` for one segment,
+ * `S04_02-03_en.mp3` for a range and `S04_en.mp3` for a whole slide. The patterns live in
+ * `recording-names.json`, so the voice studio's own naming can be added there later without
+ * changing code.
+ */
+export interface RecordingNaming {
+  extensions: string[];
+  languages: Record<Language, string[]>;
+  patterns: string[];
+  recordingList: { pattern: string; extension: string };
+}
+
+export const RECORDING_NAMING: RecordingNaming = {
+  extensions: defaults.extensions,
+  languages: defaults.languages,
+  patterns: defaults.patterns,
+  recordingList: defaults.recordingList,
+};
+
+/** What a file name says: whose recording it is. */
+export interface RecordingName {
+  /** The slide part of the codes, such as `S04`. */
+  slide: string;
+  /** The first and last segment numbers; both null for a whole slide. */
+  from: number | null;
+  to: number | null;
+  language: Language;
+}
+
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function compile(pattern: string, naming: RecordingNaming): RegExp {
+  const words = (language: Language) =>
+    naming.languages[language].map(literal).sort((a, b) => b.length - a.length);
+  const tokens: Record<string, string> = {
+    slide: '(?<slide>[A-Za-z]*\\d+)',
+    slideNumber: '(?<slideNumber>\\d+)',
+    n: '(?<n>\\d+)',
+    to: '(?<to>\\d+)',
+    lang: `(?:(?<en>${words('en').join('|')})|(?<ar>${words('ar').join('|')}))`,
+  };
+  const source = pattern
+    .split(/(\{\w+\})/)
+    .map((part) => {
+      const token = /^\{(\w+)\}$/.exec(part)?.[1];
+      return token && tokens[token] ? tokens[token] : literal(part);
+    })
+    .join('');
+  return new RegExp(`^${source}$`, 'i');
+}
+
+/** The extension of a file name, lower case, without the dot. */
+function extensionOf(name: string): string {
+  return /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? '';
+}
+
+/** What a recording's file name says, or null when it isn't a recording Haoua knows. */
+export function readRecordingName(
+  fileName: string,
+  naming: RecordingNaming = RECORDING_NAMING,
+): RecordingName | null {
+  const extension = extensionOf(fileName);
+  if (!naming.extensions.includes(extension)) return null;
+  const base = fileName.slice(0, -(extension.length + 1));
+  for (const pattern of naming.patterns) {
+    const groups = compile(pattern, naming).exec(base)?.groups;
+    if (!groups) continue;
+    const slide =
+      groups.slide ??
+      (groups.slideNumber ? `S${String(Number(groups.slideNumber)).padStart(2, '0')}` : null);
+    if (!slide) continue;
+    const from = groups.n === undefined ? null : Number(groups.n);
+    const to = groups.to === undefined ? from : Number(groups.to);
+    if (from !== null && to !== null && to < from) continue;
+    return { slide: slide.toUpperCase(), from, to, language: groups.ar ? 'ar' : 'en' };
+  }
+  return null;
+}
+
+function codeParts(code: string): { slide: string; number: number } | null {
+  const match = /^(.*)_(\d+)$/.exec(code);
+  return match?.[1] && match[2]
+    ? { slide: match[1].toUpperCase(), number: Number(match[2]) }
+    : null;
+}
+
+/**
+ * The segments a recording covers, in script order: one, a range, or every segment of the
+ * slide. Empty when the course has none of them, or when a range has gaps.
+ */
+export function recordingCodes(name: RecordingName, segments: readonly Segment[]): string[] {
+  const ofSlide = segments.filter((segment) => codeParts(segment.code)?.slide === name.slide);
+  if (name.from === null || name.to === null) return ofSlide.map((segment) => segment.code);
+  const wanted: string[] = [];
+  for (let number = name.from; number <= name.to; number++) {
+    const segment = ofSlide.find((candidate) => codeParts(candidate.code)?.number === number);
+    if (!segment) return [];
+    wanted.push(segment.code);
+  }
+  return wanted;
+}
+
+/** The file name the recording list asks for: `S04_03_en.mp3`. */
+export function recordingFileName(
+  code: string,
+  language: Language,
+  naming: RecordingNaming = RECORDING_NAMING,
+): string {
+  const parts = /^(.*)_(\d+)$/.exec(code);
+  const slide = parts?.[1] ?? code;
+  const n = parts?.[2] ?? '';
+  const base = naming.recordingList.pattern
+    .replaceAll('{slide}', slide)
+    .replaceAll('{slideNumber}', String(Number(/\d+/.exec(slide)?.[0] ?? 0)))
+    .replaceAll('{n}', n)
+    .replaceAll('{to}', n)
+    .replaceAll('{lang}', naming.languages[language][0] ?? language);
+  return `${base}.${naming.recordingList.extension}`;
+}
+
+export interface RecordingListLabels {
+  sheet: string;
+  code: string;
+  slide: string;
+  text: Record<Language, string>;
+  file: Record<Language, string>;
+}
+
+/**
+ * The recording list for the voice studio (stage N): a row per segment, in course order,
+ * with its code, its slide, its text in both languages and the file name to give each
+ * recording.
+ */
+export function recordingListTable(
+  slides: ReadonlyArray<{ number: number; title: string; segments: readonly Segment[] }>,
+  labels: RecordingListLabels,
+  naming: RecordingNaming = RECORDING_NAMING,
+): SheetTable {
+  const cell = (text: string) => [{ text }];
+  return {
+    sheet: labels.sheet,
+    columns: [
+      { header: labels.code, width: 12 },
+      { header: labels.slide, width: 24 },
+      ...LANGUAGES.map((language) => ({
+        header: labels.text[language],
+        width: 60,
+        rightToLeft: language === 'ar',
+      })),
+      ...LANGUAGES.map((language) => ({ header: labels.file[language], width: 20 })),
+    ],
+    rows: slides.flatMap((slide) =>
+      slide.segments.map((segment) => [
+        cell(segment.code),
+        cell(slide.title ? `${slide.number}. ${slide.title}` : String(slide.number)),
+        ...LANGUAGES.map((language) => cell(plainText(segment.text[language]))),
+        ...LANGUAGES.map((language) => cell(recordingFileName(segment.code, language, naming))),
+      ]),
+    ),
+  };
+}

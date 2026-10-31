@@ -22,6 +22,7 @@ export class Chrome {
   private readonly previous = button('haoua-previous');
   private readonly submit = button('haoua-submit');
   private readonly next = button('haoua-next');
+  private readonly captions = button('haoua-cc');
   private readonly menuTitle = document.createElement('h2');
   private readonly menuLogo = document.createElement('img');
   private readonly menuClose = button('haoua-menu-close');
@@ -43,9 +44,10 @@ export class Chrome {
     this.counter.className = 'haoua-counter';
     this.counter.setAttribute('aria-hidden', 'true');
 
-    // Reserved for the seekbar, captions, volume and music-mute controls (Phases 2 and 3).
+    // Captions (stage N); the seekbar, volume and music-mute controls come later.
     const media = document.createElement('div');
     media.className = 'haoua-bar-media';
+    media.append(this.captions);
 
     const navigation = document.createElement('div');
     navigation.className = 'haoua-nav';
@@ -90,6 +92,7 @@ export class Chrome {
     this.previous.addEventListener('click', () => this.player.press('previous'));
     this.submit.addEventListener('click', () => this.player.press('submit'));
     this.next.addEventListener('click', () => this.player.press('next'));
+    this.captions.addEventListener('click', () => this.player.toggleCaptions());
 
     this.unsubscribe = player.subscribe(() => this.update());
     this.update();
@@ -212,6 +215,13 @@ export class Chrome {
     // Submit shows on slides that use it and waits for an answer.
     this.submit.hidden = !this.player.hasButton('submit');
     this.submit.disabled = !this.player.canPress('submit');
+
+    // CC: shown when the course has captions; pressed while they show.
+    this.captions.hidden = !this.player.hasCaptions;
+    this.captions.textContent = 'CC';
+    this.captions.setAttribute('aria-label', t('captions'));
+    this.captions.title = t('captions');
+    this.captions.setAttribute('aria-pressed', String(this.player.captionsShown));
 
     this.menuTitle.textContent = course.title[language] || course.title.en;
     const logo = course.settings.logo ? resolveMedia(course.settings.logo, language) : null;

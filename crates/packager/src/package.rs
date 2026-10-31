@@ -98,6 +98,8 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
         .map_err(|_| PackageError::MissingFonts(input.fonts_dir.display().to_string()))?;
     // Phosphor's MIT notice, when the course has icons (stage M).
     crate::licences::add_licences(&input.course_json, &mut files);
+    // Each voiceover's captions as WebVTT too (stage N).
+    crate::captions::add_captions(&input.course_json, &mut files);
     for asset in &input.assets {
         let bytes =
             fs::read(&asset.source).map_err(|_| PackageError::MissingAsset(asset.name.clone()))?;

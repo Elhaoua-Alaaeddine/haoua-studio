@@ -26,6 +26,7 @@ import {
   type VariableType,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { layerAudio, partSegments, slideSegments } from './clips';
 import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
 import { readDetails, resolveDetails } from './details';
@@ -43,6 +44,7 @@ import {
   getString,
   type YEntity,
 } from './roots';
+import type { Segment } from './script';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
 import { readDrawing, readGlyph, readMotion, readParts } from './vectors';
 
@@ -59,7 +61,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
   const palette = readPalette(roots.settings);
   const logos = readLogos(roots.settings);
   const slides = ordered(roots.slideOrder, roots.slides)
-    .map(readSlide)
+    .map((slide) => readSlide(slide, roots))
     .map((slide) => resolveSlideColours(slide, palette))
     .map((slide) => resolveLogoSlots(slide, logos));
   const read = readSettings(roots.settings);
@@ -233,13 +235,16 @@ function readVariable(variable: YEntity): Variable[] {
 
 const SLIDE_KINDS: readonly SlideKind[] = ['content', 'question', 'result'];
 
-function readSlide(slide: YEntity): Slide {
+function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
   const kindValue = getString(slide, 'kind');
   const kind = SLIDE_KINDS.includes(kindValue as SlideKind) ? (kindValue as SlideKind) : 'content';
   const base = getEntity(slide, 'base');
   const layers = children(slide, 'layers', 'layerOrder');
   const question = getEntity(slide, 'question');
   const result = slide.get('result');
+  const slideId = getString(slide, 'id');
+  const segments = slideSegments(roots, slideId);
+  const readLayer = (layer: YEntity) => readLayerOf(layer, roots, slideId, segments);
   return {
     id: getString(slide, 'id'),
     kind,
@@ -261,14 +266,52 @@ function readSlide(slide: YEntity): Slide {
   };
 }
 
-function readLayer(layer: YEntity): Layer {
+function readLayerOf(
+  layer: YEntity,
+  roots: ReturnType<typeof getRoots>,
+  slideId: string,
+  segments: readonly Segment[],
+): Layer {
+  const id = getString(layer, 'id');
+  const audio = layerAudio(roots, slideId, id, segments);
   return {
-    id: getString(layer, 'id'),
+    id,
     name: getString(layer, 'name'),
-    objects: children(layer, 'objects', 'objectOrder').flatMap(readObject),
+    objects: children(layer, 'objects', 'objectOrder')
+      .flatMap(readObject)
+      .map((object) => withPartSegments(object, segments)),
     triggers: children(layer, 'triggers', 'triggerOrder').map(readTrigger),
     durationMs: getNumber(layer, 'durationMs', DEFAULT_LAYER_DURATION_MS),
     cuePoints: readCuePoints(layer.get('cuePoints')),
+    ...(audio.length ? { audio } : {}),
+  };
+}
+
+/**
+ * Points that enter with their segments (stage N): which segment each part of the text is, in
+ * each language, matched by its text.
+ */
+function withPartSegments(object: CourseObject, segments: readonly Segment[]): CourseObject {
+  if (!('content' in object)) return object;
+  const content = object.content;
+  return {
+    ...object,
+    animations: object.animations.map((spec) =>
+      spec.byParagraph?.bySegment
+        ? {
+            ...spec,
+            byParagraph: {
+              ...spec.byParagraph,
+              segments: Object.fromEntries(
+                LANGUAGES.map((language) => [
+                  language,
+                  partSegments(content[language], segments, language),
+                ]),
+              ),
+            },
+          }
+        : spec,
+    ),
   };
 }
 
@@ -308,6 +351,7 @@ function readObject(object: YEntity): CourseObject[] {
       ),
     ),
     hiddenAtStart: getBoolean(object, 'hiddenAtStart', false),
+    ...readStartsWith(object.get('startsWith')),
   };
   const shape = (
     getString(object, 'shape', 'rectangle') === 'ellipse' ? 'ellipse' : 'rectangle'
@@ -377,6 +421,14 @@ function readObject(object: YEntity): CourseObject[] {
       // An object type from a newer editor: leave it out rather than break the course.
       return [];
   }
+}
+
+function readStartsWith(value: unknown): { startsWith?: { segment: string; offsetMs: number } } {
+  if (!value || typeof value !== 'object') return {};
+  const { segment, offsetMs } = value as Record<string, unknown>;
+  if (typeof segment !== 'string' || !segment) return {};
+  const offset = typeof offsetMs === 'number' && Number.isFinite(offsetMs) ? offsetMs : 0;
+  return { startsWith: { segment, offsetMs: offset } };
 }
 
 function logoField(object: YEntity): { logo?: 'client' | 'ours' } {
@@ -457,6 +509,7 @@ function referencedAssets(
   for (const slide of slides) {
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) if (object.type === 'image') collect(object.media);
+      for (const clip of layer.audio ?? []) keys.add(clip.asset);
     }
   }
   return [...keys].flatMap((key) => {

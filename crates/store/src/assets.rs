@@ -13,7 +13,8 @@ use sha2::{Digest, Sha256};
 use crate::error::{Result, StoreError};
 use crate::manifest::ASSETS_DIR;
 
-/// File types Phase 1 accepts, with the extension they are stored under and their MIME type.
+/// File types Haoua accepts, with the extension they are stored under and their MIME type:
+/// pictures, and voiceover recordings since stage N.
 const TYPES: &[(&str, &str, &str)] = &[
     ("png", "png", "image/png"),
     ("jpg", "jpg", "image/jpeg"),
@@ -21,6 +22,9 @@ const TYPES: &[(&str, &str, &str)] = &[
     ("gif", "gif", "image/gif"),
     ("webp", "webp", "image/webp"),
     ("svg", "svg", "image/svg+xml"),
+    ("mp3", "mp3", "audio/mpeg"),
+    ("m4a", "m4a", "audio/mp4"),
+    ("wav", "wav", "audio/wav"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

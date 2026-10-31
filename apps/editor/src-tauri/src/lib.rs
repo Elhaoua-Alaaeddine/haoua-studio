@@ -7,6 +7,7 @@ mod preview;
 mod profiles;
 mod project;
 mod publish;
+mod recordings;
 mod script;
 mod translation;
 
@@ -55,6 +56,7 @@ pub fn run() {
             profiles::save_client_profile,
             profiles::client_profile_logo,
             profiles::import_client_profile_logos,
+            recordings::list_recordings,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

@@ -44,6 +44,8 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   resumeNo: 'labels.resumeNo',
   answerCorrect: 'labels.answerCorrect',
   answerIncorrect: 'labels.answerIncorrect',
+  start: 'labels.start',
+  captions: 'labels.captions',
 };
 
 /** Course-wide settings. Every change applies at once and can be undone. */

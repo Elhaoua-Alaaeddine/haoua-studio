@@ -1,10 +1,15 @@
 import {
+  type AudioClip,
   BUILT_IN_VARIABLES,
   type ClickTarget,
   type Course,
   type CourseObject,
   LANGUAGES,
   type Language,
+  resolveSlideTiming,
+  type Slide,
+  segmentAt,
+  segmentStartMs,
   tintHex,
   type VariableType,
   type VariableValue,
@@ -16,6 +21,7 @@ import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/an
 import { fitStage } from './render/fit';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
+import { fontStack } from './render/objects';
 import { updateVariables } from './render/rich-text';
 import {
   controls,
@@ -79,6 +85,17 @@ export class Player {
   private readonly onTimeline = new Set<string>();
   /** Icons and illustrations whose motion is running: they show, on a shown layer. */
   private readonly moving = new Set<string>();
+  /** When each running timeline started, by `Date.now()`. */
+  private readonly startedAt = new Map<string, number>();
+  /** Each running timeline's voiceovers. */
+  private readonly sounds = new Map<string, HTMLAudioElement[]>();
+  /** The browser has let this page play sound. */
+  private soundAllowed = false;
+  private overlay: HTMLElement | null = null;
+  private captionsOn = false;
+  private captionLines: string[] | null = null;
+  private captionLayer: string | null = null;
+  private readonly captionBox = document.createElement('div');
   private readonly listeners = new Set<PlayerListener>();
   private readonly chrome: Chrome | undefined;
   private readonly lms: LmsBridge | undefined;
@@ -125,6 +142,8 @@ export class Player {
     this.stage.style.top = '0';
     this.stage.style.width = `${course.settings.stage.width}px`;
     this.stage.style.height = `${course.settings.stage.height}px`;
+    this.captionBox.className = 'haoua-captions';
+    this.captionBox.hidden = true;
     this.stage.addEventListener('click', this.onStageClick);
     this.stage.addEventListener('keydown', this.onStageKey);
     root.addEventListener('keydown', this.onFeedbackTab);
@@ -283,8 +302,12 @@ export class Player {
     const next = this.withOrder(proposed);
     if (next === previous) return;
     this.state = next;
-    if (next.slideIndex !== previous.slideIndex || next.language !== previous.language) {
+    if (next.slideIndex !== previous.slideIndex) {
       this.render();
+    } else if (next.language !== previous.language) {
+      // The same slide in the other language carries on from the segment being heard.
+      const from = this.positionsInFor(previous, next.language);
+      this.render(from);
     } else {
       // A layer shown starts its own timeline; a layer hidden stops it.
       for (const id of next.visibleLayers) {
@@ -349,29 +372,35 @@ export class Player {
     return type && value !== undefined ? { type, value } : undefined;
   }
 
-  private render(): void {
+  private render(from: ReadonlyMap<string, number> = new Map()): void {
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
     const slide = this.course.slides[this.state.slideIndex];
     this.view = slide ? renderSlide(slide, this.context()) : undefined;
-    this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
+    this.stage.replaceChildren(...(this.view ? [this.view.element] : []), this.captionBox);
     this.moving.clear();
     this.syncVisibility();
     this.fit();
-    this.scheduleTimeline();
+    this.scheduleTimeline(from);
   }
 
   /**
-   * The slide's timeline, and each shown layer's, from the start: objects come and go at
-   * their times with their animations, cue points and the end reach the triggers (stage L,
-   * ADR 0018). A new slide or language starts them again.
+   * The slide's timeline, and each shown layer's, from the start, or from `from` (by layer)
+   * after a language switch: objects come and go at their times with their animations, cue
+   * points and the end reach the triggers (stage L, ADR 0018), and voiceovers play with their
+   * captions (stage N). When the browser won't play sound yet, the Start overlay waits for the
+   * learner first.
    */
-  private scheduleTimeline(): void {
+  private scheduleTimeline(from: ReadonlyMap<string, number> = new Map()): void {
     this.stopTimelines();
     const slide = this.course.slides[this.state.slideIndex];
     if (!this.started || !slide) return;
-    this.startTimeline(slide.base.id);
-    for (const id of this.state.visibleLayers) this.startTimeline(id);
+    if (this.needsStart()) {
+      this.showStart();
+      return;
+    }
+    this.startTimeline(slide.base.id, from.get(slide.base.id) ?? 0);
+    for (const id of this.state.visibleLayers) this.startTimeline(id, from.get(id) ?? 0);
     this.syncVisibility();
   }
 
@@ -383,6 +412,10 @@ export class Player {
   private stopTimeline(layerId: string): void {
     for (const timer of this.timelines.get(layerId) ?? []) clearTimeout(timer);
     this.timelines.delete(layerId);
+    this.startedAt.delete(layerId);
+    for (const sound of this.sounds.get(layerId) ?? []) sound.pause();
+    this.sounds.delete(layerId);
+    if (this.captionLayer === layerId) this.showCaption(null, null);
   }
 
   private poseContext(): PoseContext {
@@ -397,19 +430,29 @@ export class Player {
     };
   }
 
-  private startTimeline(layerId: string): void {
+  /** The slide as it plays in the current language: its timings follow that language's audio. */
+  private timedSlide(): Slide | undefined {
     const slide = this.course.slides[this.state.slideIndex];
+    return slide && resolveSlideTiming(slide, this.state.language);
+  }
+
+  private startTimeline(layerId: string, fromMs = 0): void {
+    const slide = this.timedSlide();
     const layer = slide && [slide.base, ...slide.layers].find((l) => l.id === layerId);
-    if (!slide || !layer || !this.started) return;
+    if (!slide || !layer || !this.started || this.overlay) return;
     this.stopTimeline(layerId);
+    this.startedAt.set(layerId, Date.now() - fromMs);
     const visit = this.state.slideIndex;
     const timers: Array<ReturnType<typeof setTimeout>> = [];
-    const at = (ms: number, run: () => void) =>
+    /** Runs at `ms` on the timeline; never for a moment already past. */
+    const at = (ms: number, run: () => void) => {
+      if (ms < fromMs) return;
       timers.push(
         setTimeout(() => {
           if (this.state.slideIndex === visit) run();
-        }, ms),
+        }, ms - fromMs),
       );
+    };
     const context = this.poseContext();
     for (const object of layer.objects) {
       const { startMs, endMs } = object.timeline;
@@ -421,9 +464,11 @@ export class Player {
         if (entrance && element && !element.hidden)
           playAnimation(element, object, entrance, context);
       };
-      if (startMs <= 0) {
+      const gone = endMs !== null && endMs <= fromMs;
+      if (startMs <= fromMs && !gone) {
         this.onTimeline.add(object.id);
-        timers.push(setTimeout(enter, 0));
+        // From the start it enters as usual; after a language switch it is simply there.
+        if (fromMs === 0) timers.push(setTimeout(enter, 0));
       } else {
         this.onTimeline.delete(object.id);
         at(startMs, enter);
@@ -442,12 +487,159 @@ export class Player {
         });
       }
     }
+    for (const clip of layer.audio ?? []) {
+      if (clip.language !== this.state.language) continue;
+      const clipEnd = clip.startMs + clip.durationMs;
+      if (clipEnd <= fromMs) continue;
+      const play = () => this.playClip(layerId, clip, Math.max(0, fromMs - clip.startMs));
+      if (clip.startMs <= fromMs) timers.push(setTimeout(play, 0));
+      else at(clip.startMs, play);
+      for (const caption of clip.captions) {
+        const shownAt = clip.startMs + caption.atMs;
+        const hiddenAt = clip.startMs + caption.endMs;
+        if (hiddenAt <= fromMs) continue;
+        const show = () => this.showCaption(layerId, caption.lines);
+        if (shownAt <= fromMs) timers.push(setTimeout(show, 0));
+        else at(shownAt, show);
+        at(hiddenAt, () => {
+          if (this.captionLines === caption.lines) this.showCaption(layerId, null);
+        });
+      }
+    }
     for (const cue of layer.cuePoints ?? []) {
       at(cue.atMs, () => this.dispatch({ type: 'cuePoint', layerId, cuePointId: cue.id }));
     }
     const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
     at(duration, () => this.dispatch({ type: 'timelineEnd', layerId }));
     this.timelines.set(layerId, timers);
+  }
+
+  // Voiceovers and captions (stage N, ADR 0020) -----------------------------------------------
+
+  /** True when the slide has sound in this language and the browser may not play it yet. */
+  private needsStart(): boolean {
+    if (this.soundAllowed) return false;
+    const slide = this.course.slides[this.state.slideIndex];
+    const layers = slide
+      ? [slide.base, ...slide.layers.filter((l) => this.state.visibleLayers.includes(l.id))]
+      : [];
+    const hasSound = layers.some((layer) =>
+      (layer.audio ?? []).some((clip) => clip.language === this.state.language),
+    );
+    if (!hasSound) return false;
+    // Browsers play sound only after the learner has clicked or pressed a key on the page.
+    const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } })
+      .userActivation;
+    if (activation?.hasBeenActive) this.soundAllowed = true;
+    return !this.soundAllowed && activation !== undefined;
+  }
+
+  private playClip(layerId: string, clip: AudioClip, offsetMs: number): void {
+    const url = this.assetUrl(clip.asset);
+    const sound = new Audio(offsetMs > 0 ? `${url}#t=${(offsetMs / 1000).toFixed(3)}` : url);
+    sound.dataset.clipId = clip.id;
+    this.sounds.set(layerId, [...(this.sounds.get(layerId) ?? []), sound]);
+    const playing = sound.play();
+    void playing?.catch?.((error: unknown) => {
+      // The browser blocked sound after all: wait for the learner, then start the slide again.
+      if ((error as { name?: string } | null)?.name === 'NotAllowedError') {
+        this.soundAllowed = false;
+        this.stopTimelines();
+        this.showStart();
+      }
+    });
+  }
+
+  /**
+   * The Start overlay (user, 21 Oct): over the slide when the browser blocks sound, as when a
+   * resumed course skips the language slide or the LMS opens the course without a click.
+   * Starting, with a click, Space or Enter, plays the slide from its beginning with sound.
+   */
+  private showStart(): void {
+    if (this.overlay) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'haoua-start';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'haoua-start-button';
+    button.lang = this.state.language;
+    button.dir = this.course.settings.textDirection[this.state.language];
+    button.textContent = label(this.course, this.state.language, 'start');
+    button.addEventListener('click', () => {
+      this.soundAllowed = true;
+      overlay.remove();
+      this.overlay = null;
+      this.scheduleTimeline();
+      this.stage.focus?.();
+    });
+    overlay.append(button);
+    this.viewport.append(overlay);
+    this.overlay = overlay;
+    button.focus();
+  }
+
+  /** True while the Start overlay waits for the learner. */
+  get waitingToStart(): boolean {
+    return this.overlay !== null;
+  }
+
+  /** True when some slide has captions, so the bar offers its CC button. */
+  get hasCaptions(): boolean {
+    return this.course.slides.some((slide) =>
+      [slide.base, ...slide.layers].some((layer) =>
+        (layer.audio ?? []).some((clip) => clip.captions.length > 0),
+      ),
+    );
+  }
+
+  get captionsShown(): boolean {
+    return this.captionsOn;
+  }
+
+  /** The CC button: shows or hides captions under the slide. */
+  toggleCaptions(): void {
+    this.captionsOn = !this.captionsOn;
+    this.showCaption(this.captionLayer, this.captionLines);
+    for (const listener of this.listeners) listener(this.state);
+  }
+
+  private showCaption(layerId: string | null, lines: string[] | null): void {
+    this.captionLayer = lines ? layerId : null;
+    this.captionLines = lines;
+    const box = this.captionBox;
+    box.lang = this.state.language;
+    box.dir = this.course.settings.textDirection[this.state.language];
+    box.style.fontFamily = fontStack(this.course.settings.fonts[this.state.language]);
+    box.replaceChildren(
+      ...(lines ?? []).map((line) => {
+        const row = document.createElement('span');
+        row.className = 'haoua-caption-line';
+        row.textContent = line;
+        return row;
+      }),
+    );
+    box.hidden = !this.captionsOn || !lines;
+  }
+
+  /**
+   * Where each running timeline is in the language being left, as the time of the segment
+   * being heard in `next`: a language switch carries on from the current segment.
+   */
+  private positionsInFor(previous: PlayerState, next: Language): Map<string, number> {
+    const positions = new Map<string, number>();
+    const raw = this.course.slides[previous.slideIndex];
+    if (!raw) return positions;
+    const now = resolveSlideTiming(raw, previous.language);
+    const then = resolveSlideTiming(raw, next);
+    for (const [layerId, began] of this.startedAt) {
+      const layer = [now.base, ...now.layers].find((l) => l.id === layerId);
+      const target = [then.base, ...then.layers].find((l) => l.id === layerId);
+      if (!layer || !target) continue;
+      const code = segmentAt(layer, Date.now() - began, previous.language);
+      const at = code ? segmentStartMs(target, code, next) : null;
+      if (at !== null) positions.set(layerId, at);
+    }
+    return positions;
   }
 
   private syncVisibility(): void {
