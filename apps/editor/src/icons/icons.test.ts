@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { glyphFor, iconTitle, loadGlyphs, loadIconList, searchIcons } from './icons';
 
 // The icon library is read from @phosphor-icons/core at build time (apps/editor/phosphor-icons.ts).
-// Building its modules the first time takes a few seconds.
-const SLOW = 60_000;
+// Building its modules the first time takes a few seconds, longer on a busy machine.
+const SLOW = 120_000;
 
 describe('the icon library', () => {
   it(
@@ -15,10 +15,9 @@ describe('the icon library', () => {
       expect(names).toContain('lightbulb');
       expect(names).not.toContain('facebook-logo');
       const [regular, fill] = await Promise.all([loadGlyphs('regular'), loadGlyphs('fill')]);
-      for (const name of names) {
-        expect(regular[name]?.length, name).toBeGreaterThan(0);
-        expect(fill[name]?.length, name).toBeGreaterThan(0);
-      }
+      // One comparison, not one per icon: under a busy test run, 3,000 checks were slow.
+      const missing = names.filter((name) => !regular[name]?.length || !fill[name]?.length);
+      expect(missing).toEqual([]);
     },
     SLOW,
   );

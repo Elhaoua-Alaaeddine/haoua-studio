@@ -303,7 +303,11 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 2. Verbatim check: lenient finding, the script's exact span on the slide; review screen.
 3. Generated AI authoring guide, with the note on confidential material; tested with two assistants (by you).
 
-**P. (Later) MCP server** bundled with Haoua.
+**P. (Later) MCP server** bundled with Haoua. Not next (user, 2 Nov): the outline file already works with any AI.
+
+**Phase 1.5 is built** (2 Nov 2026), apart from the designer's illustrations and P. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-1.5-usability.md`.
+
+**Phase 2** is proposed in `docs/proposals/phase-2.md` (stages Q to W, about 52 days, and a smaller Phase 4), waiting for the user's review.
 
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
@@ -460,3 +464,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 - **2 Nov 2026 (stage O):**
   - Stage O is built (ADR 0016 and decision 41 updated, still Proposed): the outline format with layouts, icons, illustrations, presets, narration timing and click-to-reveal layers; the validator with messages to paste back; the lenient verbatim finder that always puts the script's words on the slide; building as one undo step; the review against the script; export as outline with each slide's script; the generated AI authoring guide with the confidentiality note, under 24,000 characters, its copy in `docs/guides/ai-authoring-guide.md` checked against the code (`pnpm guide`).
   - Testing the guide with two assistants, one on a free plan, is in "Before team rollout", with the steps in `docs/verification/ai-authoring.md`.
+- **2 Nov 2026 (Phase 1.5 wrap-up):**
+  - ADR 0016 and decision 41 are Decided, with both stage O choices.
+  - Ten source and test files had raw invisible direction characters: they are escapes now, and `pnpm lint` fails on any raw bidi control or invisible character outside fixture files (`scripts/check-invisible-characters.mjs`).
+  - Phase 1.5 is built apart from the designer's illustrations and the MCP server (P), which waits: the outline file already works with any AI. The value check is ticked (done 27 Oct). The Phase 1.5 usability test is in `docs/verification/phase-1.5-usability.md`, and the colleague test is in "Before team rollout".
+  - Phase 2's order and a smaller Phase 4 are proposed in `docs/proposals/phase-2.md`, for the user's review before Phase 2 starts.
