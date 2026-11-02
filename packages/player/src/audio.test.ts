@@ -1,6 +1,7 @@
 import type { AudioClip, Course, CourseObject } from '@haoua/course-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Player } from './player';
+import { decodeResume, encodeResume } from './runtime/resume';
 import { testCourse, textObject } from './test-course';
 
 // Voiceovers and captions in the player (stage N). The browser's audio is replaced by a
@@ -119,6 +120,35 @@ describe('voiceovers', () => {
     player.destroy();
   });
 
+  it('on a layer, play when the layer opens, from the start of its own timeline', () => {
+    vi.useFakeTimers();
+    const course = testCourse();
+    const slide = course.slides[0];
+    const layer = slide?.layers[0];
+    if (!slide || !layer) throw new Error('no layer');
+    layer.audio = [{ ...clip('en', 2000, 1000), startMs: 500, id: 'clipLayer' }];
+    const root = document.createElement('div');
+    const player = new Player(root, course);
+    vi.advanceTimersByTime(3000);
+    expect(FakeAudio.made).toEqual([]);
+    // Shown, as a trigger would show it: its timeline starts then.
+    (player as unknown as { update(state: unknown): void }).update({
+      ...player.snapshot,
+      visibleLayers: [layer.id],
+    });
+    vi.advanceTimersByTime(499);
+    expect(FakeAudio.made).toEqual([]);
+    vi.advanceTimersByTime(1);
+    expect(FakeAudio.made.map((sound) => sound.src)).toEqual(['assets/en.mp3']);
+    // Closing the layer stops it.
+    (player as unknown as { update(state: unknown): void }).update({
+      ...player.snapshot,
+      visibleLayers: [],
+    });
+    expect(FakeAudio.made[0]?.paused).toBe(true);
+    player.destroy();
+  });
+
   it('leave courses without sound alone', () => {
     setActivation(false);
     const root = document.createElement('div');
@@ -162,13 +192,42 @@ describe('captions', () => {
     vi.advanceTimersByTime(2000);
     expect(captions(root)?.textContent).toBe('en two');
     vi.advanceTimersByTime(2000);
-    expect(captions(root)?.hidden).toBe(true);
+    // Between captions the strip stays, empty, so the slide doesn't jump.
+    expect(captions(root)?.hidden).toBe(false);
+    expect(captions(root)?.textContent).toBe('');
     // In Arabic, from the segment being heard: its caption, right to left.
     player.setLanguage('ar');
     vi.advanceTimersByTime(1);
     expect(captions(root)?.textContent).toBe('ar two');
     expect(captions(root)?.lang).toBe('ar');
     expect(captions(root)?.dir).toBe('rtl');
+    player.destroy();
+  });
+
+  it('sit in a strip of their own, between the slide and the bar, never over the slide', () => {
+    const root = document.createElement('div');
+    const player = new Player(root, voicedCourse());
+    const strip = captions(root);
+    expect(strip?.parentElement).toBe(root);
+    expect(strip?.previousElementSibling?.className).toBe('haoua-viewport');
+    expect(strip?.nextElementSibling?.className).toBe('haoua-bar');
+    expect(root.querySelector('.haoua-stage .haoua-captions')).toBeNull();
+    player.destroy();
+  });
+
+  it('stay on for the rest of the course, and in the resume data', () => {
+    const root = document.createElement('div');
+    const course = voicedCourse();
+    const player = new Player(root, course);
+    root.querySelector<HTMLButtonElement>('.haoua-cc')?.click();
+    player.goToSlide(1);
+    expect(player.snapshot.captions).toBe(true);
+    expect(captions(root)?.hidden).toBe(false);
+    const saved = encodeResume(course, player.snapshot);
+    expect(decodeResume(course, saved)?.captions).toBe(true);
+    expect(
+      decodeResume(course, encodeResume(course, { ...player.snapshot, captions: false }))?.captions,
+    ).toBe(false);
     player.destroy();
   });
 });

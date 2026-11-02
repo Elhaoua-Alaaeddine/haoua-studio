@@ -84,6 +84,8 @@ function fullestState(course: Course): PlayerState {
     visited: course.slides.map((slide) => slide.id),
     visibleLayers: last.layers.map((layer) => layer.id),
     objectVisibility: {},
+    // Captions on, the fuller setting.
+    captions: true,
     variables: Object.fromEntries(
       course.variables.map((variable) => [
         variable.id,

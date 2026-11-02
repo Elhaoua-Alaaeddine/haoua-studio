@@ -3,6 +3,7 @@ import type { Segment } from '@haoua/schema';
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { PairingDialog } from './PairingDialog';
@@ -130,6 +131,27 @@ export function ScriptPanel() {
                   </p>
                 );
               })}
+              {slide.layers.length > 0 && (
+                <div className="flex items-center gap-2 text-xs">
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    {t('script.heardOn')}
+                  </span>
+                  <NativeSelect
+                    aria-label={t('script.heardOnLabel', { code: segment.code })}
+                    value={segment.layerId ?? ''}
+                    onChange={(event) =>
+                      commit(() => course.setSegmentLayer(segment.id, event.target.value || null))
+                    }
+                  >
+                    <option value="">{t('script.heardOnSlide')}</option>
+                    {slide.layers.map((candidate) => (
+                      <option key={candidate.id} value={candidate.id}>
+                        {t('script.heardOnLayer', { layer: candidate.name })}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </div>
+              )}
               <Button
                 size="sm"
                 variant="outline"

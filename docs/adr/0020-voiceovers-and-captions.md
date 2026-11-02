@@ -1,7 +1,7 @@
 # 0020. Voiceovers and captions
 
 Date: 2026-10-31
-Status: Proposed
+Status: Decided (user, 2 Nov 2026, after stage N and its follow-ups)
 
 ## Context
 
@@ -40,9 +40,16 @@ Stage N (the Phase 1.5 proposal, and the user's brief of 31 Oct) asks for:
 - **Importing.**
   - Each file is copied into the project's content-addressed assets. The store now accepts MP3, M4A and WAV.
   - The browser's decoder measures each file's length. There is no FFmpeg in Phase 1.5, so files ship as the studio delivered them.
-  - Recordings go on their slide's base layer, one after another in script order in each language. A new recording of the same segments replaces the old one.
+  - Recordings go on the layer their first segment is heard on, one after another in script order in each language, each layer's from its own start. A new recording of the same segments replaces the old one.
   - One undo step.
 - **The report** lists the segments still without a recording in a language, each with Go to.
+
+**Recordings on layers** (user, 2 Nov). Click to reveal is our most used pattern, and revealed layers usually have their own narration.
+- A segment is heard on the slide or on one of its layers. The Script tab sets it ("Heard on"), and putting a segment on a layer, with Put on slide or by dragging, sets it to that layer.
+- Its recording plays on that layer's timeline, which starts when the layer opens. Moving the segment to another layer moves the recordings that start with it, after what that layer already has.
+- The import and the timing work on layers as on the slide.
+- Deleting a layer puts its segments back on the slide and their recordings on its base layer.
+- Renaming a segment's code keeps its recordings on it.
 
 **Clips in the course.**
 - **Storage.** A clip records its slide, layer, language, asset, file name, start, length, the codes it covers, and where each later segment starts in it. Those starts are estimated from the length of each segment's text until the author moves them.
@@ -78,8 +85,9 @@ Stage N (the Phase 1.5 proposal, and the user's brief of 31 Oct) asks for:
 - **Captions.**
   - Each segment's text is split into rows of at most 42 characters, two rows to a caption, with a sentence's end closing its caption.
   - Captions share the segment's time by their length. That is an estimate, without speech recognition, and moving a segment's mark moves its captions.
-  - They show under the slide's content, in the language heard and its direction.
-  - The CC button in the bar (the slot decision 27 kept) shows and hides them. It appears only when the course has captions.
+  - They show in a strip of their own between the slide and the bar (user, 2 Nov), shown only while captions are on, so they never cover the slide or its buttons, such as quiz choices. Between captions the strip stays, empty, so the slide doesn't jump.
+  - They are in the language heard and its direction.
+  - The CC button in the bar (the slot decision 27 kept) shows and hides them. It appears only when the course has captions. Captions start off, and the learner's choice holds for the rest of the course and in the resume data.
   - Packages also carry each clip's captions as WebVTT at `captions/<clip>_<language>.vtt`.
 - **A language switch mid-slide** carries on from the segment being heard, at that segment's start in the new language's recording.
 - **New player labels:** "Start" / "ابدأ" and "Captions" / "التسميات التوضيحية". Courses can override them like the others.
@@ -90,7 +98,7 @@ Stage N (the Phase 1.5 proposal, and the user's brief of 31 Oct) asks for:
 
 - **The studio's naming** is a data change in `recording-names.json`, once it is known. That is in "Before team rollout".
 - **Timing is estimated.** Segment starts within a range clip and caption times are estimated by text length until the author moves the marks. Speech alignment would need speech recognition, which isn't planned.
-- **Layers.** Recordings go on the base layer. Objects on a layer can tie only to clips on the same layer, so moving a clip to a layer is still to come.
+- **Layers.** An object ties to a segment heard on its own layer.
 - **Duplicating a slide** doesn't copy its recordings: the copy's script has new codes.
 - **Encoding.** Without FFmpeg, recordings are not re-encoded or normalised. The current courses publish audio at 48 kbps, so the studio should deliver files at the size wanted. FFmpeg is Phase 3.
 - **Tests** use generated WAV silence and tones of known lengths, and in the browser tests a page that blocks sound until a click, because Playwright's browsers allow it. A test with real recordings is in "Before team rollout".

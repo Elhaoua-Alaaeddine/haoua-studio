@@ -190,3 +190,42 @@ test('a recording comes off the slide with Delete, and undo brings it back', asy
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(clip).toHaveCount(1);
 });
+
+test('a revealed layer has its own narration, which plays on its timeline', async ({ page }) => {
+  await scriptedSlide(page);
+  // Click to reveal: a layer, with the second segment heard on it.
+  await page.getByRole('button', { name: 'New layer' }).click();
+  const name = page.getByRole('textbox', { name: 'Layer name' });
+  await name.fill('Lock it');
+  await name.press('Enter');
+  const script = page.getByRole('region', { name: 'The slide’s script' });
+  await script.getByLabel('Where S02_02 is heard').selectOption({ label: 'The layer “Lock it”' });
+  await addRecordings(page, {
+    'S02_01_en.wav': testClip(2),
+    'S02_02_en.wav': testClip(1.5),
+  });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FOLDER);
+  await page.getByRole('menuitem', { name: 'Import recordings…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import recordings' });
+  await dialog.getByRole('button', { name: 'Import 2' }).click();
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+
+  // The layer's timeline starts when it opens: its recording is at 0 there.
+  await expect(timeline(page).getByRole('heading')).toHaveText('Timeline of the layer “Lock it”');
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “S02_02_en.wav”' }),
+  ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 1.5 s');
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' }),
+  ).toHaveCount(0);
+  // The slide's own timeline has the first.
+  await page
+    .getByRole('listbox', { name: 'Layers of this slide, top first' })
+    .getByRole('option')
+    .last()
+    .click();
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' }),
+  ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 2.0 s');
+});

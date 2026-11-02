@@ -455,3 +455,5 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - ADR 0019 and decision 44 are Decided, with both choices confirmed: new icons and illustrations start decorative, and illustrations never contain words.
   - Stage N is built (ADR 0020, decision 45, Proposed): the recording list, the folder import with its unmatched list, clips on the timeline with segment marks, objects and points timed to their segments in each language, the Start overlay, captions with a CC button and WebVTT in packages. Schema 7.
   - The studio's file naming isn't known yet: ours is used, the patterns are in `recording-names.json`, and "tell Claude Code the studio's file naming" and a test with real recordings are in "Before team rollout".
+- **2 Nov 2026 (stage N follow-ups):**
+  - At the user's request before stage O: captions in a strip of their own between the slide and the bar, the CC choice kept for the course and in the resume data, and recordings on layers (a segment is heard on a layer, set in the Script tab or by putting it there; its recording plays on that layer's timeline). ADR 0020 and decision 45 are Decided.

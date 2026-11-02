@@ -21,6 +21,8 @@ interface Saved {
     /** Shuffled orders: each choice's place in the authored list, one base-36 digit each. */
     o?: Record<string, string>;
   };
+  /** Captions on; left out while off, which saves room. */
+  cc?: 1;
 }
 
 /** suspend_data for the LMS: versioned JSON, compressed to URI-safe ASCII. */
@@ -51,6 +53,7 @@ export function encodeResume(course: Course, state: PlayerState): string {
       ),
     },
   };
+  if (state.captions) saved.cc = 1;
   return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
 }
 
@@ -94,6 +97,7 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     variables,
     visited,
     quiz: readQuiz(course, saved.q),
+    captions: saved.cc === 1,
   };
 }
 

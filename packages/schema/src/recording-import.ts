@@ -114,10 +114,22 @@ export function placeRecordings(
       bySlide.set(recording.slideId, [...(bySlide.get(recording.slideId) ?? []), recording]);
     }
     for (const [slideId, placed] of bySlide) {
-      const order = course.segments(slideId).map((segment) => segment.code);
+      const segments = course.segments(slideId);
+      const order = segments.map((segment) => segment.code);
       const position = (codes: readonly string[]) => order.indexOf(codes[0] ?? '');
-      for (const language of LANGUAGES) {
-        const incoming = placed.filter((recording) => recording.language === language);
+      const base = course.baseLayerId(slideId);
+      const layers = new Set([base, ...course.layerIds(slideId)]);
+      // A recording plays on the layer its first segment is on (user, 2 Nov).
+      const layerOf = (codes: readonly string[]) => {
+        const layerId = segments.find((segment) => segment.code === codes[0])?.layerId;
+        return layerId && layers.has(layerId) ? layerId : base;
+      };
+      for (const [language, layerId] of LANGUAGES.flatMap((l) =>
+        [...layers].map((id) => [l, id] as const),
+      )) {
+        const incoming = placed.filter(
+          (recording) => recording.language === language && layerOf(recording.codes) === layerId,
+        );
         if (!incoming.length) continue;
         const replaced = course
           .clips(slideId)
@@ -129,8 +141,9 @@ export function placeRecordings(
               ),
           );
         for (const clip of replaced) course.removeClip(clip.id);
-        const kept = course.clips(slideId).filter((clip) => clip.language === language);
-        const layerId = course.baseLayerId(slideId);
+        const kept = course
+          .clips(slideId)
+          .filter((clip) => clip.language === language && clip.layerId === layerId);
         const all = [
           ...kept.map((clip) => ({ kept: clip, codes: clip.codes })),
           ...incoming.map((recording) => ({ recording, codes: recording.codes })),

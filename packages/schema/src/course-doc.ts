@@ -910,8 +910,48 @@ export class CourseDoc {
       if (!isSegmentCode(code)) throw new Error(SEGMENT_CODE_RULE);
       if (getString(segment, 'code') === code) return;
       if (this.segmentCodes().includes(code)) throw new Error(codeTaken(code));
+      const old = getString(segment, 'code');
       segment.set('code', code);
+      // Its recordings keep covering it under the new code.
+      for (const clip of this.clips(getString(segment, 'slideId'))) {
+        if (clip.codes.includes(old)) {
+          (this.roots.clips.get(clip.id) as YEntity).set(
+            'codes',
+            clip.codes.map((each) => (each === old ? code : each)),
+          );
+        }
+      }
     });
+  }
+
+  /**
+   * Puts a segment on a layer of its slide, or back on the slide itself with null (stage N):
+   * the recordings that start with it move to that layer's timeline, after what is there.
+   */
+  setSegmentLayer(segmentId: string, layerId: string | null): void {
+    this.transact(() => {
+      const segment = this.segment(segmentId);
+      const slideId = getString(segment, 'slideId');
+      const base = this.baseLayerId(slideId);
+      const target = layerId === base ? null : layerId;
+      if (target !== null) this.layer(slideId, target);
+      if (target === null) segment.delete('layerId');
+      else segment.set('layerId', target);
+      const code = getString(segment, 'code');
+      for (const clip of this.clips(slideId)) {
+        if (clip.codes[0] === code) this.moveClipToLayer(clip.id, target ?? base);
+      }
+    });
+  }
+
+  /** Moves a clip to another layer of its slide, after that layer's clips in its language. */
+  private moveClipToLayer(clipId: string, layerId: string): void {
+    const clip = this.clip(clipId);
+    if (clip.layerId === layerId) return;
+    const end = this.clips(clip.slideId)
+      .filter((other) => other.layerId === layerId && other.language === clip.language)
+      .reduce((at, other) => Math.max(at, other.startMs + other.durationMs), 0);
+    this.updateClip(clipId, { layerId, startMs: end });
   }
 
   /** Moves a segment to `index` of its slide's script. */
@@ -1048,8 +1088,12 @@ export class CourseDoc {
         throw new Error('The base layer is the slide itself and can’t be deleted.');
       }
       const slide = this.slide(slideId);
+      // Its segments go back to the slide, and their recordings to its base layer's timeline.
+      for (const segment of this.segments(slideId)) {
+        if (segment.layerId === layerId) this.segment(segment.id).delete('layerId');
+      }
       for (const clip of this.clips(slideId)) {
-        if (clip.layerId === layerId) this.roots.clips.delete(clip.id);
+        if (clip.layerId === layerId) this.moveClipToLayer(clip.id, this.baseLayerId(slideId));
       }
       requireEntity(slide, 'layers', 'layers').delete(layerId);
       removeId(requireArray(slide, 'layerOrder', 'layer order'), layerId);

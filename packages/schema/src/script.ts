@@ -31,6 +31,11 @@ export interface Segment {
    */
   paired: boolean;
   text: Record<Language, RichText>;
+  /**
+   * The layer the segment is heard on (stage N, user, 2 Nov): its recording plays on that
+   * layer's timeline when the layer opens. Null for the slide itself (its base layer).
+   */
+  layerId: string | null;
 }
 
 export interface SegmentInit {
@@ -85,6 +90,7 @@ export function readSegment(entity: YEntity): Segment {
     kind: (SEGMENT_KINDS as readonly string[]).includes(kind) ? (kind as SegmentKind) : 'text',
     level: getNumber(entity, 'level', 0),
     paired: entity.get('paired') !== false,
+    layerId: getString(entity, 'layerId') || null,
     text: Object.fromEntries(
       LANGUAGES.map((language) => [
         language,

@@ -1014,5 +1014,9 @@
   "timing.segment": "With {code}: {text}",
   "timing.offset": "After the segment starts",
   "timing.help": "Tied to a segment, it starts when that segment is heard, in each language from its own recording, so the Arabic follows the Arabic audio.",
-  "timing.bySegment": "Each point when its segment is heard"
+  "timing.bySegment": "Each point when its segment is heard",
+  "script.heardOn": "Heard on",
+  "script.heardOnLabel": "Where {code} is heard",
+  "script.heardOnSlide": "The slide",
+  "script.heardOnLayer": "The layer “{layer}”"
 }

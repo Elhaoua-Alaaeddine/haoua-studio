@@ -281,6 +281,61 @@ describe('importing recordings', () => {
     expect(course.clips(slideId)).toHaveLength(1);
   });
 
+  it('plays a layer’s segments on that layer’s timeline, from its start', () => {
+    const { doc, course, slideId, codes } = imported();
+    const [one, two, three] = codes as [string, string, string];
+    const reveal = course.addLayer(slideId, 'Why it matters');
+    const segment = (code: string) =>
+      course.segments(slideId).find((s) => s.code === code)?.id ?? '';
+    course.setSegmentLayer(segment(two), reveal);
+    course.setSegmentLayer(segment(three), reveal);
+    const recording = (codes: string[], durationMs: number) => ({
+      path: 'x',
+      name: `${codes.join('-')}.mp3`,
+      slideId,
+      language: 'en' as const,
+      codes,
+      asset: `${codes[0]}.mp3`,
+      durationMs,
+    });
+    placeRecordings(course, [
+      recording([one], 2000),
+      recording([two], 1500),
+      recording([three], 1000),
+    ]);
+    const clips = course.clips(slideId).map((clip) => [clip.codes[0], clip.layerId, clip.startMs]);
+    const base = course.baseLayerId(slideId);
+    expect(clips).toEqual([
+      [one, base, 0],
+      [two, reveal, 0],
+      [three, reveal, 1500],
+    ]);
+    const json = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    expect(json?.layers[0]?.audio?.map((clip) => clip.segments[0]?.code)).toEqual([two, three]);
+
+    // Back on the slide: its recording follows, after what the base layer already has.
+    course.setSegmentLayer(segment(three), null);
+    expect(course.clips(slideId).find((clip) => clip.codes[0] === three)).toMatchObject({
+      layerId: base,
+      startMs: 2000,
+    });
+    // Deleting the layer brings the rest back to the slide too.
+    course.removeLayer(slideId, reveal);
+    expect(course.segments(slideId).every((s) => s.layerId === null)).toBe(true);
+    expect(course.clips(slideId).every((clip) => clip.layerId === base)).toBe(true);
+  });
+
+  it('keeps a recording on its segment when the segment’s code changes', () => {
+    const { course, slideId, codes } = imported();
+    const first = codes[0] ?? '';
+    placeRecordings(course, [
+      { path: 'x', name: 'n', slideId, language: 'en', codes: [first], asset: 'a', durationMs: 1 },
+    ]);
+    const id = course.segments(slideId)[0]?.id ?? '';
+    course.setSegmentCode(id, 'S02_INTRO');
+    expect(course.clips(slideId)[0]?.codes).toEqual(['S02_INTRO']);
+  });
+
   it('removes a slide’s recordings with the slide', () => {
     const { course, slideId, codes } = imported();
     placeRecordings(course, [

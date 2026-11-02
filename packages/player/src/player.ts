@@ -111,7 +111,6 @@ export class Player {
   /** The browser has let this page play sound. */
   private soundAllowed = false;
   private overlay: HTMLElement | null = null;
-  private captionsOn = false;
   private captionLines: string[] | null = null;
   private captionLayer: string | null = null;
   private readonly captionBox = document.createElement('div');
@@ -161,13 +160,16 @@ export class Player {
     this.stage.style.top = '0';
     this.stage.style.width = `${course.settings.stage.width}px`;
     this.stage.style.height = `${course.settings.stage.height}px`;
+    // A strip of its own between the slide and the bar (user, 2 Nov): captions never cover
+    // the slide or its buttons. It shows only while captions are on.
     this.captionBox.className = 'haoua-captions';
-    this.captionBox.hidden = true;
+    this.captionBox.setAttribute('aria-hidden', 'true');
+    this.captionBox.hidden = !this.state.captions;
     this.stage.addEventListener('click', this.onStageClick);
     this.stage.addEventListener('keydown', this.onStageKey);
     root.addEventListener('keydown', this.onFeedbackTab);
     this.viewport.append(this.stage);
-    root.replaceChildren(this.viewport);
+    root.replaceChildren(this.viewport, this.captionBox);
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(this.onResize);
@@ -396,7 +398,7 @@ export class Player {
     this.root.dir = this.course.settings.textDirection[this.state.language];
     const slide = this.course.slides[this.state.slideIndex];
     this.view = slide ? renderSlide(slide, this.context()) : undefined;
-    this.stage.replaceChildren(...(this.view ? [this.view.element] : []), this.captionBox);
+    this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
     this.moving.clear();
     this.syncVisibility();
     this.fit();
@@ -611,14 +613,17 @@ export class Player {
   }
 
   get captionsShown(): boolean {
-    return this.captionsOn;
+    return this.state.captions;
   }
 
-  /** The CC button: shows or hides captions under the slide. */
+  /**
+   * The CC button: shows or hides captions under the slide. The choice holds for the rest of
+   * the course, and comes back when the learner resumes (user, 2 Nov).
+   */
   toggleCaptions(): void {
-    this.captionsOn = !this.captionsOn;
+    this.update({ ...this.state, captions: !this.state.captions });
     this.showCaption(this.captionLayer, this.captionLines);
-    for (const listener of this.listeners) listener(this.state);
+    this.fit();
   }
 
   private showCaption(layerId: string | null, lines: string[] | null): void {
@@ -636,7 +641,7 @@ export class Player {
         return row;
       }),
     );
-    box.hidden = !this.captionsOn || !lines;
+    box.hidden = !this.state.captions;
   }
 
   /**

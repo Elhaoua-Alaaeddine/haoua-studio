@@ -25,6 +25,8 @@ export function putSegmentOnSlide(
   options: { into?: string; at?: { x: number; y: number } } = {},
 ): string {
   return course.transact(() => {
+    // Heard where it is put: on this layer, or on the slide itself (stage N).
+    course.setSegmentLayer(segment.id, place.layerId);
     if (options.into) {
       const address = { ...place, objectId: options.into };
       const content = readContent(course.objectAt(address));

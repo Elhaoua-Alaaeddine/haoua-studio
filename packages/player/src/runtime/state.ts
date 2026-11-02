@@ -19,6 +19,8 @@ export interface PlayerState {
   /** Slide IDs the learner has reached, in first-visit order. */
   visited: string[];
   quiz: QuizState;
+  /** Captions on (the CC button), for the rest of the course (stage N). */
+  captions: boolean;
 }
 
 export function initialState(
@@ -38,6 +40,7 @@ export function initialState(
     variables: Object.fromEntries(course.variables.map((v) => [v.id, v.defaultValue])),
     visited: first ? [first.id] : [],
     quiz: EMPTY_QUIZ,
+    captions: false,
   };
 }
 

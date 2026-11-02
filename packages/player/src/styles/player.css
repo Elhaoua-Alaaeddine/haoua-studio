@@ -215,18 +215,21 @@ ol.haoua-list {
   color: #ffffff;
 }
 
-/* Under the slide's content, inside the stage so it scales with the slide. */
+/* A strip of its own between the slide and the bar, room for two rows, so captions never
+   cover the slide or its buttons. */
 .haoua-captions {
-  position: absolute;
-  inset-inline: 10%;
-  inset-block-end: 4%;
-  z-index: 1000;
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
-  pointer-events: none;
-  font-size: 30px;
+  min-block-size: 64px;
+  padding-block: 6px;
+  padding-inline: 16px;
+  box-sizing: border-box;
+  background: #111827;
+  font-size: 20px;
   line-height: 1.35;
   text-align: center;
 }
@@ -236,10 +239,6 @@ ol.haoua-list {
 }
 
 .haoua-caption-line {
-  padding-block: 2px;
-  padding-inline: 12px;
-  border-radius: 4px;
-  background: rgb(17 24 39 / 0.82);
   color: #ffffff;
 }
 
