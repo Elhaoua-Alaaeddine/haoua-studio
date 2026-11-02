@@ -26,6 +26,7 @@ import {
   type VariableType,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { BACKGROUND_ID, backgroundLayer } from './background';
 import { layerAudio, partSegments, slideSegments } from './clips';
 import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
@@ -45,6 +46,7 @@ import {
   type YEntity,
 } from './roots';
 import type { Segment } from './script';
+import { effectiveStates, layerOpeners, readStoredStates, type StoredStates } from './states';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
 import { readDrawing, readGlyph, readMotion, readParts } from './vectors';
 
@@ -64,6 +66,8 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
     .map((slide) => readSlide(slide, roots))
     .map((slide) => resolveSlideColours(slide, palette))
     .map((slide) => resolveLogoSlots(slide, logos));
+  // The course background (stage Q): read and resolved as a slide's base layer would be.
+  const background = readBackground(roots, palette, logos);
   const read = readSettings(roots.settings);
   // The player's accent follows its colour role (stage J2), primary for older courses.
   const accent = resolveColour(read.player.accent ?? roleColour('primary'), palette);
@@ -77,7 +81,12 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
       settings,
       variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
       slides,
-      assets: referencedAssets(slides, settings.logo, roots.assets),
+      ...(background ? { background } : {}),
+      assets: referencedAssets(
+        background ? [...slides, backgroundAsSlide(background)] : slides,
+        settings.logo,
+        roots.assets,
+      ),
     },
     options.resolveDetails === false ? [] : readDetails(doc),
   );
@@ -93,6 +102,36 @@ function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | und
 
 function children(parent: YEntity, mapKey: string, orderKey: string): YEntity[] {
   return ordered(getArray<string>(parent, orderKey), getEntity(parent, mapKey));
+}
+
+// The course background -------------------------------------------------------------------
+
+/**
+ * The course background as a slide with only a base layer, the way the editor edits it. An
+ * empty background is an empty layer.
+ */
+export function backgroundAsSlide(background: Layer | undefined): Slide {
+  return {
+    id: BACKGROUND_ID,
+    kind: 'content',
+    title: { en: '', ar: '' },
+    durationMs: 0,
+    base: background ?? { id: BACKGROUND_ID, name: '', objects: [], triggers: [] },
+    layers: [],
+  };
+}
+
+/** The background's objects, colours and logos resolved; none while it is empty. */
+function readBackground(
+  roots: ReturnType<typeof getRoots>,
+  palette: Palette,
+  logos: ReturnType<typeof readLogos>,
+): Layer | null {
+  const layer = backgroundLayer(roots);
+  const objects = children(layer, 'objects', 'objectOrder').flatMap(readObject);
+  if (!objects.length) return null;
+  const read: Layer = { id: BACKGROUND_ID, name: '', objects, triggers: [] };
+  return resolveLogoSlots(resolveSlideColours(backgroundAsSlide(read), palette), logos).base;
 }
 
 // Logos ---------------------------------------------------------------------------------------
@@ -115,11 +154,23 @@ function resolveLogoSlots(slide: Slide, logos: ReturnType<typeof readLogos>): Sl
 /** Roles become `#RRGGBB`, so course.json and the player only see fixed colours. */
 function resolveSlideColours(slide: Slide, palette: Palette): Slide {
   const layer = (l: Layer): Layer => ({ ...l, objects: l.objects.map(resolveObject) });
+  // Buttons that open a layer get a visited tick (stage Q).
+  const openers = layerOpeners([slide.base, ...slide.layers]);
   const resolveObject = (object: CourseObject): CourseObject => {
     const resolved = { ...object } as CourseObject & {
       style?: BoxStyle;
       content?: Record<Language, RichText>;
     };
+    // States: as stored, roles included, until here; then resolved, a button's automatic ones
+    // worked out.
+    const states = effectiveStates(
+      object,
+      (object.states ?? {}) as StoredStates,
+      palette,
+      openers.has(object.id),
+    );
+    if (states) resolved.states = states;
+    else delete resolved.states;
     if (resolved.style) {
       const style = resolved.style;
       resolved.style = {
@@ -260,6 +311,7 @@ function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
     ...(kind === 'question' && question
       ? { question: readQuestion(question, [base, ...layers]) }
       : {}),
+    ...(slide.get('hideBackground') === true ? { hideBackground: true } : {}),
     ...(kind === 'result' && result && typeof result === 'object'
       ? { result: plain(result as ResultSettings) }
       : {}),
@@ -283,6 +335,9 @@ function readLayerOf(
     triggers: children(layer, 'triggers', 'triggerOrder').map(readTrigger),
     durationMs: getNumber(layer, 'durationMs', DEFAULT_LAYER_DURATION_MS),
     cuePoints: readCuePoints(layer.get('cuePoints')),
+    ...(layer.get('hideOthers') === true ? { hideOthers: true } : {}),
+    ...(layer.get('modal') === true ? { modal: true } : {}),
+    ...(layer.get('pauseSlide') === true ? { pauseSlide: true } : {}),
     ...(audio.length ? { audio } : {}),
   };
 }
@@ -354,6 +409,12 @@ function readObject(object: YEntity): CourseObject[] {
       ),
     ),
     hiddenAtStart: getBoolean(object, 'hiddenAtStart', false),
+    // As stored for now; resolveSlideColours works out what the player gets.
+    ...(object.get('states')
+      ? {
+          states: readStoredStates(object.get('states')) as NonNullable<CourseObject['states']>,
+        }
+      : {}),
     ...readStartsWith(object.get('startsWith')),
   };
   const shape = (

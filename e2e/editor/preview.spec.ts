@@ -5,7 +5,9 @@ import { openEditor } from './helpers';
 // language, with the LMS log beside it. On the sample course.
 
 const slides = (page: Page) =>
-  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+  page.locator(
+    '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
+  );
 const preview = (page: Page) => page.getByRole('dialog', { name: 'Preview' });
 const player = (page: Page) => page.frameLocator('iframe[title="Course preview"]');
 const log = (page: Page) => page.getByRole('complementary', { name: 'LMS log' });

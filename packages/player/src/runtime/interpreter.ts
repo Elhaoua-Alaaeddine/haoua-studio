@@ -3,6 +3,8 @@ import type {
   ClickTarget,
   Condition,
   Course,
+  CourseObject,
+  LastingState,
   Layer,
   Slide,
   Trigger,
@@ -19,7 +21,9 @@ export type PlayerEvent =
   | { type: 'timelineEnd'; layerId?: string }
   /** A layer's timeline reached one of its cue points (stage L). */
   | { type: 'cuePoint'; layerId: string; cuePointId: string }
-  | { type: 'click'; target: ClickTarget };
+  | { type: 'click'; target: ClickTarget }
+  /** An object's lasting state changed (stage Q). */
+  | { type: 'stateChange'; objectId: string; state: LastingState };
 
 /** Work the interpreter asks the player to do outside the state: the outside world. */
 export type Effect =
@@ -53,6 +57,20 @@ export function dispatch(course: Course, state: PlayerState, event: PlayerEvent)
   const effects: Effect[] = [];
   const queue: Pending[] =
     event.type === 'slideStart' ? [{ layerStart: baseLayerId(course, state) }] : [{ event }];
+  // A click on an object: a disabled one does nothing; otherwise it may become visited or
+  // selected (stage Q), after its own click triggers.
+  if (event.type === 'click' && event.target.kind === 'object') {
+    const objectId = event.target.objectId;
+    if (current.objectStates[objectId] === 'disabled') return { state, effects };
+    const object = findObject(course, current, objectId);
+    const next = object
+      ? stateAfterClick(object, current.objectStates[objectId] ?? 'normal')
+      : null;
+    if (next) {
+      current = withObjectState(current, objectId, next);
+      queue.push({ event: { type: 'stateChange', objectId, state: next } });
+    }
+  }
 
   for (let steps = 0; queue.length > 0 && steps < MAX_CASCADE; steps++) {
     const pending = queue.shift() as Pending;
@@ -64,6 +82,8 @@ export function dispatch(course: Course, state: PlayerState, event: PlayerEvent)
         current = outcome.state;
         effects.push(...outcome.effects);
         if (outcome.layerStarted) queue.push({ layerStart: outcome.layerStarted });
+        if (outcome.stateChanged)
+          queue.push({ event: { type: 'stateChange', ...outcome.stateChanged } });
         if (current.slideIndex !== slideBefore) break;
       }
       if (current.slideIndex !== slideBefore) break;
@@ -116,6 +136,13 @@ function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
   if (event.type === 'cuePoint') {
     return expected.type === 'cuePoint' && expected.cuePointId === event.cuePointId;
   }
+  if (event.type === 'stateChange') {
+    return (
+      expected.type === 'stateChange' &&
+      expected.objectId === event.objectId &&
+      expected.state === event.state
+    );
+  }
   if (event.type !== 'click' || expected.type !== 'click') return false;
   const [a, b] = [expected.target, event.target];
   if (a.kind === 'object' && b.kind === 'object') return a.objectId === b.objectId;
@@ -160,6 +187,8 @@ interface ActionOutcome {
   effects: Effect[];
   /** Set when the action showed a layer, whose timeline then starts. */
   layerStarted?: string;
+  /** Set when the action changed an object's lasting state (stage Q). */
+  stateChanged?: { objectId: string; state: LastingState };
 }
 
 function applyAction(course: Course, state: PlayerState, action: Action): ActionOutcome {
@@ -199,6 +228,16 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
     }
     case 'changeLanguage':
       return { state: { ...state, language: action.language }, effects: [] };
+    case 'changeState': {
+      if ((state.objectStates[action.objectId] ?? 'normal') === action.state) {
+        return { state, effects: [] };
+      }
+      return {
+        state: withObjectState(state, action.objectId, action.state),
+        effects: [],
+        stateChanged: { objectId: action.objectId, state: action.state },
+      };
+    }
     case 'submitAnswer': {
       const slide = currentSlide(course, state);
       const graded = slide ? submitAnswer(state.quiz, slide) : null;
@@ -237,11 +276,43 @@ function showLayer(course: Course, state: PlayerState, layerId: string): ActionO
   const slide = currentSlide(course, state);
   if (!slide?.layers.some((layer) => layer.id === layerId)) return { state, effects: [] };
   if (state.visibleLayers.includes(layerId)) return { state, effects: [] };
+  // "Hide other layers" (stage Q): it shows alone.
+  const alone = slide.layers.find((layer) => layer.id === layerId)?.hideOthers === true;
   return {
-    state: { ...state, visibleLayers: [...state.visibleLayers, layerId] },
+    state: { ...state, visibleLayers: alone ? [layerId] : [...state.visibleLayers, layerId] },
     effects: [],
     layerStarted: layerId,
   };
+}
+
+/** An object on the current slide's live layers. */
+function findObject(
+  course: Course,
+  state: PlayerState,
+  objectId: string,
+): CourseObject | undefined {
+  for (const layer of activeLayers(course, state)) {
+    const object = layer.objects.find((candidate) => candidate.id === objectId);
+    if (object) return object;
+  }
+  return undefined;
+}
+
+/**
+ * What a click does to an object's lasting state, as in Storyline: one with a selected state
+ * toggles it; otherwise one with a visited state becomes visited. Null when nothing changes.
+ */
+function stateAfterClick(object: CourseObject, now: LastingState): LastingState | null {
+  if (object.states?.selected) return now === 'selected' ? 'normal' : 'selected';
+  if (object.states?.visited && now === 'normal') return 'visited';
+  return null;
+}
+
+function withObjectState(state: PlayerState, objectId: string, next: LastingState): PlayerState {
+  const objectStates = { ...state.objectStates };
+  if (next === 'normal') delete objectStates[objectId];
+  else objectStates[objectId] = next;
+  return { ...state, objectStates };
 }
 
 /** Moves to a slide; out-of-range targets do nothing. Arriving resets the slide's layers. */
@@ -319,6 +390,10 @@ export function clickableObjects(slide: Slide): Set<string> {
       if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
         ids.add(trigger.event.target.objectId);
       }
+    }
+    // A click changes an object with a selected or visited state, triggers or not (stage Q).
+    for (const object of layer.objects) {
+      if (object.states?.selected || object.states?.visited) ids.add(object.id);
     }
   }
   return ids;

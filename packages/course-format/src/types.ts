@@ -126,6 +126,28 @@ export interface BoxStyle {
   text: TextStyle;
 }
 
+/**
+ * Object states (stage Q, ADR 0021), as Storyline's built-in ones: hover and pressed while the
+ * learner points at or presses the object; selected, visited and disabled until something
+ * changes them. Normal is the object's own style.
+ */
+export const OBJECT_STATES = ['hover', 'pressed', 'selected', 'visited', 'disabled'] as const;
+export type ObjectStateName = (typeof OBJECT_STATES)[number];
+
+/** The states that last: a click or a trigger sets them, and they are kept for resume. */
+export type LastingState = 'normal' | 'selected' | 'visited' | 'disabled';
+
+/** How a state looks: only what differs from the object's normal look. */
+export interface StateLook {
+  fill?: string | null;
+  stroke?: string | null;
+  /** The text colour. */
+  text?: string;
+  opacity?: number;
+  /** A tick at the inline-end side (visited), with words for screen readers. */
+  tick?: boolean;
+}
+
 interface ObjectBase {
   id: string;
   /** Author-facing name, shown in the editor and in trigger sentences. */
@@ -145,6 +167,8 @@ interface ObjectBase {
    * audio. Without a recording in a language, `timeline` applies.
    */
   startsWith?: { segment: string; offsetMs: number };
+  /** The object's states (stage Q): colours resolved, a button's automatic ones worked out. */
+  states?: Partial<Record<ObjectStateName, StateLook>>;
 }
 
 interface TextContent {
@@ -283,6 +307,8 @@ export type TriggerEvent =
   | { type: 'timelineEnd' }
   /** The layer's timeline reaches one of its cue points (stage L). */
   | { type: 'cuePoint'; cuePointId: string }
+  /** An object's lasting state changed to this one, by a click or a trigger (stage Q). */
+  | { type: 'stateChange'; objectId: string; state: LastingState }
   | { type: 'click'; target: ClickTarget };
 
 export type SlideTarget =
@@ -309,7 +335,9 @@ export type Action =
   | { type: 'submitResults' }
   | { type: 'retryQuiz' }
   | { type: 'openUrl'; url: LocalizedText }
-  | { type: 'changeLanguage'; language: Language };
+  | { type: 'changeLanguage'; language: Language }
+  /** Stage Q: normal, selected, visited or disabled. */
+  | { type: 'changeState'; objectId: string; state: LastingState };
 
 export type ComparisonOperator =
   | 'equals'
@@ -402,6 +430,12 @@ export interface Layer {
   cuePoints?: CuePoint[];
   /** Voiceover clips on this layer's timeline, in both languages (stage N). */
   audio?: AudioClip[];
+  /** Stage Q. Showing this layer hides the slide's other layers (as Storyline does by default). */
+  hideOthers?: boolean;
+  /** Stage Q. While it shows, the rest of the slide can't be used, only this layer. */
+  modal?: boolean;
+  /** Stage Q. The slide's own timeline waits while this layer shows. */
+  pauseSlide?: boolean;
 }
 
 export type SlideKind = 'content' | 'question' | 'result';
@@ -415,6 +449,8 @@ export interface Slide {
   layers: Layer[];
   question?: Question;
   result?: ResultSettings;
+  /** Stage Q. The course background doesn't show behind this slide. */
+  hideBackground?: boolean;
 }
 
 export type Numerals = 'latn' | 'arab';
@@ -450,6 +486,11 @@ export interface Course {
   settings: CourseSettings;
   variables: Variable[];
   slides: Slide[];
+  /**
+   * Stage Q. A layer shown behind every slide (unless the slide hides it): the client's logo,
+   * a brand bar, a background picture. Not on a timeline.
+   */
+  background?: Layer;
   /** Only the assets the course references. */
   assets: Asset[];
 }

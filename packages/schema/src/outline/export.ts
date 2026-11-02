@@ -40,7 +40,12 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         en: plainText(segment.text.en),
         ar: plainText(segment.text.ar),
       }));
-      const base: OutlineSlide = { id: slide.id, kind: slide.kind, layout: 'custom' };
+      const base: OutlineSlide = {
+        id: slide.id,
+        kind: slide.kind,
+        layout: 'custom',
+        ...(slide.hideBackground ? { hideBackground: true } : {}),
+      };
       if (slide.kind !== 'content') return { ...base, script };
       const role = (layerId: string, objectId: string) =>
         String(course.object(slide.id, layerId, objectId).get('outline') ?? '');

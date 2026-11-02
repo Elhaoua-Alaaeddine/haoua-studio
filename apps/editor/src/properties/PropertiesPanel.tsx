@@ -6,16 +6,24 @@ import {
   type Rect,
   resolveGeometry,
 } from '@haoua/course-format';
-import { applyLayout, LAYOUTS, type ObjectAddress, readSlideLayout } from '@haoua/schema';
+import {
+  applyLayout,
+  BACKGROUND_ID,
+  LAYOUTS,
+  type ObjectAddress,
+  readSlideLayout,
+} from '@haoua/schema';
 import { useId } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
+import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
+import { StateFields } from './StateFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   text: 'props.typeText',
@@ -39,18 +47,28 @@ const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
 /**
  * Everything about the selected object that the stage doesn't show: exact position and
  * size (and which of it is this language's own), look, alt text in both languages, tab
- * order and visibility. With nothing selected, the slide's titles.
+ * order and visibility. With nothing selected, the slide's titles, the layer's settings, or
+ * what the course background is.
  */
 export function PropertiesPanel() {
   const { current, slideId, layerId, selection } = useEditor();
-  const slide = current.slides.find((s) => s.id === slideId);
+  const slide = editedSlide(current, slideId);
   if (!slide) return null;
   const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
   const selected = layer.objects.filter((object) => selection.includes(object.id));
 
   return (
     <div className="flex flex-col pb-4">
-      {selected.length === 0 && <SlideProperties slideId={slide.id} />}
+      {selected.length === 0 &&
+        (slide.id === BACKGROUND_ID ? (
+          <FieldGroup title={t('background.title')}>
+            <p className="text-muted-foreground text-xs">{t('background.help')}</p>
+          </FieldGroup>
+        ) : layer.id === slide.base.id ? (
+          <SlideProperties slideId={slide.id} />
+        ) : (
+          <LayerSettings slideId={slide.id} layerId={layer.id} />
+        ))}
       {selected.length > 1 && (
         <p className="px-3 py-3 text-muted-foreground text-sm">
           {t('props.many', { count: selected.length })}
@@ -85,6 +103,44 @@ function SlideProperties({ slideId }: { slideId: string }) {
       ))}
       <p className="text-muted-foreground text-xs">{t('props.slideHelp')}</p>
       <SlideLayoutField slideId={slideId} />
+      <CheckboxField
+        label={t('background.hide')}
+        checked={slide.hideBackground === true}
+        onChange={(hide) => commit(() => course.setHideBackground(slideId, hide))}
+      />
+    </FieldGroup>
+  );
+}
+
+/**
+ * A layer's settings (stage Q), as Storyline has them: whether showing it hides the slide's
+ * other layers, whether the rest of the slide can be used while it shows, and whether the
+ * slide's timeline waits.
+ */
+function LayerSettings({ slideId, layerId }: { slideId: string; layerId: string }) {
+  const { current, course, commit } = useEditor();
+  const layer = editedSlide(current, slideId)?.layers.find((l) => l.id === layerId);
+  if (!layer) return null;
+  const set = (settings: Parameters<typeof course.setLayerSettings>[2]) =>
+    commit(() => course.setLayerSettings(slideId, layerId, settings));
+  return (
+    <FieldGroup title={t('layerSettings.title')}>
+      <CheckboxField
+        label={t('layerSettings.hideOthers')}
+        checked={layer.hideOthers === true}
+        onChange={(hideOthers) => set({ hideOthers })}
+      />
+      <CheckboxField
+        label={t('layerSettings.modal')}
+        checked={layer.modal === true}
+        onChange={(modal) => set({ modal })}
+      />
+      <CheckboxField
+        label={t('layerSettings.pauseSlide')}
+        checked={layer.pauseSlide === true}
+        onChange={(pauseSlide) => set({ pauseSlide })}
+      />
+      <p className="text-muted-foreground text-xs">{t('layerSettings.help')}</p>
     </FieldGroup>
   );
 }
@@ -286,6 +342,9 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
           />
         </FieldGroup>
       )}
+      {/* The background can't be clicked: its objects have no states. */}
+      {(object.type === 'button' || object.type === 'shape' || object.type === 'text') &&
+        address.slideId !== BACKGROUND_ID && <StateFields object={object} address={address} />}
       {object.type === 'icon' && <IconFields object={object} address={address} />}
       {object.type === 'illustration' && <IllustrationFields object={object} address={address} />}
       {object.type === 'hotspot' && !style && (

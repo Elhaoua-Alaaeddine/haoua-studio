@@ -1,6 +1,7 @@
 import { LANGUAGES, type Language } from '@haoua/course-format';
 import {
   type ApplyReport,
+  BACKGROUND_ID,
   createUndoManager,
   exportOutline,
   resolveDetails,
@@ -45,7 +46,8 @@ import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
-import { type Editor, EditorProvider, type SideTab } from './editor-context';
+import { editedSlide } from './edited-slide';
+import { type Editor, EditorProvider, type SideTab, type StatePreview } from './editor-context';
 import { ProjectMenu } from './ProjectMenu';
 import { SaveStatus } from './SaveStatus';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -112,6 +114,7 @@ export function EditorScreen({
   const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
   const [compare, setCompare] = useState(false);
   const [sideTab, setSideTab] = useState<SideTab>('properties');
+  const [statePreview, setStatePreview] = useState<StatePreview | null>(null);
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
   const [profilesDialog, setProfilesDialog] = useState<'profiles' | 'apply' | 'copy' | null>(null);
   const [copyReport, setCopyReport] = useState<ApplyReport | null>(null);
@@ -152,10 +155,15 @@ export function EditorScreen({
   // What was copied belongs to this project: its pictures and variables are not in another.
   useEffect(() => clearClipboard, []);
 
-  // The selected slide may disappear (deleted, undone, removed on another computer).
-  const shownSlideId = current.slides.some((slide) => slide.id === slideId)
-    ? slideId
-    : (current.slides[0]?.id ?? null);
+  // The selected slide may disappear (deleted, undone, removed on another computer). The
+  // course background (stage Q) is always there.
+  const shownSlideId =
+    slideId === BACKGROUND_ID || current.slides.some((slide) => slide.id === slideId)
+      ? slideId
+      : (current.slides[0]?.id ?? null);
+  const onBackground = shownSlideId === BACKGROUND_ID;
+  // Previewing or adding a slide from the background starts from the first slide.
+  const slideForCommands = onBackground ? null : shownSlideId;
 
   useEffect(() => {
     const update = () => {
@@ -188,10 +196,10 @@ export function EditorScreen({
       } else if (command === 'previewFromStart' || command === 'previewSlide') {
         // PowerPoint's keys; F5 would otherwise reload the editor.
         event.preventDefault();
-        setPreview({ slideId: command === 'previewSlide' ? shownSlideId : null, language });
+        setPreview({ slideId: command === 'previewSlide' ? slideForCommands : null, language });
       } else if (command === 'newSlide') {
         event.preventDefault();
-        selectSlide(addSlideAfter(course, shownSlideId));
+        selectSlide(addSlideAfter(course, slideForCommands));
       } else if ((command === 'undo' || command === 'redo') && !isTyping(event.target)) {
         event.preventDefault();
         if (command === 'undo') undo.undo();
@@ -204,7 +212,7 @@ export function EditorScreen({
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, course, undo, shownSlideId, selectSlide, preview, language]);
+  }, [session, course, undo, slideForCommands, selectSlide, preview, language]);
 
   const editor: Editor = {
     project,
@@ -219,7 +227,7 @@ export function EditorScreen({
     selectSlide,
     // A layer that no longer exists (deleted, undone) falls back to the base layer.
     layerId: (() => {
-      const slide = current.slides.find((s) => s.id === shownSlideId);
+      const slide = editedSlide(current, shownSlideId);
       if (!slide) return '';
       return slide.layers.some((layer) => layer.id === layerId) ? (layerId ?? '') : slide.base.id;
     })(),
@@ -233,6 +241,8 @@ export function EditorScreen({
     notify,
     sideTab,
     setSideTab,
+    statePreview,
+    setStatePreview,
     playhead,
     setPlayhead,
     commit: (change) => {
@@ -277,7 +287,7 @@ export function EditorScreen({
             <Button
               size="sm"
               title={t('preview.openHint')}
-              onClick={() => setPreview({ slideId: shownSlideId, language })}
+              onClick={() => setPreview({ slideId: slideForCommands, language })}
             >
               <PlayIcon aria-hidden="true" />
               {t('preview.open')}
@@ -343,14 +353,28 @@ export function EditorScreen({
         <div className="flex min-h-0 flex-1">
           <SlideList />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            {onBackground && (
+              <p
+                role="status"
+                className="shrink-0 border-b bg-amber-100 px-4 py-1.5 font-medium text-amber-950 text-sm dark:bg-amber-900 dark:text-amber-50"
+              >
+                {t('background.banner')}
+              </p>
+            )}
             <div className="flex min-h-0 flex-1">
               <Stage />
               {compare && <ComparePanel />}
             </div>
             {/* As in Storyline: the timeline, with the slide's layers beside it. */}
             <div className="flex h-56 shrink-0 border-t">
-              <TimelinePanel />
-              <LayersPanel />
+              {onBackground ? (
+                <p className="p-4 text-muted-foreground text-sm">{t('background.noTimeline')}</p>
+              ) : (
+                <>
+                  <TimelinePanel />
+                  <LayersPanel />
+                </>
+              )}
             </div>
           </div>
           <SidePanel />

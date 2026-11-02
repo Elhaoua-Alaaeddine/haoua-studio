@@ -12,6 +12,7 @@ import {
   resolveGeometry,
   type Slide,
 } from '@haoua/course-format';
+import { BACKGROUND_ID } from './background';
 import { INSTRUCTIONS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
@@ -75,22 +76,14 @@ export function checkCourse(course: Course): Issue[] {
     issues.push(...questionIssues(slide));
     issues.push(...duplicateIdIssues(slide, seenQuestionIds));
     issues.push(...triggerIssues(course, slide));
-    for (const layer of [slide.base, ...slide.layers]) {
-      for (const object of layer.objects) {
-        const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
-        if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
-          issues.push({ severity: 'warning', code: 'missingAltText', ...at });
-        }
-        // Our stand-in drawings are never finished artwork (stage M).
-        if (object.type === 'illustration' && object.illustration.placeholder) {
-          issues.push({ severity: 'warning', code: 'placeholderIllustration', ...at });
-        }
-      }
-    }
+    for (const layer of [slide.base, ...slide.layers])
+      issues.push(...objectIssues(slide.id, layer));
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
     issues.push(...contrastIssues(slide));
   }
+  // The course background's objects (stage Q), as a slide's.
+  if (course.background) issues.push(...objectIssues(BACKGROUND_ID, course.background));
   issues.push(...placeholderIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
@@ -178,6 +171,9 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
       if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
         if (!objects.has(trigger.event.target.objectId)) missing.push('object');
       }
+      if (trigger.event.type === 'stateChange' && !objects.has(trigger.event.objectId)) {
+        missing.push('object');
+      }
       // A cue point belongs to the timeline of the trigger's own layer (stage L).
       if (trigger.event.type === 'cuePoint') {
         const cueId = trigger.event.cuePointId;
@@ -191,7 +187,11 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
           if (!slides.has(action.target.slideId)) missing.push('slide');
         } else if (action.type === 'showLayer' || action.type === 'hideLayer') {
           if (!layers.has(action.layerId)) missing.push('layer');
-        } else if (action.type === 'showObject' || action.type === 'hideObject') {
+        } else if (
+          action.type === 'showObject' ||
+          action.type === 'hideObject' ||
+          action.type === 'changeState'
+        ) {
           if (!objects.has(action.objectId)) missing.push('object');
         } else if (action.type === 'setVariable') {
           if (!variables.has(action.variableId)) missing.push('variable');
@@ -246,7 +246,24 @@ function hotspotIssues(slide: Slide): Issue[] {
   return issues;
 }
 
+/** Alt text and placeholder drawings, for each object on a layer. */
+function objectIssues(slideId: string, layer: Layer): Issue[] {
+  return layer.objects.flatMap((object): Issue[] => {
+    const at = { slideId, layerId: layer.id, objectId: object.id };
+    const issues: Issue[] = [];
+    if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
+      issues.push({ severity: 'warning', code: 'missingAltText', ...at });
+    }
+    // Our stand-in drawings are never finished artwork (stage M).
+    if (object.type === 'illustration' && object.illustration.placeholder) {
+      issues.push({ severity: 'warning', code: 'placeholderIllustration', ...at });
+    }
+    return issues;
+  });
+}
+
 function layerOf(course: Course, slideId: string | undefined, objectId: string) {
+  if (slideId === BACKGROUND_ID) return course.background?.id;
   const slide = course.slides.find((s) => s.id === slideId);
   return [slide?.base, ...(slide?.layers ?? [])].find((layer) =>
     layer?.objects.some((object) => object.id === objectId),

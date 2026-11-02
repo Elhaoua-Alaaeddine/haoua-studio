@@ -9,7 +9,13 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Slide } from '@haoua/course-format';
-import { addQuestionSlide, addResultSlide, addRevealSlide, type QuestionType } from '@haoua/schema';
+import {
+  addQuestionSlide,
+  addResultSlide,
+  addRevealSlide,
+  BACKGROUND_ID,
+  type QuestionType,
+} from '@haoua/schema';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -18,6 +24,7 @@ import {
   CopyIcon,
   CopyPlusIcon,
   FileIcon,
+  ImageIcon,
   ListChecksIcon,
   MousePointerClickIcon,
   PlusIcon,
@@ -43,6 +50,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
 import { copySlide, cutSlide, hasClip, paste } from '../editor/commands';
+import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
@@ -55,12 +63,16 @@ const THUMBNAIL_WIDTH = 176;
 
 /**
  * The slide list: a listbox in course order. Arrow keys move between slides, Alt+↑/↓ moves
- * the slide, Ctrl+D duplicates it and Delete removes it; the mouse can drag slides.
+ * the slide, Ctrl+D duplicates it and Delete removes it; the mouse can drag slides. The course
+ * background (stage Q) is pinned above the slides: it is edited like one, but isn't one.
  */
 export function SlideList() {
   const editor = useEditor();
-  const { course, current, slideId, selectSlide, commit, setSideTab } = editor;
+  const { course, current, selectSlide, commit, setSideTab } = editor;
   const slides = current.slides;
+  const onBackground = editor.slideId === BACKGROUND_ID;
+  // Slide commands don't apply to the background: new slides go at the end.
+  const slideId = onBackground ? null : editor.slideId;
   const list = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -72,7 +84,7 @@ export function SlideList() {
     if (!keepFocus.current && !list.current?.contains(document.activeElement)) return;
     keepFocus.current = false;
     list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-  }, [slideId, slides.length]);
+  }, [editor.slideId, slides.length]);
 
   const add = () => selectSlide(commit(() => addSlideAfter(course, slideId)));
   /** A quiz slide after this one, opened on its form in the side panel. */
@@ -90,11 +102,20 @@ export function SlideList() {
   const remove = () => slideId && selectSlide(commit(() => deleteSlide(course, slideId)));
 
   const onKeyDown = (event: KeyboardEvent) => {
+    const command = commandFor(event);
+    if (onBackground) {
+      if (command === 'nextItem' && slides[0]) {
+        event.preventDefault();
+        keepFocus.current = true;
+        selectSlide(slides[0].id);
+      }
+      return;
+    }
     if (!slideId) return;
     const index = slides.findIndex((slide) => slide.id === slideId);
-    const command = commandFor(event);
     const actions: Partial<Record<NonNullable<typeof command>, () => void>> = {
-      previousItem: () => selectSlide(slides[Math.max(0, index - 1)]?.id ?? slideId),
+      previousItem: () =>
+        selectSlide(index === 0 ? BACKGROUND_ID : (slides[index - 1]?.id ?? slideId)),
       nextItem: () => selectSlide(slides[Math.min(slides.length - 1, index + 1)]?.id ?? slideId),
       moveUp: () => commit(() => moveSlideBy(course, slideId, -1)),
       moveDown: () => commit(() => moveSlideBy(course, slideId, 1)),
@@ -199,7 +220,12 @@ export function SlideList() {
         </Button>
       </div>
       {slides.length === 0 ? (
-        <p className="p-4 text-muted-foreground text-sm">{t('slides.empty')}</p>
+        <>
+          <div role="listbox" aria-label={t('slides.list')} className="p-2 pb-0">
+            <BackgroundItem selected={onBackground} onSelect={() => selectSlide(BACKGROUND_ID)} />
+          </div>
+          <p className="p-4 text-muted-foreground text-sm">{t('slides.empty')}</p>
+        </>
       ) : (
         <DndContext
           sensors={sensors}
@@ -222,6 +248,10 @@ export function SlideList() {
                   onKeyDown={onKeyDown}
                   className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
                 >
+                  <BackgroundItem
+                    selected={onBackground}
+                    onSelect={() => selectSlide(BACKGROUND_ID)}
+                  />
                   {slides.map((slide, index) => (
                     <SlideItem
                       key={slide.id}
@@ -247,30 +277,30 @@ export function SlideList() {
                   {t('menu.newSlide')}
                   <ContextMenuShortcut>{KEY_NAMES.newSlide}</ContextMenuShortcut>
                 </ContextMenuItem>
-                <ContextMenuItem onSelect={duplicate}>
+                <ContextMenuItem disabled={!slideId} onSelect={duplicate}>
                   <CopyPlusIcon aria-hidden="true" />
                   {t('menu.duplicateSlide')}
                   <ContextMenuShortcut>{KEY_NAMES.duplicate}</ContextMenuShortcut>
                 </ContextMenuItem>
                 <ContextMenuSeparator />
-                <ContextMenuItem onSelect={() => cutSlide(editor)}>
+                <ContextMenuItem disabled={!slideId} onSelect={() => cutSlide(editor)}>
                   <ScissorsIcon aria-hidden="true" />
                   {t('menu.cut')}
                   <ContextMenuShortcut>{KEY_NAMES.cut}</ContextMenuShortcut>
                 </ContextMenuItem>
-                <ContextMenuItem onSelect={() => copySlide(editor)}>
+                <ContextMenuItem disabled={!slideId} onSelect={() => copySlide(editor)}>
                   <CopyIcon aria-hidden="true" />
                   {t('menu.copy')}
                   <ContextMenuShortcut>{KEY_NAMES.copy}</ContextMenuShortcut>
                 </ContextMenuItem>
-                <ContextMenuItem disabled={!hasClip()} onSelect={() => paste(editor)}>
+                <ContextMenuItem disabled={!slideId || !hasClip()} onSelect={() => paste(editor)}>
                   <ClipboardPasteIcon aria-hidden="true" />
                   {hasClip('objects') ? t('menu.pasteObjects') : t('menu.paste')}
                   <ContextMenuShortcut>{KEY_NAMES.paste}</ContextMenuShortcut>
                 </ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuItem
-                  disabled={slides[0]?.id === slideId}
+                  disabled={!slideId || slides[0]?.id === slideId}
                   onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, -1))}
                 >
                   <ArrowUpIcon aria-hidden="true" />
@@ -278,7 +308,7 @@ export function SlideList() {
                   <ContextMenuShortcut>{KEY_NAMES.moveUp}</ContextMenuShortcut>
                 </ContextMenuItem>
                 <ContextMenuItem
-                  disabled={slides.at(-1)?.id === slideId}
+                  disabled={!slideId || slides.at(-1)?.id === slideId}
                   onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, 1))}
                 >
                   <ArrowDownIcon aria-hidden="true" />
@@ -286,7 +316,7 @@ export function SlideList() {
                   <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
                 </ContextMenuItem>
                 <ContextMenuSeparator />
-                <ContextMenuItem onSelect={remove}>
+                <ContextMenuItem disabled={!slideId} onSelect={remove}>
                   <Trash2Icon aria-hidden="true" />
                   {t('menu.deleteSlide')}
                   <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
@@ -309,6 +339,48 @@ function announcements(slides: Slide[]): Announcements {
     onDragEnd: ({ over }) => (over ? t('slides.dragEnd', { number: position(over.id) }) : ''),
     onDragCancel: () => t('slides.dragCancel'),
   };
+}
+
+/**
+ * The course background, pinned at the top of the list (stage Q, decided 3 Nov): what every
+ * slide shows behind it. Not numbered, and it can't be moved, copied or deleted.
+ */
+function BackgroundItem({ selected, onSelect }: { selected: boolean; onSelect(): void }) {
+  const { current, language, assetUrl } = useEditor();
+  const background = editedSlide(current, BACKGROUND_ID);
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the listbox handles the keys; focus selects
+    <div
+      role="option"
+      aria-selected={selected}
+      aria-label={t('background.item')}
+      tabIndex={selected ? 0 : -1}
+      data-background
+      onClick={onSelect}
+      onFocus={onSelect}
+      onContextMenu={onSelect}
+      className={cn(
+        'flex cursor-default select-none gap-2 rounded-md border border-dashed p-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        selected ? 'bg-accent ring-1 ring-primary' : 'hover:bg-accent/60',
+      )}
+    >
+      <span className="flex w-5 shrink-0 justify-end pt-0.5 text-muted-foreground">
+        <ImageIcon aria-hidden="true" className="size-3.5" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-1">
+        {background && (
+          <SlideThumbnail
+            course={current}
+            slide={background}
+            language={language}
+            width={THUMBNAIL_WIDTH - 36}
+            assetUrl={assetUrl}
+          />
+        )}
+        <span className="truncate text-xs">{t('background.item')}</span>
+      </div>
+    </div>
+  );
 }
 
 interface SlideItemProps {

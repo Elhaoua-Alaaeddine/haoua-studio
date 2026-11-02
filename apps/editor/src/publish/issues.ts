@@ -1,5 +1,5 @@
 import { type Course, LANGUAGES } from '@haoua/course-format';
-import type { Issue } from '@haoua/schema';
+import { BACKGROUND_ID, backgroundAsSlide, type Issue } from '@haoua/schema';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 
@@ -18,7 +18,19 @@ export function describeIssue(
   issue: Issue,
 ): { text: string; fix: FixTarget | null } {
   const index = course.slides.findIndex((slide) => slide.id === issue.slideId);
-  const slide = course.slides[index];
+  // An object on the course background (stage Q) is named as being there, not on a slide.
+  const onBackground = issue.slideId === BACKGROUND_ID;
+  const slide = onBackground ? backgroundAsSlide(course.background) : course.slides[index];
+  const where = <
+    K extends
+      | 'missingAltText'
+      | 'missingAltTextIn'
+      | 'missingText'
+      | 'missingPicture'
+      | 'placeholderIllustration',
+  >(
+    key: K,
+  ) => (onBackground ? (`check.${key}Background` as const) : (`check.${key}` as const));
   const number = index + 1;
   const object = [slide?.base, ...(slide?.layers ?? [])]
     .flatMap((layer) => layer?.objects ?? [])
@@ -51,7 +63,7 @@ export function describeIssue(
     case 'emptyChoice':
       return { text: t('check.emptyChoice', values), fix: at({ quizTab: true }) };
     case 'missingAltText':
-      return { text: t('check.missingAltText', values), fix: at() };
+      return { text: t(where('missingAltText'), values), fix: at() };
     case 'brokenTrigger': {
       const what = (issue.detail ?? '')
         .split(',')
@@ -99,7 +111,7 @@ export function describeIssue(
     case 'fixedColour':
       return { text: t('check.fixedColour', { ...values, colour: issue.detail ?? '' }), fix: at() };
     case 'placeholderIllustration':
-      return { text: t('check.placeholderIllustration', values), fix: at() };
+      return { text: t(where('placeholderIllustration'), values), fix: at() };
     case 'duplicateReportingId':
       return {
         text: t(issue.choiceId ? 'check.duplicateChoiceId' : 'check.duplicateQuestionId', {
@@ -118,16 +130,16 @@ export function describeIssue(
         case 'slideTitle':
           return { text: t('check.missingSlideTitle', values), fix };
         case 'altText':
-          return { text: t('check.missingAltTextIn', values), fix };
+          return { text: t(where('missingAltTextIn'), values), fix };
         case 'choice':
           return {
             text: t('check.missingChoice', values),
             fix: issue.language ? at({ language: issue.language, quizTab: true }) : at(),
           };
         case 'picture':
-          return { text: t('check.missingPicture', values), fix };
+          return { text: t(where('missingPicture'), values), fix };
         default:
-          return { text: t('check.missingText', values), fix };
+          return { text: t(where('missingText'), values), fix };
       }
     }
   }

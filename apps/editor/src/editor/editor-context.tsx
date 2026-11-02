@@ -1,4 +1,4 @@
-import type { Course, Language } from '@haoua/course-format';
+import type { Course, Language, ObjectStateName } from '@haoua/course-format';
 import type { CourseDoc, Detail, TranslationGap } from '@haoua/schema';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
@@ -48,12 +48,23 @@ export interface Editor {
    */
   playhead: number | null;
   setPlayhead(ms: number | null): void;
+  /**
+   * The state whose look the stage shows on one object while its states are edited (stage Q);
+   * null shows every object as it normally looks.
+   */
+  statePreview: StatePreview | null;
+  setStatePreview(preview: StatePreview | null): void;
   /** The side panel's tab: properties, triggers, the quiz form of a quiz slide, or the script. */
   sideTab: SideTab;
   setSideTab(tab: SideTab): void;
 }
 
 export type SideTab = 'properties' | 'triggers' | 'quiz' | 'script';
+
+export interface StatePreview {
+  objectId: string;
+  state: ObjectStateName;
+}
 
 const EditorContext = createContext<Editor | null>(null);
 

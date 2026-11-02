@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
 import { NativeSelect } from '../components/ui/native-select';
+import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { IconPicker } from '../icons/IconPicker';
@@ -63,7 +64,7 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
   } = useEditor();
   const fitHelp = useId();
   const [picking, setPicking] = useState<'icon' | 'illustration' | null>(null);
-  const slide = current.slides.find((s) => s.id === slideId);
+  const slide = editedSlide(current, slideId);
   if (!slide) return null;
   const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base;
   const only = selection.length === 1 ? selection[0] : undefined;

@@ -17,6 +17,7 @@ import {
   type LocalizedText,
   type MediaRef,
   type Motion,
+  type ObjectStateName,
   type Palette,
   plainText,
   type Rect,
@@ -25,6 +26,7 @@ import {
   roleColour,
   type ShapeKind,
   type SlideKind,
+  type StateLook,
   type TextStyle,
   type TimelineRange,
   type TriggerEvent,
@@ -32,6 +34,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { BACKGROUND_ID, backgroundSlide } from './background';
 import { readClip, type StoredClip, slideClips } from './clips';
 import { cloneWithIds, collectEntityIds } from './clone';
 import {
@@ -71,6 +74,7 @@ import {
   type SegmentKind,
   slideCodePrefix,
 } from './script';
+import { readStoredStates, type StoredStates } from './states';
 import {
   DEFAULT_LAYER_DURATION_MS,
   MIN_DURATION_MS,
@@ -496,6 +500,8 @@ export class CourseDoc {
   }
 
   slide(slideId: string): YEntity {
+    // The course background is edited as a slide whose base layer holds its objects (stage Q).
+    if (slideId === BACKGROUND_ID) return backgroundSlide(this.roots);
     const slide = this.roots.slides.get(slideId);
     if (!slide) throw new Error('That slide no longer exists. It may have been deleted.');
     return slide;
@@ -540,6 +546,7 @@ export class CourseDoc {
   /** Deletes a slide and its script. */
   removeSlide(slideId: string): void {
     this.transact(() => {
+      if (slideId === BACKGROUND_ID) throw new Error("The course background can't be deleted.");
       for (const segmentId of this.segmentIds(slideId)) this.removeSegment(segmentId);
       for (const clip of this.clips(slideId)) this.roots.clips.delete(clip.id);
       this.roots.slides.delete(slideId);
@@ -1052,12 +1059,67 @@ export class CourseDoc {
 
   addLayer(slideId: string, name: string): string {
     return this.transact(() => {
+      if (slideId === BACKGROUND_ID) throw new Error('The course background has no layers.');
       const slide = this.slide(slideId);
       const id = this.createId();
-      requireEntity(slide, 'layers', 'layers').set(id, this.newLayer(id, name));
+      // New layers hide the others when they open, as in Storyline (stage Q); older ones keep
+      // showing together, as they always have.
+      const layer = this.newLayer(id, name);
+      layer.set('hideOthers', true);
+      requireEntity(slide, 'layers', 'layers').set(id, layer);
       requireArray<string>(slide, 'layerOrder', 'layer order').push([id]);
       return id;
     });
+  }
+
+  /** A layer's settings (stage Q): hide the others when it opens, modal, pause the slide. */
+  setLayerSettings(
+    slideId: string,
+    layerId: string,
+    settings: { hideOthers?: boolean; modal?: boolean; pauseSlide?: boolean },
+  ): void {
+    this.transact(() => {
+      if (layerId === this.baseLayerId(slideId))
+        throw new Error('The slide itself has no layer settings.');
+      const layer = this.layer(slideId, layerId);
+      for (const [key, value] of Object.entries(settings)) {
+        if (typeof value === 'boolean') layer.set(key, value);
+      }
+    });
+  }
+
+  /** Shows or hides the course background behind a slide (stage Q). */
+  setHideBackground(slideId: string, hide: boolean): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (slideId === BACKGROUND_ID) return;
+      if (hide) slide.set('hideBackground', true);
+      else slide.delete('hideBackground');
+    });
+  }
+
+  /**
+   * Sets how an object looks in one of its states (stage Q): a look, null to turn the state
+   * off, or undefined to go back to the automatic one (buttons) or none.
+   */
+  setObjectState(
+    address: ObjectAddress,
+    state: ObjectStateName,
+    look: StateLook | null | undefined,
+  ): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const states = { ...readStoredStates(object.get('states')) };
+      if (look === undefined) delete states[state];
+      else states[state] = look;
+      if (Object.keys(states).length) object.set('states', plain(states));
+      else object.delete('states');
+    });
+  }
+
+  /** An object's states as stored, roles included. */
+  storedStates(address: ObjectAddress): StoredStates {
+    return readStoredStates(this.objectAt(address).get('states'));
   }
 
   /** Renames a named layer. The base layer has no name of its own. */

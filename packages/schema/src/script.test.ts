@@ -124,8 +124,9 @@ describe('script segments', () => {
       'Layers have timelines, cue points and animations',
       'Icons and illustrations',
       'Slides can have voiceovers and captions',
+      'Courses can have a background behind every slide',
     ]);
-    expect(readSchemaVersion(doc)).toBe(7);
+    expect(readSchemaVersion(doc)).toBe(8);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

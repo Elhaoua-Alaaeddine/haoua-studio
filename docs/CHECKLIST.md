@@ -135,6 +135,8 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Phase 1.5 usability test with 2 or 3 colleagues: the five tasks in `docs/verification/phase-1.5-usability.md`, watched without helping, times and top issues sent back to fix
 - [ ] Outlines by hand (stage O): export, an assistant's outline imported and built, the review, reveal layers with their narration, and undo, in the real app at 125% and 150% Windows scaling
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
+- [ ] A native speaker checks the visited tick's Arabic words, تمّت زيارته, read out by a screen reader (stage Q)
+- [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
@@ -193,10 +195,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Motion paths (line and arc), started on timeline start or a cue point
 - [ ] Scrolling panels
 - [ ] Slide transitions (fade)
-- [ ] Layers, advanced: modal layers, hide other layers, layer timelines (layer timelines done in stage L)
-- [ ] Object states: normal, hover, down, selected, visited, disabled (all states in the current courses are built-in); custom states later
-- [ ] Built-in state behavior for buttons and choices
-- [ ] Trigger events: state changes, variable changes, layer timeline events
+- [x] Layers, advanced: modal layers, hide other layers, layer timelines (layer timelines done in stage L; the rest in stage Q, ADR 0021: new layers hide the others, and a layer can pause the slide)
+- [x] Object states: normal, hover, down, selected, visited, disabled (all states in the current courses are built-in); custom states later (stage Q, ADR 0021: buttons, shapes and text, looks in colour roles, shown on the stage while edited; "down" is called pressed)
+- [x] Built-in state behavior for buttons and choices (stage Q: automatic hover, pressed and disabled looks, lighter on very dark buttons; a visited tick at the inline end, with words for screen readers, on buttons that show a layer; a click selects or visits; lasting states resume. Choices keep their native radio buttons and answer marks)
+- [ ] Trigger events: state changes, variable changes, layer timeline events (state changes, with a "change state" action, done in stage Q; layer timeline events in stage L)
 - [ ] Trigger conditions with AND/OR
 - [ ] Multiple response questions (1 of 5 courses)
 - [ ] Quiz review slides (3 of 5 courses) and more than one result slide per course
@@ -204,7 +206,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Background music track with a mute toggle in the player (replaces JavaScript)
 - [ ] Volume control and seekbar in the player bar (moved from Phase 3, 3 Nov)
 - [ ] Course expiry date setting (replaces JavaScript): an expired course says "This course is no longer available. Contact your administrator." in the learner's language and never closes silently
-- [ ] Course background (replaces slide masters; user, 3 Nov): a layer shown behind every slide, with pictures, shapes in colour roles and logo slots, so a client's logo and brand bar appear on every slide after applying a profile; "Hide background" per slide (stage Q)
+- [x] Course background (replaces slide masters; user, 3 Nov): a layer shown behind every slide, with pictures, shapes in colour roles and logo slots, so a client's logo and brand bar appear on every slide after applying a profile; "Hide background" per slide (stage Q, ADR 0021: pinned at the top of the slide list with a banner while edited; in the outline format as `hideBackground`)
 - [ ] Branching and slide-level properties (revisit behavior, restricted menu navigation)
 - [ ] Copy/paste between projects
 - [ ] Deferred, unused in the current courses: fill-in, matching, sequence, drag and drop, hotspot and numeric questions

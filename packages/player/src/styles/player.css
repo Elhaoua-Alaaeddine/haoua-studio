@@ -203,6 +203,37 @@ ol.haoua-list {
   gap: 8px;
 }
 
+/* An object's visited tick (stage Q): at the inline-end corner, so it mirrors in Arabic; an
+   icon with words for screen readers, never colour alone. */
+.haoua-tick {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #15803d;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.15);
+  pointer-events: none;
+}
+
+.haoua-tick .haoua-icon {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.haoua-tick[hidden] {
+  display: none;
+}
+
+.haoua-object[aria-disabled="true"] {
+  cursor: default;
+}
+
 /* Captions (stage N): pressed while they show. */
 .haoua-bar .haoua-cc {
   font-weight: 700;

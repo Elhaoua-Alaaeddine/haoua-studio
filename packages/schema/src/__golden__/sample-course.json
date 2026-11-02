@@ -221,6 +221,17 @@
                 "size": 20,
                 "color": "#FFFFFF"
               }
+            },
+            "states": {
+              "hover": {
+                "fill": "#4762BD"
+              },
+              "pressed": {
+                "fill": "#6B81CA"
+              },
+              "disabled": {
+                "opacity": 0.45
+              }
             }
           },
           {
@@ -284,6 +295,17 @@
               "text": {
                 "size": 20,
                 "color": "#FFFFFF"
+              }
+            },
+            "states": {
+              "hover": {
+                "fill": "#4762BD"
+              },
+              "pressed": {
+                "fill": "#6B81CA"
+              },
+              "disabled": {
+                "opacity": 0.45
               }
             }
           }
@@ -557,6 +579,20 @@
                 "size": 20,
                 "color": "#FFFFFF"
               }
+            },
+            "states": {
+              "hover": {
+                "fill": "#4762BD"
+              },
+              "pressed": {
+                "fill": "#6B81CA"
+              },
+              "visited": {
+                "tick": true
+              },
+              "disabled": {
+                "opacity": 0.45
+              }
             }
           }
         ],
@@ -788,6 +824,17 @@
                   "size": 20,
                   "color": "#FFFFFF"
                 }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
               }
             }
           ],
@@ -812,7 +859,8 @@
             }
           ],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         }
       ]
     },
@@ -1276,6 +1324,17 @@
                   "size": 20,
                   "color": "#FFFFFF"
                 }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
               }
             }
           ],
@@ -1300,7 +1359,8 @@
             }
           ],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         }
       ]
     },
@@ -1618,6 +1678,17 @@
                   "size": 20,
                   "color": "#FFFFFF"
                 }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
               }
             }
           ],
@@ -1644,7 +1715,8 @@
             }
           ],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         },
         {
           "id": "s00000000048",
@@ -1821,6 +1893,17 @@
                   "size": 20,
                   "color": "#FFFFFF"
                 }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
               }
             }
           ],
@@ -1847,7 +1930,8 @@
             }
           ],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         }
       ],
       "question": {
@@ -2148,7 +2232,8 @@
           ],
           "triggers": [],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         },
         {
           "id": "s00000000060",
@@ -2283,6 +2368,17 @@
                   "size": 20,
                   "color": "#FFFFFF"
                 }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
               }
             }
           ],
@@ -2306,7 +2402,8 @@
             }
           ],
           "durationMs": 5000,
-          "cuePoints": []
+          "cuePoints": [],
+          "hideOthers": true
         }
       ],
       "result": {

@@ -318,7 +318,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 **S. Scrolling panels** (about 7), with a scrolling policy panel template.
 
-**T. Conditions and events** (about 5): AND/OR condition groups; "a variable changes" and "a state changes".
+**T. Conditions and events** (about 5): AND/OR condition groups; "a variable changes" ("a state changes" came with stage Q).
 
 **U. Player media and built-ins** (about 6): background music with mute; volume and seekbar; the course expiry date, with "This course is no longer available. Contact your administrator." in both languages, never a silent close.
 
@@ -490,3 +490,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Phase 2's order and a smaller Phase 4 are proposed in `docs/proposals/phase-2.md`, for the user's review before Phase 2 starts.
 - **3 Nov 2026 (Phase 2 approved):**
   - Phase 2 is approved in the proposal's order, Q to W, with the user's changes: a course background behind every slide with "Hide background" per slide (in stage Q, about 14 days); question banks and lightbox slides to a backlog; an expired course shows a message in both languages and never closes silently; the .story salvage tool to the backlog, decided after the timed benchmark; cmi5/xAPI separate. The full .story importer is dropped.
+- **3 Nov 2026 (stage Q):**
+  - Built-in states, layer settings and the course background are done (ADR 0021, decision 46 Proposed). The "state changes" event came with the states, so stage T keeps AND/OR conditions and "a variable changes".
+  - Schema 8 adds the background's two top-level types. The outline format and the AI guide have `hideBackground`, and the guide says reveal buttons get their looks and tick by themselves.
+  - Manual checks are in "Before team rollout": states and the background by hand, and a native speaker's check of تمّت زيارته.

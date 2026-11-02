@@ -24,6 +24,9 @@ export interface CourseRoots {
   detailOrder: Y.Array<string>;
   /** Voiceover clips, by ID; each names its slide and layer (stage N). */
   clips: Y.Map<YEntity>;
+  /** The course background's objects and their order (stage Q). */
+  backgroundObjects: Y.Map<YEntity>;
+  backgroundOrder: Y.Array<string>;
 }
 
 export function getRoots(doc: Y.Doc): CourseRoots {
@@ -40,6 +43,8 @@ export function getRoots(doc: Y.Doc): CourseRoots {
     details: doc.getMap('details'),
     detailOrder: doc.getArray('detailOrder'),
     clips: doc.getMap('clips'),
+    backgroundObjects: doc.getMap('backgroundObjects'),
+    backgroundOrder: doc.getArray('backgroundOrder'),
   };
 }
 
@@ -61,9 +66,20 @@ export function getBoolean(entity: YEntity, key: string, fallback: boolean): boo
   return typeof value === 'boolean' ? value : fallback;
 }
 
+/**
+ * Reads like an entity without being one in the document: the course background, whose parts
+ * are top-level types (stage Q). Only `get` is used on it.
+ */
+export class EntityView {
+  constructor(private readonly fields: ReadonlyMap<string, unknown>) {}
+  get(key: string): unknown {
+    return this.fields.get(key);
+  }
+}
+
 export function getEntity(entity: YEntity, key: string): YEntity | undefined {
   const value = entity.get(key);
-  return value instanceof Y.Map ? (value as YEntity) : undefined;
+  return value instanceof Y.Map || value instanceof EntityView ? (value as YEntity) : undefined;
 }
 
 export function getArray<T>(entity: YEntity, key: string): Y.Array<T> | undefined {

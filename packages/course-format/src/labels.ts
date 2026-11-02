@@ -18,6 +18,7 @@ export const PLAYER_LABEL_KEYS = [
   'answerIncorrect',
   'start',
   'captions',
+  'visited',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -44,6 +45,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     answerIncorrect: 'Incorrect answer',
     start: 'Start',
     captions: 'Captions',
+    visited: 'Visited',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -62,5 +64,6 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     answerIncorrect: 'إجابة غير صحيحة',
     start: 'ابدأ',
     captions: 'التسميات التوضيحية',
+    visited: 'تمّت زيارته',
   },
 };

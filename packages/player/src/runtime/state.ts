@@ -2,6 +2,7 @@ import {
   BUILT_IN_VARIABLES,
   type Course,
   type Language,
+  type LastingState,
   type VariableValue,
 } from '@haoua/course-format';
 import { EMPTY_QUIZ, type QuizState } from './quiz';
@@ -21,6 +22,11 @@ export interface PlayerState {
   quiz: QuizState;
   /** Captions on (the CC button), for the rest of the course (stage N). */
   captions: boolean;
+  /**
+   * Objects not in their normal state, by ID (stage Q): selected, visited or disabled. Kept
+   * when the learner leaves the slide and comes back, as Storyline does, and for resume.
+   */
+  objectStates: Record<string, Exclude<LastingState, 'normal'>>;
 }
 
 export function initialState(
@@ -41,6 +47,7 @@ export function initialState(
     visited: first ? [first.id] : [],
     quiz: EMPTY_QUIZ,
     captions: false,
+    objectStates: {},
   };
 }
 

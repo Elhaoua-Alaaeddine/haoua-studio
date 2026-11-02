@@ -7,6 +7,7 @@ import {
   plainText,
   type RichText,
 } from '@haoua/course-format';
+import { BACKGROUND_ID } from './background';
 
 /** What kind of content is missing in one language. */
 export type GapField = 'courseTitle' | 'slideTitle' | 'text' | 'altText' | 'choice' | 'picture';
@@ -86,6 +87,10 @@ export function translationGaps(course: Course): TranslationGap[] {
         gaps.push({ field: 'choice', missing, slideId: slide.id, choiceId: choice.id });
       }
     }
+  }
+  // The course background's objects (stage Q), under its own ID.
+  for (const object of course.background?.objects ?? []) {
+    gaps.push(...objectGaps(object, BACKGROUND_ID));
   }
   return gaps;
 }

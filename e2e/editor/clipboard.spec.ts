@@ -8,7 +8,9 @@ import { openEditor } from './helpers';
 const stage = (page: Page) => page.getByRole('application', { name: /^Stage:/ });
 // CSS, not roles: an open menu hides the rest of the page from the accessibility tree.
 const slides = (page: Page) =>
-  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+  page.locator(
+    '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
+  );
 
 /** Objects on the base layer of the stage (not in the thumbnails). */
 const onStage = (page: Page) =>

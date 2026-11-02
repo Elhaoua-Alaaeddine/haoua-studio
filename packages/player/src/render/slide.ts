@@ -5,6 +5,8 @@ export interface SlideView {
   element: HTMLElement;
   layers: Map<string, HTMLElement>;
   objects: Map<string, HTMLElement>;
+  /** The course background behind the slide (stage Q), when it shows. */
+  background?: HTMLElement;
 }
 
 /**
@@ -14,11 +16,21 @@ export interface SlideView {
  * and the tab order sets the DOM order, so keyboard and screen-reader order can differ from
  * what's drawn on top.
  */
-export function renderSlide(slide: Slide, context: RenderContext): SlideView {
+export function renderSlide(slide: Slide, context: RenderContext, background?: Layer): SlideView {
   const element = document.createElement('div');
   element.className = 'haoua-slide';
   element.dataset.slideId = slide.id;
   const view: SlideView = { element, layers: new Map(), objects: new Map() };
+  // The course background, behind everything (stage Q): always there, on no timeline.
+  if (background?.objects.length && !slide.hideBackground) {
+    const layer = document.createElement('div');
+    layer.className = 'haoua-layer haoua-background';
+    // Under the base layer, which comes after it at the same level.
+    layer.style.zIndex = '0';
+    for (const object of background.objects) layer.append(renderObject(object, context));
+    element.append(layer);
+    view.background = layer;
+  }
   [slide.base, ...slide.layers].forEach((layer, index) => {
     const layerElement = renderLayer(layer, context, view);
     layerElement.style.zIndex = String(index);

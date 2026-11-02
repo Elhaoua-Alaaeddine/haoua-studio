@@ -34,6 +34,7 @@ import {
   setObjectVisible,
   syncChoices,
 } from './render/slide';
+import { applyLook, currentLook, type PassingState, watchPointer } from './render/states';
 import { hostPageLanguage } from './runtime/host-language';
 import {
   clickableObjects,
@@ -114,6 +115,11 @@ export class Player {
   private captionLines: string[] | null = null;
   private captionLayer: string | null = null;
   private readonly captionBox = document.createElement('div');
+  /** Hover and pressed, by object, from the learner's pointer and keys (stage Q). */
+  private readonly passing = new Map<string, PassingState>();
+  private unwatch: Array<() => void> = [];
+  /** Where the slide's timeline stopped while a layer that pauses it shows (stage Q). */
+  private pausedAt: number | null = null;
   private readonly listeners = new Set<PlayerListener>();
   private readonly chrome: Chrome | undefined;
   private readonly lms: LmsBridge | undefined;
@@ -337,6 +343,7 @@ export class Player {
       for (const id of previous.visibleLayers) {
         if (!next.visibleLayers.includes(id)) this.stopTimeline(id);
       }
+      this.syncPause();
       this.syncVisibility();
       if (next.variables !== previous.variables || next.quiz.score !== previous.quiz.score) {
         this.refreshVariables();
@@ -397,7 +404,9 @@ export class Player {
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
     const slide = this.course.slides[this.state.slideIndex];
-    this.view = slide ? renderSlide(slide, this.context()) : undefined;
+    this.view = slide ? renderSlide(slide, this.context(), this.course.background) : undefined;
+    this.watchStates(slide);
+    this.pausedAt = null;
     this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
     this.moving.clear();
     this.syncVisibility();
@@ -687,7 +696,8 @@ export class Player {
       this.state.quiz.selected[slide.id] ?? null,
       !!this.state.quiz.answers[slide.id],
     );
-    const feedback = setModalLayer(this.view, this.feedbackLayerId());
+    this.syncStates();
+    const feedback = setModalLayer(this.view, this.modalLayerId());
     // Focus moves into the layer, unless the learner is on the language switch, which redraws
     // the layer in the other language and keeps focus where the learner left it.
     const onSwitch =
@@ -708,6 +718,70 @@ export class Player {
     } else if (!shown && this.moving.delete(object.id)) {
       clearMotion(element);
     }
+  }
+
+  /** Hover and pressed for the slide's objects that have them (stage Q). */
+  private watchStates(slide: Slide | undefined): void {
+    for (const stop of this.unwatch) stop();
+    this.unwatch = [];
+    this.passing.clear();
+    if (!slide || !this.view) return;
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        const element = this.view.objects.get(object.id);
+        if (!element || !(object.states?.hover || object.states?.pressed)) continue;
+        this.unwatch.push(
+          watchPointer(element, (passing) => {
+            this.passing.set(object.id, passing);
+            this.syncStates();
+          }),
+        );
+      }
+    }
+  }
+
+  /** Every object in the look its state gives it. */
+  private syncStates(): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    if (!slide || !this.view) return;
+    const visitedLabel = label(this.course, this.state.language, 'visited');
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        const element = this.view.objects.get(object.id);
+        const lasting = this.state.objectStates[object.id] ?? 'normal';
+        if (!element || (!object.states && lasting === 'normal')) continue;
+        const look = currentLook(object, lasting, this.passing.get(object.id) ?? null);
+        applyLook(element, object, look, { lasting, visitedLabel });
+      }
+    }
+  }
+
+  /** The slide's timeline waits while a layer that pauses it shows (stage Q). */
+  private syncPause(): void {
+    const slide = this.timedSlide();
+    if (!slide) return;
+    const pausing = slide.layers.some(
+      (layer) => layer.pauseSlide && this.state.visibleLayers.includes(layer.id),
+    );
+    const base = slide.base.id;
+    if (pausing && this.pausedAt === null && this.startedAt.has(base)) {
+      this.pausedAt = Date.now() - (this.startedAt.get(base) ?? Date.now());
+      this.stopTimeline(base);
+    } else if (!pausing && this.pausedAt !== null) {
+      const from = this.pausedAt;
+      this.pausedAt = null;
+      this.startTimeline(base, from);
+      this.syncVisibility();
+    }
+  }
+
+  /** The layer the learner is kept inside: the question's feedback, or a modal layer (stage Q). */
+  private modalLayerId(): string | null {
+    const feedback = this.feedbackLayerId();
+    if (feedback) return feedback;
+    const slide = this.course.slides[this.state.slideIndex];
+    const open = [...this.state.visibleLayers].reverse();
+    return open.find((id) => slide?.layers.find((layer) => layer.id === id)?.modal) ?? null;
   }
 
   /** The open feedback layer of the slide's question; the last one shown if both are. */

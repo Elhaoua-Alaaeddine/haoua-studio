@@ -30,3 +30,4 @@ export {
   setLayerVisible,
   setObjectVisible,
 } from './slide';
+export { applyLook, currentLook, type PassingState, watchPointer } from './states';

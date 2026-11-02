@@ -1,6 +1,7 @@
 import { LANGUAGES } from '@haoua/course-format';
 import { renderSlide } from '@haoua/player/render';
 import { useEffect, useMemo, useRef } from 'react';
+import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
 import { t } from '../i18n';
@@ -16,7 +17,7 @@ const WIDTH = 320;
 export function ComparePanel() {
   const { current, slideId, language, assetUrl, layerId } = useEditor();
   const other = LANGUAGES.find((l) => l !== language) ?? language;
-  const slide = current.slides.find((s) => s.id === slideId);
+  const slide = editedSlide(current, slideId);
   const host = useRef<HTMLDivElement>(null);
   const { stage } = current.settings;
   const scale = WIDTH / stage.width;

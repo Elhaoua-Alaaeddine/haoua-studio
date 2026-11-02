@@ -9,7 +9,7 @@ import { applyOutline, type OutlineAssets } from './build';
 import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
 import { authoringGuide, GUIDE_BUDGET } from './guide';
-import { messagesForAssistant, parseOutline, planOutline } from './plan';
+import { changedSlides, messagesForAssistant, parseOutline, planOutline } from './plan';
 import { closestPassage, findSpan, normalise } from './verbatim';
 
 const paragraph = (text: string): RichText => [
@@ -339,6 +339,23 @@ describe('building from an outline', () => {
     const content = readContent(course.object(slideId, base, box));
     expect(plainText(content.ar)).toBe('تحقّقْ من المُرسِل.');
     expect(course.objectIds(slideId, base)).toEqual([box]);
+  });
+
+  it('hides the course background on a slide, and exports it hidden', () => {
+    const { doc, course, slideId, context } = scripted();
+    const hide = outline({ id: slideId, layout: 'custom', hideBackground: true });
+    const plan = planOutline(hide, context);
+    expect(changedSlides(plan)).toHaveLength(1);
+    applyOutline(course, plan, assets);
+    expect(toCourseJson(doc).slides.find((s) => s.id === slideId)?.hideBackground).toBe(true);
+    const exported = exportOutline(course, toCourseJson(doc));
+    expect(exported.slides.find((s) => s.id === slideId)?.hideBackground).toBe(true);
+    // Already hidden: nothing to change.
+    expect(changedSlides(planOutline(hide, context))).toHaveLength(0);
+    expect(
+      planOutline(outline({ id: slideId, layout: 'custom', hideBackground: 'yes' }), context)
+        .problems[0]?.text,
+    ).toBe('Slide 1: "hideBackground" must be true or false.');
   });
 });
 

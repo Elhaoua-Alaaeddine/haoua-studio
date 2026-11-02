@@ -90,7 +90,10 @@ async function putScript(page: Page) {
 const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import a Word script' });
 const report = (page: Page) => page.getByRole('dialog', { name: 'Script imported' });
 const slides = (page: Page) =>
-  page.getByRole('listbox', { name: 'Slides in course order' }).getByRole('option');
+  page
+    .getByRole('listbox', { name: 'Slides in course order' })
+    // The slides, not the course background pinned above them.
+    .locator('[role="option"]:not([data-background])');
 const script = (page: Page) => page.getByRole('region', { name: 'The slide’s script' });
 
 test('a new project from a Word script: what it adds first, then a report with Go to', async ({

@@ -5,6 +5,7 @@ import {
   type Condition,
   type Course,
   LANGUAGES,
+  type LastingState,
   type Slide,
   type Trigger,
   type TriggerEvent,
@@ -19,6 +20,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { STATE_NAMES } from './describe';
 
 type ActionType = Action['type'];
 
@@ -28,6 +30,7 @@ const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
   ['hideLayer', 'triggerEditor.hideLayer'],
   ['showObject', 'triggerEditor.showObject'],
   ['hideObject', 'triggerEditor.hideObject'],
+  ['changeState', 'triggerEditor.changeState'],
   ['setVariable', 'triggerEditor.setVariable'],
   ['submitAnswer', 'triggerEditor.submitAnswer'],
   ['submitResults', 'triggerEditor.submitResults'],
@@ -90,13 +93,18 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
         : `player:${trigger.event.target.button}`
       : trigger.event.type === 'cuePoint'
         ? `cue:${trigger.event.cuePointId}`
-        : trigger.event.type;
+        : trigger.event.type === 'stateChange'
+          ? `state:${trigger.event.objectId}`
+          : trigger.event.type;
 
   const setEvent = (value: string) => {
     let event: TriggerEvent;
     if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
     else if (value.startsWith('cue:')) event = { type: 'cuePoint', cuePointId: value.slice(4) };
-    else if (value.startsWith('player:'))
+    else if (value.startsWith('state:')) {
+      const state = trigger.event.type === 'stateChange' ? trigger.event.state : 'visited';
+      event = { type: 'stateChange', objectId: value.slice(6), state };
+    } else if (value.startsWith('player:'))
       event = {
         type: 'click',
         target: { kind: 'player', button: value.slice(7) as 'next' | 'previous' | 'submit' },
@@ -118,6 +126,8 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
       case 'showObject':
       case 'hideObject':
         return { type, objectId: objects[0]?.object.id ?? '' };
+      case 'changeState':
+        return { type, objectId: objects[0]?.object.id ?? '', state: 'disabled' };
       case 'setVariable': {
         const variable = ownVariables[0];
         return {
@@ -175,7 +185,24 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
             <option value="player:previous">{t('triggers.buttonPrevious')}</option>
             <option value="player:submit">{t('triggers.buttonSubmit')}</option>
           </optgroup>
+          <optgroup label={t('triggerEditor.stateChanges')}>
+            {objects.map(({ object }) => (
+              <option key={object.id} value={`state:${object.id}`}>
+                {object.name}
+              </option>
+            ))}
+          </optgroup>
         </NativeSelect>
+        {trigger.event.type === 'stateChange' && (
+          <StateSelect
+            label={t('triggerEditor.toState')}
+            value={trigger.event.state}
+            onChange={(state) =>
+              trigger.event.type === 'stateChange' &&
+              onChange({ event: { ...trigger.event, state } })
+            }
+          />
+        )}
       </div>
 
       <fieldset className="grid gap-2">
@@ -352,6 +379,32 @@ function ActionRow({
   );
 }
 
+/** Normal, selected, visited or disabled (stage Q). */
+function StateSelect({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: LastingState;
+  onChange(state: LastingState): void;
+}) {
+  return (
+    <NativeSelect
+      className="w-full min-w-0"
+      aria-label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as LastingState)}
+    >
+      {(Object.keys(STATE_NAMES) as LastingState[]).map((state) => (
+        <option key={state} value={state}>
+          {t(STATE_NAMES[state])}
+        </option>
+      ))}
+    </NativeSelect>
+  );
+}
+
 function ActionDetails({
   number,
   action,
@@ -426,6 +479,28 @@ function ActionDetails({
             </option>
           ))}
         </NativeSelect>
+      );
+    case 'changeState':
+      return (
+        <div className="grid gap-1">
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.whichObject', { number })}
+            value={action.objectId}
+            onChange={(e) => onChange({ ...action, objectId: e.target.value })}
+          >
+            {objects.map((object) => (
+              <option key={object.id} value={object.id}>
+                {object.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <StateSelect
+            label={t('triggerEditor.whichState', { number })}
+            value={action.state}
+            onChange={(state) => onChange({ ...action, state })}
+          />
+        </div>
       );
     case 'setVariable': {
       const variable = course.variables.find((v) => v.id === action.variableId);

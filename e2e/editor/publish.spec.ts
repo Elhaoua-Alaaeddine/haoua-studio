@@ -5,7 +5,9 @@ import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers'
 // Advanced, and the package request the desktop app turns into a zip.
 
 const slides = (page: Page) =>
-  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+  page.locator(
+    '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
+  );
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Publish for LMS' });
 
 interface PublishedRequest {

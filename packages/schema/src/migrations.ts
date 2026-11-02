@@ -1,4 +1,5 @@
 import type * as Y from 'yjs';
+import { BACKGROUND_MIGRATION } from './background';
 import { AUDIO_MIGRATION } from './clips';
 import { COLOUR_ROLES_MIGRATION } from './colour-roles-migration';
 import { CLIENT_PROFILES_MIGRATION } from './details';
@@ -29,6 +30,7 @@ export const MIGRATIONS: readonly Migration[] = [
   TIMELINE_MIGRATION,
   VECTORS_MIGRATION,
   AUDIO_MIGRATION,
+  BACKGROUND_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

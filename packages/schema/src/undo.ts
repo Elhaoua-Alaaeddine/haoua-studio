@@ -19,8 +19,10 @@ export function createUndoManager(
     roots.segmentOrder,
     roots.details,
     roots.detailOrder,
-    // Voiceover clips (stage N).
+    // Voiceover clips (stage N) and the course background (stage Q).
     roots.clips,
+    roots.backgroundObjects,
+    roots.backgroundOrder,
   ];
   return new Y.UndoManager(
     [settings, assets, variables, variableOrder, slides, slideOrder, ...scripts],

@@ -8,7 +8,15 @@ import {
   resolveLayerTiming,
   resolveMedia,
 } from '@haoua/course-format';
-import { applyPoseAt, fitStage, renderSlide, type SlideView } from '@haoua/player/render';
+import {
+  applyLook,
+  applyPoseAt,
+  currentLook,
+  fitStage,
+  renderSlide,
+  type SlideView,
+} from '@haoua/player/render';
+import { BACKGROUND_ID } from '@haoua/schema';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
@@ -34,6 +42,7 @@ import {
   duplicateSelection,
   paste,
 } from '../editor/commands';
+import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
 import { commandFor } from '../editor/shortcuts';
@@ -119,7 +128,7 @@ export function Stage() {
     layerId,
     gaps,
   } = editor;
-  const slide = current.slides.find((s) => s.id === slideId);
+  const slide = editedSlide(current, slideId);
   const { stage } = current.settings;
   const { playhead } = editor;
   // Timing redraws the slide; leaving it redraws it again, everything shown for editing.
@@ -178,9 +187,11 @@ export function Stage() {
   // Draw the slide with the player's renderers. Objects hidden at the start stay visible
   // here, faded, so they can be edited.
   const drawing = useMemo(
-    () => JSON.stringify([slide, current.settings, current.variables, language]),
-    [slide, current.settings, current.variables, language],
+    () =>
+      JSON.stringify([slide, current.settings, current.variables, current.background, language]),
+    [slide, current.settings, current.variables, current.background, language],
   );
+  const { statePreview } = editor;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `drawing` stands for its inputs
   useEffect(() => {
     if (!host.current) return;
@@ -189,7 +200,12 @@ export function Stage() {
       viewRef.current = null;
       return;
     }
-    const view = renderSlide(slide, editorRenderContext(current, language, assetUrl, slide));
+    // Slides show the course background behind them (stage Q); it can't be picked there.
+    const view = renderSlide(
+      slide,
+      editorRenderContext(current, language, assetUrl, slide),
+      slide.id === BACKGROUND_ID ? undefined : current.background,
+    );
     for (const element of view.objects.values()) {
       if (element.hidden) {
         element.hidden = false;
@@ -208,9 +224,25 @@ export function Stage() {
     // The picture being cropped is drawn by the crop overlay instead.
     const cropped = cropping ? view.objects.get(cropping) : undefined;
     if (cropped) cropped.style.visibility = 'hidden';
+    // The state whose look is being edited (stage Q).
+    const previewed = statePreview && view.objects.get(statePreview.objectId);
+    const object =
+      statePreview &&
+      [slide.base, ...slide.layers]
+        .flatMap((l) => l.objects)
+        .find((candidate) => candidate.id === statePreview.objectId);
+    if (previewed && object && statePreview) {
+      const { state } = statePreview;
+      const passing = state === 'hover' || state === 'pressed' ? state : null;
+      const lasting = state === 'hover' || state === 'pressed' ? 'normal' : state;
+      applyLook(previewed, object, currentLook(object, lasting, passing), {
+        lasting,
+        visitedLabel: '',
+      });
+    }
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl, editing, cropping, layerId, timing]);
+  }, [drawing, assetUrl, editing, cropping, layerId, timing, statePreview]);
 
   // On the timeline's playhead (stage L), the edited layer shows as learners see it then:
   // what has appeared, mid-entrance or mid-exit. Hidden-at-start objects stay hidden.

@@ -53,6 +53,8 @@ export interface OutlineSlide {
   /** Time the title and points to the slide's recordings: each appears as it is heard. */
   narration?: boolean;
   layers?: OutlineLayer[];
+  /** Stage Q. The course background (logo, brand bar) doesn't show behind this slide. */
+  hideBackground?: boolean;
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
 }

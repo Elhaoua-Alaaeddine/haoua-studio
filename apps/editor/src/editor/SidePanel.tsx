@@ -5,6 +5,7 @@ import { QuestionPanel } from '../quiz/QuestionPanel';
 import { ResultPanel } from '../quiz/ResultPanel';
 import { ScriptPanel } from '../script/ScriptPanel';
 import { TriggerPanel } from '../triggers/TriggerPanel';
+import { editedSlide, isBackground } from './edited-slide';
 import { type SideTab, useEditor } from './editor-context';
 
 /**
@@ -13,10 +14,12 @@ import { type SideTab, useEditor } from './editor-context';
  */
 export function SidePanel() {
   const { current, slideId, sideTab, setSideTab } = useEditor();
-  const slide = current.slides.find((candidate) => candidate.id === slideId);
+  const slide = editedSlide(current, slideId);
+  // The course background has no triggers, timeline or script: only its properties.
+  const background = isBackground(slideId);
   const quiz = slide?.question ? 'question' : slide?.result ? 'result' : null;
   // The quiz tab exists on quiz slides only; elsewhere it falls back to Properties.
-  const shown = sideTab === 'quiz' && !quiz ? 'properties' : sideTab;
+  const shown = background || (sideTab === 'quiz' && !quiz) ? 'properties' : sideTab;
 
   return (
     <aside
@@ -30,13 +33,13 @@ export function SidePanel() {
       >
         <TabsList className="m-2">
           <TabsTrigger value="properties">{t('props.title')}</TabsTrigger>
-          <TabsTrigger value="triggers">{t('triggers.title')}</TabsTrigger>
+          {!background && <TabsTrigger value="triggers">{t('triggers.title')}</TabsTrigger>}
           {quiz && (
             <TabsTrigger value="quiz">
               {t(quiz === 'question' ? 'quiz.questionTab' : 'quiz.resultTab')}
             </TabsTrigger>
           )}
-          <TabsTrigger value="script">{t('script.title')}</TabsTrigger>
+          {!background && <TabsTrigger value="script">{t('script.title')}</TabsTrigger>}
         </TabsList>
         <TabsContent value="properties">
           <PropertiesPanel />

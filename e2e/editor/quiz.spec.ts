@@ -5,7 +5,9 @@ import { openEditor } from './helpers';
 // Question and Result forms in the side panel, reporting IDs, and a check in the preview.
 
 const slides = (page: Page) =>
-  page.locator('[role="listbox"][aria-label="Slides in course order"] [role="option"]');
+  page.locator(
+    '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
+  );
 const form = (page: Page) => page.locator('[data-question-panel]');
 const choice = (page: Page, letter: string) =>
   form(page).getByRole('group', { name: `Choice ${letter}` });

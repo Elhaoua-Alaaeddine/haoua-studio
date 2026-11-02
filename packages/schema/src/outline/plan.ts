@@ -72,6 +72,8 @@ export interface PlannedOutlineSlide {
   layout: LayoutId | 'custom';
   outline: OutlineSlide;
   texts: PlannedOutlineText[];
+  /** Set when the outline shows or hides the course background and that is a change. */
+  hideBackground?: boolean;
 }
 
 export interface OutlinePlan {
@@ -204,7 +206,19 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     const texts = slideTexts(slide)
       .filter(changed)
       .map((item) => findText(item, segments, titles, `${at}, ${item.label}`, place, plan));
-    plan.slides.push({ place, slideId, layout: slide.layout, outline: slide, texts });
+    const hideBackground =
+      typeof slide.hideBackground === 'boolean' &&
+      slide.hideBackground !== (course.slide(slideId).get('hideBackground') === true)
+        ? { hideBackground: slide.hideBackground }
+        : {};
+    plan.slides.push({
+      place,
+      slideId,
+      layout: slide.layout,
+      outline: slide,
+      texts,
+      ...hideBackground,
+    });
   });
   return plan;
 }
@@ -228,7 +242,10 @@ function unchanged(
 
 /** The slides an outline would change: designed ones, and custom ones with new words. */
 export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
-  return plan.slides.filter((slide) => slide.layout !== 'custom' || slide.texts.length > 0);
+  return plan.slides.filter(
+    (slide) =>
+      slide.layout !== 'custom' || slide.texts.length > 0 || slide.hideBackground !== undefined,
+  );
 }
 
 function resolveSlide(slide: OutlineSlide, slideIds: readonly string[], course: CourseDoc) {
@@ -345,6 +362,9 @@ function checkSlide(
   }
   if (slide.narration !== undefined && typeof slide.narration !== 'boolean') {
     problem(`${at}: "narration" must be true or false.`, place);
+  }
+  if (slide.hideBackground !== undefined && typeof slide.hideBackground !== 'boolean') {
+    problem(`${at}: "hideBackground" must be true or false.`, place);
   }
   const checkPoint = (point: OutlinePoint, label: string) => {
     if (!isText(point)) {

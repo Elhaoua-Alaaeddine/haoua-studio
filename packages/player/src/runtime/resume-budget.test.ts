@@ -1,6 +1,6 @@
-import type { Course, Slide, Variable } from '@haoua/course-format';
+import type { Course, CourseObject, Slide, Variable } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
-import { testCourse } from '../test-course';
+import { testCourse, textObject } from '../test-course';
 import { decodeResume, encodeResume } from './resume';
 import type { PlayerState } from './state';
 
@@ -25,6 +25,10 @@ function ids(seed: number) {
   };
 }
 
+function revealButton(objectId: string): CourseObject {
+  return { ...textObject(objectId, 'More', 'المزيد'), states: { visited: { tick: true } } };
+}
+
 function biggestCourse(): Course {
   const id = ids(7);
   const base = testCourse();
@@ -41,7 +45,13 @@ function biggestCourse(): Course {
       kind: question ? 'question' : 'content',
       title: { en: `Slide ${n}`, ar: `شريحة ${n}` },
       durationMs: 5000,
-      base: { id: id(), name: '', objects: [], triggers: [] },
+      // Two reveal buttons, each opening a layer: our most used pattern (stage Q).
+      base: {
+        id: id(),
+        name: '',
+        objects: question ? [] : [revealButton(id()), revealButton(id())],
+        triggers: [],
+      },
       layers: [
         { id: id(), name: 'One', objects: [], triggers: [] },
         { id: id(), name: 'Two', objects: [], triggers: [] },
@@ -86,6 +96,12 @@ function fullestState(course: Course): PlayerState {
     objectVisibility: {},
     // Captions on, the fuller setting.
     captions: true,
+    // Every reveal button visited.
+    objectStates: Object.fromEntries(
+      course.slides.flatMap((slide) =>
+        slide.base.objects.map((object) => [object.id, 'visited' as const]),
+      ),
+    ),
     variables: Object.fromEntries(
       course.variables.map((variable) => [
         variable.id,

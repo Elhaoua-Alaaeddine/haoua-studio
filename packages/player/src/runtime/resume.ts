@@ -23,6 +23,12 @@ interface Saved {
   };
   /** Captions on; left out while off, which saves room. */
   cc?: 1;
+  /**
+   * Objects' lasting states (stage Q): for a slide, by its place in `v`, one letter per object
+   * in the slide's order (base layer, then layers): - normal, s(elected), v(isited),
+   * d(isabled). Only slides with some; trailing normals left out. Object IDs would not fit.
+   */
+  os?: Record<string, string>;
 }
 
 /** suspend_data for the LMS: versioned JSON, compressed to URI-safe ASCII. */
@@ -54,6 +60,8 @@ export function encodeResume(course: Course, state: PlayerState): string {
     },
   };
   if (state.captions) saved.cc = 1;
+  const os = encodeObjectStates(course, state);
+  if (os) saved.os = os;
   return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
 }
 
@@ -98,7 +106,56 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     visited,
     quiz: readQuiz(course, saved.q),
     captions: saved.cc === 1,
+    objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
   };
+}
+
+const LASTING = { s: 'selected', v: 'visited', d: 'disabled' } as const;
+const LETTER = { selected: 's', visited: 'v', disabled: 'd' } as const;
+
+/** Every object of a slide, in a fixed order: the base layer's, then each layer's. */
+function slideObjectIds(slide: Course['slides'][number]): string[] {
+  return [slide.base, ...slide.layers].flatMap((layer) => layer.objects.map((object) => object.id));
+}
+
+function encodeObjectStates(course: Course, state: PlayerState): Saved['os'] | null {
+  const os: Record<string, string> = {};
+  state.visited.forEach((slideId, index) => {
+    const slide = course.slides.find((candidate) => candidate.id === slideId);
+    if (!slide) return;
+    const letters = slideObjectIds(slide)
+      .map((id) => {
+        const lasting = state.objectStates[id];
+        return lasting ? LETTER[lasting] : '-';
+      })
+      .join('')
+      .replace(/-+$/, '');
+    if (letters) os[index.toString(36)] = letters;
+  });
+  return Object.keys(os).length ? os : null;
+}
+
+/** Saved object states, for the slides and objects the course still has. */
+function readObjectStates(
+  course: Course,
+  visited: readonly unknown[],
+  saved: Saved['os'],
+): PlayerState['objectStates'] {
+  if (!saved || typeof saved !== 'object') return {};
+  const states: PlayerState['objectStates'] = {};
+  for (const [key, letters] of Object.entries(saved)) {
+    const slide = course.slides.find(
+      (candidate) => candidate.id === visited[Number.parseInt(key, 36)],
+    );
+    if (!slide || typeof letters !== 'string') continue;
+    const ids = slideObjectIds(slide);
+    [...letters].forEach((letter, i) => {
+      const lasting = LASTING[letter as keyof typeof LASTING];
+      const id = ids[i];
+      if (lasting && id) states[id] = lasting;
+    });
+  }
+  return states;
 }
 
 function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {

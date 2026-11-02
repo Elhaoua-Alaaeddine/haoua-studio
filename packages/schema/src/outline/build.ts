@@ -110,6 +110,8 @@ function buildSlide(
   const { slideId, outline } = planned;
   const base = course.baseLayerId(slideId);
   const built: BuiltText[] = [];
+  if (planned.hideBackground !== undefined)
+    course.setHideBackground(slideId, planned.hideBackground);
   const record = (text: PlannedOutlineText, layerId: string, objectId: string | null) =>
     built.push({ text, slideId, layerId, objectId });
 

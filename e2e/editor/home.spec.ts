@@ -112,7 +112,10 @@ test('a project file from Explorer opens straight away', async ({ page }) => {
 
 test('a new project starts from the security-awareness starter, or blank', async ({ page }) => {
   await openEditor(page);
-  const slides = page.getByRole('listbox', { name: 'Slides in course order' }).getByRole('option');
+  const slides = page
+    .getByRole('listbox', { name: 'Slides in course order' })
+    // The slides, not the course background pinned above them.
+    .locator('[role="option"]:not([data-background])');
   await page.getByRole('button', { name: 'New project…' }).click();
   const dialog = page.getByRole('dialog', { name: 'New project' });
   await expect(dialog.getByRole('radio', { name: /Security-awareness starter/ })).toBeChecked();

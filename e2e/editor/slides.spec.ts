@@ -13,17 +13,18 @@ const SAMPLE = [
 
 /** The slide list only: the layers panel lists options too. */
 const slideList = (page: Page) => page.getByRole('listbox', { name: 'Slides in course order' });
+/** The slides, without the course background pinned above them. */
+const slideOptions = (page: Page) => slideList(page).getByRole('option', { name: /^Slide \d+:/ });
 
 async function openSample(page: Page) {
   await openEditor(page, { firstLaunch: true });
-  await expect(slideList(page).getByRole('option')).toHaveCount(5);
+  await expect(slideOptions(page)).toHaveCount(5);
 }
 
 const names = (page: Page) =>
-  page
-    .getByRole('listbox', { name: 'Slides in course order' })
-    .getByRole('option')
-    .evaluateAll((options) => options.map((option) => option.getAttribute('aria-label')));
+  slideOptions(page).evaluateAll((options) =>
+    options.map((option) => option.getAttribute('aria-label')),
+  );
 
 test('shows every slide with its number, title and a picture of it', async ({ page }) => {
   await openSample(page);
@@ -60,14 +61,14 @@ test('the keyboard selects, moves, duplicates and deletes slides; undo puts them
   ).toBeFocused();
 
   await page.keyboard.press('Control+d');
-  await expect(slideList(page).getByRole('option')).toHaveCount(6);
+  await expect(slideOptions(page)).toHaveCount(6);
   await expect(
     page.getByRole('option', { name: 'Slide 4: Spot the phishing email' }),
   ).toBeFocused();
 
   await page.keyboard.press('Delete');
   await page.keyboard.press('Delete');
-  await expect(slideList(page).getByRole('option')).toHaveCount(4);
+  await expect(slideOptions(page)).toHaveCount(4);
 
   for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
   expect(await names(page)).toEqual(SAMPLE);
@@ -82,7 +83,7 @@ test('New slide adds a blank slide after the selected one, also with Ctrl+M', as
     'true',
   );
   await page.keyboard.press('Control+m');
-  await expect(slideList(page).getByRole('option')).toHaveCount(7);
+  await expect(slideOptions(page)).toHaveCount(7);
   await expect(page.getByRole('option', { name: 'Slide 4: Untitled slide' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -130,11 +131,11 @@ test('deleting every slide leaves a hint on what to do next', async ({ page }) =
 
 test('Click to reveal adds a slide whose buttons each open their own layer', async ({ page }) => {
   await openSample(page);
-  await slideList(page).getByRole('option').nth(1).click();
+  await slideOptions(page).nth(1).click();
   await page.getByRole('button', { name: 'More kinds of slide' }).click();
   await page.getByRole('menuitem', { name: 'Click to reveal' }).click();
   await expect.poll(async () => (await names(page))[2]).toBe('Slide 3: Key points');
-  await expect(slideList(page).getByRole('option').nth(2)).toHaveAttribute('aria-selected', 'true');
+  await expect(slideOptions(page).nth(2)).toHaveAttribute('aria-selected', 'true');
   for (const layer of ['Point 1', 'Point 2', 'Point 3']) {
     await expect(page.getByRole('option', { name: new RegExp(`^${layer},`) })).toBeVisible();
   }
@@ -147,4 +148,30 @@ test('Click to reveal adds a slide whose buttons each open their own layer', asy
   await expect(shown).toHaveCount(1);
   await player.getByRole('button', { name: 'Close' }).click();
   await expect(shown).toHaveCount(0);
+});
+
+test('the course background is pinned above the slides and reached with the arrow keys', async ({
+  page,
+}) => {
+  await openSample(page);
+  const background = slideList(page).getByRole('option', { name: 'Course background' });
+  await expect(slideList(page).getByRole('option').first()).toHaveAttribute(
+    'aria-label',
+    'Course background',
+  );
+  await page.getByRole('option', { name: SAMPLE[0] }).click();
+  await page.keyboard.press('ArrowUp');
+  await expect(background).toBeFocused();
+  await expect(background).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    page.getByText('Editing the course background: changes appear on every slide'),
+  ).toBeVisible();
+  // It can't be moved, copied or deleted.
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Alt+ArrowDown');
+  expect(await names(page)).toEqual(SAMPLE);
+  await expect(page.getByRole('button', { name: 'Delete slide' })).toBeDisabled();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('option', { name: SAMPLE[0] })).toBeFocused();
+  await expect(page.getByText('Editing the course background')).toHaveCount(0);
 });

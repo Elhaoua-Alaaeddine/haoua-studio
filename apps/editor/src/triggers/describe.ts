@@ -56,6 +56,14 @@ export function namesFor(
   };
 }
 
+/** The lasting states, as trigger sentences name them (stage Q). */
+export const STATE_NAMES = {
+  normal: 'states.normal',
+  selected: 'states.selected',
+  visited: 'states.visited',
+  disabled: 'states.disabled',
+} as const;
+
 const BUTTONS = {
   next: 'triggers.buttonNext',
   previous: 'triggers.buttonPrevious',
@@ -70,6 +78,11 @@ export function describeEvent(event: TriggerEvent, names: TriggerNames): string 
       return t('triggers.whenTimelineEnds');
     case 'cuePoint':
       return t('triggers.whenCuePoint', { cue: names.cuePoint(event.cuePointId) });
+    case 'stateChange':
+      return t('triggers.whenState', {
+        object: names.object(event.objectId),
+        state: t(STATE_NAMES[event.state]),
+      });
     case 'click':
       return t('triggers.whenClicks', {
         target:
@@ -113,6 +126,11 @@ export function describeAction(action: Action, names: TriggerNames): string {
       return t('triggers.show', { object: names.object(action.objectId) });
     case 'hideObject':
       return t('triggers.hide', { object: names.object(action.objectId) });
+    case 'changeState':
+      return t('triggers.changeState', {
+        object: names.object(action.objectId),
+        state: t(STATE_NAMES[action.state]),
+      });
     case 'showLayer':
       return t('triggers.showLayer', { layer: names.layer(action.layerId) });
     case 'hideLayer':

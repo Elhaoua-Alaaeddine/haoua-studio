@@ -227,7 +227,8 @@ A content slide can have:
 - "illustration": an illustration's name, in layouts with a picture place.
 - "animation": a preset for "title", "points" and "illustration".
 - "narration": true makes the title and points appear as their segments are heard in the recordings, in each language.
-- "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers.
+- "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers. Opening one layer closes the others, and each button gets its hover look and, once opened, a tick by itself: don't describe them.
+- "hideBackground": true hides the course background (the client's logo and brand bar) on this slide. Use it only where a slide needs the whole screen, such as a section title.
 
 ## Layouts
 
