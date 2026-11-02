@@ -1,7 +1,7 @@
 # 0021. States, layer settings and the course background
 
 Date: 2026-11-03
-Status: Proposed
+Status: Decided (user, 3 Nov 2026, after stage Q)
 
 ## Context
 
@@ -102,7 +102,7 @@ The base layer has no settings. They are edited in Properties when a layer is pi
   - Every reveal button gets its tick.
 - **What authors can change:** a course can turn the automatic looks off one state at a time.
 - **Profiles:** one background per course, so applying a profile brands every slide. Slides that need the whole screen opt out.
-- **Arabic labels:** "تمّت زيارته" and the trigger sentences need a native speaker's check before team rollout.
+- **Arabic labels:** the user confirmed "تمّت زيارته" (3 Nov).
 - **Left for later:**
   - Custom named states, and states on choices.
   - A second background per section.

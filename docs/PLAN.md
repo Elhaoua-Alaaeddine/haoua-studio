@@ -494,3 +494,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Built-in states, layer settings and the course background are done (ADR 0021, decision 46 Proposed). The "state changes" event came with the states, so stage T keeps AND/OR conditions and "a variable changes".
   - Schema 8 adds the background's two top-level types. The outline format and the AI guide have `hideBackground`, and the guide says reveal buttons get their looks and tick by themselves.
   - Manual checks are in "Before team rollout": states and the background by hand, and a native speaker's check of تمّت زيارته.
+- **3 Nov 2026 (stage Q signed off):**
+  - ADR 0021 and decision 46 are Decided. The user confirmed تمّت زيارته, so its native-speaker check is gone from "Before team rollout".

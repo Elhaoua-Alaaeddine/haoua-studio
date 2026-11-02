@@ -135,7 +135,6 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Phase 1.5 usability test with 2 or 3 colleagues: the five tasks in `docs/verification/phase-1.5-usability.md`, watched without helping, times and top issues sent back to fix
 - [ ] Outlines by hand (stage O): export, an assistant's outline imported and built, the review, reveal layers with their narration, and undo, in the real app at 125% and 150% Windows scaling
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
-- [ ] A native speaker checks the visited tick's Arabic words, تمّت زيارته, read out by a screen reader (stage Q)
 - [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
