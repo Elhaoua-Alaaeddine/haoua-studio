@@ -307,7 +307,26 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 **Phase 1.5 is built** (2 Nov 2026), apart from the designer's illustrations and P. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-1.5-usability.md`.
 
-**Phase 2** is proposed in `docs/proposals/phase-2.md` (stages Q to W, about 52 days, and a smaller Phase 4), waiting for the user's review.
+**Phase 2: quizzes, advanced layers, states, animations.** Approved by the user on 3 Nov 2026 (`docs/proposals/phase-2.md`), in this order. Same rules as Phase 1.5: manual checks go to "Before team rollout", each stage adds its features to the outline format and the AI guide, and each stage ends with a stop. Effort in working days.
+
+**Q. States, layers and the course background** (about 14)
+1. Built-in states (normal, hover, pressed, selected, visited, disabled) for buttons, shapes, text and choices, edited in Properties with colour roles; a visited tick on reveal buttons; a "change state" action and a "state changes" event.
+2. Layer settings: hide other layers when one opens, modal layers, pause the slide's timeline while a layer is open; the click-to-reveal template and the outline's reveal layers use them.
+3. The course background: a layer behind every slide with pictures, shapes in colour roles and logo slots; "Hide background" per slide.
+
+**R. Motion and more effects** (about 11): motion paths (line and arc) mirrored for Arabic; zoom, grow, wipe, split, bounce and swivel; fade slide transitions.
+
+**S. Scrolling panels** (about 7), with a scrolling policy panel template.
+
+**T. Conditions and events** (about 5): AND/OR condition groups; "a variable changes" and "a state changes".
+
+**U. Player media and built-ins** (about 6): background music with mute; volume and seekbar; the course expiry date, with "This course is no longer available. Contact your administrator." in both languages, never a silent close.
+
+**V. Quizzes, more** (about 9): quiz review slides, several result slides, multiple response, graded checkbox interactions.
+
+**W. Smaller items** (about 5): copy and paste between projects; per-slide navigation settings.
+
+Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
@@ -469,3 +488,5 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
   - Ten source and test files had raw invisible direction characters: they are escapes now, and `pnpm lint` fails on any raw bidi control or invisible character outside fixture files (`scripts/check-invisible-characters.mjs`).
   - Phase 1.5 is built apart from the designer's illustrations and the MCP server (P), which waits: the outline file already works with any AI. The value check is ticked (done 27 Oct). The Phase 1.5 usability test is in `docs/verification/phase-1.5-usability.md`, and the colleague test is in "Before team rollout".
   - Phase 2's order and a smaller Phase 4 are proposed in `docs/proposals/phase-2.md`, for the user's review before Phase 2 starts.
+- **3 Nov 2026 (Phase 2 approved):**
+  - Phase 2 is approved in the proposal's order, Q to W, with the user's changes: a course background behind every slide with "Hide background" per slide (in stage Q, about 14 days); question banks and lightbox slides to a backlog; an expired course shows a message in both languages and never closes silently; the .story salvage tool to the backlog, decided after the timed benchmark; cmi5/xAPI separate. The full .story importer is dropped.

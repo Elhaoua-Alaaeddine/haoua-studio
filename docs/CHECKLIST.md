@@ -202,12 +202,11 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Quiz review slides (3 of 5 courses) and more than one result slide per course
 - [ ] Custom checkbox/button interactions graded through variables and states (1 course)
 - [ ] Background music track with a mute toggle in the player (replaces JavaScript)
-- [ ] Course expiry date setting (replaces JavaScript)
-- [ ] Slide masters and layouts
+- [ ] Volume control and seekbar in the player bar (moved from Phase 3, 3 Nov)
+- [ ] Course expiry date setting (replaces JavaScript): an expired course says "This course is no longer available. Contact your administrator." in the learner's language and never closes silently
+- [ ] Course background (replaces slide masters; user, 3 Nov): a layer shown behind every slide, with pictures, shapes in colour roles and logo slots, so a client's logo and brand bar appear on every slide after applying a profile; "Hide background" per slide (stage Q)
 - [ ] Branching and slide-level properties (revisit behavior, restricted menu navigation)
 - [ ] Copy/paste between projects
-- [ ] Question banks and random draw (unused in the current courses; low priority)
-- [ ] Lightbox slides (unused in the current courses; low priority)
 - [ ] Deferred, unused in the current courses: fill-in, matching, sequence, drag and drop, hotspot and numeric questions
 
 ## Phase 3: accessibility, media, timeline
@@ -222,19 +221,21 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
 - [x] Cue-point trigger events (moved into stage L at the user's request, 29 Oct)
 - [ ] Video object with controls and captions
-- [ ] Seekbar in player chrome
+- [ ] Seekbar in player chrome (moved to Phase 2, stage U, 3 Nov)
 - [ ] Emphasis animations (1 of 5 courses)
 
-## Phase 4: .story import and remaining standards
+## Phase 4: remaining standards
 
-- [ ] .story parser for the subset the inventory found (format notes in `docs/INVENTORY.md`)
-- [ ] Pair English and Arabic scenes into one bilingual course (all current courses duplicate every slide per language)
-- [ ] Font substitution for fonts that can't be bundled (DIN Next LT Arabic, Calibri)
-- [ ] Map JavaScript triggers to built-ins (background music, expiry date)
-- [ ] Import report listing what could not be converted
-- [ ] Import test against our real courses (kept in `private/`)
+The full .story importer is dropped (user, 3 Nov): courses are rebuilt from their Word scripts. A smaller .story salvage tool is in the backlog until the user decides, after the timed benchmark.
+
 - [ ] cmi5/xAPI export with language maps
 - [ ] Statement design for interactions in both languages
+
+## Backlog (decided later)
+
+- [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)
+- [ ] Question banks and random draw (unused in the current courses)
+- [ ] Lightbox slides (unused in the current courses)
 
 ## Collaboration (after Phase 1, any time)
 
@@ -268,7 +269,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Performance budget: 100-slide course loads in the editor in under 3 s; player bundle size tracked in CI
 - [ ] Large assets: import of a 500 MB video does not freeze the UI
 - [ ] AI authoring guide regenerated and tested on every release (regenerated and checked against the code on every build since stage O; testing it with assistants each release is manual)
-- [ ] Installer and auto-update for the team; registers `.haoua` and `.haouapkg`, and adds Haoua to "Open with" for `.story`
+- [ ] Installer and auto-update for the team; registers `.haoua` and `.haouapkg` (the "Open with" entry for `.story` goes with the salvage tool, in the backlog)
 - [ ] Code signing for Windows
 - [ ] Third-party notices file generated from the dependency tree (Rust and JavaScript, with the MPL-2.0 source notice), shipped with the installer
 - [ ] Crash and error logging kept local (no telemetry without consent)

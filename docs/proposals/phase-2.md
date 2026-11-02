@@ -1,6 +1,14 @@
 # Phase 2 proposal: order, effort, and the future of .story import
 
-Status: Proposed, for the user's review (2 Nov 2026). Nothing here starts until it is approved.
+Status: Approved by the user, 3 Nov 2026, with the changes in "Approved changes" below.
+
+## Approved changes (user, 3 Nov 2026)
+
+- **A course background** instead of a background picture: a layer shown behind every slide, which can hold pictures, shapes in colour roles and logo slots, so a client's logo and brand bar appear on every slide once a profile is applied. Each slide has a "Hide background" option. It goes in stage Q, which grows from about 9 to about 14 days, because it is layer machinery and it is how a client profile reaches every slide.
+- Question banks and lightbox slides go to a backlog section of the checklist.
+- Stage U: an expired course shows a clear message in both languages ("This course is no longer available. Contact your administrator."), and never closes silently.
+- Phase 4: the .story salvage tool goes to the backlog. The user decides after the timed benchmark and after checking which courses have current scripts. cmi5/xAPI stays separate.
+- Working rules as in Phase 1.5: manual checks go to "Before team rollout", each stage adds its features to the outline format and the AI guide, and each stage ends with a stop.
 
 ## What decides the order
 
@@ -30,15 +38,15 @@ Stages continue the lettering. P stays reserved for the MCP server, later. Effor
 
 | Stage | What | Why now | Effort |
 | --- | --- | --- | --- |
-| **Q. States and layers, advanced** | Built-in states for buttons, shapes, text and choices: normal, hover, pressed, selected, visited, disabled. States are edited in Properties, with the course's colour roles. A "visited" tick on reveal buttons. A "change state" action, and "state changes" as a trigger event. Layer settings: "hide other layers when this one opens", modal layers, and pausing the slide's timeline while a layer is open. The click-to-reveal template and the outline's reveal layers use them | All 5 courses; it finishes our most used pattern | 9 |
+| **Q. States, layers and the course background** | Built-in states for buttons, shapes, text and choices: normal, hover, pressed, selected, visited, disabled. States are edited in Properties, with the course's colour roles. A "visited" tick on reveal buttons. A "change state" action, and "state changes" as a trigger event. Layer settings: "hide other layers when this one opens", modal layers, and pausing the slide's timeline while a layer is open. The click-to-reveal template and the outline's reveal layers use them. The course background (approved change): a layer behind every slide with pictures, shapes and logo slots, and "Hide background" per slide | All 5 courses; it finishes our most used pattern, and puts a client's brand on every slide | 14 |
 | **R. Motion and more effects** | Motion paths (line and arc), drawn on the stage with handles, mirrored for Arabic, started by the timeline, a cue point or a trigger ("Move"). Entrance and exit effects: zoom, grow, wipe, split, bounce, swivel. Fade slide transitions. All with reduced motion and the playhead, as now | All 5 (310 paths, 1,899 animations); transitions in 4 | 11 |
 | **S. Scrolling panels** | A panel that scrolls its text, pictures and icons, with the keyboard and the scroll bar on the right side for Arabic. A "scrolling policy panel" template, and a layout name for the outline | All 5 (41 panels) | 7 |
 | **T. Conditions and events** | AND/OR condition groups, written as sentences like the rest of the trigger builder. Events for "a variable changes" and "a state changes" | All 5 (23 triggers); quizzes in V need them | 5 |
-| **U. Player media and built-ins** | Background music per course, with a mute button in the bar (replaces the JavaScript). A volume control and a seekbar, moved forward from Phase 3: our courses use both, and narration now makes them matter. The course expiry date as a setting with a message to learners (replaces the JavaScript) | All 5 use the JavaScript; seekbar and volume are in the courses' player settings | 6 |
+| **U. Player media and built-ins** | Background music per course, with a mute button in the bar (replaces the JavaScript). A volume control and a seekbar, moved forward from Phase 3: our courses use both, and narration now makes them matter. The course expiry date as a setting: an expired course shows "This course is no longer available. Contact your administrator." in the learner's language and never closes silently (replaces the JavaScript) | All 5 use the JavaScript; seekbar and volume are in the courses' player settings | 6 |
 | **V. Quizzes, more** | Quiz review slides (3 courses), several result slides (4), multiple-response questions (1), and custom checkbox interactions graded through variables and states (1 course, 88 checkboxes), built on Q and T | Fewer courses, but needed for parity | 9 |
 | **W. Smaller items** | Copy and paste between projects. Per-slide properties (revisit behaviour, a slide's place in restricted navigation) | Day-to-day comfort | 5 |
 
-**Total:** about 52 working days.
+**Total:** about 57 working days, with the course background in Q.
 
 **Dropped or shrunk.**
 - **Slide masters:** shrink to a background picture per course and per client profile, about 2 days, added to W if you want it. Layouts and client profiles cover the rest.
