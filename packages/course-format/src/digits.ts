@@ -8,7 +8,7 @@ const ARABIC_INDIC_ZERO = 0x0660;
 const EXTENDED_ARABIC_INDIC_ZERO = 0x06f0;
 
 /** Invisible direction marks that Arabic text often carries around numbers. */
-const DIRECTION_MARKS = /[‎‏؜‪-‮⁦-⁩]/g;
+const DIRECTION_MARKS = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g;
 
 /**
  * Western digits for Arabic-Indic and Persian ones, `.` for the Arabic decimal separator (٫)

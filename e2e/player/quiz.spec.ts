@@ -44,7 +44,7 @@ test('Arabic: a right answer shows the correct feedback and reports Q01_C in Ara
   await expect(page.locator('.haoua-stage')).toContainText('أحسنت، لقد نجحت');
   // Intl may add invisible direction marks around the sign.
   const value = await page.locator('bdi.haoua-var').textContent();
-  expect(value?.replace(/[‎‏؜]/g, '')).toBe('100%');
+  expect(value?.replace(/[\u200E\u200F\u061C]/g, '')).toBe('100%');
   const [score] = await lmsCalls(page, 'setScore');
   expect(score?.args[0]).toEqual({ raw: 100, min: 0, max: 100, scaled: 1 });
   const completion = await lmsCalls(page, 'setCompletion');

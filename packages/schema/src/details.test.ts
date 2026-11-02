@@ -72,7 +72,7 @@ describe('company details', () => {
     ]);
     // An email in Arabic text stays one left-to-right unit.
     expect(body && 'content' in body ? body.content.ar : null).toEqual(
-      para('اكتب إلى ⁦it@contoso.com⁩'),
+      para('اكتب إلى \u2066it@contoso.com\u2069'),
     );
     // Details aren't variables: the player never sees them.
     expect(json.variables).toEqual([]);

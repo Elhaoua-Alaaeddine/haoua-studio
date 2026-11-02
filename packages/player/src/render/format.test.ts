@@ -16,9 +16,9 @@ describe('formatVariable', () => {
   it('formats percentages with the sign as part of the value', () => {
     expect(formatVariable(80, 'number', 'percent', 'en', 'latn')).toBe('80%');
     const western = formatVariable(80, 'number', 'percent', 'ar', 'latn');
-    expect(western.replace(/[‎‏؜]/g, '')).toBe('80%');
+    expect(western.replace(/[\u200E\u200F\u061C]/g, '')).toBe('80%');
     const arabic = formatVariable(80, 'number', 'percent', 'ar', 'arab');
-    expect(arabic.replace(/[‎‏؜]/g, '')).toBe('٨٠٪');
+    expect(arabic.replace(/[\u200E\u200F\u061C]/g, '')).toBe('٨٠٪');
   });
 
   it('formats plain numbers with the course numerals in Arabic', () => {

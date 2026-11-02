@@ -55,7 +55,7 @@ Stop and wait for the user's answer. Don't work around these:
 
 | Command | What it does |
 | --- | --- |
-| `pnpm lint` | Biome, plus checks for hard-coded editor strings and sample asset hashes |
+| `pnpm lint` | Biome, plus checks for hard-coded editor strings, sample asset hashes and invisible or bidi control characters in source files |
 | `pnpm typecheck` | `tsc -b` across all packages |
 | `pnpm test` | Vitest for all packages and the editor |
 | `pnpm test:rust` | `cargo test --workspace` |

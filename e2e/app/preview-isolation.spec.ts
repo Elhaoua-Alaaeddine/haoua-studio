@@ -173,7 +173,7 @@ test('the preview frame cannot call any app command; the editor window can', asy
       span.remove();
       return measured;
     };
-    return { joined: width('بببب'), apart: width('ب‌ب‌ب‌ب') };
+    return { joined: width('بببب'), apart: width('ب\u200Cب\u200Cب\u200Cب') };
   });
   expect(shaping.joined).toBeLessThan(shaping.apart * 0.8);
 

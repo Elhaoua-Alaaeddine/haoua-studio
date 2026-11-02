@@ -60,7 +60,7 @@ test('2. Arabic chosen in the course: right to left, score in Arabic, Arabic int
   await course.getByRole('button', { name: 'التالي' }).click();
   await answer(course, 'ar', true);
   // The player keeps "100%" in one direction with invisible marks around the sign.
-  await expect(course.locator('.haoua-stage')).toContainText(/درجتك: 100[‎‏]*%/);
+  await expect(course.locator('.haoua-stage')).toContainText(/درجتك: 100[\u200E\u200F]*%/);
   await page.screenshot({ path: screenshotPath('scenario-2-arabic-result.png') });
   await exitActivity(page);
 

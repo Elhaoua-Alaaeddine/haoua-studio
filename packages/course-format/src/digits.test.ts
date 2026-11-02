@@ -11,7 +11,7 @@ describe('normalizeDigits', () => {
   it('maps the Arabic separators and drops direction marks', () => {
     expect(normalizeDigits('٣٫٥')).toBe('3.5');
     expect(normalizeDigits('١٬٠٠٠')).toBe('1,000');
-    expect(normalizeDigits('‏٨٠‎')).toBe('80');
+    expect(normalizeDigits('\u200F٨٠\u200E')).toBe('80');
   });
 
   it('leaves everything else alone', () => {

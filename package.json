@@ -9,7 +9,7 @@
   "scripts": {
     "editor": "pnpm --filter @haoua/editor tauri dev",
     "build:app": "pnpm --filter @haoua/editor tauri build --config src-tauri/tauri.release.conf.json",
-    "lint": "biome check . && node scripts/check-editor-strings.mjs && node scripts/check-sample-assets.mjs && node scripts/check-logical-css.mjs && node scripts/check-player-boundary.mjs && node scripts/check-licences.mjs",
+    "lint": "biome check . && node scripts/check-editor-strings.mjs && node scripts/check-sample-assets.mjs && node scripts/check-logical-css.mjs && node scripts/check-player-boundary.mjs && node scripts/check-licences.mjs && node scripts/check-invisible-characters.mjs",
     "format": "biome check --write .",
     "typecheck": "tsc -b",
     "test": "vitest run",

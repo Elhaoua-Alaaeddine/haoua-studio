@@ -1,7 +1,7 @@
 # 0016. The course-outline format
 
 Date: 2026-10-21, built 2026-11-02
-Status: Proposed (reviewed by the user 21 Oct 2026; built in stage O, 2 Nov 2026)
+Status: Decided (user, 2 Nov 2026, after stage O)
 
 ## Context
 

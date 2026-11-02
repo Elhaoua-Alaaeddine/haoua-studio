@@ -63,7 +63,7 @@ const ARABIC = /[؀-ۿ]/;
 export function detailText(detail: Detail, language: Language): string {
   const value = detail.value[language].trim();
   if (!value) return `{${detail.name}}`;
-  return language === 'ar' && !ARABIC.test(value) ? `⁦${value}⁩` : value;
+  return language === 'ar' && !ARABIC.test(value) ? `\u2066${value}\u2069` : value;
 }
 
 /** `{Name}` in plain text, for each detail of that name. Unknown names stay as typed. */

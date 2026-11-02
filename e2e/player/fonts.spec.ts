@@ -46,7 +46,7 @@ test('Arabic letters join in each Arabic font, and every course font loads from 
     const shaping: Record<string, boolean> = {};
     for (const family of ['Tajawal', 'Cairo', 'IBM Plex Sans Arabic']) {
       const joined = width('بببب', family);
-      shaping[family] = joined > 0 && joined < width('ب‌ب‌ب‌ب', family) * 0.8;
+      shaping[family] = joined > 0 && joined < width('ب\u200Cب\u200Cب\u200Cب', family) * 0.8;
     }
     return { loaded, shaping };
   });
