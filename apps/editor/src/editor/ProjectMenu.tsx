@@ -7,6 +7,7 @@ import {
   FileTextIcon,
   LogOutIcon,
   PaletteIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import { useRef } from 'react';
 import { Button } from '../components/ui/button';
@@ -33,6 +34,8 @@ interface ProjectMenuProps {
   onImportScript(): void;
   /** Saves the recording list, or opens the recordings import (stage N). */
   onRecordings(which: 'list' | 'import'): void;
+  /** Course outlines for AI assistants (stage O): export, import, or the authoring guide. */
+  onOutline(which: 'export' | 'import' | 'guide'): void;
   /** Opens one of the client-profile dialogs (stage J2). */
   onProfiles(which: 'profiles' | 'apply' | 'copy'): void;
   onClose(): void;
@@ -50,6 +53,7 @@ export function ProjectMenu({
   notify,
   onImportScript,
   onRecordings,
+  onOutline,
   onProfiles,
   onClose,
 }: ProjectMenuProps) {
@@ -126,6 +130,19 @@ export function ProjectMenu({
           <FileAudioIcon aria-hidden="true" />
           {t('recordings.importMenu')}
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {(['guide', 'export', 'import'] as const).map((which) => (
+          <DropdownMenuItem
+            key={which}
+            onSelect={() => {
+              keepFocus.current = true;
+              onOutline(which);
+            }}
+          >
+            <SparklesIcon aria-hidden="true" />
+            {t(`outline.menu.${which}`)}
+          </DropdownMenuItem>
+        ))}
         <DropdownMenuSeparator />
         {(['apply', 'copy', 'profiles'] as const).map((which) => (
           <DropdownMenuItem

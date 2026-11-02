@@ -30,4 +30,5 @@ permissions = [
   "allow-client-profile-logo",
   "allow-import-client-profile-logos",
   "allow-list-recordings",
+  "allow-save-text-file",
 ]

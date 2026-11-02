@@ -3,6 +3,7 @@
 
 mod frames;
 mod launch;
+mod outline;
 mod preview;
 mod profiles;
 mod project;
@@ -57,6 +58,7 @@ pub fn run() {
             profiles::client_profile_logo,
             profiles::import_client_profile_logos,
             recordings::list_recordings,
+            outline::save_text_file,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

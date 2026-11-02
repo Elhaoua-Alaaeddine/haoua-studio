@@ -1,0 +1,414 @@
+import type { IconGlyph, RichText } from '@haoua/course-format';
+import { DEFAULT_PALETTE, plainText } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { toCourseJson } from '../export';
+import { readContent } from '../read';
+import { newTestCourse } from '../test-utils';
+import { createUndoManager } from '../undo';
+import { applyOutline, type OutlineAssets } from './build';
+import { exportOutline } from './export';
+import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
+import { authoringGuide, GUIDE_BUDGET } from './guide';
+import { messagesForAssistant, parseOutline, planOutline } from './plan';
+import { closestPassage, findSpan, normalise } from './verbatim';
+
+const paragraph = (text: string): RichText => [
+  { type: 'paragraph', content: [{ type: 'text', text }] },
+];
+
+const glyph = (name: string): IconGlyph => ({
+  name,
+  weight: 'regular',
+  drawing: { viewBox: [0, 0, 256, 256], nodes: [{ tag: 'path', attrs: { d: 'M0 0H256' } }] },
+});
+
+const assets: OutlineAssets = {
+  glyph: (name) => (['lock', 'envelope'].includes(name) ? glyph(name) : null),
+  illustration: (id) =>
+    id === 'placeholder-idea'
+      ? {
+          illustration: {
+            id,
+            placeholder: true,
+            drawing: { viewBox: [0, 0, 800, 600], nodes: [] },
+          },
+          parts: [],
+        }
+      : null,
+};
+
+const SCRIPT = [
+  ['Spot a phishing email', 'اكتشفْ رسالةَ التصيّد'],
+  ['Check the sender. Look at the whole address.', 'تحقّقْ من المُرسِل. انظر إلى العنوان كاملاً.'],
+  ['Hover over “links” first.', 'مرّر المؤشر فوق «الروابط» أولاً.'],
+  ['Why it matters', 'لماذا يهمّ ذلك'],
+  ['One click can let attackers in.', 'نقرة واحدة قد تُدخل المهاجمين.'],
+] as const;
+
+function scripted() {
+  const { doc, course } = newTestCourse();
+  const slideId = course.addSlide({ title: { en: 'Phishing', ar: 'التصيّد' } });
+  for (const [en, ar] of SCRIPT) {
+    course.addSegment(slideId, { text: { en: paragraph(en), ar: paragraph(ar) } });
+  }
+  const codes = course.segments(slideId).map((segment) => segment.code);
+  const context = {
+    course,
+    icons: new Set(['lock', 'envelope', 'link']),
+    illustrations: new Set(['placeholder-idea']),
+  };
+  return { doc, course, slideId, codes, context };
+}
+
+describe('finding a passage', () => {
+  it('ignores spacing, tatweel, invisible marks, diacritics, letter variants and quotes', () => {
+    expect(normalise('اكتشـــفْ رسالةَ').text).toBe(normalise('اكتشف رساله').text);
+    expect(normalise('أنا إلى آخر').text).toBe(normalise('انا الي اخر').text);
+    const rlm = String.fromCodePoint(0x200f);
+    const isolate = (text: string) =>
+      `${String.fromCodePoint(0x2066)}${text}${String.fromCodePoint(0x2069)}`;
+    expect(normalise(`a${rlm}b ${isolate('c')}`).text).toBe('abc');
+    expect(normalise('“links”').text).toBe(normalise('links').text);
+    expect(normalise('“links” «x»').text).toBe(normalise('"links" "x"').text);
+    expect(normalise('Café').text).toBe(normalise('Cafe').text);
+  });
+
+  it('gives back the script’s exact words, diacritics and all', () => {
+    const script = 'تحقّقْ من المُرسِل. انظر إلى العنوان كاملاً.';
+    const span = findSpan('تحقق من المرسل', script);
+    expect(span && script.slice(span.start, span.end)).toBe('تحقّقْ من المُرسِل');
+    expect(findSpan('Hover over "links"', 'Hover over “links” first.')).toEqual({
+      start: 0,
+      end: 18,
+    });
+    expect(findSpan('Something else', 'Hover over links')).toBeNull();
+  });
+
+  it('finds the closest passage for a miss', () => {
+    expect(
+      closestPassage('Check who sent it', ['Check the sender. Look at the whole address.']),
+    ).toBe('Check the sender.');
+  });
+});
+
+function outline(slide: Record<string, unknown>) {
+  return { format: OUTLINE_FORMAT, version: OUTLINE_VERSION, slides: [slide] };
+}
+
+describe('reading an outline', () => {
+  it('takes JSON as assistants send it, in a code block', () => {
+    expect(parseOutline('Here you go:\n```json\n{"a":1}\n```')).toEqual({ outline: { a: 1 } });
+    const bad = parseOutline('{"slides": [');
+    expect('problem' in bad && bad.problem.text).toMatch(
+      /isn't valid JSON.*Send the whole outline again/,
+    );
+  });
+
+  it('says where every problem is, in words to paste back to the assistant', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'title-points',
+        points: [{ en: 'x', ar: 'y', icon: 'padlok' }],
+      }),
+      context,
+    );
+    expect(plan.problems.map((p) => p.text)).toEqual([
+      expect.stringMatching(
+        /^Slide 1: "layout" is "title-points", which Haoua doesn't have\..*Use one of: "titleAndBody"/,
+      ),
+    ]);
+    const second = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        illustration: 'placeholder-idea',
+        animation: { title: 'spin' },
+        points: [{ en: 'x', ar: 'y', icon: 'lok', colour: 'pink' }],
+      }),
+      context,
+    );
+    expect(second.problems.map((p) => p.text)).toEqual([
+      'Slide 1: the layout "titleAndBody" has no place for an illustration. Use "titlePointsIllustration", "titleIllustrationPoints" or "pictureAndText", or leave "illustration" out.',
+      expect.stringContaining('Slide 1: the animation "spin" isn\'t a preset Haoua has.'),
+      'Slide 1, point 1: the icon "lok" isn\'t one Haoua has. Did you mean "lock"? Use a name from the guide\'s icon list.',
+      expect.stringContaining('Slide 1, point 1: "colour" must be one of: "primary"'),
+    ]);
+    expect(messagesForAssistant(second)).toMatch(
+      /^Haoua checked the outline and found these problems\. Fix them/,
+    );
+  });
+
+  it('counts the points against the layout', () => {
+    const { slideId, context } = scripted();
+    const point = { en: 'Check the sender.', ar: 'تحقّق من المرسل.' };
+    const plan = planOutline(
+      outline({ id: slideId, layout: 'titlePointsIllustration', points: Array(7).fill(point) }),
+      context,
+    );
+    expect(plan.problems[0]?.text).toBe(
+      'Slide 1: the layout "titlePointsIllustration" has room for 6 points; there are 7. Use fewer points, or put some on a layer (click to reveal).',
+    );
+  });
+
+  it('needs to know which slide of the script each is', () => {
+    const { context } = scripted();
+    expect(planOutline(outline({ layout: 'titleAndBody' }), context).problems[0]?.text).toMatch(
+      /^Slide 1: Haoua can't tell which slide of the script this is\./,
+    );
+    expect(
+      planOutline(outline({ id: 'nope', layout: 'titleAndBody' }), context).problems,
+    ).toHaveLength(1);
+  });
+
+  it('leaves out text that isn’t in the script, with the closest passage; a wrong source is a note', () => {
+    const { slideId, codes, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        points: [
+          { en: 'Check who sent it', ar: 'تحقق من المرسل', source: codes[1] },
+          { en: 'Hover over links first.', ar: 'مرر المؤشر فوق الروابط أولا.', source: codes[0] },
+        ],
+      }),
+      context,
+    );
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses.map((m) => m.text)).toEqual([
+      'Slide 1, point 1 (English): "Check who sent it" isn\'t in the slide\'s script, so Haoua left it out. On-screen text must be copied from the script, word for word. The closest passage is: "Check the sender.".',
+    ]);
+    expect(plan.notes.map((n) => n.text)).toEqual([
+      `Slide 1, point 2: "source" says ${codes[0]}, but the text is in ${codes[2]}. Haoua used ${codes[2]}.`,
+    ]);
+    const second = plan.slides[0]?.texts[1];
+    expect(second?.found.en?.exact).toBe('Hover over “links” first.');
+    expect(second?.found.ar?.exact).toBe('مرّر المؤشر فوق «الروابط» أولاً.');
+  });
+});
+
+describe('building from an outline', () => {
+  function built() {
+    const setup = scripted();
+    const { slideId, codes, context, course } = setup;
+    const value = outline({
+      id: slideId,
+      layout: 'titlePointsIllustration',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [
+        { en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] },
+        { en: 'Hover over "links" first.', ar: 'مرر المؤشر فوق "الروابط" أولا.', source: codes[2] },
+      ],
+      illustration: 'placeholder-idea',
+      animation: { title: 'fadeIn', points: 'pointsOneByOne' },
+      narration: true,
+      layers: [
+        {
+          name: 'Why it matters',
+          button: { en: 'Why it matters', ar: 'لماذا يهم ذلك', source: codes[3] },
+          points: [
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تدخل المهاجمين.',
+              source: codes[4],
+            },
+          ],
+        },
+      ],
+    });
+    const plan = planOutline(value, context);
+    const items = applyOutline(course, plan, assets);
+    return { ...setup, plan, items, value };
+  }
+
+  it('lays the slide out with the script’s exact words, mirrored for Arabic', () => {
+    const { doc, slideId, codes, items } = built();
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const title = slide?.base.objects.find((o) => o.name === 'Title');
+    const points = slide?.base.objects.find((o) => o.name === 'Points');
+    expect(title && 'content' in title && plainText(title.content.ar)).toBe('اكتشفْ رسالةَ التصيّد');
+    expect(points && 'content' in points && plainText(points.content.en)).toBe(
+      'Check the sender.\nHover over “links” first.',
+    );
+    expect(points?.geometry.ar?.x).toBe(1280 - 80 - 680);
+    expect(slide?.base.objects.some((o) => o.type === 'illustration')).toBe(true);
+    // Narration: the points enter as their segments are heard.
+    expect(points?.startsWith).toEqual({ segment: codes[1], offsetMs: 0 });
+    expect(points?.animations[0]?.byParagraph?.segments?.en).toEqual([codes[1], codes[2]]);
+    expect(items.every((item) => item.objectId)).toBe(true);
+  });
+
+  it('builds click to reveal: a button, a layer with its points and a Close button', () => {
+    const { doc, course, slideId, codes } = built();
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const layer = slide?.layers.find((l) => l.name === 'Why it matters');
+    const opener = slide?.base.objects.find((o) => o.type === 'button');
+    expect(opener && 'content' in opener && plainText(opener.content.ar)).toBe('لماذا يهمّ ذلك');
+    expect(
+      slide?.base.triggers.some(
+        (t) => t.actions[0]?.type === 'showLayer' && t.actions[0].layerId === layer?.id,
+      ),
+    ).toBe(true);
+    expect(layer?.objects.map((o) => o.name)).toEqual(['Panel', 'Points', 'Close button']);
+    // Its segment is heard on the layer.
+    expect(course.segments(slideId).find((s) => s.code === codes[4])?.layerId).toBe(layer?.id);
+  });
+
+  it('replaces what an earlier outline built, keeps what the author added, in one undo step', () => {
+    const { doc, course, slideId, context, value } = built();
+    const base = course.baseLayerId(slideId);
+    const mine = course.addObject(slideId, base, {
+      type: 'text',
+      name: 'My note',
+      rect: { x: 0, y: 0, width: 10, height: 10 },
+    });
+    const undo = createUndoManager(doc);
+    applyOutline(course, planOutline(value, context), assets);
+    const names = course
+      .objectIds(slideId, base)
+      .map((id) => String(course.object(slideId, base, id).get('name')));
+    expect(names.filter((name) => name === 'Title')).toHaveLength(1);
+    expect(names).toContain('My note');
+    expect(course.layerIds(slideId)).toHaveLength(1);
+    undo.undo();
+    expect(course.objectIds(slideId, base)).toContain(mine);
+  });
+
+  it('puts icons in rows, each at its point’s start, in the icon’s colour role', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    applyOutline(
+      course,
+      planOutline(
+        outline({
+          id: slideId,
+          layout: 'titleAndBody',
+          points: [
+            {
+              en: 'Check the sender.',
+              ar: 'تحقق من المرسل.',
+              source: codes[1],
+              icon: 'envelope',
+              colour: 'accent',
+            },
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تدخل المهاجمين.',
+              icon: 'lock',
+            },
+          ],
+          animation: { points: 'pointsOneByOne' },
+        }),
+        context,
+      ),
+      assets,
+    );
+    const objects = toCourseJson(doc).slides.find((s) => s.id === slideId)?.base.objects ?? [];
+    const icons = objects.filter((o) => o.type === 'icon');
+    expect(icons.map((icon) => icon.type === 'icon' && icon.glyph.name)).toEqual([
+      'envelope',
+      'lock',
+    ]);
+    expect(icons[0]?.type === 'icon' && icons[0].colour).toBe(DEFAULT_PALETTE.accent);
+    expect(
+      objects.filter((o) => o.name.startsWith('Point ')).map((o) => o.timeline.startMs),
+    ).toEqual([0, 700]);
+  });
+
+  it('changes only the words of a custom slide’s boxes', () => {
+    const { course, slideId, context } = scripted();
+    const base = course.baseLayerId(slideId);
+    const box = course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Mine',
+      rect: { x: 5, y: 5, width: 100, height: 50 },
+      content: { en: paragraph('old'), ar: paragraph('قديم') },
+    });
+    applyOutline(
+      course,
+      planOutline(
+        outline({
+          id: slideId,
+          layout: 'custom',
+          points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', object: box }],
+        }),
+        context,
+      ),
+      assets,
+    );
+    const content = readContent(course.object(slideId, base, box));
+    expect(plainText(content.ar)).toBe('تحقّقْ من المُرسِل.');
+    expect(course.objectIds(slideId, base)).toEqual([box]);
+  });
+});
+
+describe('export as outline', () => {
+  it('writes the course back out with its IDs, script and what the outline built', () => {
+    const setup = scripted();
+    const { course, doc, slideId, codes, context } = setup;
+    const value = outline({
+      id: slideId,
+      layout: 'titlePointsIllustration',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد' },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', icon: 'envelope' }],
+      illustration: 'placeholder-idea',
+      layers: [
+        {
+          name: 'More',
+          button: { en: 'Why it matters', ar: 'لماذا يهم ذلك' },
+          points: [{ en: 'One click can let attackers in.', ar: 'نقرة واحدة قد تدخل المهاجمين.' }],
+        },
+      ],
+    });
+    applyOutline(course, planOutline(value, context), assets);
+    const exported = exportOutline(course, toCourseJson(doc));
+    const slide = exported.slides.find((s) => s.id === slideId);
+    expect(slide?.layout).toBe('titlePointsIllustration');
+    expect(slide?.title?.source).toBe(codes[0]);
+    expect(slide?.points).toEqual([
+      { en: 'Check the sender.', ar: 'تحقّقْ من المُرسِل.', source: codes[1], icon: 'envelope' },
+    ]);
+    expect(slide?.illustration).toBe('placeholder-idea');
+    expect(slide?.layers?.[0]?.points[0]?.source).toBe(codes[4]);
+    expect(slide?.script?.[1]).toEqual({ code: codes[1], en: SCRIPT[1][0], ar: SCRIPT[1][1] });
+    // It reads back as it was.
+    const again = planOutline(JSON.parse(JSON.stringify(exported)), context);
+    expect(again.problems).toEqual([]);
+    expect(again.misses).toEqual([]);
+  });
+});
+
+describe('the AI authoring guide', () => {
+  const guide = authoringGuide({
+    palette: DEFAULT_PALETTE,
+    illustrations: [{ id: 'placeholder-idea', title: 'Placeholder: an idea', placeholder: true }],
+  });
+
+  it('fits a free plan’s context', () => {
+    expect(guide.length).toBeLessThan(GUIDE_BUDGET);
+  });
+
+  it('puts confidentiality and the verbatim rule first, and lists what the validator knows', () => {
+    expect(guide.indexOf('Keep client material confidential')).toBeLessThan(
+      guide.indexOf('## The rules'),
+    );
+    expect(guide).toMatch(/1\. \*\*Copy on-screen text from the script, word for word\.\*\*/);
+    for (const name of [
+      'titlePointsIllustration',
+      'pointsOneByOne',
+      '`accent` (#B91C1C)',
+      'placeholder-idea',
+      'shield-check',
+    ]) {
+      expect(guide).toContain(name);
+    }
+    expect(guide).toContain('A prompt to paste');
+  });
+
+  it('has an example the validator accepts as written', () => {
+    const json = /```json\n([\s\S]*?)```/.exec(guide)?.[1] ?? '';
+    const example = JSON.parse(json);
+    expect(example.format).toBe(OUTLINE_FORMAT);
+    expect(example.slides[0].layers[0].points).toHaveLength(1);
+  });
+});

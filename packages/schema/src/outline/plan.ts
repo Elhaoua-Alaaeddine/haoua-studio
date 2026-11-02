@@ -1,0 +1,568 @@
+import { LANGUAGES, type Language, plainText, type RichText } from '@haoua/course-format';
+import type { CourseDoc } from '../course-doc';
+import type { LayoutId } from '../layouts';
+import { readLocalized } from '../localized';
+import { readContent } from '../read';
+import { getEntity } from '../roots';
+import type { Segment } from '../script';
+import type { AnimationPreset } from '../timeline';
+import {
+  LAYOUT_IDS,
+  LAYOUT_ROOM,
+  OUTLINE_FORMAT,
+  OUTLINE_VERSION,
+  type Outline,
+  type OutlineLayer,
+  type OutlinePoint,
+  type OutlineSlide,
+  type OutlineText,
+  PRESET_IDS,
+  ROLE_IDS,
+} from './format';
+import { closestPassage, findSpan, likeness } from './verbatim';
+
+/**
+ * Reading an outline (stage O, ADR 0016): every problem in plain words that say where, written
+ * so the author can paste them back to the assistant; then each on-screen string found in its
+ * slide's script, leniently, with the script's exact words ready for the slide.
+ */
+export interface OutlineMessage {
+  /** The slide's place in the outline, from 1; none for the outline as a whole. */
+  slide?: number;
+  text: string;
+}
+
+/** Where a string was found: the script's exact words and the passage around them. */
+export interface Found {
+  /** The segment's code, or null for the slide's title from the script. */
+  code: string | null;
+  /** The script's words, exactly. */
+  exact: string;
+  /** The segment's whole text, with the span inside it. */
+  context: string;
+  start: number;
+  end: number;
+  /** The segment's own text, formatting included, when the whole of it matched. */
+  rich: RichText | null;
+  /** The text is in another segment than its `source` said. */
+  movedFrom: string | null;
+}
+
+export type TextRole = 'title' | 'subtitle' | 'point' | 'secondColumn' | 'button' | 'layerPoint';
+
+export interface PlannedOutlineText {
+  role: TextRole;
+  /** The point's or layer's place, from 0. */
+  index: number;
+  layer?: number;
+  /** How the author refers to it: "point 2", "layer 1, button". */
+  label: string;
+  typed: OutlineText;
+  found: Record<Language, Found | null>;
+  closest: Record<Language, string | null>;
+  icon?: string;
+  colour?: OutlinePoint['colour'];
+  object?: string;
+}
+
+export interface PlannedOutlineSlide {
+  /** The slide's place in the outline, from 1. */
+  place: number;
+  slideId: string;
+  layout: LayoutId | 'custom';
+  outline: OutlineSlide;
+  texts: PlannedOutlineText[];
+}
+
+export interface OutlinePlan {
+  slides: PlannedOutlineSlide[];
+  /** Problems that stop the outline being built at all. */
+  problems: OutlineMessage[];
+  /** Strings not in the script: flagged and left out; the rest can still be built. */
+  misses: OutlineMessage[];
+  /** Strings found in another segment than their `source`: used, with a note. */
+  notes: OutlineMessage[];
+}
+
+export interface OutlineContext {
+  course: CourseDoc;
+  /** Icon names the library has. */
+  icons: ReadonlySet<string>;
+  /** Illustration IDs the library has. */
+  illustrations: ReadonlySet<string>;
+}
+
+const LANGUAGE_NAME: Record<Language, string> = { en: 'English', ar: 'Arabic' };
+const quote = (text: string) => `"${text}"`;
+const list = (items: readonly string[]) => items.map(quote).join(', ');
+
+/** How many letters must change to turn `a` into `b`. */
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(
+        (row[j] ?? 0) + 1,
+        (next[j - 1] ?? 0) + 1,
+        (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+    }
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/** The closest name in `names`, to suggest: a slip of a letter or two, or a similar name. */
+function nearest(name: string, names: Iterable<string>): string | null {
+  let best: { name: string; score: number } | null = null;
+  const wanted = name.toLowerCase();
+  for (const candidate of names) {
+    const slips = distance(wanted, candidate.toLowerCase());
+    const score =
+      slips <= Math.max(2, Math.floor(candidate.length / 4))
+        ? 2 - slips / 10
+        : likeness(wanted.replace(/-/g, ' '), candidate.replace(/-/g, ' '));
+    if (!best || score > best.score) best = { name: candidate, score };
+  }
+  return best && best.score > 0.5 ? best.name : null;
+}
+
+/** Reads an outline's text: JSON, or JSON inside a Markdown code block, as assistants send it. */
+export function parseOutline(text: string): { outline: unknown } | { problem: OutlineMessage } {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
+  const source = (fenced ?? text).trim();
+  try {
+    return { outline: JSON.parse(source) };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return {
+      problem: {
+        text: `The outline isn't valid JSON (${reason}). Send the whole outline again as one JSON code block, with nothing left out.`,
+      },
+    };
+  }
+}
+
+export function planOutline(value: unknown, context: OutlineContext): OutlinePlan {
+  const plan: OutlinePlan = { slides: [], problems: [], misses: [], notes: [] };
+  const problem = (text: string, slide?: number) =>
+    plan.problems.push(slide === undefined ? { text } : { slide, text });
+  if (!value || typeof value !== 'object') {
+    problem('The outline must be a JSON object with "format", "version" and "slides".');
+    return plan;
+  }
+  const outline = value as Partial<Outline>;
+  if (outline.format !== OUTLINE_FORMAT || outline.version !== OUTLINE_VERSION) {
+    problem(`"format" must be "${OUTLINE_FORMAT}" and "version" must be ${OUTLINE_VERSION}.`);
+  }
+  if (!Array.isArray(outline.slides) || outline.slides.length === 0) {
+    problem('"slides" must be a list with at least one slide.');
+    return plan;
+  }
+
+  const { course } = context;
+  const slideIds = course.slideIds();
+  const seen = new Set<string>();
+  outline.slides.forEach((raw, index) => {
+    const place = index + 1;
+    const at = `Slide ${place}`;
+    if (!raw || typeof raw !== 'object') {
+      problem(`${at}: each slide must be a JSON object.`, place);
+      return;
+    }
+    const slide = raw as OutlineSlide;
+    const slideId = resolveSlide(slide, slideIds, course);
+    if (!slideId) {
+      problem(
+        `${at}: Haoua can't tell which slide of the script this is. Keep the slide's "id" from the outline Haoua exported, and copy its points from that slide's "script".`,
+        place,
+      );
+      return;
+    }
+    if (seen.has(slideId)) {
+      problem(`${at}: the "id" ${quote(slideId)} is used twice. Each slide appears once.`, place);
+      return;
+    }
+    seen.add(slideId);
+    const kind = course.slide(slideId).get('kind');
+    if (kind === 'question' || kind === 'result') {
+      // Questions and results keep what the script import made of them.
+      plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
+      return;
+    }
+    checkSlide(slide, place, context, problem);
+    const segments = course.segments(slideId);
+    // The slide's own title, as the script import gave it, can be on screen too.
+    const titles = readLocalized(getEntity(course.slide(slideId), 'title'));
+    // A custom slide's box whose words haven't changed is left alone: it may not be from a
+    // script at all, like a language-choice slide.
+    const changed = (item: { object?: string; typed: OutlineText }) =>
+      slide.layout !== 'custom' ||
+      !item.object ||
+      !unchanged(course, slideId, item.object, item.typed);
+    const texts = slideTexts(slide)
+      .filter(changed)
+      .map((item) => findText(item, segments, titles, `${at}, ${item.label}`, place, plan));
+    plan.slides.push({ place, slideId, layout: slide.layout, outline: slide, texts });
+  });
+  return plan;
+}
+
+/** True when a box already shows these words, in both languages. */
+function unchanged(
+  course: CourseDoc,
+  slideId: string,
+  objectId: string,
+  typed: OutlineText,
+): boolean {
+  for (const layerId of [course.baseLayerId(slideId), ...course.layerIds(slideId)]) {
+    if (!course.objectIds(slideId, layerId).includes(objectId)) continue;
+    const content = readContent(course.object(slideId, layerId, objectId));
+    const same = (a: string, b: string) =>
+      a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
+    return LANGUAGES.every((language) => same(plainText(content[language]), typed[language]));
+  }
+  return false;
+}
+
+/** The slides an outline would change: designed ones, and custom ones with new words. */
+export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
+  return plan.slides.filter((slide) => slide.layout !== 'custom' || slide.texts.length > 0);
+}
+
+function resolveSlide(slide: OutlineSlide, slideIds: readonly string[], course: CourseDoc) {
+  if (typeof slide.id === 'string' && slide.id)
+    return slideIds.includes(slide.id) ? slide.id : null;
+  // Without an ID, the slide whose script has every point's source.
+  const sources = [
+    ...(slide.points ?? []),
+    ...(slide.secondColumn ?? []),
+    ...(slide.layers ?? []).flatMap((layer) => layer.points ?? []),
+  ]
+    .map((point) => point?.source)
+    .filter((source): source is string => typeof source === 'string');
+  const owners = new Set(
+    sources.flatMap((source) =>
+      slideIds.filter((id) => course.segments(id).some((segment) => segment.code === source)),
+    ),
+  );
+  return owners.size === 1 ? ([...owners][0] ?? null) : null;
+}
+
+function isText(value: unknown): value is OutlineText {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    typeof (value as OutlineText).en === 'string' &&
+    typeof (value as OutlineText).ar === 'string'
+  );
+}
+
+function checkSlide(
+  slide: OutlineSlide,
+  place: number,
+  context: OutlineContext,
+  problem: (text: string, slide?: number) => void,
+): void {
+  const at = `Slide ${place}`;
+  const layout = slide.layout;
+  if (layout !== 'custom' && !LAYOUT_IDS.includes(layout)) {
+    const near = typeof layout === 'string' ? nearest(layout, LAYOUT_IDS) : null;
+    problem(
+      `${at}: "layout" is ${quote(String(layout))}, which Haoua doesn't have.${near ? ` Did you mean ${quote(near)}?` : ''} Use one of: ${list([...LAYOUT_IDS, 'custom'])}.`,
+      place,
+    );
+    return;
+  }
+  const points = slide.points ?? [];
+  const second = slide.secondColumn ?? [];
+  for (const [name, value] of [
+    ['points', slide.points],
+    ['secondColumn', slide.secondColumn],
+    ['layers', slide.layers],
+  ] as const) {
+    if (value !== undefined && !Array.isArray(value)) {
+      problem(`${at}: "${name}" must be a list.`, place);
+    }
+  }
+  for (const [name, value] of [
+    ['title', slide.title],
+    ['subtitle', slide.subtitle],
+  ] as const) {
+    if (value !== undefined && !isText(value)) {
+      problem(`${at}: "${name}" must have "en" and "ar", each a string.`, place);
+    }
+  }
+  if (layout !== 'custom') {
+    const room = LAYOUT_ROOM[layout];
+    if (Array.isArray(points) && points.length > room.points) {
+      problem(
+        room.points === 0
+          ? `${at}: the layout "${layout}" has no room for points. Use another layout, or a "subtitle".`
+          : `${at}: the layout "${layout}" has room for ${room.points} points; there are ${points.length}. Use fewer points, or put some on a layer (click to reveal).`,
+        place,
+      );
+    }
+    if (Array.isArray(second) && second.length > room.secondColumn) {
+      problem(
+        room.secondColumn === 0
+          ? `${at}: only the layout "titleTwoColumns" has a "secondColumn".`
+          : `${at}: the second column has room for ${room.secondColumn} points; there are ${second.length}.`,
+        place,
+      );
+    }
+    if (slide.illustration !== undefined && !room.picture) {
+      problem(
+        `${at}: the layout "${layout}" has no place for an illustration. Use "titlePointsIllustration", "titleIllustrationPoints" or "pictureAndText", or leave "illustration" out.`,
+        place,
+      );
+    }
+    if (slide.subtitle !== undefined && !room.subtitle) {
+      problem(`${at}: only the layout "sectionTitle" has a "subtitle".`, place);
+    }
+  }
+  if (slide.illustration !== undefined && !context.illustrations.has(slide.illustration)) {
+    problem(
+      `${at}: the illustration ${quote(String(slide.illustration))} isn't in the library. Use one of: ${list([...context.illustrations])}, or leave it out.`,
+      place,
+    );
+  }
+  for (const [part, preset] of Object.entries(slide.animation ?? {})) {
+    if (!['title', 'points', 'illustration'].includes(part)) {
+      problem(
+        `${at}: "animation" can have "title", "points" and "illustration"; not ${quote(part)}.`,
+        place,
+      );
+    } else if (!PRESET_IDS.includes(preset as AnimationPreset)) {
+      problem(
+        `${at}: the animation ${quote(String(preset))} isn't a preset Haoua has. Use one of: ${list(PRESET_IDS)}.`,
+        place,
+      );
+    } else if (preset === 'pointsOneByOne' && part !== 'points') {
+      problem(`${at}: "pointsOneByOne" is for "points" only.`, place);
+    }
+  }
+  if (slide.narration !== undefined && typeof slide.narration !== 'boolean') {
+    problem(`${at}: "narration" must be true or false.`, place);
+  }
+  const checkPoint = (point: OutlinePoint, label: string) => {
+    if (!isText(point)) {
+      problem(`${at}, ${label}: each point must have "en" and "ar", each a string.`, place);
+      return;
+    }
+    if (point.icon !== undefined && !context.icons.has(point.icon)) {
+      const near = nearest(point.icon, context.icons);
+      problem(
+        `${at}, ${label}: the icon ${quote(point.icon)} isn't one Haoua has.${near ? ` Did you mean ${quote(near)}?` : ''} Use a name from the guide's icon list.`,
+        place,
+      );
+    }
+    if (point.colour !== undefined && !ROLE_IDS.includes(point.colour)) {
+      problem(`${at}, ${label}: "colour" must be one of: ${list(ROLE_IDS)}.`, place);
+    }
+    if (point.colour !== undefined && point.icon === undefined) {
+      problem(
+        `${at}, ${label}: "colour" colours the point's icon; give it an "icon" too, or leave "colour" out.`,
+        place,
+      );
+    }
+  };
+  if (Array.isArray(points)) {
+    points.forEach((point, i) => {
+      checkPoint(point, `point ${i + 1}`);
+    });
+  }
+  if (Array.isArray(second)) {
+    second.forEach((point, i) => {
+      checkPoint(point, `second column, point ${i + 1}`);
+    });
+  }
+  if (Array.isArray(slide.layers)) {
+    if (layout === 'custom' && slide.layers.length) {
+      problem(
+        `${at}: a "custom" slide keeps its own layers; give it a layout to add layers.`,
+        place,
+      );
+    }
+    slide.layers.forEach((layer: OutlineLayer, i) => {
+      const where = `layer ${i + 1}`;
+      if (
+        !layer ||
+        typeof layer !== 'object' ||
+        typeof layer.name !== 'string' ||
+        !layer.name.trim()
+      ) {
+        problem(`${at}, ${where}: each layer needs a "name", for the author.`, place);
+        return;
+      }
+      if (!isText(layer.button)) {
+        problem(
+          `${at}, ${where}: "button" must have "en" and "ar": the words on the button that opens it, from the script.`,
+          place,
+        );
+      }
+      if (!Array.isArray(layer.points) || layer.points.length === 0) {
+        problem(`${at}, ${where}: "points" must list what the layer shows.`, place);
+      } else if (layer.points.length > 6) {
+        problem(
+          `${at}, ${where}: a layer has room for 6 points; there are ${layer.points.length}.`,
+          place,
+        );
+      } else {
+        layer.points.forEach((point, j) => {
+          checkPoint(point, `${where}, point ${j + 1}`);
+        });
+      }
+    });
+    if (slide.layers.length > 4) {
+      problem(
+        `${at}: a slide has room for 4 reveal buttons; there are ${slide.layers.length} layers.`,
+        place,
+      );
+    }
+  }
+}
+
+/** Every on-screen string of a slide, with how to refer to it. */
+function slideTexts(
+  slide: OutlineSlide,
+): Array<Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string }> {
+  const items: Array<Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string }> = [];
+  const add = (
+    role: TextRole,
+    index: number,
+    label: string,
+    text: unknown,
+    extra: Partial<PlannedOutlineText> = {},
+  ) => {
+    if (!isText(text)) return;
+    const source = (text as { source?: unknown }).source;
+    items.push({
+      role,
+      index,
+      label,
+      typed: { en: text.en, ar: text.ar },
+      ...(typeof source === 'string' ? { source } : {}),
+      ...extra,
+    });
+  };
+  add('title', 0, 'title', slide.title);
+  add('subtitle', 0, 'subtitle', slide.subtitle);
+  const point = (role: TextRole, prefix: string, layer?: number) => (p: OutlinePoint, i: number) =>
+    add(role, i, `${prefix}point ${i + 1}`, p, {
+      ...(typeof p?.icon === 'string' ? { icon: p.icon } : {}),
+      ...(p?.colour ? { colour: p.colour } : {}),
+      ...(typeof p?.object === 'string' ? { object: p.object } : {}),
+      ...(layer !== undefined ? { layer } : {}),
+    });
+  if (Array.isArray(slide.points)) slide.points.forEach(point('point', ''));
+  if (Array.isArray(slide.secondColumn))
+    slide.secondColumn.forEach(point('secondColumn', 'second column, '));
+  if (Array.isArray(slide.layers)) {
+    slide.layers.forEach((layer, i) => {
+      add('button', i, `layer ${i + 1}, button`, layer?.button, { layer: i });
+      if (Array.isArray(layer?.points))
+        layer.points.forEach(point('layerPoint', `layer ${i + 1}, `, i));
+    });
+  }
+  return items;
+}
+
+/**
+ * Finds a string in its slide's script in both languages. The segment `source` names comes
+ * first, then the nearest segments to it, then the slide's title.
+ */
+function findText(
+  item: Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string },
+  segments: readonly Segment[],
+  titles: Record<Language, string>,
+  where: string,
+  place: number,
+  plan: OutlinePlan,
+): PlannedOutlineText {
+  const { source, ...rest } = item;
+  const sourceAt = segments.findIndex((segment) => segment.code === source);
+  const order = segments
+    .map((segment, index) => ({
+      segment,
+      distance: sourceAt < 0 ? index : Math.abs(index - sourceAt),
+    }))
+    .sort((a, b) => a.distance - b.distance)
+    .map(({ segment }) => segment);
+  const found = {} as Record<Language, Found | null>;
+  const closest = {} as Record<Language, string | null>;
+  for (const language of LANGUAGES) {
+    const typed = item.typed[language];
+    closest[language] = null;
+    found[language] = null;
+    if (!typed.trim()) {
+      plan.misses.push({
+        slide: place,
+        text: `${where} (${LANGUAGE_NAME[language]}): the text is empty. Copy it from the slide's script, in ${LANGUAGE_NAME[language]}.`,
+      });
+      continue;
+    }
+    for (const segment of order) {
+      const context = plainText(segment.text[language]);
+      const span = findSpan(typed, context);
+      if (!span) continue;
+      const whole = span.start === 0 && span.end === context.length;
+      found[language] = {
+        code: segment.code,
+        exact: context.slice(span.start, span.end),
+        context,
+        ...span,
+        rich: whole ? segment.text[language] : null,
+        movedFrom: source && source !== segment.code ? source : null,
+      };
+      break;
+    }
+    if (!found[language] && titles[language]) {
+      const span = findSpan(typed, titles[language]);
+      if (span) {
+        found[language] = {
+          code: null,
+          exact: titles[language].slice(span.start, span.end),
+          context: titles[language],
+          ...span,
+          rich: null,
+          movedFrom: null,
+        };
+      }
+    }
+    if (!found[language]) {
+      closest[language] = closestPassage(typed, [
+        ...segments.map((segment) => plainText(segment.text[language])),
+        titles[language],
+      ]);
+      plan.misses.push({
+        slide: place,
+        text: `${where} (${LANGUAGE_NAME[language]}): "${typed}" isn't in the slide's script, so Haoua left it out. On-screen text must be copied from the script, word for word.${closest[language] ? ` The closest passage is: "${closest[language]}".` : ''}`,
+      });
+    }
+  }
+  const moved = LANGUAGES.map((language) =>
+    found[language]?.movedFrom ? found[language] : null,
+  ).find(Boolean);
+  if (moved) {
+    plan.notes.push({
+      slide: place,
+      text: `${where}: "source" says ${moved.movedFrom}, but the text is in ${moved.code ?? 'the slide title'}. Haoua used ${moved.code ?? 'the slide title'}.`,
+    });
+  }
+  return { ...rest, found, closest };
+}
+
+/** All the messages, as one block to paste back to the assistant. */
+export function messagesForAssistant(
+  plan: Pick<OutlinePlan, 'problems' | 'misses' | 'notes'>,
+): string {
+  const lines = [...plan.problems, ...plan.misses].map((message) => `- ${message.text}`);
+  if (lines.length === 0) return '';
+  return [
+    'Haoua checked the outline and found these problems. Fix them and send the whole outline again, as one JSON code block. Remember: copy on-screen text from the script word for word, and use only the names in the guide.',
+    '',
+    ...lines,
+  ].join('\n');
+}

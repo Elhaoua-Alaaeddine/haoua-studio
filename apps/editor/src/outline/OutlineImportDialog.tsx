@@ -1,0 +1,365 @@
+import { LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  applyOutline,
+  type BuiltText,
+  changedSlides,
+  type Found,
+  messagesForAssistant,
+  type OutlineMessage,
+  type OutlinePlan,
+  parseOutline,
+  planOutline,
+} from '@haoua/schema';
+import { useRef, useState } from 'react';
+import { Button } from '../components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '../components/ui/dialog';
+import { useEditor } from '../editor/editor-context';
+import { t } from '../i18n';
+import { outlineAssets, outlineContext } from './outline';
+
+type Step =
+  | { kind: 'enter' }
+  | { kind: 'checked'; plan: OutlinePlan }
+  | { kind: 'review'; plan: OutlinePlan; built: BuiltText[] };
+
+const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {
+  en: 'script.english',
+  ar: 'script.arabic',
+};
+
+/**
+ * "Import outline…" (stage O, ADR 0016): the assistant's outline, pasted or from a file.
+ * Haoua checks it first and lists every problem in words to paste back to the assistant; a
+ * text not in the script is left out. Building is one undo step, then each on-screen text is
+ * shown next to the script passage it came from, to accept or open on the slide.
+ */
+export function OutlineImportDialog({ onClose }: { onClose(): void }) {
+  const { course, current, commit, selectSlide, selectLayer, select, notify } = useEditor();
+  const [text, setText] = useState('');
+  const [step, setStep] = useState<Step>({ kind: 'enter' });
+  const [copied, setCopied] = useState(false);
+  const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  const file = useRef<HTMLInputElement>(null);
+
+  const check = async () => {
+    setCopied(false);
+    const parsed = parseOutline(text);
+    if ('problem' in parsed) {
+      setStep({
+        kind: 'checked',
+        plan: { slides: [], problems: [parsed.problem], misses: [], notes: [] },
+      });
+      return;
+    }
+    setStep({ kind: 'checked', plan: planOutline(parsed.outline, await outlineContext(course)) });
+  };
+
+  const build = async (plan: OutlinePlan) => {
+    try {
+      const assets = await outlineAssets(plan);
+      const built = commit(() => applyOutline(course, plan, assets));
+      notify(t('outline.built', { count: changedSlides(plan).length }));
+      setStep({ kind: 'review', plan, built });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error), 'problem');
+    }
+  };
+
+  const copyMessages = async (plan: OutlinePlan) => {
+    await navigator.clipboard.writeText(messagesForAssistant(plan));
+    setCopied(true);
+  };
+
+  const slideNumber = (slideId: string) => current.slides.findIndex((s) => s.id === slideId) + 1;
+  const slideTitle = (slideId: string) => {
+    const slide = current.slides.find((s) => s.id === slideId);
+    return slide?.title.en || slide?.title.ar || '';
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[90vh] sm:max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto]">
+        <DialogHeader>
+          <DialogTitle>
+            {t(step.kind === 'review' ? 'outline.reviewTitle' : 'outline.importTitle')}
+          </DialogTitle>
+          <DialogDescription>
+            {t(step.kind === 'review' ? 'outline.reviewHelp' : 'outline.importHelp')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="min-h-0 overflow-y-auto text-sm">
+          {step.kind === 'enter' && (
+            <div className="grid gap-2">
+              <textarea
+                aria-label={t('outline.pasteLabel')}
+                dir="ltr"
+                className="min-h-64 w-full rounded-md border bg-background p-2 font-mono text-xs"
+                placeholder={t('outline.pastePlaceholder')}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+              />
+              <input
+                ref={file}
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                aria-label={t('outline.openFile')}
+                onChange={async (event) => {
+                  const chosen = event.target.files?.[0];
+                  if (chosen) setText(await chosen.text());
+                }}
+              />
+            </div>
+          )}
+          {step.kind === 'checked' && <Checked plan={step.plan} />}
+          {step.kind === 'review' && (
+            <Review
+              built={step.built}
+              plan={step.plan}
+              accepted={accepted}
+              onAccept={(key, on) =>
+                setAccepted((now) => {
+                  const next = new Set(now);
+                  if (on) next.add(key);
+                  else next.delete(key);
+                  return next;
+                })
+              }
+              slideNumber={slideNumber}
+              slideTitle={slideTitle}
+              onOpen={(item) => {
+                selectSlide(item.slideId);
+                selectLayer(item.layerId);
+                if (item.objectId) select([item.objectId]);
+                onClose();
+              }}
+            />
+          )}
+        </div>
+        <DialogFooter>
+          {step.kind === 'enter' && (
+            <>
+              <Button variant="outline" className="me-auto" onClick={() => file.current?.click()}>
+                {t('outline.openFile')}
+              </Button>
+              <Button variant="outline" onClick={onClose}>
+                {t('common.cancel')}
+              </Button>
+              <Button disabled={!text.trim()} onClick={() => void check()}>
+                {t('outline.check')}
+              </Button>
+            </>
+          )}
+          {step.kind === 'checked' && (
+            <>
+              {(step.plan.problems.length > 0 || step.plan.misses.length > 0) && (
+                <Button
+                  variant="outline"
+                  className="me-auto"
+                  onClick={() => void copyMessages(step.plan)}
+                >
+                  {copied ? t('outline.messagesCopied') : t('outline.copyMessages')}
+                </Button>
+              )}
+              <Button variant="outline" onClick={() => setStep({ kind: 'enter' })}>
+                {t('outline.back')}
+              </Button>
+              <Button
+                disabled={step.plan.problems.length > 0 || changedSlides(step.plan).length === 0}
+                onClick={() => void build(step.plan)}
+              >
+                {t('outline.build', { count: changedSlides(step.plan).length })}
+              </Button>
+            </>
+          )}
+          {step.kind === 'review' && (
+            <>
+              <Button
+                variant="outline"
+                className="me-auto"
+                onClick={() => setAccepted(new Set(step.built.map((_, index) => `${index}`)))}
+              >
+                {t('outline.acceptAll')}
+              </Button>
+              <span role="status" className="self-center text-muted-foreground text-xs">
+                {t('outline.acceptedCount', { done: accepted.size, count: step.built.length })}
+              </span>
+              <Button onClick={onClose}>{t('common.close')}</Button>
+            </>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Messages({
+  title,
+  items,
+  tone,
+}: {
+  title: string;
+  items: OutlineMessage[];
+  tone: 'problem' | 'miss' | 'note';
+}) {
+  if (!items.length) return null;
+  return (
+    <section className="grid gap-1">
+      <h3 className={tone === 'problem' ? 'font-medium text-destructive' : 'font-medium'}>
+        {title}
+      </h3>
+      <ul className="grid list-disc gap-1 ps-5">
+        {items.map((item, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: messages have no other identity
+          <li key={index} dir="auto">
+            {item.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Checked({ plan }: { plan: OutlinePlan }) {
+  return (
+    <div className="grid gap-4">
+      {plan.problems.length > 0 ? (
+        <p role="alert">{t('outline.blocked', { count: plan.problems.length })}</p>
+      ) : (
+        <p role="status">{t('outline.ready', { count: changedSlides(plan).length })}</p>
+      )}
+      <Messages title={t('outline.problems')} items={plan.problems} tone="problem" />
+      <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
+      <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
+    </div>
+  );
+}
+
+/** The passage with the words used marked in it. */
+function Passage({ found }: { found: Found }) {
+  return (
+    <span>
+      {found.context.slice(0, found.start)}
+      <mark className="rounded-sm bg-amber-200 px-0.5 text-inherit">{found.exact}</mark>
+      {found.context.slice(found.end)}
+    </span>
+  );
+}
+
+function Review({
+  built,
+  plan,
+  accepted,
+  onAccept,
+  onOpen,
+  slideNumber,
+  slideTitle,
+}: {
+  built: BuiltText[];
+  plan: OutlinePlan;
+  accepted: ReadonlySet<string>;
+  onAccept(key: string, on: boolean): void;
+  onOpen(item: BuiltText): void;
+  slideNumber(slideId: string): number;
+  slideTitle(slideId: string): string;
+}) {
+  const slides = [...new Set(built.map((item) => item.slideId))];
+  return (
+    <div className="grid gap-4">
+      {slides.map((slideId) => (
+        <section
+          key={slideId}
+          aria-label={t('outline.reviewSlide', { number: slideNumber(slideId) })}
+          className="grid gap-2"
+        >
+          <h3 className="font-medium">
+            {t('outline.reviewSlideTitle', {
+              number: slideNumber(slideId),
+              title: slideTitle(slideId),
+            })}
+          </h3>
+          <ul className="grid gap-2">
+            {built.map((item, index) => {
+              if (item.slideId !== slideId) return null;
+              const key = `${index}`;
+              const used = LANGUAGES.every((language) => item.text.found[language]);
+              return (
+                <li key={key} className="grid gap-1 rounded-md border p-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-xs">{item.text.label}</span>
+                    {!used && (
+                      <span className="rounded-sm bg-destructive/10 px-1.5 text-destructive text-xs">
+                        {t('outline.leftOut')}
+                      </span>
+                    )}
+                    <span className="ms-auto flex items-center gap-2">
+                      {used && (
+                        <label className="flex items-center gap-1 text-xs">
+                          <input
+                            type="checkbox"
+                            className="size-4 accent-primary"
+                            checked={accepted.has(key)}
+                            onChange={(event) => onAccept(key, event.target.checked)}
+                          />
+                          {t('outline.accept')}
+                        </label>
+                      )}
+                      {item.objectId && (
+                        <Button
+                          size="sm"
+                          variant="link"
+                          className="h-auto p-0"
+                          onClick={() => onOpen(item)}
+                        >
+                          {t('outline.openOnSlide')}
+                        </Button>
+                      )}
+                    </span>
+                  </div>
+                  {LANGUAGES.map((language) => {
+                    const found = item.text.found[language];
+                    return (
+                      <div
+                        key={language}
+                        className="grid gap-0.5"
+                        lang={language}
+                        dir={language === 'ar' ? 'rtl' : 'ltr'}
+                      >
+                        <span className="text-muted-foreground text-xs" dir="ltr" lang="en">
+                          {t(LANGUAGE_WORD[language])}
+                          {found ? ` · ${found.code ?? t('outline.slideTitle')}` : ''}
+                        </span>
+                        {found ? (
+                          <Passage found={found} />
+                        ) : (
+                          <span>
+                            <s className="text-muted-foreground">{item.text.typed[language]}</s>
+                            {item.text.closest[language] && (
+                              <span className="block text-xs">
+                                {t('outline.closest', {
+                                  passage: item.text.closest[language] ?? '',
+                                })}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
+    </div>
+  );
+}

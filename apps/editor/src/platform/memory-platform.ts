@@ -237,6 +237,20 @@ export class MemoryPlatform implements Platform {
     return this.dialogAnswers.shift() ?? null;
   }
 
+  /** Text files saved: outlines and guides, by path. */
+  readonly texts = new Map<string, string>();
+
+  async pickTextSave(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string> {
+    const extension = kind === 'outline' ? '.json' : '.md';
+    const saved = path.toLowerCase().endsWith(extension) ? path : `${path}${extension}`;
+    this.texts.set(saved, contents);
+    return saved;
+  }
+
   async pickRecordingListExport(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
   }

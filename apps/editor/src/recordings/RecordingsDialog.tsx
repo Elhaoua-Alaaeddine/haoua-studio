@@ -83,7 +83,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && step.kind !== 'working' && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto]">
+      <DialogContent className="max-h-[90vh] sm:max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>{t('recordings.importTitle')}</DialogTitle>
           <DialogDescription>

@@ -1,0 +1,33 @@
+import { DEFAULT_PALETTE } from '@haoua/course-format';
+import { authoringGuide, GUIDE_BUDGET, GUIDE_ICONS } from '@haoua/schema';
+import { describe, expect, it } from 'vitest';
+import { t } from '../i18n';
+import { loadIconList } from '../icons/icons';
+import { ILLUSTRATIONS } from '../illustrations/library';
+
+// The AI authoring guide (stage O, ADR 0016) is generated from the code. The copy in docs/guides
+// is the guide with Haoua's default colours; when the code changes, `pnpm guide` writes it again.
+
+const guide = authoringGuide({
+  palette: DEFAULT_PALETTE,
+  illustrations: ILLUSTRATIONS.map((entry) => ({
+    id: entry.id,
+    title: t(entry.title),
+    placeholder: entry.placeholder,
+  })),
+});
+
+describe('the AI authoring guide', () => {
+  it('is the copy in docs/guides, generated from the code', async () => {
+    await expect(guide).toMatchFileSnapshot('../../../../docs/guides/ai-authoring-guide.md');
+  });
+
+  it('fits a free plan’s context', () => {
+    expect(guide.length).toBeLessThan(GUIDE_BUDGET);
+  });
+
+  it('names only icons the library has', async () => {
+    const names = new Set((await loadIconList()).map(([name]) => name));
+    expect(GUIDE_ICONS.filter((name) => !names.has(name))).toEqual([]);
+  }, 60_000);
+});

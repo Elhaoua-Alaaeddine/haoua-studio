@@ -303,10 +303,13 @@ function withPartSegments(object: CourseObject, segments: readonly Segment[]): C
             byParagraph: {
               ...spec.byParagraph,
               segments: Object.fromEntries(
-                LANGUAGES.map((language) => [
-                  language,
-                  partSegments(content[language], segments, language),
-                ]),
+                LANGUAGES.map((language) => {
+                  // Matched by text; where a part is only part of a segment, as an outline
+                  // can put it, the code the outline stored.
+                  const stored = spec.byParagraph?.segments?.[language] ?? [];
+                  const found = partSegments(content[language], segments, language);
+                  return [language, found.map((code, i) => code ?? stored[i] ?? null)];
+                }),
               ),
             },
           }

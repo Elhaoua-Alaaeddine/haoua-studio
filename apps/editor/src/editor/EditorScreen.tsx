@@ -2,6 +2,7 @@ import { LANGUAGES, type Language } from '@haoua/course-format';
 import {
   type ApplyReport,
   createUndoManager,
+  exportOutline,
   resolveDetails,
   translationGaps,
 } from '@haoua/schema';
@@ -20,6 +21,9 @@ import {
 } from '../components/ui/dialog';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
+import { OutlineImportDialog } from '../outline/OutlineImportDialog';
+import { guideFor } from '../outline/outline';
+import { TextExportDialog } from '../outline/TextExportDialog';
 import type { Platform } from '../platform/platform';
 import { PreviewDialog, type PreviewFrom } from '../preview/PreviewDialog';
 import { ApplyProfileDialog, ProfileReport } from '../profiles/ApplyProfileDialog';
@@ -112,6 +116,7 @@ export function EditorScreen({
   const [profilesDialog, setProfilesDialog] = useState<'profiles' | 'apply' | 'copy' | null>(null);
   const [copyReport, setCopyReport] = useState<ApplyReport | null>(null);
   const [recordings, setRecordings] = useState(false);
+  const [outlineDialog, setOutlineDialog] = useState<'export' | 'import' | 'guide' | null>(null);
   // A copy made for a client opens with the client's profile applied (stage J2): once, as one
   // undo step, then the report asks for what the profile doesn't fill.
   const profileApplied = useRef(false);
@@ -299,6 +304,7 @@ export function EditorScreen({
               name={info.manifest.name}
               notify={notify}
               onImportScript={() => setImporting({ path: null })}
+              onOutline={setOutlineDialog}
               onRecordings={(which) =>
                 which === 'import'
                   ? setRecordings(true)
@@ -377,6 +383,21 @@ export function EditorScreen({
       )}
       {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
       {recordings && <RecordingsDialog onClose={() => setRecordings(false)} />}
+      {outlineDialog === 'import' && <OutlineImportDialog onClose={() => setOutlineDialog(null)} />}
+      {(outlineDialog === 'export' || outlineDialog === 'guide') && (
+        <TextExportDialog
+          kind={outlineDialog === 'export' ? 'outline' : 'guide'}
+          text={
+            outlineDialog === 'export'
+              ? JSON.stringify(exportOutline(course, current), null, 2)
+              : guideFor(course)
+          }
+          fileName={t(outlineDialog === 'export' ? 'outline.fileName' : 'guide.fileName', {
+            name: info.manifest.name.replace(/[\\/:*?"<>|]/g, '-'),
+          })}
+          onClose={() => setOutlineDialog(null)}
+        />
+      )}
       {preview && (
         <PreviewDialog
           start={preview}

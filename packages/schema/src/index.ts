@@ -13,6 +13,7 @@ export * from './localized';
 export * from './migrations';
 export * from './order';
 export * from './origins';
+export * from './outline';
 export * from './palette';
 export * from './profile';
 export * from './read';

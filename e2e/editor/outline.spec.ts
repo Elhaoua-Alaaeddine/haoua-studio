@@ -1,0 +1,196 @@
+import { expect, type Page, test } from '@playwright/test';
+import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+
+// AI authoring (stage O, ADR 0016): the course exported as an outline with its script, an
+// assistant's outline checked with messages to paste back, built from the script's own words,
+// and reviewed against the script; the authoring guide saved. The "assistant" here is the test.
+
+interface Paragraph {
+  type: 'paragraph';
+  runs: Array<{ text: string; bold?: boolean }>;
+}
+type Scripts = TestWindow & { haouaTest: { scripts: Map<string, { blocks: unknown[] }> } };
+type Texts = TestWindow & { haouaTest: { texts: Map<string, string> } };
+
+const p = (text: string): Paragraph => ({ type: 'paragraph', runs: [{ text }] });
+const bold = (text: string): Paragraph => ({ type: 'paragraph', runs: [{ text, bold: true }] });
+const SCRIPT = `${PROJECTS}\\Passwords script.docx`;
+
+test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+async function scriptedCourse(page: Page) {
+  await openEditor(page, { firstLaunch: true });
+  const rows = [
+    [[p('Slide 1: Passwords')], [p('الشريحة 1: كلمات المرور')]],
+    [
+      [
+        p('Strong passwords\nUse at least twelve characters.'),
+        p('Lock your screen\nPress Windows+L.'),
+      ],
+      [
+        bold('كلمات مرور قوية'),
+        p('استخدمْ اثنَي عشرَ حرفاً على الأقلّ.'),
+        bold('اقفل شاشتك'),
+        p('اضغط ويندوز+L.'),
+      ],
+    ],
+  ];
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    { file: SCRIPT, rows },
+  );
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, SCRIPT);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await page
+    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('button', { name: /^Import 1 slide/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Script imported' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+}
+
+async function menu(page: Page, item: string) {
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
+interface ExportedSlide {
+  id: string;
+  kind: string;
+  layout: string;
+  script?: Array<{ code: string; en: string; ar: string }>;
+  [key: string]: unknown;
+}
+
+test('export, check, build and review: only the script’s words reach the slide', async ({
+  page,
+}) => {
+  await scriptedCourse(page);
+  await menu(page, 'Export as outline…');
+  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  await expect(exportDialog).toContainText('Paste only what your company allows');
+  const exported = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
+    slides: ExportedSlide[];
+  };
+  await exportDialog.getByRole('button', { name: 'Copy' }).click();
+  await expect(exportDialog.getByRole('status')).toHaveText(
+    'Copied. Paste it into the assistant’s chat.',
+  );
+  await exportDialog.getByRole('button', { name: 'Close' }).first().click();
+  const slide = exported.slides.find((s) => s.script?.[0]?.code === 'S02_01');
+  if (!slide) throw new Error('no scripted slide');
+  expect(slide.script?.[1]?.en).toBe('Lock your screen\nPress Windows+L.');
+
+  // The assistant's reply: a design, one point it made up, Arabic typed without diacritics.
+  Object.assign(slide, {
+    layout: 'titlePointsIllustration',
+    title: { en: 'Strong passwords', ar: 'كلمات مرور قوية', source: 'S02_01' },
+    points: [
+      {
+        en: 'Use at least twelve characters.',
+        ar: 'استخدم اثني عشر حرفا على الاقل.',
+        source: 'S02_01',
+        icon: 'lock',
+      },
+      { en: 'Change it every week.', ar: 'غيّرها كل أسبوع.', source: 'S02_01' },
+    ],
+    illustration: 'placeholder-idea',
+    animation: { points: 'pointsOneByOne' },
+    layers: [
+      {
+        name: 'Lock it',
+        button: { en: 'Lock your screen', ar: 'اقفل شاشتك', source: 'S02_02' },
+        points: [{ en: 'Press Windows+L.', ar: 'اضغط ويندوز+L.', source: 'S02_02' }],
+      },
+    ],
+  });
+  const reply = `Here is the outline:\n\`\`\`json\n${JSON.stringify(exported, null, 2)}\n\`\`\``;
+
+  await menu(page, 'Import outline…');
+  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  await dialog.getByLabel('The outline').fill(reply);
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slides.');
+  await expect(dialog).toContainText(
+    'point 2 (English): "Change it every week." isn\'t in the slide\'s script, so Haoua left it out.',
+  );
+  await dialog.getByRole('button', { name: 'Copy the messages for the assistant' }).click();
+  const messages = await page.evaluate(() => navigator.clipboard.readText());
+  expect(messages).toMatch(/^Haoua checked the outline and found these problems\./);
+  expect(messages).toContain('Change it every week');
+
+  await dialog.getByRole('button', { name: 'Build 1 slides' }).click();
+  const review = page.getByRole('dialog', { name: 'Check the text against the script' });
+  // Loading the icon library the first time takes a few seconds.
+  await expect(review).toContainText('Not in the script: left out', { timeout: 20_000 });
+  // The Arabic on the slide is the script's, diacritics and all.
+  await expect(
+    review.locator('mark').filter({ hasText: 'استخدمْ اثنَي عشرَ حرفاً على الأقلّ.' }),
+  ).toHaveCount(1);
+  await review.getByRole('button', { name: 'Accept all' }).click();
+  await expect(review.getByRole('status')).toContainText('accepted');
+  await review.getByRole('button', { name: 'Open on the slide' }).first().click();
+  await expect(review).toBeHidden();
+
+  const stage = page.locator('.haoua-editor-stage');
+  await expect(stage).toContainText('Use at least twelve characters.');
+  await expect(stage).not.toContainText('Change it every week.');
+  await expect(stage.locator('.haoua-icon')).toHaveCount(1);
+  await expect(stage.locator('.haoua-illustration')).toHaveCount(1);
+  await expect(
+    page
+      .getByRole('listbox', { name: 'Layers of this slide, top first' })
+      .getByRole('option', { name: /Lock it/ }),
+  ).toBeVisible();
+  // One undo takes the whole outline back.
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(stage).not.toContainText('Use at least twelve characters.');
+});
+
+test('an outline with problems builds nothing, and says what to fix', async ({ page }) => {
+  await scriptedCourse(page);
+  await menu(page, 'Import outline…');
+  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  await dialog
+    .getByLabel('The outline')
+    .fill('{"format":"haoua-outline","version":1,"slides":[{"layout":"title-points"}]}');
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(dialog.getByRole('alert')).toContainText(
+    'Haoua can’t build this outline yet: 1 problems.',
+  );
+  await expect(dialog).toContainText(
+    "Slide 1: Haoua can't tell which slide of the script this is.",
+  );
+  await expect(dialog.getByRole('button', { name: /^Build/ })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Back' }).click();
+  await dialog.getByLabel('The outline').fill('not json');
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(dialog).toContainText("The outline isn't valid JSON");
+});
+
+test('the AI authoring guide, with the confidentiality note, saved as Markdown', async ({
+  page,
+}) => {
+  await scriptedCourse(page);
+  await menu(page, 'AI authoring guide…');
+  const dialog = page.getByRole('dialog', { name: 'AI authoring guide' });
+  const guide = await dialog.getByRole('textbox').inputValue();
+  expect(guide).toContain('## Keep client material confidential');
+  expect(guide).toContain('1. **Copy on-screen text from the script, word for word.**');
+  const file = `${PROJECTS}\\Passwords - AI authoring guide.md`;
+  await answerDialogs(page, file);
+  await dialog.getByRole('button', { name: 'Save as a file…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Saved the guide' })).toBeVisible();
+  const saved = await page.evaluate(
+    (path) => (window as unknown as Texts).haouaTest.texts.get(path),
+    file,
+  );
+  expect(saved).toBe(guide);
+});

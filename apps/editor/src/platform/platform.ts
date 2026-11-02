@@ -118,6 +118,10 @@ export interface Platform {
     folder: string,
     extensions: string[],
   ): Promise<Array<{ path: string; name: string }>>;
+  /** Asks where to save an outline (.json) or the AI authoring guide (.md). Null when cancelled. */
+  pickTextSave(suggested: string, kind: 'outline' | 'guide'): Promise<string | null>;
+  /** Saves an outline or the guide (stage O); returns where. */
+  saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string>;
   /** Asks for a Word script (.docx) to import. Null when the author cancels. */
   pickScriptFile(): Promise<string | null>;
   /** Reads a Word document as paragraphs and tables, for the script importer (ADR 0017). */

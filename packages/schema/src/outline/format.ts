@@ -1,0 +1,121 @@
+import { COLOUR_ROLES, type ColourRole } from '@haoua/course-format';
+import { LAYOUTS, type LayoutId } from '../layouts';
+import { ANIMATION_PRESETS, type AnimationPreset } from '../timeline';
+
+/**
+ * The course outline (stage O, ADR 0016): a course described in words, for AI assistants to
+ * draft and revise. Layouts, presets, icons, illustrations and colour roles by name; never
+ * pixels, sizes, fixed colours or fonts. On-screen text is copied from the script, and Haoua
+ * puts the script's own words on the slide.
+ */
+export const OUTLINE_FORMAT = 'haoua-outline';
+export const OUTLINE_VERSION = 1;
+
+export interface OutlineText {
+  en: string;
+  ar: string;
+}
+
+export interface OutlinePoint extends OutlineText {
+  /** The script segment it is copied from, such as `S04_03`. */
+  source?: string;
+  /** An icon by name, shown at the point's start. */
+  icon?: string;
+  /** The icon's colour role. */
+  colour?: ColourRole;
+  /** A custom slide's text box, from the exported outline. */
+  object?: string;
+}
+
+/** Click to reveal: a button on the slide that opens a layer with its own points. */
+export interface OutlineLayer {
+  name: string;
+  /** The button's words, from the script. */
+  button: OutlineText & { source?: string };
+  points: OutlinePoint[];
+}
+
+export interface OutlineSlide {
+  /** The slide, from the outline Haoua exported. */
+  id?: string;
+  /** Read only: what kind of slide it is; questions and results keep what the script made. */
+  kind?: 'content' | 'question' | 'result';
+  layout: LayoutId | 'custom';
+  title?: OutlineText & { source?: string };
+  /** Under a section title. */
+  subtitle?: OutlineText & { source?: string };
+  points?: OutlinePoint[];
+  /** The second column of "titleTwoColumns". */
+  secondColumn?: OutlinePoint[];
+  /** An illustration from the library, by ID, in the layout's picture slot. */
+  illustration?: string;
+  animation?: { title?: AnimationPreset; points?: AnimationPreset; illustration?: AnimationPreset };
+  /** Time the title and points to the slide's recordings: each appears as it is heard. */
+  narration?: boolean;
+  layers?: OutlineLayer[];
+  /** Read only: the slide's script, so an assistant has its words and codes. */
+  script?: Array<{ code: string; en: string; ar: string }>;
+}
+
+export interface Outline {
+  format: typeof OUTLINE_FORMAT;
+  version: typeof OUTLINE_VERSION;
+  /** Read only: the course's title. */
+  course?: { title?: OutlineText };
+  slides: OutlineSlide[];
+}
+
+/**
+ * What each layout holds: how many points fit, and whether it has a picture slot. Points are
+ * one box of bullets, or rows with an icon each when any point has an icon.
+ */
+export const LAYOUT_ROOM: Record<
+  LayoutId,
+  { points: number; secondColumn: number; picture: boolean; subtitle: boolean }
+> = {
+  titleAndBody: { points: 8, secondColumn: 0, picture: false, subtitle: false },
+  titlePointsIllustration: { points: 6, secondColumn: 0, picture: true, subtitle: false },
+  titleIllustrationPoints: { points: 6, secondColumn: 0, picture: true, subtitle: false },
+  titleTwoColumns: { points: 5, secondColumn: 5, picture: false, subtitle: false },
+  sectionTitle: { points: 0, secondColumn: 0, picture: false, subtitle: true },
+  pictureAndText: { points: 5, secondColumn: 0, picture: true, subtitle: false },
+};
+
+/** A small picture of each layout for the guide: where its slots are. */
+export const LAYOUT_DIAGRAMS: Record<LayoutId, string> = {
+  titleAndBody:
+    '+----------------+\n|     title      |\n| points         |\n|                |\n+----------------+',
+  titlePointsIllustration:
+    '+----------------+\n|     title      |\n| points   | ill.|\n|          |     |\n+----------------+',
+  titleIllustrationPoints:
+    '+----------------+\n|     title      |\n| ill. | points  |\n|      |         |\n+----------------+',
+  titleTwoColumns:
+    '+----------------+\n|     title      |\n| points | second|\n|        | Column|\n+----------------+',
+  sectionTitle:
+    '+----------------+\n|                |\n|     title      |\n|    subtitle    |\n+----------------+',
+  pictureAndText:
+    '+----------------+\n| ill. |  title  |\n|      | points  |\n|      |         |\n+----------------+',
+};
+
+/** In plain words, for the guide. */
+export const LAYOUT_PURPOSE: Record<LayoutId, string> = {
+  titleAndBody: 'A title and points across the slide.',
+  titlePointsIllustration: 'A title, points, and an illustration on the end side.',
+  titleIllustrationPoints: 'A title, an illustration on the start side, and points.',
+  titleTwoColumns: 'A title and two columns of points ("points" and "secondColumn").',
+  sectionTitle: 'A section title with a subtitle; no points.',
+  pictureAndText: 'An illustration down the start side, a title and points beside it.',
+};
+
+export const PRESET_PURPOSE: Record<AnimationPreset, string> = {
+  fadeIn: 'Fades in.',
+  flyInFromStart: 'Flies in from the start side (the left in English, the right in Arabic).',
+  floatUp: 'Floats up into place.',
+  pointsOneByOne: 'Points appear one by one (for "points").',
+  fadeOut: 'Fades out at the end of the slide.',
+  flyOutToEnd: 'Flies out to the end side.',
+};
+
+export const LAYOUT_IDS = LAYOUTS.map((layout) => layout.id) as LayoutId[];
+export const PRESET_IDS = Object.keys(ANIMATION_PRESETS) as AnimationPreset[];
+export const ROLE_IDS: readonly ColourRole[] = COLOUR_ROLES;

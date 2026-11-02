@@ -27,6 +27,7 @@ const COMMANDS: &[&str] = &[
     "client_profile_logo",
     "import_client_profile_logos",
     "list_recordings",
+    "save_text_file",
 ];
 
 fn main() {

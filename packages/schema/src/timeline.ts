@@ -32,7 +32,10 @@ export function readAnimations(value: unknown): AnimationSpec[] {
     const direction = DIRECTIONS.find((candidate) => candidate === spec.direction) ?? 'bottom';
     const durationMs =
       typeof spec.durationMs === 'number' && spec.durationMs > 0 ? spec.durationMs : 500;
-    const parts = spec.byParagraph as { stepMs?: unknown; bySegment?: unknown } | undefined;
+    const parts = spec.byParagraph as
+      | { stepMs?: unknown; bySegment?: unknown; segments?: unknown }
+      | undefined;
+    const codes = readPartCodes(parts?.segments);
     const step = parts?.stepMs;
     out.push({
       kind,
@@ -44,6 +47,7 @@ export function readAnimations(value: unknown): AnimationSpec[] {
             byParagraph: {
               stepMs: step,
               ...(parts?.bySegment === true ? { bySegment: true } : {}),
+              ...(codes ? { segments: codes } : {}),
             },
           }
         : {}),
@@ -51,6 +55,19 @@ export function readAnimations(value: unknown): AnimationSpec[] {
   }
   // One entrance and one exit at most: the first of each.
   return out.filter((spec, index) => out.findIndex((other) => other.kind === spec.kind) === index);
+}
+
+/** Each part's segment code by language, as an outline put them (stage O). */
+function readPartCodes(value: unknown): Partial<Record<'en' | 'ar', Array<string | null>>> | null {
+  if (!value || typeof value !== 'object') return null;
+  const codes: Partial<Record<'en' | 'ar', Array<string | null>>> = {};
+  for (const language of ['en', 'ar'] as const) {
+    const list = (value as Record<string, unknown>)[language];
+    if (Array.isArray(list)) {
+      codes[language] = list.map((code) => (typeof code === 'string' ? code : null));
+    }
+  }
+  return Object.keys(codes).length ? codes : null;
 }
 
 export function readCuePoints(value: unknown): CuePoint[] {

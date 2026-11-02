@@ -1,0 +1,264 @@
+import { COLOUR_ROLES, type ColourRole, type Palette } from '@haoua/course-format';
+import type { LayoutId } from '../layouts';
+import {
+  LAYOUT_DIAGRAMS,
+  LAYOUT_IDS,
+  LAYOUT_PURPOSE,
+  LAYOUT_ROOM,
+  OUTLINE_FORMAT,
+  OUTLINE_VERSION,
+  PRESET_IDS,
+  PRESET_PURPOSE,
+} from './format';
+
+/**
+ * The AI authoring guide (stage O, ADR 0016), generated from the same code the validator uses,
+ * so it can never go out of date: the format, every layout, preset and colour role, icon and
+ * illustration names, the rules with the verbatim rule first, and a prompt to paste. Short
+ * enough for a free plan's context (`GUIDE_BUDGET`).
+ */
+export const GUIDE_BUDGET = 24_000;
+
+/**
+ * Icon names suited to security awareness, for the guide. The validator accepts any icon the
+ * library has; this list keeps the guide short.
+ */
+export const GUIDE_ICONS = [
+  'lock',
+  'lock-open',
+  'lock-key',
+  'key',
+  'password',
+  'fingerprint',
+  'shield',
+  'shield-check',
+  'shield-warning',
+  'warning',
+  'warning-circle',
+  'warning-octagon',
+  'prohibit',
+  'check-circle',
+  'x-circle',
+  'question',
+  'info',
+  'envelope',
+  'envelope-open',
+  'at',
+  'paperclip',
+  'link',
+  'link-break',
+  'globe',
+  'browser',
+  'wifi-high',
+  'wifi-slash',
+  'bluetooth',
+  'usb',
+  'device-mobile',
+  'laptop',
+  'desktop',
+  'hard-drives',
+  'database',
+  'cloud',
+  'cloud-arrow-up',
+  'download-simple',
+  'upload-simple',
+  'file',
+  'file-lock',
+  'folder',
+  'folder-lock',
+  'printer',
+  'trash',
+  'eye',
+  'eye-slash',
+  'user',
+  'users',
+  'user-circle',
+  'identification-card',
+  'identification-badge',
+  'chat-circle',
+  'chat-text',
+  'phone',
+  'phone-call',
+  'bell',
+  'bell-ringing',
+  'megaphone',
+  'bug',
+  'virus',
+  'skull',
+  'detective',
+  'fish',
+  'credit-card',
+  'money',
+  'bank',
+  'handshake',
+  'gavel',
+  'scales',
+  'clipboard-text',
+  'lightbulb',
+  'target',
+  'trophy',
+  'clock',
+  'calendar',
+  'map-pin',
+  'buildings',
+  'door',
+  'door-open',
+  'qr-code',
+  'share-network',
+  'heart',
+  'thumbs-up',
+  'magnifying-glass',
+  'siren',
+  'gear',
+  'robot',
+] as const;
+
+export interface GuideOptions {
+  /** The course's colours: the current client profile's, never its name. */
+  palette: Palette;
+  illustrations: ReadonlyArray<{ id: string; title: string; placeholder: boolean }>;
+}
+
+const ROLE_USE: Record<ColourRole, string> = {
+  primary: 'the main brand colour',
+  secondary: 'a quiet supporting colour',
+  accent: 'a strong contrasting colour, for the one thing to notice',
+  textAccent: 'emphasised text',
+  bodyText: 'body text, usually near black',
+  background: 'the slide background, usually near white',
+};
+
+const EXAMPLE = {
+  format: OUTLINE_FORMAT,
+  version: OUTLINE_VERSION,
+  slides: [
+    {
+      id: 's00000000010',
+      layout: 'titlePointsIllustration',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيّد', source: 'S02_01' },
+      points: [
+        { en: 'Check the sender.', ar: 'تحقّق من المرسل.', source: 'S02_02', icon: 'envelope' },
+        {
+          en: 'Hover over links first.',
+          ar: 'مرّر المؤشر فوق الروابط أولاً.',
+          source: 'S02_03',
+          icon: 'link',
+          colour: 'accent',
+        },
+      ],
+      illustration: 'placeholder-idea',
+      animation: { title: 'fadeIn', points: 'pointsOneByOne' },
+      narration: true,
+      layers: [
+        {
+          name: 'Why it matters',
+          button: { en: 'Why it matters', ar: 'لماذا يهمّ ذلك', source: 'S02_04' },
+          points: [
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تُدخل المهاجمين.',
+              source: 'S02_05',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+export function authoringGuide(options: GuideOptions): string {
+  const layouts = LAYOUT_IDS.map((id: LayoutId) => {
+    const room = LAYOUT_ROOM[id];
+    const fits = [
+      room.points ? `up to ${room.points} points` : '',
+      room.secondColumn ? `up to ${room.secondColumn} in "secondColumn"` : '',
+      room.picture ? 'an illustration' : '',
+      room.subtitle ? 'a subtitle' : '',
+    ].filter(Boolean);
+    const holds =
+      fits.length > 1 ? `${fits.slice(0, -1).join(', ')} and ${fits.at(-1)}` : (fits[0] ?? '');
+    return `### \`${id}\`\n\n${LAYOUT_PURPOSE[id]} Holds ${holds}.\n\n\`\`\`\n${LAYOUT_DIAGRAMS[id]}\n\`\`\``;
+  }).join('\n\n');
+  const presets = PRESET_IDS.map((id) => `- \`${id}\`: ${PRESET_PURPOSE[id]}`).join('\n');
+  const roles = COLOUR_ROLES.map(
+    (role) => `- \`${role}\` (${options.palette[role]}): ${ROLE_USE[role]}`,
+  ).join('\n');
+  const illustrations = options.illustrations
+    .map(
+      (item) =>
+        `- \`${item.id}\`: ${item.title}${item.placeholder ? ' (a placeholder until the real illustrations arrive)' : ''}`,
+    )
+    .join('\n');
+
+  return `# Haoua Studio: writing a course outline
+
+This guide is for an AI assistant helping to build an e-learning course in Haoua Studio, in English and Arabic. Haoua generated it; the author pastes it into the chat with the course's outline.
+
+## Keep client material confidential
+
+Paste only what your company allows into AI services it has approved. Scripts use company-detail placeholders such as \`{ClientName}\` instead of client names: keep them exactly as they are.
+
+## How it works
+
+1. The author exports the course from Haoua as an outline (Project › Export as outline…). It has every slide's "id", its "script" (each segment's code and words in both languages), and what is on the slide now.
+2. You return the same outline with each content slide designed: a layout, the on-screen text copied from its script, icons, an illustration, animations, narration timing and click-to-reveal layers.
+3. Haoua checks it. If it finds problems, the author pastes Haoua's messages back to you: fix exactly those and send the whole outline again.
+4. Haoua builds the slides and shows the author each on-screen text next to the script passage it came from.
+
+## The rules
+
+1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out.
+2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03".
+3. **Use only the names in this guide**: layouts, presets, colour roles, icons and illustrations. Never give positions, sizes, fonts or colour codes: the layout and the client's colours decide them.
+4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result" as they are: Haoua keeps what the script made of them.
+5. **Leave "script" as it is.** It is there to read; Haoua ignores it.
+6. Send the whole outline as one JSON code block.
+
+## The format
+
+\`\`\`json
+${JSON.stringify(EXAMPLE, null, 2)}
+\`\`\`
+
+A content slide can have:
+- "layout": one of the layouts below, or "custom" to keep the slide as it is and change only the words of its boxes ("points" with their "object").
+- "title" and, for "sectionTitle", "subtitle": each with "en", "ar" and "source".
+- "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn".
+- "illustration": an illustration's name, in layouts with a picture place.
+- "animation": a preset for "title", "points" and "illustration".
+- "narration": true makes the title and points appear as their segments are heard in the recordings, in each language.
+- "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers.
+
+## Layouts
+
+${layouts}
+
+## Animation presets
+
+${presets}
+
+## Colour roles
+
+Icons take a colour role. This course's colours:
+
+${roles}
+
+## Icons
+
+Use the icon's name exactly. These suit security awareness; others from the same library also work.
+
+${GUIDE_ICONS.join(', ')}
+
+## Illustrations
+
+${illustrations}
+
+## When Haoua sends messages back
+
+Each message says where ("Slide 3, point 2 (Arabic)") and what to do. Fix those things only, keep everything else, and send the whole outline again. A message saying a text "isn't in the slide's script" means it wasn't copied word for word: copy it again from that slide's "script", in that language.
+
+## A prompt to paste
+
+> Here is Haoua Studio's guide and the outline it exported. For every content slide, choose a layout and copy the on-screen text word for word from that slide's "script", in both languages, with each text's "source". Add icons, an illustration, presets, "narration": true and click-to-reveal layers where they help learners. Follow the rules in the guide exactly, use only the names it lists, and reply with the whole outline as one JSON code block.
+`;
+}

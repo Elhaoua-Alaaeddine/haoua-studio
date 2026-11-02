@@ -1,0 +1,505 @@
+import {
+  type AnimationSpec,
+  type IconGlyph,
+  type IllustrationObject,
+  type IllustrationPart,
+  LANGUAGES,
+  type Language,
+  type Rect,
+  type RichText,
+  roleColour,
+} from '@haoua/course-format';
+import type { CourseDoc } from '../course-doc';
+import { LAYOUTS, type LayoutId } from '../layouts';
+import { getEntity, getString, type YEntity } from '../roots';
+import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
+import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText } from './plan';
+
+/**
+ * Building from an outline (stage O, ADR 0016), one undo step. Each slide is laid out from its
+ * layout's slots, the Arabic mirrored; what an earlier outline built is replaced, and what the
+ * author added by hand stays. Only strings found in the script are built, with the script's
+ * exact words.
+ */
+export interface OutlineAssets {
+  glyph(name: string): IconGlyph | null;
+  illustration(
+    id: string,
+  ): { illustration: IllustrationObject['illustration']; parts: IllustrationPart[] } | null;
+}
+
+export interface BuiltText {
+  text: PlannedOutlineText;
+  slideId: string;
+  layerId: string;
+  objectId: string | null;
+}
+
+/** The words of the reveal layers' Close buttons: the player's own kind of label, not content. */
+const CLOSE = { en: 'Close', ar: 'إغلاق' };
+
+const paragraph = (text: string): RichText => [
+  { type: 'paragraph', content: [{ type: 'text', text }] },
+];
+
+function richOf(text: PlannedOutlineText, language: Language): RichText {
+  const found = text.found[language];
+  return found?.rich ?? paragraph(found?.exact ?? '');
+}
+
+const usable = (text: PlannedOutlineText) => LANGUAGES.every((language) => text.found[language]);
+
+export function applyOutline(
+  course: CourseDoc,
+  plan: OutlinePlan,
+  assets: OutlineAssets,
+): BuiltText[] {
+  return course.transact(() => plan.slides.flatMap((slide) => buildSlide(course, slide, assets)));
+}
+
+function slotRect(course: CourseDoc, layout: LayoutId, slot: string): Rect | null {
+  const found = LAYOUTS.find((candidate) => candidate.id === layout)?.slots.find(
+    (s) => s.name === slot,
+  );
+  if (!found) return null;
+  const stage = course.stageSize();
+  const sx = stage.width / 1280;
+  const sy = stage.height / 720;
+  return {
+    x: Math.round(found.rect.x * sx),
+    y: Math.round(found.rect.y * sy),
+    width: Math.round(found.rect.width * sx),
+    height: Math.round(found.rect.height * sy),
+    rotation: 0,
+  };
+}
+
+/** The Arabic position: mirrored across the slide. */
+function mirrored(course: CourseDoc, rect: Pick<Rect, 'x' | 'width'>) {
+  return { ar: { x: course.stageSize().width - rect.x - rect.width } };
+}
+
+function mark(course: CourseDoc, slideId: string, layerId: string, objectId: string, role: string) {
+  course.object(slideId, layerId, objectId).set('outline', role);
+}
+
+/** Takes away what an earlier outline built on the slide. */
+function clearOutline(course: CourseDoc, slideId: string): void {
+  for (const layerId of course.layerIds(slideId)) {
+    if (course.layer(slideId, layerId).get('outline')) course.removeLayer(slideId, layerId);
+  }
+  const base = course.baseLayerId(slideId);
+  for (const objectId of course.objectIds(slideId, base)) {
+    if (course.object(slideId, base, objectId).get('outline')) {
+      course.removeObject({ slideId, layerId: base, objectId });
+    }
+  }
+  const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  for (const triggerId of course.triggerIds(slideId, base)) {
+    if ((triggers?.get(triggerId) as YEntity | undefined)?.get('outline')) {
+      course.removeTrigger(slideId, base, triggerId);
+    }
+  }
+}
+
+function buildSlide(
+  course: CourseDoc,
+  planned: PlannedOutlineSlide,
+  assets: OutlineAssets,
+): BuiltText[] {
+  const { slideId, outline } = planned;
+  const base = course.baseLayerId(slideId);
+  const built: BuiltText[] = [];
+  const record = (text: PlannedOutlineText, layerId: string, objectId: string | null) =>
+    built.push({ text, slideId, layerId, objectId });
+
+  if (planned.layout === 'custom') {
+    // The words of a custom slide's boxes can change; its arrangement stays.
+    for (const text of planned.texts) {
+      if (!text.object || !usable(text)) {
+        record(text, base, null);
+        continue;
+      }
+      const layerId = [base, ...course.layerIds(slideId)].find((id) =>
+        course.objectIds(slideId, id).includes(text.object as string),
+      );
+      if (!layerId) {
+        record(text, base, null);
+        continue;
+      }
+      for (const language of LANGUAGES) {
+        course.setRichText(
+          { slideId, layerId, objectId: text.object },
+          language,
+          richOf(text, language),
+        );
+      }
+      record(text, layerId, text.object);
+    }
+    return built;
+  }
+
+  const layout = planned.layout;
+  clearOutline(course, slideId);
+  const at = (slot: string) => slotRect(course, layout, slot);
+  const animate = (layerId: string, objectId: string, preset: AnimationPreset | undefined) => {
+    if (preset) course.setAnimations({ slideId, layerId, objectId }, withPreset([], preset));
+  };
+  const heard = (text: PlannedOutlineText) => text.found.en?.code ?? text.found.ar?.code ?? null;
+  const tie = (layerId: string, objectId: string, text: PlannedOutlineText | undefined) => {
+    const code = text ? heard(text) : null;
+    if (outline.narration && code)
+      course.setStartsWith({ slideId, layerId, objectId }, { segment: code, offsetMs: 0 });
+  };
+  const slots: Record<string, string> = {};
+
+  const box = (
+    layerId: string,
+    name: string,
+    role: string,
+    rect: Rect,
+    content: Record<Language, RichText>,
+    size?: number,
+  ) => {
+    const id = course.addObject(slideId, layerId, {
+      type: 'text',
+      name,
+      rect,
+      geometryOverrides: mirrored(course, rect),
+      content,
+      ...(size ? { style: { text: { size } } } : {}),
+    });
+    mark(course, slideId, layerId, id, role);
+    return id;
+  };
+  const bilingual = (text: PlannedOutlineText) =>
+    Object.fromEntries(LANGUAGES.map((language) => [language, richOf(text, language)])) as Record<
+      Language,
+      RichText
+    >;
+
+  // Title and subtitle.
+  for (const [role, slot, size] of [
+    ['title', 'title', 40],
+    ['subtitle', 'subtitle', 28],
+  ] as const) {
+    const text = planned.texts.find((candidate) => candidate.role === role);
+    const rect = at(slot);
+    if (!text) continue;
+    if (!usable(text) || !rect) {
+      record(text, base, null);
+      continue;
+    }
+    const id = box(
+      base,
+      role === 'title' ? 'Title' : 'Subtitle',
+      role,
+      rect,
+      bilingual(text),
+      size,
+    );
+    slots[slot] = id;
+    if (role === 'title') animate(base, id, outline.animation?.title);
+    tie(base, id, text);
+    claimSegments(course, slideId, [text], null);
+    record(text, base, id);
+  }
+
+  // Points, in a box of bullets, or in rows with an icon each.
+  const pointSlot =
+    layout === 'titleTwoColumns'
+      ? 'first'
+      : layout === 'titleAndBody' || layout === 'pictureAndText'
+        ? 'body'
+        : 'points';
+  for (const [role, slot] of [
+    ['point', pointSlot],
+    ['secondColumn', 'second'],
+  ] as const) {
+    const texts = planned.texts.filter((text) => text.role === role);
+    const rect = at(slot);
+    if (!texts.length || !rect) continue;
+    const ready = texts.filter(usable);
+    for (const text of texts.filter((t) => !usable(t))) record(text, base, null);
+    if (!ready.length) continue;
+    claimSegments(course, slideId, ready, null);
+    const ids = placePoints(
+      course,
+      slideId,
+      base,
+      rect,
+      ready,
+      assets,
+      outline.animation?.points,
+      !!outline.narration,
+    );
+    ready.forEach((text, i) => {
+      record(text, base, ids[i] ?? ids[0] ?? null);
+    });
+    if (ids.length === 1 && ids[0]) slots[slot] = ids[0];
+  }
+
+  // The illustration.
+  const pictureSlot = layout === 'pictureAndText' ? 'picture' : 'illustration';
+  const pictureRect = at(pictureSlot);
+  if (outline.illustration && pictureRect) {
+    const content = assets.illustration(outline.illustration);
+    if (content) {
+      const id = course.addObject(slideId, base, {
+        type: 'illustration',
+        name: outline.illustration,
+        rect: pictureRect,
+        geometryOverrides: mirrored(course, pictureRect),
+        decorative: true,
+        ...content,
+      });
+      mark(course, slideId, base, id, 'illustration');
+      animate(base, id, outline.animation?.illustration);
+      slots[pictureSlot] = id;
+    }
+  }
+  course.slide(slideId).set('layout', { id: layout, slots });
+
+  // Click to reveal: a button for each layer, in a row along the bottom.
+  const layers = outline.layers ?? [];
+  const stage = course.stageSize();
+  layers.forEach((layer, index) => {
+    const button = planned.texts.find((text) => text.role === 'button' && text.layer === index);
+    const points = planned.texts.filter(
+      (text) => text.role === 'layerPoint' && text.layer === index,
+    );
+    if (!button || !usable(button)) {
+      if (button) record(button, base, null);
+      for (const point of points) record(point, base, null);
+      return;
+    }
+    const layerId = course.addLayer(slideId, layer.name);
+    course.layer(slideId, layerId).set('outline', true);
+    const scale = stage.width / 1280;
+    const width = Math.round(260 * scale);
+    const rect: Rect = {
+      x: Math.round((80 + index * 290) * scale),
+      y: Math.round(stage.height - 100 * (stage.height / 720)),
+      width,
+      height: Math.round(56 * (stage.height / 720)),
+      rotation: 0,
+    };
+    const opener = course.addObject(slideId, base, {
+      type: 'button',
+      name: `${layer.name} button`,
+      rect,
+      geometryOverrides: mirrored(course, rect),
+      content: bilingual(button),
+    });
+    mark(course, slideId, base, opener, 'button');
+    const show = course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: opener } },
+      actions: [{ type: 'showLayer', layerId }],
+    });
+    (getEntity(course.layer(slideId, base), 'triggers')?.get(show) as YEntity | undefined)?.set(
+      'outline',
+      true,
+    );
+    record(button, base, opener);
+
+    // The layer: a panel, its points and a Close button, centred so Arabic needs no change.
+    const panel = {
+      x: Math.round(stage.width * 0.15),
+      y: Math.round(stage.height * 0.2),
+      width: Math.round(stage.width * 0.7),
+      height: Math.round(stage.height * 0.6),
+      rotation: 0,
+    };
+    const back = course.addObject(slideId, layerId, {
+      type: 'shape',
+      name: 'Panel',
+      rect: panel,
+      decorative: true,
+      style: {
+        fill: roleColour('background'),
+        stroke: roleColour('primary'),
+        strokeWidth: 2,
+        cornerRadius: 12,
+      },
+    });
+    mark(course, slideId, layerId, back, 'panel');
+    const ready = points.filter(usable);
+    for (const point of points.filter((p) => !usable(p))) record(point, layerId, null);
+    if (ready.length) {
+      // Heard on this layer: its recordings play when it opens (stage N).
+      claimSegments(course, slideId, ready, layerId);
+      const inner = {
+        x: panel.x + 40,
+        y: panel.y + 30,
+        width: panel.width - 80,
+        height: panel.height - 130,
+        rotation: 0,
+      };
+      const ids = placePoints(
+        course,
+        slideId,
+        layerId,
+        inner,
+        ready,
+        assets,
+        undefined,
+        !!outline.narration,
+      );
+      ready.forEach((text, i) => {
+        record(text, layerId, ids[i] ?? ids[0] ?? null);
+      });
+    }
+    const closeRect = {
+      x: Math.round(stage.width / 2 - 80 * scale),
+      y: panel.y + panel.height - Math.round(80 * (stage.height / 720)),
+      width: Math.round(160 * scale),
+      height: rect.height,
+      rotation: 0,
+    };
+    const close = course.addObject(slideId, layerId, {
+      type: 'button',
+      name: 'Close button',
+      rect: closeRect,
+      content: { en: paragraph(CLOSE.en), ar: paragraph(CLOSE.ar) },
+    });
+    mark(course, slideId, layerId, close, 'close');
+    course.addTrigger(slideId, layerId, {
+      event: { type: 'click', target: { kind: 'object', objectId: close } },
+      actions: [{ type: 'hideLayer', layerId }],
+    });
+  });
+  return built;
+}
+
+/** Each segment is heard where its words are put: the slide, or the layer (stage N). */
+function claimSegments(
+  course: CourseDoc,
+  slideId: string,
+  texts: readonly PlannedOutlineText[],
+  layerId: string | null,
+) {
+  const codes = new Set(
+    texts.map((text) => text.found.en?.code).filter((code): code is string => !!code),
+  );
+  for (const segment of course.segments(slideId)) {
+    if (codes.has(segment.code) && segment.layerId !== layerId)
+      course.setSegmentLayer(segment.id, layerId);
+  }
+}
+
+/**
+ * Points in a rect: one box of bullets, or, when any point has an icon, a row each with its
+ * icon at the start side. Returns the boxes, in the points' order.
+ */
+function placePoints(
+  course: CourseDoc,
+  slideId: string,
+  layerId: string,
+  rect: Rect,
+  texts: readonly PlannedOutlineText[],
+  assets: OutlineAssets,
+  preset: AnimationPreset | undefined,
+  narration: boolean,
+): string[] {
+  const address = (objectId: string) => ({ slideId, layerId, objectId });
+  const codes = (language: Language) => texts.map((text) => text.found[language]?.code ?? null);
+  const withIcons = texts.some((text) => text.icon && assets.glyph(text.icon));
+  if (!withIcons) {
+    const content = Object.fromEntries(
+      LANGUAGES.map((language) => [
+        language,
+        [{ type: 'bulletList', items: texts.map((text) => richOf(text, language)) }],
+      ]),
+    ) as Record<Language, RichText>;
+    const id = course.addObject(slideId, layerId, {
+      type: 'text',
+      name: 'Points',
+      rect,
+      geometryOverrides: mirrored(course, rect),
+      content,
+    });
+    course.object(slideId, layerId, id).set('outline', 'points');
+    let animations: AnimationSpec[] = preset ? withPreset([], preset) : [];
+    const first = codes('en').find(Boolean) ?? null;
+    if (narration && first) {
+      course.setStartsWith(address(id), { segment: first, offsetMs: 0 });
+      // Each point enters as its segment is heard.
+      const entrance =
+        animations.find((spec) => spec.kind === 'entrance') ??
+        (ANIMATION_PRESETS.pointsOneByOne as AnimationSpec);
+      animations = [
+        ...animations.filter((spec) => spec.kind !== 'entrance'),
+        {
+          ...entrance,
+          byParagraph: {
+            stepMs: 700,
+            bySegment: true,
+            segments: Object.fromEntries(LANGUAGES.map((language) => [language, codes(language)])),
+          },
+        },
+      ];
+    }
+    if (animations.length) course.setAnimations(address(id), animations);
+    return [id];
+  }
+  const rowHeight = Math.min(96, Math.floor(rect.height / texts.length));
+  const iconSize = Math.max(32, Math.min(56, rowHeight - 16));
+  return texts.map((text, index) => {
+    const y = rect.y + index * rowHeight;
+    const glyph = text.icon ? assets.glyph(text.icon) : null;
+    const textRect: Rect = {
+      x: rect.x + iconSize + 16,
+      y,
+      width: rect.width - iconSize - 16,
+      height: rowHeight,
+      rotation: 0,
+    };
+    const id = course.addObject(slideId, layerId, {
+      type: 'text',
+      name: `Point ${index + 1}`,
+      rect: textRect,
+      geometryOverrides: mirrored(course, textRect),
+      content: Object.fromEntries(
+        LANGUAGES.map((language) => [language, richOf(text, language)]),
+      ) as Record<Language, RichText>,
+    });
+    course.object(slideId, layerId, id).set('outline', 'point');
+    const ids = [id];
+    if (glyph) {
+      const iconRect: Rect = {
+        x: rect.x,
+        y: y + Math.round((rowHeight - iconSize) / 2),
+        width: iconSize,
+        height: iconSize,
+        rotation: 0,
+      };
+      const icon = course.addObject(slideId, layerId, {
+        type: 'icon',
+        name: `${text.icon} icon`,
+        rect: iconRect,
+        geometryOverrides: mirrored(course, iconRect),
+        decorative: true,
+        glyph,
+        colour: roleColour(text.colour ?? 'primary'),
+      });
+      course.object(slideId, layerId, icon).set('outline', 'icon');
+      ids.push(icon);
+    }
+    // One by one: each row a little after the one before, or as its segment is heard.
+    const code = text.found.en?.code ?? null;
+    for (const objectId of ids) {
+      if (narration && code)
+        course.setStartsWith(address(objectId), { segment: code, offsetMs: 0 });
+      else if (preset === 'pointsOneByOne')
+        course.setTiming(address(objectId), { startMs: index * 700, endMs: null });
+      const rowPreset = preset === 'pointsOneByOne' ? 'floatUp' : preset;
+      if (rowPreset) course.setAnimations(address(objectId), withPreset([], rowPreset));
+    }
+    return id;
+  });
+}
+
+/** For the review: an object's outline role, if an outline built it. */
+export function outlineRole(object: YEntity): string | null {
+  return getString(object, 'outline') || null;
+}
