@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 /** The editor in a plain browser, on its in-memory platform (see playwright.config.ts). */
-export const EDITOR = 'http://localhost:5176';
+export const EDITOR = 'http://127.0.0.1:5176';
 
 /** The parts of the in-memory platform (apps/editor/src/platform/memory-platform.ts) tests use. */
 export interface TestPlatform {

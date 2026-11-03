@@ -1,9 +1,11 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PLAYER_DEV = 'http://localhost:5174';
+// Every test server listens on 127.0.0.1 only, as the test LMS always has: "localhost" can
+// mean IPv6 or IPv4 on Windows, and one page load was refused in CI (3 Nov).
+const PLAYER_DEV = 'http://127.0.0.1:5174';
 export const TEST_LMS = 'http://127.0.0.1:5175';
 /** The editor in a plain browser, on its in-memory platform (apps/editor/src/main.tsx). */
-export const EDITOR = 'http://localhost:5176';
+export const EDITOR = 'http://127.0.0.1:5176';
 
 export default defineConfig({
   testDir: 'e2e',
@@ -20,8 +22,10 @@ export default defineConfig({
   webServer: [
     {
       // The player's dev page plays the golden sample course (packages/player/dev).
-      command: 'pnpm --filter @haoua/player exec vite --port 5174 --strictPort',
+      command: 'pnpm --filter @haoua/player exec vite --host 127.0.0.1 --port 5174 --strictPort',
       url: `${PLAYER_DEV}/dev/index.html`,
+      // In the log, so a server that stops or restarts mid-run shows why.
+      stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
     },
     {
@@ -39,9 +43,10 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'pnpm --filter @haoua/editor exec vite --port 5176 --strictPort',
+      command: 'pnpm --filter @haoua/editor exec vite --host 127.0.0.1 --port 5176 --strictPort',
       env: { VITE_HAOUA_PREVIEW_URL: `${TEST_LMS}/preview/index.html` },
       url: EDITOR,
+      stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
     },
   ],

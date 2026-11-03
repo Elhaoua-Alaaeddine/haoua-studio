@@ -24,11 +24,20 @@ test('the scroll bar is on the right in English and on the left in Arabic', asyn
   browserName,
 }) => {
   await withPanel(page);
+  if (browserName === 'webkit') {
+    // Before the page draws anything: WebKit styles a scroll bar when its scroll area is made.
+    await page.addInitScript(() => {
+      document.addEventListener('DOMContentLoaded', () => {
+        const style = document.createElement('style');
+        style.textContent = '.haoua-panel::-webkit-scrollbar { width: 12px; }';
+        document.head.append(style);
+      });
+    });
+  }
   const measure = async (language: 'en' | 'ar') => {
     await page.goto(`/dev/index.html?slide=2&lang=${language}`);
-    if (browserName === 'webkit') {
-      await page.addStyleTag({ content: '.haoua-panel::-webkit-scrollbar { width: 12px; }' });
-    }
+    // The panel has something to scroll once its text shows, a timer tick after the slide.
+    await expect(page.locator(`[data-object-id="${PANEL}"] .haoua-text`)).toBeVisible();
     return page.locator(`[data-object-id="${PANEL}"]`).evaluate((node) => {
       const element = node as HTMLElement;
       const style = getComputedStyle(element);
