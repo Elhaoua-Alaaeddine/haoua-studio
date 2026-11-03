@@ -1,7 +1,7 @@
 # 0022. Motion paths, more effects and slide transitions
 
 Date: 2026-11-03
-Status: Proposed
+Status: Decided (user, 3 Nov 2026, after stage R, with its defaults)
 
 ## Context
 

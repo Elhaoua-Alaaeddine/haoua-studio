@@ -500,3 +500,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Motion paths, more effects and fade transitions are done (ADR 0022, decision 47 Proposed). Paths start with a "move along" trigger action, as in Storyline, so cue points and clicks work through the existing triggers. Schema 9.
   - The outline format and the AI guide have `paths` (named parts, sides and distances), `transition` and the seven new presets.
   - Manual checks are in "Before team rollout": paths and effects by hand, and in a published course with "Show animations" off.
+- **3 Nov 2026 (stage R signed off):**
+  - ADR 0022 and decision 47 are Decided, with stage R's defaults. The two flaky tests are looked into before stage S.
