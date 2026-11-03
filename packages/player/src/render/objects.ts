@@ -114,6 +114,19 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
     }
     case 'choiceList':
       return choiceList(object, context);
+    case 'panel': {
+      // A scroll container (stage S): the wheel, touch, keys and screen readers scroll it,
+      // and its scroll bar sits at the reading side's end, on the left in Arabic.
+      const panel = document.createElement('div');
+      applyBox(panel, object.style);
+      panel.style.padding = '0';
+      panel.dir = context.textDirection;
+      panel.tabIndex = 0;
+      panel.setAttribute('role', 'region');
+      const label = object.altText[context.language];
+      if (label) panel.setAttribute('aria-label', label);
+      return panel;
+    }
     case 'icon':
     case 'illustration': {
       const drawing = object.type === 'icon' ? renderIcon(object) : renderIllustration(object);

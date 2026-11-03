@@ -377,6 +377,81 @@ describe('building from an outline', () => {
     expect(exported?.transition).toBe('fade');
   });
 
+  it('scrolls a policy in a panel; its confirm button waits for the end, and so does Next', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [
+        {
+          en: 'Check the sender. Look at the whole address.',
+          ar: 'تحقق من المرسل. انظر إلى العنوان كاملا.',
+          source: codes[1],
+        },
+        {
+          en: 'One click can let attackers in.',
+          ar: 'نقرة واحدة قد تدخل المهاجمين.',
+          source: codes[4],
+        },
+      ],
+      scrolling: { confirm: { en: 'Why it matters', ar: 'لماذا يهم ذلك', source: codes[3] } },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const read = () => toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const slide = read();
+    const panel = slide?.base.objects.find((o) => o.type === 'panel');
+    const text = slide?.base.objects.find((o) => o.name === 'Points');
+    const button = slide?.base.objects.find((o) => o.name === 'Confirm button');
+    expect(text?.panelId).toBe(panel?.id);
+    expect(text && 'content' in text && plainText(text.content.en)).toBe(
+      'Check the sender. Look at the whole address.\nOne click can let attackers in.',
+    );
+    expect(slide?.base.triggers.map((t) => t.event.type)).toContain('panelEnd');
+    const next = slide?.base.triggers.find(
+      (t) => t.event.type === 'click' && t.event.target.kind === 'player',
+    );
+    expect(next?.conditions).toHaveLength(1);
+    expect(button && 'content' in button && plainText(button.content.ar)).toBe('لماذا يهمّ ذلك');
+
+    // Built again: one panel, one condition on Next, the same variable.
+    applyOutline(course, planOutline(value, context), assets);
+    const again = read();
+    expect(again?.base.objects.filter((o) => o.type === 'panel')).toHaveLength(1);
+    const nextAgain = again?.base.triggers.find(
+      (t) => t.event.type === 'click' && t.event.target.kind === 'player',
+    );
+    expect(nextAgain?.conditions).toEqual(next?.conditions);
+    expect(
+      toCourseJson(doc).variables.filter((v) => v.name.startsWith('Read to the end')),
+    ).toHaveLength(1);
+    expect(checkCourse(toCourseJson(doc)).filter((i) => i.code === 'brokenTrigger')).toEqual([]);
+    const exported = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(exported?.scrolling?.confirm?.source).toBe(codes[3]);
+    expect(exported?.points).toHaveLength(2);
+
+    // Without scrolling, Next no longer waits.
+    const plain = { ...value, slides: [{ ...value.slides[0], scrolling: undefined }] };
+    applyOutline(course, planOutline(JSON.parse(JSON.stringify(plain)), context), assets);
+    const after = read()?.base.triggers.find(
+      (t) => t.event.type === 'click' && t.event.target.kind === 'player',
+    );
+    expect(after?.conditions).toEqual([]);
+  });
+
+  it('says where scrolling can’t go', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({ id: slideId, layout: 'titlePointsIllustration', scrolling: {} }),
+      context,
+    );
+    expect(plan.problems.map((p) => p.text)).toContain(
+      'Slide 1: "scrolling" works with the layout "titleAndBody".',
+    );
+  });
+
   it('says what is wrong with a path', () => {
     const { slideId, context } = scripted();
     const plan = planOutline(

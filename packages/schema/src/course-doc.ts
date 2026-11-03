@@ -24,6 +24,7 @@ import {
   type Rect,
   type ResultSettings,
   type RichText,
+  resolveGeometry,
   roleColour,
   type ShapeKind,
   type SlideKind,
@@ -56,6 +57,7 @@ import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
 import { readPalette } from './palette';
 import { readPaths, readTransition } from './paths';
+import { readGeometry } from './read';
 import { choicePrefix, labelSuffix, reportingLabel } from './reporting-label';
 import { readRichText, writeRichText } from './rich-text';
 import {
@@ -137,6 +139,8 @@ interface ObjectInitBase {
   tabOrder?: number | null;
   timeline?: TimelineRange;
   hiddenAtStart?: boolean;
+  /** Stage S: the scrolling panel it sits in. */
+  panelId?: string;
 }
 
 interface TextInit {
@@ -150,6 +154,7 @@ export type ObjectInit = ObjectInitBase &
     | ({ type: 'text' | 'button' } & TextInit)
     | ({ type: 'shape'; shape?: ShapeKind } & TextInit)
     | { type: 'choiceList'; style?: StyleInit }
+    | { type: 'panel'; style?: StyleInit }
     | {
         type: 'image';
         media: MediaRef;
@@ -1289,6 +1294,7 @@ export class CourseDoc {
       object.set('timeline', plain(init.timeline ?? { startMs: 0, endMs: null }));
       object.set('animations', new Y.Array());
       object.set('hiddenAtStart', init.hiddenAtStart ?? false);
+      if (init.panelId && init.type !== 'panel') object.set('panelId', init.panelId);
 
       switch (init.type) {
         case 'text':
@@ -1310,6 +1316,9 @@ export class CourseDoc {
           break;
         case 'choiceList':
           object.set('style', mergeStyle(DEFAULT_STYLES.choiceList, init.style));
+          break;
+        case 'panel':
+          object.set('style', mergeStyle(DEFAULT_STYLES.panel, init.style));
           break;
         case 'image':
           object.set('media', new Y.Map<unknown>(Object.entries(plain(init.media))));
@@ -1357,6 +1366,14 @@ export class CourseDoc {
   removeObject(address: ObjectAddress): void {
     this.transact(() => {
       const layer = this.layer(address.slideId, address.layerId);
+      // A scrolling panel goes with what is in it, as in Storyline (stage S).
+      if (getString(this.objectAt(address), 'type') === 'panel') {
+        for (const id of this.objectIds(address.slideId, address.layerId)) {
+          const inside = this.object(address.slideId, address.layerId, id);
+          if (inside.get('panelId') === address.objectId)
+            this.removeObject({ ...address, objectId: id });
+        }
+      }
       requireEntity(layer, 'objects', 'objects').delete(address.objectId);
       removeId(requireArray(layer, 'objectOrder', 'object order'), address.objectId);
     });
@@ -1368,7 +1385,14 @@ export class CourseDoc {
    */
   editGeometry(address: ObjectAddress, language: Language, changed: Partial<Rect>): void {
     this.transact(() => {
-      const geometry = requireEntity(this.objectAt(address), 'geometry', 'object geometry');
+      const object = this.objectAt(address);
+      // A scrolling panel takes what is in it along (stage S).
+      const before =
+        getString(object, 'type') === 'panel' &&
+        (changed.x !== undefined || changed.y !== undefined)
+          ? resolveGeometry(readGeometry(object), language)
+          : null;
+      const geometry = requireEntity(object, 'geometry', 'object geometry');
       const own = geometry.get(language);
       const overridden = own && typeof own === 'object' ? Object.keys(own) : [];
       const base: Partial<Rect> = {};
@@ -1379,6 +1403,19 @@ export class CourseDoc {
       }
       if (Object.keys(base).length) this.setGeometry(address, base);
       if (Object.keys(override).length) this.setGeometry(address, override, language);
+      if (!before) return;
+      const dx = (changed.x ?? before.x) - before.x;
+      const dy = (changed.y ?? before.y) - before.y;
+      if (!dx && !dy) return;
+      for (const id of this.objectIds(address.slideId, address.layerId)) {
+        const inside = this.object(address.slideId, address.layerId, id);
+        if (inside.get('panelId') !== address.objectId) continue;
+        const rect = resolveGeometry(readGeometry(inside), language);
+        this.editGeometry({ ...address, objectId: id }, language, {
+          x: rect.x + dx,
+          y: rect.y + dy,
+        });
+      }
     });
   }
 
@@ -1481,6 +1518,24 @@ export class CourseDoc {
         }
         object.set(key, plain(value));
       }
+    });
+  }
+
+  /**
+   * Puts an object in a scrolling panel on its layer, or takes it out with null (stage S). Its
+   * place on the slide doesn't change; a panel can't go in a panel.
+   */
+  setPanel(address: ObjectAddress, panelId: string | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      if (panelId === null) {
+        object.delete('panelId');
+        return;
+      }
+      if (getString(object, 'type') === 'panel') throw new Error("A panel can't go in a panel.");
+      const panel = this.objectAt({ ...address, objectId: panelId });
+      if (getString(panel, 'type') !== 'panel') throw new Error('That object is not a panel.');
+      object.set('panelId', panelId);
     });
   }
 

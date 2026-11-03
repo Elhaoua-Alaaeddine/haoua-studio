@@ -63,6 +63,7 @@ import {
   type Box,
   bounds,
   boxFrom,
+  contains,
   type Guide,
   HANDLES,
   type Handle,
@@ -99,7 +100,10 @@ type Drag =
 
 interface Item {
   object: CourseObject;
+  /** Where it shows on the stage: for an object in a scrolling panel, scrolled with it. */
   rect: Rect;
+  /** Stage S: the panel it sits in, which clips it, and how far that panel is scrolled. */
+  panel?: { id: string; rect: Rect; inner: { x: number; y: number }; scroll: number };
 }
 
 type TextObject = Extract<CourseObject, { type: 'text' | 'shape' | 'button' }>;
@@ -153,14 +157,51 @@ export function Stage() {
   const layer = slide
     ? ([slide.base, ...slide.layers].find((l) => l.id === layerId) ?? slide.base)
     : undefined;
-  const items: Item[] = useMemo(
-    () =>
-      (layer?.objects ?? []).map((object) => ({
+  // How far each scrolling panel is scrolled on the stage (stage S): the wheel scrolls it.
+  const [panelScroll, setPanelScroll] = useState<Record<string, number>>({});
+  const items: Item[] = useMemo(() => {
+    const objects = layer?.objects ?? [];
+    const panels = new Map(
+      objects.flatMap((object) => (object.type === 'panel' ? [[object.id, object] as const] : [])),
+    );
+    const list = objects.map((object, index): Item & { order: number } => {
+      const rect = resolveGeometry(object.geometry, language);
+      const panel = object.panelId ? panels.get(object.panelId) : undefined;
+      if (!panel || object.type === 'panel') return { object, rect, order: index };
+      const frame = resolveGeometry(panel.geometry, language);
+      const edge = panel.style.stroke && panel.style.strokeWidth > 0 ? panel.style.strokeWidth : 0;
+      const scroll = panelScroll[panel.id] ?? 0;
+      return {
         object,
-        rect: resolveGeometry(object.geometry, language),
-      })),
-    [layer, language],
+        rect: { ...rect, y: rect.y - scroll },
+        panel: {
+          id: panel.id,
+          rect: frame,
+          inner: { x: frame.x + edge, y: frame.y + edge },
+          scroll,
+        },
+        // Drawn inside its panel, so it is picked as if just above it.
+        order: objects.indexOf(panel) + (index + 1) / (objects.length + 1),
+      };
+    });
+    return list.sort((a, b) => a.order - b.order).map(({ order: _order, ...item }) => item);
+  }, [layer, language, panelScroll]);
+  /** What is under a point: an object in a panel only where the panel shows it. */
+  const pick = useCallback(
+    (point: Point) =>
+      hitTest(
+        items.filter((item) => !item.panel || contains(item.panel.rect, point)),
+        point,
+      ),
+    [items],
   );
+  /** How far up an object shows because its panel is scrolled: added back when it is stored. */
+  const scrollOf = (id: string) => items.find((item) => item.object.id === id)?.panel?.scroll ?? 0;
+  /** Objects moving with a moved panel aren't moved again themselves. */
+  const insideMoved = (id: string, moved: ReadonlySet<string>) => {
+    const panelId = items.find((item) => item.object.id === id)?.panel?.id;
+    return panelId !== undefined && moved.has(panelId);
+  };
 
   useEffect(() => {
     const element = area.current;
@@ -245,7 +286,12 @@ export function Stage() {
     }
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-  }, [drawing, assetUrl, editing, cropping, layerId, timing, statePreview]);
+    // Each panel as far scrolled as the author left it.
+    for (const [id, scroll] of Object.entries(panelScroll)) {
+      const element = view.objects.get(id);
+      if (element) element.scrollTop = scroll;
+    }
+  }, [drawing, assetUrl, editing, cropping, layerId, timing, statePreview, panelScroll]);
 
   // On the timeline's playhead (stage L), the edited layer shows as learners see it then:
   // what has appeared, mid-entrance or mid-exit. Hidden-at-start objects stay hidden.
@@ -333,7 +379,7 @@ export function Stage() {
       const segment = course.segments(slide.id).find((candidate) => candidate.id === segmentId);
       if (!segment) return;
       const point = { x: (clientX - rect.left) / scale, y: (clientY - rect.top) / scale };
-      const hit = hitTest(items, point);
+      const hit = pick(point);
       const into = hit && hit.object.type === 'text' ? hit.object.id : undefined;
       undo.stopCapturing();
       const id = putSegmentOnSlide(
@@ -348,7 +394,7 @@ export function Stage() {
     };
     window.addEventListener(SEGMENT_DROP, onDrop);
     return () => window.removeEventListener(SEGMENT_DROP, onDrop);
-  }, [slide, course, items, scale, layerId, undo, select, notify]);
+  }, [slide, course, pick, scale, layerId, undo, select, notify]);
 
   // Stop editing when the box goes away: another slide, a delete, an undo.
   const editingItem = items.find((item) => item.object.id === editing);
@@ -398,12 +444,13 @@ export function Stage() {
         : drag?.kind === 'resize'
           ? new Map([[drag.id, drag.preview]])
           : new Map<string, Box>();
-    for (const { object, rect } of items) {
+    for (const { object, rect, panel } of items) {
       const element = view.objects.get(object.id);
       if (!element) continue;
       const box = previews.get(object.id) ?? rect;
-      element.style.left = `${box.x}px`;
-      element.style.top = `${box.y}px`;
+      // Inside a panel, an object is placed from the panel's inner corner, in its content.
+      element.style.left = `${box.x - (panel?.inner.x ?? 0)}px`;
+      element.style.top = `${box.y + (panel?.scroll ?? 0) - (panel?.inner.y ?? 0)}px`;
       element.style.width = `${box.width}px`;
       element.style.height = `${box.height}px`;
     }
@@ -424,7 +471,7 @@ export function Stage() {
   const rectOf = (id: string) => items.find((item) => item.object.id === id)?.rect;
 
   const onDoubleClick = (event: { clientX: number; clientY: number }) => {
-    const hit = hitTest(items, toStage(event));
+    const hit = pick(toStage(event));
     if (hit && hasText(hit.object)) startEditing(hit.object.id);
   };
 
@@ -434,7 +481,7 @@ export function Stage() {
       // selection becomes the selection, empty space clears it. The menu opens after.
       if (editing) setEditing(null);
       event.currentTarget.focus();
-      const hit = hitTest(items, toStage(event));
+      const hit = pick(toStage(event));
       if (!hit) select([]);
       else if (!selection.includes(hit.object.id)) select([hit.object.id]);
       return;
@@ -469,7 +516,7 @@ export function Stage() {
       setDrag({ kind: 'resize', id: only, handle, start: point, original, preview: original });
       return;
     }
-    const hit = hitTest(items, point);
+    const hit = pick(point);
     const adding = event.shiftKey || event.ctrlKey;
     if (!hit) {
       if (!adding) select([]);
@@ -548,7 +595,8 @@ export function Stage() {
       const address = { slideId: slide.id, layerId, objectId: drag.id };
       course.transact(() => {
         course.setObjectFields(address, { crop });
-        course.editGeometry(address, language, rounded(frame));
+        const stored = rounded(frame);
+        course.editGeometry(address, language, { ...stored, y: stored.y + scrollOf(drag.id) });
       });
       setDrag(null);
       return;
@@ -570,15 +618,16 @@ export function Stage() {
         drag.kind === 'move' ? drag.preview : new Map([[drag.id, drag.preview] as const]);
       const originals =
         drag.kind === 'move' ? drag.originals : new Map([[drag.id, drag.original] as const]);
+      const moved = new Set(changes.keys());
       course.transact(() => {
         for (const [id, box] of changes) {
           const before = originals.get(id);
           const after = rounded(box);
-          if (!before) continue;
+          if (!before || (drag.kind === 'move' && insideMoved(id, moved))) continue;
           const changed = Object.fromEntries(
             (['x', 'y', 'width', 'height'] as const)
               .filter((key) => Math.round(before[key]) !== after[key])
-              .map((key) => [key, after[key]]),
+              .map((key) => [key, key === 'y' ? after.y + scrollOf(id) : after[key]]),
           );
           if (Object.keys(changed).length) {
             course.editGeometry({ slideId: slide.id, layerId, objectId: id }, language, changed);
@@ -623,13 +672,14 @@ export function Stage() {
     const nudge = nudges[event.key];
     if (nudge && selection.length > 0 && !event.altKey && !event.ctrlKey) {
       event.preventDefault();
+      const moved = new Set(selection);
       course.transact(() => {
         for (const id of selection) {
           const rect = rectOf(id);
-          if (!rect) continue;
+          if (!rect || insideMoved(id, moved)) continue;
           course.editGeometry({ slideId: slide.id, layerId, objectId: id }, language, {
             x: Math.round(rect.x + nudge[0]),
-            y: Math.round(rect.y + nudge[1]),
+            y: Math.round(rect.y + nudge[1] + scrollOf(id)),
           });
         }
       });
@@ -679,7 +729,22 @@ export function Stage() {
   };
 
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (!event.ctrlKey) return;
+    if (!event.ctrlKey) {
+      // Over a scrolling panel, the wheel scrolls the panel, so what is in it can be edited.
+      const point = toStage(event);
+      const panel = items.find(
+        (item) => item.object.type === 'panel' && contains(item.rect, point),
+      );
+      const element = panel && viewRef.current?.objects.get(panel.object.id);
+      if (!panel || !element) return;
+      const most = Math.max(0, element.scrollHeight - element.clientHeight);
+      const now = panelScroll[panel.object.id] ?? 0;
+      const next = Math.min(most, Math.max(0, now + event.deltaY / scale));
+      if (next === now) return;
+      event.preventDefault();
+      setPanelScroll((scrolls) => ({ ...scrolls, [panel.object.id]: next }));
+      return;
+    }
     event.preventDefault();
     setZoom(stepZoom(scale, event.deltaY < 0 ? 1 : -1));
   };

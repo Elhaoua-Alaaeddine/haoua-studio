@@ -35,6 +35,7 @@ const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   choiceList: 'props.typeChoices',
   icon: 'props.typeIcon',
   illustration: 'props.typeIllustration',
+  panel: 'props.typePanel',
 };
 
 const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
@@ -273,6 +274,8 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
         )}
       </FieldGroup>
 
+      <PanelField object={object} address={address} />
+
       <FieldGroup title={t('props.geometry')}>
         <div className="grid grid-cols-2 gap-2">
           {GEOMETRY_FIELDS.map(([key, label, unit]) => (
@@ -352,14 +355,16 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
               value={style.cornerRadius}
               onCommit={(value) => setStyle({ cornerRadius: value ?? 0 })}
             />
-            <NumberField
-              label={t('props.padding')}
-              unit="px"
-              min={0}
-              max={200}
-              value={style.padding}
-              onCommit={(value) => setStyle({ padding: value ?? 0 })}
-            />
+            {object.type !== 'panel' && (
+              <NumberField
+                label={t('props.padding')}
+                unit="px"
+                min={0}
+                max={200}
+                value={style.padding}
+                onCommit={(value) => setStyle({ padding: value ?? 0 })}
+              />
+            )}
             <NumberField
               label={t('props.opacity')}
               unit="%"
@@ -368,27 +373,35 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
               value={Math.round(style.opacity * 100)}
               onCommit={(value) => setStyle({ opacity: (value ?? 100) / 100 })}
             />
-            <NumberField
-              label={t('props.textSize')}
-              unit="px"
-              min={8}
-              max={200}
-              value={style.text.size}
-              onCommit={(value) => setStyle({ text: { size: value ?? style.text.size } })}
-            />
-            <div className="col-span-2">
-              <ColourRoleField
-                label={t('props.textColor')}
-                value={stored?.text.color ?? style.text.color}
-                palette={palette}
-                onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
-              />
-            </div>
+            {object.type !== 'panel' && (
+              <>
+                <NumberField
+                  label={t('props.textSize')}
+                  unit="px"
+                  min={8}
+                  max={200}
+                  value={style.text.size}
+                  onCommit={(value) => setStyle({ text: { size: value ?? style.text.size } })}
+                />
+                <div className="col-span-2">
+                  <ColourRoleField
+                    label={t('props.textColor')}
+                    value={stored?.text.color ?? style.text.color}
+                    palette={palette}
+                    onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
+                  />
+                </div>
+              </>
+            )}
           </div>
-          <VerticalAlignField
-            value={style.verticalAlign}
-            onChange={(verticalAlign) => setStyle({ verticalAlign })}
-          />
+          {object.type === 'panel' ? (
+            <p className="text-muted-foreground text-xs">{t('panel.help')}</p>
+          ) : (
+            <VerticalAlignField
+              value={style.verticalAlign}
+              onChange={(verticalAlign) => setStyle({ verticalAlign })}
+            />
+          )}
         </FieldGroup>
       )}
       {/* The background can't be clicked: its objects have no states. */}
@@ -452,6 +465,39 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
         />
       </FieldGroup>
     </>
+  );
+}
+
+/**
+ * Which scrolling panel on the layer the object sits in (stage S), when the layer has any. Its
+ * place on the slide stays where it is; the panel then clips and scrolls it.
+ */
+function PanelField({ object, address }: { object: CourseObject; address: ObjectAddress }) {
+  const { current, course, commit } = useEditor();
+  const id = useId();
+  const layer = editedSlide(current, address.slideId);
+  const panels = [layer?.base, ...(layer?.layers ?? [])]
+    .find((l) => l?.id === address.layerId)
+    ?.objects.filter((candidate) => candidate.type === 'panel');
+  if (object.type === 'panel' || !panels?.length) return null;
+  return (
+    <FieldGroup title={t('panel.inPanel')}>
+      <label htmlFor={id} className="grid gap-1 text-xs">
+        <span className="text-muted-foreground">{t('panel.which')}</span>
+        <NativeSelect
+          id={id}
+          value={object.panelId ?? ''}
+          onChange={(event) => commit(() => course.setPanel(address, event.target.value || null))}
+        >
+          <option value="">{t('panel.none')}</option>
+          {panels.map((panel) => (
+            <option key={panel.id} value={panel.id}>
+              {panel.name}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+    </FieldGroup>
   );
 }
 

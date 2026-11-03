@@ -4,6 +4,7 @@ import { AUDIO_MIGRATION } from './clips';
 import { COLOUR_ROLES_MIGRATION } from './colour-roles-migration';
 import { CLIENT_PROFILES_MIGRATION } from './details';
 import { MIGRATION_ORIGIN } from './origins';
+import { PANELS_MIGRATION } from './panels';
 import { PATHS_MIGRATION } from './paths';
 import { getRoots } from './roots';
 import { SCRIPTS_MIGRATION } from './script';
@@ -33,6 +34,7 @@ export const MIGRATIONS: readonly Migration[] = [
   AUDIO_MIGRATION,
   BACKGROUND_MIGRATION,
   PATHS_MIGRATION,
+  PANELS_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

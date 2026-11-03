@@ -255,7 +255,9 @@ describe('the pre-publish check', () => {
     addStarterSlides(course);
     const left = checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'templateText');
     const texts = new Set(left.map((issue) => issue.detail));
-    for (const instruction of Object.values(INSTRUCTIONS)) {
+    // The policy's instruction is in its own template (stage S), not in the starter.
+    const { policy: _policy, ...starter } = INSTRUCTIONS;
+    for (const instruction of Object.values(starter)) {
       expect(texts.has(instruction.en)).toBe(true);
       expect(texts.has(instruction.ar)).toBe(true);
     }

@@ -59,6 +59,12 @@ export interface OutlineSlide {
   paths?: OutlinePath[];
   /** Stage R. How the slide comes in after the one before. */
   transition?: 'fade' | 'none';
+  /**
+   * Stage S. The points scroll in a panel (layout "titleAndBody"), as a policy does, and the
+   * learner reaches the end before going on: with "confirm", a button (its words from the
+   * script) that works once they have; without, Next waits for it.
+   */
+  scrolling?: { confirm?: OutlineText & { source?: string } };
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
 }

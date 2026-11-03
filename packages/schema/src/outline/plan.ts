@@ -52,7 +52,14 @@ export interface Found {
   movedFrom: string | null;
 }
 
-export type TextRole = 'title' | 'subtitle' | 'point' | 'secondColumn' | 'button' | 'layerPoint';
+export type TextRole =
+  | 'title'
+  | 'subtitle'
+  | 'point'
+  | 'secondColumn'
+  | 'button'
+  | 'layerPoint'
+  | 'confirm';
 
 export interface PlannedOutlineText {
   role: TextRole;
@@ -377,7 +384,8 @@ function checkSlide(
   }
   if (layout !== 'custom') {
     const room = LAYOUT_ROOM[layout];
-    if (Array.isArray(points) && points.length > room.points) {
+    // Scrolling points (stage S) can be as many as the policy has.
+    if (Array.isArray(points) && points.length > room.points && !slide.scrolling) {
       problem(
         room.points === 0
           ? `${at}: the layout "${layout}" has no room for points. Use another layout, or a "subtitle".`
@@ -438,6 +446,23 @@ function checkSlide(
     problem(`${at}: "transition" must be "fade" or "none".`, place);
   }
   checkPaths(slide, at, place, problem);
+  if (slide.scrolling !== undefined) {
+    const scrolling = slide.scrolling as unknown;
+    if (!scrolling || typeof scrolling !== 'object') {
+      problem(`${at}: "scrolling" must be an object, such as {} or { "confirm": … }.`, place);
+    } else if (layout !== 'titleAndBody') {
+      problem(`${at}: "scrolling" works with the layout "titleAndBody".`, place);
+    } else if (!Array.isArray(slide.points) || slide.points.length === 0) {
+      problem(`${at}: "scrolling" needs "points" to scroll.`, place);
+    }
+    const confirm =
+      scrolling && typeof scrolling === 'object'
+        ? (scrolling as { confirm?: unknown }).confirm
+        : undefined;
+    if (confirm !== undefined && !isText(confirm)) {
+      problem(`${at}: "confirm" must have "en" and "ar", each a string.`, place);
+    }
+  }
   const checkPoint = (point: OutlinePoint, label: string) => {
     if (!isText(point)) {
       problem(`${at}, ${label}: each point must have "en" and "ar", each a string.`, place);
@@ -551,6 +576,7 @@ function slideTexts(
   if (Array.isArray(slide.points)) slide.points.forEach(point('point', ''));
   if (Array.isArray(slide.secondColumn))
     slide.secondColumn.forEach(point('secondColumn', 'second column, '));
+  add('confirm', 0, 'scrolling, confirm button', slide.scrolling?.confirm);
   if (Array.isArray(slide.layers)) {
     slide.layers.forEach((layer, i) => {
       add('button', i, `layer ${i + 1}, button`, layer?.button, { layer: i });

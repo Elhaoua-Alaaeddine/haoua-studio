@@ -35,6 +35,10 @@ export const INSTRUCTIONS = {
     en: 'Explain what happens if the learner chooses this.',
     ar: 'اشرح ما يحدث إذا اختار المتعلّم هذا الخيار.',
   },
+  policy: {
+    en: 'Paste the policy here. Make this box as tall as the policy: the panel scrolls it, and the button below works once the learner has reached the end.',
+    ar: 'الصق نص السياسة هنا. اجعل هذا المربّع بطول السياسة: تُمرِّره اللوحة، ويعمل الزر في الأسفل بعد أن يصل المتعلّم إلى نهايته.',
+  },
 } as const satisfies Record<string, Record<Language, string>>;
 
 // Neutral: the same panel frames correct and incorrect feedback (decision 28).
@@ -234,6 +238,83 @@ export function addRevealSlide(course: CourseDoc, afterId: string | null): strin
       course.addTrigger(slideId, base, {
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
+      });
+    }
+    return slideId;
+  });
+}
+
+/** The first free name of the form "Policy accepted", "Policy accepted 2", … */
+export function newBooleanVariable(course: CourseDoc, name: string): string {
+  for (let number = 1; ; number++) {
+    try {
+      return course.addVariable({
+        name: number === 1 ? name : `${name} ${number}`,
+        type: 'boolean',
+        defaultValue: false,
+      });
+    } catch (problem) {
+      if (number > 99) throw problem;
+    }
+  }
+}
+
+/**
+ * A scrolling policy (stage S, ADR 0023) after `afterId`: a title, a scrolling panel holding
+ * the policy's text, and "I have read the policy", which works only once the learner has
+ * reached the end of the panel. It accepts the policy (a variable) and goes on; Next waits for
+ * the same. Colours follow the course's roles. Returns the slide's ID.
+ */
+export function addPolicySlide(course: CourseDoc, afterId: string | null): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const slideId = course.addSlide({
+      title: { en: 'Acceptable use policy', ar: 'سياسة الاستخدام المقبول' },
+      index: insertAt(course, afterId),
+    });
+    const base = course.baseLayerId(slideId);
+    addTitle(course, slideId, 'Acceptable use policy', 'سياسة الاستخدام المقبول');
+    const panel = course.addObject(slideId, base, {
+      type: 'panel',
+      name: 'Policy panel',
+      rect: at({ x: 80, y: 170, width: 1120, height: 400 }),
+      altText: { en: 'The policy', ar: 'نص السياسة' },
+    });
+    // Taller than the panel, so it scrolls from the start.
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Policy text',
+      rect: at({ x: 104, y: 186, width: 1056, height: 900 }),
+      content: bilingual(INSTRUCTIONS.policy.en, INSTRUCTIONS.policy.ar),
+      panelId: panel,
+    });
+    const read = course.addObject(slideId, base, {
+      type: 'button',
+      name: 'I have read button',
+      rect: at({ x: 440, y: 600, width: 400, height: 64 }),
+      content: bilingual('I have read the policy', 'قرأتُ السياسة'),
+    });
+    const accepted = newBooleanVariable(course, 'Policy accepted');
+    course.addTrigger(slideId, base, {
+      event: { type: 'timelineStart' },
+      actions: [{ type: 'changeState', objectId: read, state: 'disabled' }],
+    });
+    course.addTrigger(slideId, base, {
+      event: { type: 'panelEnd', objectId: panel },
+      actions: [{ type: 'changeState', objectId: read, state: 'normal' }],
+    });
+    course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: read } },
+      actions: [
+        { type: 'setVariable', variableId: accepted, operation: { kind: 'set', value: true } },
+        { type: 'jumpToSlide', target: { kind: 'next' } },
+      ],
+    });
+    // The slide's own Next waits too: until then it shows as disabled.
+    const next = course.triggerIds(slideId, base)[0];
+    if (next) {
+      course.updateTrigger(slideId, base, next, {
+        conditions: [{ variableId: accepted, operator: 'equals', value: true }],
       });
     }
     return slideId;

@@ -98,6 +98,9 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       const narration = slide.base.objects.some(
         (object) => role(slide.base.id, object.id) && object.startsWith,
       );
+      // Stage S: points that scroll, and the button that waits for their end.
+      const confirm = textOf(one('confirm'));
+      const scrolling = one('scrolling') ? { scrolling: confirm ? { confirm } : {} } : {};
       const layers = slide.layers.flatMap((layer): OutlineLayer[] => {
         if (!course.layer(slide.id, layer.id).get('outline')) return [];
         const opener = slide.base.objects.find(
@@ -150,6 +153,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(narration ? { narration: true } : {}),
         ...(layers.length ? { layers } : {}),
         ...(paths.length ? { paths } : {}),
+        ...scrolling,
         script,
       };
     }),

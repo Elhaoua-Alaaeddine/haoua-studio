@@ -1,5 +1,6 @@
 import type { CourseObject, Layer, Slide } from '@haoua/course-format';
 import { type RenderContext, renderObject } from './objects';
+import { placeInPanels } from './panels';
 
 export interface SlideView {
   element: HTMLElement;
@@ -7,6 +8,8 @@ export interface SlideView {
   objects: Map<string, HTMLElement>;
   /** The course background behind the slide (stage Q), when it shows. */
   background?: HTMLElement;
+  /** The end of each scrolling panel's content (stage S), by panel. */
+  panelEnds?: Map<string, HTMLElement>;
 }
 
 /**
@@ -53,6 +56,12 @@ function renderLayer(layer: Layer, context: RenderContext, view: SlideView): HTM
   });
   for (const { element: objectElement } of [...rendered].sort(byTabOrder)) {
     element.append(objectElement);
+  }
+  // Objects in scrolling panels move inside them (stage S).
+  const own = new Map(rendered.map(({ object, element: e }) => [object.id, e]));
+  for (const [id, end] of placeInPanels(layer, own, context.language)) {
+    view.panelEnds ??= new Map();
+    view.panelEnds.set(id, end);
   }
   return element;
 }

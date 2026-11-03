@@ -91,6 +91,7 @@ A content slide can have:
 - "hideBackground": true hides the course background (the client's logo and brand bar) on this slide. Use it only where a slide needs the whole screen, such as a section title.
 - "paths": up to 3 parts that move along a path when the slide starts, to draw the eye: each with "part" ("title", "points" or "illustration", one the slide has), "shape" ("line" or "arc"), "toward" ("start", "end", "top" or "bottom"; the start side is the left in English and the right in Arabic, so the move mirrors by itself) and, if it should go further, "distance": "long". Use them sparingly.
 - "transition": "fade" fades the slide in over the one before; "none" has no transition.
+- "scrolling": for a policy or other long text, with the layout "titleAndBody": its "points" become paragraphs in a scrolling panel, as many as the text has, and the learner must reach the end before going on. Add "confirm" (words from the script, with "source", such as "I have read the policy") for a button that works once they have; without it, Next waits for the end.
 
 ## Layouts
 

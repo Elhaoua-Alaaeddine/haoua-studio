@@ -73,6 +73,15 @@ export const DEFAULT_STYLES: Record<
     text: { size: 20, color: '#FFFFFF' },
   },
   choiceList: { ...PLAIN_BOX, text: { size: 22, color: BODY_TEXT.color } },
+  // Stage S: a light frame in the course's colours, so the scrolling area is easy to see.
+  panel: {
+    ...PLAIN_BOX,
+    fill: roleColour('background'),
+    stroke: roleColour('secondary'),
+    strokeWidth: 2,
+    cornerRadius: 8,
+    padding: 0,
+  },
 };
 
 /** The trigger each new slide starts with, as in Storyline. */

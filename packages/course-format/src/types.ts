@@ -216,6 +216,11 @@ interface ObjectBase {
   states?: Partial<Record<ObjectStateName, StateLook>>;
   /** Motion paths (stage R), started by "move along" actions. */
   paths?: MotionPath[];
+  /**
+   * Stage S: the scrolling panel this object sits in, by ID. Its geometry stays in slide
+   * coordinates, so moving the panel moves it, and it scrolls with the panel's content.
+   */
+  panelId?: string;
 }
 
 interface TextContent {
@@ -329,6 +334,17 @@ export interface IllustrationObject extends ObjectBase {
   parts: IllustrationPart[];
 }
 
+/**
+ * A scrolling panel (stage S, ADR 0023), as Storyline's: a box that holds other objects (they
+ * name it as their `panelId`) and scrolls them when they don't fit, by mouse wheel, touch,
+ * keyboard or screen reader. Its scroll bar is on the reading side's end: on the left in
+ * Arabic. Its name or alt text names it as a region.
+ */
+export interface PanelObject extends ObjectBase {
+  type: 'panel';
+  style: BoxStyle;
+}
+
 export type CourseObject =
   | TextObject
   | ShapeObject
@@ -337,7 +353,8 @@ export type CourseObject =
   | HotspotObject
   | ChoiceListObject
   | IconObject
-  | IllustrationObject;
+  | IllustrationObject
+  | PanelObject;
 
 export type ObjectType = CourseObject['type'];
 
@@ -356,6 +373,8 @@ export type TriggerEvent =
   | { type: 'cuePoint'; cuePointId: string }
   /** An object's lasting state changed to this one, by a click or a trigger (stage Q). */
   | { type: 'stateChange'; objectId: string; state: LastingState }
+  /** Stage S: the learner has seen the end of a scrolling panel's content, once a visit. */
+  | { type: 'panelEnd'; objectId: string }
   | { type: 'click'; target: ClickTarget };
 
 export type SlideTarget =

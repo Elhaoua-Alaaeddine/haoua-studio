@@ -1,10 +1,12 @@
 import {
   type AnimationSpec,
+  type Condition,
   type IconGlyph,
   type IllustrationObject,
   type IllustrationPart,
   LANGUAGES,
   type Language,
+  plainText,
   type Rect,
   type RichText,
   roleColour,
@@ -13,6 +15,7 @@ import type { CourseDoc } from '../course-doc';
 import { LAYOUTS, type LayoutId } from '../layouts';
 import { addMotionPath } from '../paths';
 import { getEntity, getString, type YEntity } from '../roots';
+import { newBooleanVariable } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
 import { PATH_DISTANCE } from './format';
 import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText } from './plan';
@@ -92,16 +95,160 @@ function clearOutline(course: CourseDoc, slideId: string): void {
   }
   const base = course.baseLayerId(slideId);
   for (const objectId of course.objectIds(slideId, base)) {
+    // A scrolling panel took what was in it along (stage S).
+    if (!course.objectIds(slideId, base).includes(objectId)) continue;
     if (course.object(slideId, base, objectId).get('outline')) {
       course.removeObject({ slideId, layerId: base, objectId });
     }
   }
   const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  // What waited for the end of an earlier scrolling panel (stage S) waits no more.
+  const read = course.slide(slideId).get('outlineVariable');
   for (const triggerId of course.triggerIds(slideId, base)) {
-    if ((triggers?.get(triggerId) as YEntity | undefined)?.get('outline')) {
+    const trigger = triggers?.get(triggerId) as YEntity | undefined;
+    if (trigger?.get('outline')) {
       course.removeTrigger(slideId, base, triggerId);
+      continue;
     }
+    const conditions = (trigger?.get('conditions') as Condition[] | undefined) ?? [];
+    const kept = conditions.filter((condition) => condition.variableId !== read);
+    if (kept.length !== conditions.length)
+      course.updateTrigger(slideId, base, triggerId, { conditions: kept });
   }
+}
+
+function markTrigger(course: CourseDoc, slideId: string, layerId: string, triggerId: string) {
+  (
+    getEntity(course.layer(slideId, layerId), 'triggers')?.get(triggerId) as YEntity | undefined
+  )?.set('outline', true);
+}
+
+/**
+ * Scrolling points (stage S, ADR 0023): the paragraphs in a text box inside a scrolling panel,
+ * as tall as they need. The learner reaches the end before going on: the confirm button works
+ * from then, and accepts and goes on; without one, reaching the end is enough. Next waits for
+ * the same, through a variable the slide keeps for the next build.
+ */
+function placeScrolling(
+  course: CourseDoc,
+  slideId: string,
+  base: string,
+  rect: Rect,
+  texts: readonly PlannedOutlineText[],
+  confirm: PlannedOutlineText | undefined,
+): { text: string; confirm: string | null } {
+  const stage = course.stageSize();
+  const down = stage.height / 720;
+  const across = stage.width / 1280;
+  const withButton = !!confirm && usable(confirm);
+  const frame: Rect = { ...rect, height: Math.round(rect.height - (withButton ? 90 * down : 0)) };
+  const panel = course.addObject(slideId, base, {
+    type: 'panel',
+    name: 'Scrolling panel',
+    rect: frame,
+    geometryOverrides: mirrored(course, frame),
+  });
+  mark(course, slideId, base, panel, 'scrolling');
+  // About 70 characters a line at the body size: enough height for every paragraph.
+  const longest = (text: PlannedOutlineText) =>
+    Math.max(...LANGUAGES.map((language) => plainText(richOf(text, language)).length));
+  const lines = texts.reduce((sum, text) => sum + Math.max(1, Math.ceil(longest(text) / 70)), 0);
+  const inner: Rect = {
+    x: Math.round(frame.x + 16 * across),
+    y: Math.round(frame.y + 16 * down),
+    width: Math.round(frame.width - 32 * across),
+    height: Math.round(Math.max(frame.height - 32 * down, (lines * 34 + texts.length * 12) * down)),
+    rotation: 0,
+  };
+  const content = Object.fromEntries(
+    LANGUAGES.map((language) => [language, texts.flatMap((text) => richOf(text, language))]),
+  ) as Record<Language, RichText>;
+  const text = course.addObject(slideId, base, {
+    type: 'text',
+    name: 'Points',
+    rect: inner,
+    geometryOverrides: mirrored(course, inner),
+    content,
+    panelId: panel,
+  });
+  mark(course, slideId, base, text, 'points');
+
+  const kept = course.slide(slideId).get('outlineVariable');
+  const read =
+    typeof kept === 'string' && course.variableIds().includes(kept)
+      ? kept
+      : newBooleanVariable(course, 'Read to the end');
+  course.slide(slideId).set('outlineVariable', read);
+  const accept = {
+    type: 'setVariable',
+    variableId: read,
+    operation: { kind: 'set', value: true },
+  } as const;
+  let button: string | null = null;
+  if (withButton && confirm) {
+    const place: Rect = {
+      x: Math.round(frame.x + frame.width / 2 - 200 * across),
+      y: Math.round(frame.y + frame.height + 20 * down),
+      width: Math.round(400 * across),
+      height: Math.round(56 * down),
+      rotation: 0,
+    };
+    button = course.addObject(slideId, base, {
+      type: 'button',
+      name: 'Confirm button',
+      rect: place,
+      content: Object.fromEntries(
+        LANGUAGES.map((language) => [language, richOf(confirm, language)]),
+      ) as Record<Language, RichText>,
+    });
+    mark(course, slideId, base, button, 'confirm');
+    for (const trigger of [
+      {
+        event: { type: 'timelineStart' },
+        actions: [{ type: 'changeState', objectId: button, state: 'disabled' }],
+      },
+      {
+        event: { type: 'panelEnd', objectId: panel },
+        actions: [{ type: 'changeState', objectId: button, state: 'normal' }],
+      },
+      {
+        event: { type: 'click', target: { kind: 'object', objectId: button } },
+        actions: [accept, { type: 'jumpToSlide', target: { kind: 'next' } }],
+      },
+    ] as const) {
+      markTrigger(course, slideId, base, course.addTrigger(slideId, base, trigger as never));
+    }
+  } else {
+    markTrigger(
+      course,
+      slideId,
+      base,
+      course.addTrigger(slideId, base, {
+        event: { type: 'panelEnd', objectId: panel },
+        actions: [accept],
+      }),
+    );
+  }
+  // The slide's own Next waits too.
+  const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  for (const triggerId of course.triggerIds(slideId, base)) {
+    const trigger = triggers?.get(triggerId) as YEntity | undefined;
+    const event = trigger?.get('event') as {
+      type?: string;
+      target?: { kind?: string; button?: string };
+    };
+    if (
+      event?.type !== 'click' ||
+      event.target?.kind !== 'player' ||
+      event.target.button !== 'next'
+    )
+      continue;
+    const conditions = (trigger?.get('conditions') as Condition[] | undefined) ?? [];
+    course.updateTrigger(slideId, base, triggerId, {
+      conditions: [...conditions, { variableId: read, operator: 'equals', value: true }],
+    });
+  }
+  return { text, confirm: button };
 }
 
 function buildSlide(
@@ -232,6 +379,14 @@ function buildSlide(
     for (const text of texts.filter((t) => !usable(t))) record(text, base, null);
     if (!ready.length) continue;
     claimSegments(course, slideId, ready, null);
+    if (role === 'point' && outline.scrolling) {
+      // Stage S: the points scroll in a panel, and the learner reaches the end to go on.
+      const confirm = planned.texts.find((text) => text.role === 'confirm');
+      const built = placeScrolling(course, slideId, base, rect, ready, confirm);
+      for (const text of ready) record(text, base, built.text);
+      if (confirm) record(confirm, base, built.confirm);
+      continue;
+    }
     const ids = placePoints(
       course,
       slideId,

@@ -10,13 +10,14 @@ import {
 import { MIGRATION_ORIGIN } from './origins';
 import { getEntity, getRoots, getString, type YEntity } from './roots';
 import { newTestCourse } from './test-utils';
+import { SCHEMA_VERSION } from './version';
 
 /**
- * Test-only migration to a hypothetical version 10: every object gets `locked: false`.
+ * Test-only migration to a hypothetical version 11: every object gets `locked: false`.
  * It shows the pattern real migrations follow: walk entities, set keys, converge.
  */
 const ADD_LOCKED: Migration = {
-  to: 10,
+  to: 11,
   description: 'Objects can be locked',
   migrate(doc) {
     for (const slide of getRoots(doc).slides.values()) {
@@ -45,16 +46,16 @@ function courseWithObject() {
 describe('migrateDoc', () => {
   it('runs the migrations a course needs and records the new version', () => {
     const { doc, object } = courseWithObject();
-    const result = migrateDoc(doc, { migrations: [ADD_LOCKED], target: 10 });
-    expect(result).toEqual({ from: 9, to: 10, applied: ['Objects can be locked'] });
-    expect(readSchemaVersion(doc)).toBe(10);
+    const result = migrateDoc(doc, { migrations: [ADD_LOCKED], target: 11 });
+    expect(result).toEqual({ from: 10, to: 11, applied: ['Objects can be locked'] });
+    expect(readSchemaVersion(doc)).toBe(11);
     expect(object().get('locked')).toBe(false);
   });
 
   it('does nothing for a current course', () => {
     const { doc } = courseWithObject();
     const before = Y.encodeStateVector(doc);
-    expect(migrateDoc(doc)).toEqual({ from: 9, to: 9, applied: [] });
+    expect(migrateDoc(doc)).toEqual({ from: 10, to: 10, applied: [] });
     expect(Y.encodeStateVector(doc)).toEqual(before);
   });
 
@@ -62,13 +63,13 @@ describe('migrateDoc', () => {
     const { doc } = courseWithObject();
     const origins: unknown[] = [];
     doc.on('afterTransaction', (transaction) => origins.push(transaction.origin));
-    migrateDoc(doc, { migrations: [ADD_LOCKED], target: 10 });
+    migrateDoc(doc, { migrations: [ADD_LOCKED], target: 11 });
     expect(origins).toEqual([MIGRATION_ORIGIN]);
   });
 
   it('refuses a course saved by a newer version, in plain language', () => {
     const { doc } = courseWithObject();
-    getRoots(doc).meta.set('schemaVersion', 10);
+    getRoots(doc).meta.set('schemaVersion', SCHEMA_VERSION + 1);
     expect(() => migrateDoc(doc)).toThrow(SchemaTooNewError);
     expect(() => migrateDoc(doc)).toThrow(/Update Haoua Studio to open it/);
   });
@@ -79,10 +80,10 @@ describe('migrateDoc', () => {
 
   it('stops when a step in the chain is missing', () => {
     const { doc } = courseWithObject();
-    expect(() => migrateDoc(doc, { migrations: [], target: 10 })).toThrow(
-      /no migration to schema version 10/,
+    expect(() => migrateDoc(doc, { migrations: [], target: 11 })).toThrow(
+      /no migration to schema version 11/,
     );
-    expect(readSchemaVersion(doc)).toBe(9);
+    expect(readSchemaVersion(doc)).toBe(10);
   });
 
   it('converges when two devices migrate the same course before syncing', () => {
@@ -90,13 +91,13 @@ describe('migrateDoc', () => {
     const second = new Y.Doc();
     Y.applyUpdate(second, Y.encodeStateAsUpdate(first));
 
-    migrateDoc(first, { migrations: [ADD_LOCKED], target: 10 });
-    migrateDoc(second, { migrations: [ADD_LOCKED], target: 10 });
+    migrateDoc(first, { migrations: [ADD_LOCKED], target: 11 });
+    migrateDoc(second, { migrations: [ADD_LOCKED], target: 11 });
     Y.applyUpdate(first, Y.encodeStateAsUpdate(second));
     Y.applyUpdate(second, Y.encodeStateAsUpdate(first));
 
     expect(first.toJSON()).toEqual(second.toJSON());
-    expect(readSchemaVersion(first)).toBe(10);
+    expect(readSchemaVersion(first)).toBe(11);
     const slide = [...getRoots(first).slides.values()][0] as YEntity;
     const objects = getEntity(getEntity(slide, 'base') as YEntity, 'objects') as YEntity;
     const [object] = [...objects.values()] as YEntity[];

@@ -23,7 +23,9 @@ export type PlayerEvent =
   | { type: 'cuePoint'; layerId: string; cuePointId: string }
   | { type: 'click'; target: ClickTarget }
   /** An object's lasting state changed (stage Q). */
-  | { type: 'stateChange'; objectId: string; state: LastingState };
+  | { type: 'stateChange'; objectId: string; state: LastingState }
+  /** The learner has seen the end of a scrolling panel (stage S). */
+  | { type: 'panelEnd'; objectId: string };
 
 /** Work the interpreter asks the player to do outside the state: the outside world. */
 export type Effect =
@@ -144,6 +146,9 @@ function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
       expected.objectId === event.objectId &&
       expected.state === event.state
     );
+  }
+  if (event.type === 'panelEnd') {
+    return expected.type === 'panelEnd' && expected.objectId === event.objectId;
   }
   if (event.type !== 'click' || expected.type !== 'click') return false;
   const [a, b] = [expected.target, event.target];
@@ -385,6 +390,27 @@ export function handlesPlayerButton(
         trigger.event.type === 'click' &&
         trigger.event.target.kind === 'player' &&
         trigger.event.target.button === button,
+    ),
+  );
+}
+
+/**
+ * True when one of the triggers for a player button would do something now: it is on and its
+ * conditions hold (stage S). A Next that waits for a variable shows as disabled meanwhile.
+ */
+export function playerButtonReady(
+  course: Course,
+  state: PlayerState,
+  button: Extract<ClickTarget, { kind: 'player' }>['button'],
+): boolean {
+  return activeLayers(course, state).some((layer) =>
+    layer.triggers.some(
+      (trigger) =>
+        trigger.enabled &&
+        trigger.event.type === 'click' &&
+        trigger.event.target.kind === 'player' &&
+        trigger.event.target.button === button &&
+        conditionsHold(course, state, trigger.conditions),
     ),
   );
 }

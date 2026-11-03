@@ -502,3 +502,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Manual checks are in "Before team rollout": paths and effects by hand, and in a published course with "Show animations" off.
 - **3 Nov 2026 (stage R signed off):**
   - ADR 0022 and decision 47 are Decided, with stage R's defaults. The two flaky tests are looked into before stage S.
+- **3 Nov 2026 (flaky tests):**
+  - The two flaky tests had causes: the icon plugin read 3,000 files synchronously on the first request (20 s on a cold disk), blocking the dev server for every page and test meanwhile; and feedback.spec measured a layer's objects a timer tick before they appear. Both fixed at the cause; no retries added.
+- **3 Nov 2026 (stage S):**
+  - Scrolling panels, the end-of-panel event and the scrolling policy template are done (ADR 0023, decision 48 Proposed). A player button whose triggers' conditions don't hold now shows as disabled, so Next can wait for a policy to be read. Schema 10.
+  - The outline format and the AI guide have `scrolling`.
+  - Manual checks are in "Before team rollout": touch on a tablet, NVDA, the scroll bar in real browsers and Safari, and a native speaker's check of the template's Arabic.

@@ -334,9 +334,11 @@ function readLayerOf(
   return {
     id,
     name: getString(layer, 'name'),
-    objects: children(layer, 'objects', 'objectOrder')
-      .flatMap(readObject)
-      .map((object) => withPartSegments(object, segments)),
+    objects: inPanels(
+      children(layer, 'objects', 'objectOrder')
+        .flatMap(readObject)
+        .map((object) => withPartSegments(object, segments)),
+    ),
     triggers: children(layer, 'triggers', 'triggerOrder').map(readTrigger),
     durationMs: getNumber(layer, 'durationMs', DEFAULT_LAYER_DURATION_MS),
     cuePoints: readCuePoints(layer.get('cuePoints')),
@@ -345,6 +347,16 @@ function readLayerOf(
     ...(layer.get('pauseSlide') === true ? { pauseSlide: true } : {}),
     ...(audio.length ? { audio } : {}),
   };
+}
+
+/** A `panelId` names a panel on the same layer (stage S); one that doesn't is dropped. */
+function inPanels(objects: CourseObject[]): CourseObject[] {
+  const panels = new Set(objects.filter((o) => o.type === 'panel').map((o) => o.id));
+  return objects.map((object) => {
+    if (!object.panelId || (panels.has(object.panelId) && object.type !== 'panel')) return object;
+    const { panelId: _gone, ...rest } = object;
+    return rest as CourseObject;
+  });
 }
 
 /**
@@ -422,6 +434,9 @@ function readObject(object: YEntity): CourseObject[] {
       : {}),
     ...readStartsWith(object.get('startsWith')),
     ...(readPaths(object.get('paths')).length ? { paths: readPaths(object.get('paths')) } : {}),
+    ...(typeof object.get('panelId') === 'string'
+      ? { panelId: object.get('panelId') as string }
+      : {}),
   };
   const shape = (
     getString(object, 'shape', 'rectangle') === 'ellipse' ? 'ellipse' : 'rectangle'
@@ -436,6 +451,8 @@ function readObject(object: YEntity): CourseObject[] {
       return [{ ...common, type: 'shape', shape, ...textParts(object, 'shape') }];
     case 'choiceList':
       return [{ ...common, type: 'choiceList', style: readStyle(object, 'choiceList') }];
+    case 'panel':
+      return [{ ...common, type: 'panel', style: readStyle(object, 'panel') }];
     case 'image': {
       const fit = getString(object, 'fit', 'contain');
       const crop = object.get('crop');

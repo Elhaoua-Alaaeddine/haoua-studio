@@ -22,6 +22,7 @@ import { fitStage } from './render/fit';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
 import { fontStack } from './render/objects';
+import { watchPanelEnd } from './render/panels';
 import { type Offset, pathOffset } from './render/paths';
 import { updateVariables } from './render/rich-text';
 import {
@@ -44,6 +45,7 @@ import {
   handlesPlayerButton,
   jump,
   type PlayerEvent,
+  playerButtonReady,
 } from './runtime/interpreter';
 import { LmsBridge } from './runtime/lms-bridge';
 import { orderChoices, select } from './runtime/quiz';
@@ -109,6 +111,10 @@ export class Player {
   /** Objects moved along a motion path (stage R), and the path each rests at the end of. */
   private readonly moved = new Map<string, string>();
   private readonly pathAnimations = new Map<string, Animation>();
+  /** Stops watching the current slide's scrolling panels (stage S). */
+  private unwatchPanels: Array<() => void> = [];
+  /** Panels whose end was seen before the slide's timeline started: told once it has. */
+  private pendingPanelEnds: string[] = [];
   /** When each running timeline started, by `Date.now()`. */
   private readonly startedAt = new Map<string, number>();
   /** Each running timeline's voiceovers. */
@@ -256,6 +262,9 @@ export class Player {
       return this.state.slideIndex > 0 || handlesPlayerButton(this.course, this.state, 'previous');
     }
     if (!handlesPlayerButton(this.course, this.state, button)) return false;
+    // A button none of whose triggers can run yet, such as Next waiting for a policy to be
+    // read (stage S), shows as disabled rather than doing nothing.
+    if (!playerButtonReady(this.course, this.state, button)) return false;
     const slide = this.course.slides[this.state.slideIndex];
     if (button === 'submit' && slide?.question) {
       // Submit needs an answer, once.
@@ -294,6 +303,7 @@ export class Player {
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
     this.stopTimelines();
+    for (const stop of this.unwatchPanels) stop();
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onResize);
     this.listeners.clear();
@@ -418,6 +428,7 @@ export class Player {
     const before = entering ? this.view?.element : undefined;
     this.view = slide ? renderSlide(slide, this.context(), this.course.background) : undefined;
     this.watchStates(slide);
+    this.watchPanels();
     this.pausedAt = null;
     for (const animation of this.pathAnimations.values()) animation.cancel();
     this.pathAnimations.clear();
@@ -450,6 +461,7 @@ export class Player {
     this.startTimeline(slide.base.id, from.get(slide.base.id) ?? 0);
     for (const id of this.state.visibleLayers) this.startTimeline(id, from.get(id) ?? 0);
     this.syncVisibility();
+    queueMicrotask(() => this.tellPendingPanelEnds());
   }
 
   private stopTimelines(): void {
@@ -560,6 +572,37 @@ export class Player {
     const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
     at(duration, () => this.dispatch({ type: 'timelineEnd', layerId }));
     this.timelines.set(layerId, timers);
+  }
+
+  // Scrolling panels (stage S, ADR 0023) ---------------------------------------------------
+
+  /**
+   * Tells the triggers when the learner has seen the end of each scrolling panel on the
+   * slide, once a visit. A panel whose content fits is seen in full as soon as it shows.
+   */
+  private watchPanels(): void {
+    for (const stop of this.unwatchPanels) stop();
+    this.unwatchPanels = [];
+    this.pendingPanelEnds = [];
+    for (const [panelId, end] of this.view?.panelEnds ?? []) {
+      const panel = this.view?.objects.get(panelId);
+      if (!panel) continue;
+      const visit = this.state.slideIndex;
+      this.unwatchPanels.push(
+        watchPanelEnd(panel, end, () => {
+          if (this.state.slideIndex !== visit) return;
+          if (this.started && !this.overlay) this.dispatch({ type: 'panelEnd', objectId: panelId });
+          else this.pendingPanelEnds.push(panelId);
+        }),
+      );
+    }
+  }
+
+  /** Panel ends seen while the slide waited to start (resume prompt, Start overlay). */
+  private tellPendingPanelEnds(): void {
+    const pending = this.pendingPanelEnds;
+    this.pendingPanelEnds = [];
+    for (const objectId of pending) this.dispatch({ type: 'panelEnd', objectId });
   }
 
   // Motion paths and transitions (stage R, ADR 0022) -----------------------------------------

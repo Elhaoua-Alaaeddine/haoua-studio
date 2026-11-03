@@ -9,6 +9,7 @@ import {
   ImageUpIcon,
   MousePointerClickIcon,
   PaletteIcon,
+  ScrollTextIcon,
   ShapesIcon,
   SquareDashedIcon,
   SquareIcon,
@@ -34,7 +35,14 @@ import { illustrationContent } from '../illustrations/library';
 import { withProgress } from '../lib/progress';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
-import { drawingSize, type InsertKind, insertObject, placeNew, uniqueName } from './insert-objects';
+import {
+  drawingSize,
+  type InsertKind,
+  insertObject,
+  placeInPanel,
+  placeNew,
+  uniqueName,
+} from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
 
 interface StageToolbarProps {
@@ -72,13 +80,24 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     (object): object is ImageObject => object.id === only && object.type === 'image',
   );
 
+  // With a scrolling panel selected, or something in one, new objects go into that panel.
+  const selectedObject = layer.objects.find((object) => object.id === only);
+  const panel = layer.objects.find(
+    (object) =>
+      object.type === 'panel' &&
+      (object.id === selectedObject?.id || object.id === selectedObject?.panelId),
+  );
+  const into = panel
+    ? { panelId: panel.id, rect: resolveGeometry(panel.geometry, language) }
+    : undefined;
+
   const add = (kind: InsertKind) => {
     const existing = layer.objects.map((object) => ({
       object,
       rect: resolveGeometry(object.geometry, language),
     }));
     const id = commit(() =>
-      insertObject(course, slide.id, layer.id, kind, current.settings.stage, existing),
+      insertObject(course, slide.id, layer.id, kind, current.settings.stage, existing, into),
     );
     if (kind === 'text') onTextAdded(id);
     else select([id]);
@@ -115,13 +134,22 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     const viewBox =
       init.type === 'icon' ? init.glyph.drawing.viewBox : init.illustration.drawing.viewBox;
     const taken = layer.objects.map((object) => resolveGeometry(object.geometry, language));
-    const rect = placeNew(drawingSize(viewBox, width), current.settings.stage, taken);
+    const size = drawingSize(viewBox, width);
+    const rect = into
+      ? placeInPanel(size, into.rect)
+      : placeNew(size, current.settings.stage, taken);
     const name = uniqueName(
       base,
       layer.objects.map((object) => object.name),
     );
     const id = commit(() =>
-      course.addObject(slide.id, layer.id, { ...init, name, rect, decorative: true }),
+      course.addObject(slide.id, layer.id, {
+        ...init,
+        name,
+        rect,
+        decorative: true,
+        ...(into ? { panelId: into.panelId } : {}),
+      }),
     );
     setPicking(null);
     select([id]);
@@ -252,6 +280,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       >
         <SquareDashedIcon aria-hidden="true" />
         {t('insert.hotspot')}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => add('panel')} title={t('insert.panelHint')}>
+        <ScrollTextIcon aria-hidden="true" />
+        {t('insert.panel')}
       </Button>
       {image && (
         <>

@@ -550,3 +550,21 @@ fieldset.haoua-object {
   font-size: 18px;
   line-height: 1.5;
 }
+
+/* Scrolling panels (stage S): the content scrolls up and down, never sideways; the scroll bar
+   follows the panel's direction, so it is on the left in Arabic. */
+.haoua-panel {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  display: block;
+}
+
+.haoua-panel-end {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  pointer-events: none;
+}

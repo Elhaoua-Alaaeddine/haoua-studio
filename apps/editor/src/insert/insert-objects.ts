@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import type { Box } from '../stage/geometry';
 import type { Size } from '../stage/pictures';
 
-export type InsertKind = 'text' | 'rectangle' | 'ellipse' | 'button' | 'hotspot';
+export type InsertKind = 'text' | 'rectangle' | 'ellipse' | 'button' | 'hotspot' | 'panel';
 
 const SIZES: Record<InsertKind, Size> = {
   text: { width: 480, height: 100 },
@@ -12,6 +12,7 @@ const SIZES: Record<InsertKind, Size> = {
   ellipse: { width: 200, height: 200 },
   button: { width: 220, height: 64 },
   hotspot: { width: 200, height: 120 },
+  panel: { width: 640, height: 360 },
 };
 
 const NAMES: Record<InsertKind, Parameters<typeof t>[0]> = {
@@ -20,6 +21,7 @@ const NAMES: Record<InsertKind, Parameters<typeof t>[0]> = {
   ellipse: 'insert.nameEllipse',
   button: 'insert.nameButton',
   hotspot: 'insert.nameHotspot',
+  panel: 'insert.namePanel',
 };
 
 /** New objects already in the same spot step down and right by this much. */
@@ -76,10 +78,21 @@ function initFor(kind: InsertKind, name: string, rect: Box): ObjectInit {
       return { type: 'button', name, rect };
     case 'hotspot':
       return { type: 'hotspot', name, rect };
+    case 'panel':
+      return { type: 'panel', name, rect };
   }
 }
 
-/** Adds a new object to the slide's layer and returns its ID. */
+/** Where a new object goes in a scrolling panel (stage S): near the top of its content. */
+export function placeInPanel(size: Size, panel: Rect): Box {
+  const width = Math.min(size.width, Math.max(40, panel.width - 32));
+  return { x: panel.x + 16, y: panel.y + 16, width, height: size.height };
+}
+
+/**
+ * Adds a new object to the slide's layer and returns its ID; `into` puts it in a scrolling
+ * panel (never a panel in a panel).
+ */
 export function insertObject(
   course: CourseDoc,
   slideId: string,
@@ -87,15 +100,22 @@ export function insertObject(
   kind: InsertKind,
   stage: Size,
   existing: Array<{ object: CourseObject; rect: Rect }>,
+  into?: { panelId: string; rect: Rect },
 ): string {
-  const rect = placeNew(
-    SIZES[kind],
-    stage,
-    existing.map((item) => item.rect),
-  );
+  const inPanel = into && kind !== 'panel' ? into : undefined;
+  const rect = inPanel
+    ? placeInPanel(SIZES[kind], inPanel.rect)
+    : placeNew(
+        SIZES[kind],
+        stage,
+        existing.map((item) => item.rect),
+      );
   const name = nextName(
     kind,
     existing.map((item) => item.object.name),
   );
-  return course.addObject(slideId, layerId, initFor(kind, name, rect));
+  return course.addObject(slideId, layerId, {
+    ...initFor(kind, name, rect),
+    ...(inPanel ? { panelId: inPanel.panelId } : {}),
+  });
 }

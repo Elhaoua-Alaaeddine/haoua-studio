@@ -97,12 +97,15 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
         ? `cue:${trigger.event.cuePointId}`
         : trigger.event.type === 'stateChange'
           ? `state:${trigger.event.objectId}`
-          : trigger.event.type;
+          : trigger.event.type === 'panelEnd'
+            ? `end:${trigger.event.objectId}`
+            : trigger.event.type;
 
   const setEvent = (value: string) => {
     let event: TriggerEvent;
     if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
     else if (value.startsWith('cue:')) event = { type: 'cuePoint', cuePointId: value.slice(4) };
+    else if (value.startsWith('end:')) event = { type: 'panelEnd', objectId: value.slice(4) };
     else if (value.startsWith('state:')) {
       const state = trigger.event.type === 'stateChange' ? trigger.event.state : 'visited';
       event = { type: 'stateChange', objectId: value.slice(6), state };
@@ -203,6 +206,17 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
               </option>
             ))}
           </optgroup>
+          {objects.some(({ object }) => object.type === 'panel') && (
+            <optgroup label={t('triggerEditor.panelEnds')}>
+              {objects
+                .filter(({ object }) => object.type === 'panel')
+                .map(({ object }) => (
+                  <option key={object.id} value={`end:${object.id}`}>
+                    {object.name}
+                  </option>
+                ))}
+            </optgroup>
+          )}
         </NativeSelect>
         {trigger.event.type === 'stateChange' && (
           <StateSelect

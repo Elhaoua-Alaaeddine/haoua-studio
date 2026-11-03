@@ -126,8 +126,9 @@ describe('script segments', () => {
       'Slides can have voiceovers and captions',
       'Courses can have a background behind every slide',
       'Objects have motion paths and more effects; slides have transitions',
+      'Slides can have scrolling panels',
     ]);
-    expect(readSchemaVersion(doc)).toBe(9);
+    expect(readSchemaVersion(doc)).toBe(10);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

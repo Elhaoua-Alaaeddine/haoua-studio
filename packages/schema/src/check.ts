@@ -174,6 +174,14 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
       if (trigger.event.type === 'stateChange' && !objects.has(trigger.event.objectId)) {
         missing.push('object');
       }
+      // Stage S: the end of a panel that is gone, or of something that isn't a panel.
+      if (trigger.event.type === 'panelEnd') {
+        const panelId = trigger.event.objectId;
+        const panel = [slide.base, ...slide.layers]
+          .flatMap((l) => l.objects)
+          .find((candidate) => candidate.id === panelId);
+        if (panel?.type !== 'panel') missing.push('object');
+      }
       // A cue point belongs to the timeline of the trigger's own layer (stage L).
       if (trigger.event.type === 'cuePoint') {
         const cueId = trigger.event.cuePointId;
