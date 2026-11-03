@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -28,36 +28,62 @@ function paths(svg: string): string[] {
   );
 }
 
+/** The searchable list's code. */
+async function listModule(): Promise<string> {
+  const { icons } = await import('@phosphor-icons/core');
+  const list = icons
+    .filter((icon) => !icon.categories.includes('brands' as never))
+    .map((icon) => [
+      icon.name,
+      [icon.name.replaceAll('-', ' '), ...icon.tags.filter((tag) => !tag.startsWith('*'))]
+        .join(' ')
+        .toLowerCase(),
+    ]);
+  return `export default ${JSON.stringify(list)};`;
+}
+
+/** One weight's path data, read in parallel. */
+async function glyphModule(weight: (typeof WEIGHTS)[number]): Promise<string> {
+  const folder = join(packageRoot(), 'assets', weight);
+  const suffix = weight === 'regular' ? '.svg' : `-${weight}.svg`;
+  const files = (await readdir(folder)).filter((file) => file.endsWith(suffix));
+  const svgs = await Promise.all(files.map((file) => readFile(join(folder, file), 'utf8')));
+  const glyphs: Record<string, string[]> = {};
+  files.forEach((file, index) => {
+    glyphs[file.slice(0, -suffix.length)] = paths(svgs[index] ?? '');
+  });
+  return `export default ${JSON.stringify(glyphs)};`;
+}
+
 export function phosphorIcons(): Plugin {
+  // Each module on its own, so the list never waits for the 3,000 drawing files.
+  const modules = new Map<string, Promise<string>>();
+  const ready = (id: string): Promise<string> => {
+    let code = modules.get(id);
+    if (!code) {
+      const weight = WEIGHTS.find((candidate) => id === `\0${LIST}/${candidate}`);
+      code = weight ? glyphModule(weight) : listModule();
+      modules.set(id, code);
+    }
+    return code;
+  };
   return {
     name: 'haoua-phosphor-icons',
+    // Read as soon as the dev server or build starts, without blocking it. Read on the first
+    // request, one file at a time, the 3,000 files took 20 s on a cold disk and stalled every
+    // other request to the server meanwhile.
+    buildStart() {
+      for (const id of [LIST, ...WEIGHTS.map((weight) => `${LIST}/${weight}`)]) {
+        ready(`\0${id}`).catch(() => undefined);
+      }
+    },
     resolveId(id) {
       if (id === LIST || WEIGHTS.some((weight) => id === `${LIST}/${weight}`)) return `\0${id}`;
       return null;
     },
     async load(id) {
       if (!id.startsWith(`\0${LIST}`)) return null;
-      const weight = id.slice(`\0${LIST}/`.length);
-      if (id === `\0${LIST}`) {
-        const { icons } = await import('@phosphor-icons/core');
-        const list = icons
-          .filter((icon) => !icon.categories.includes('brands' as never))
-          .map((icon) => [
-            icon.name,
-            [icon.name.replaceAll('-', ' '), ...icon.tags.filter((tag) => !tag.startsWith('*'))]
-              .join(' ')
-              .toLowerCase(),
-          ]);
-        return `export default ${JSON.stringify(list)};`;
-      }
-      const folder = join(packageRoot(), 'assets', weight);
-      const suffix = weight === 'regular' ? '.svg' : `-${weight}.svg`;
-      const glyphs: Record<string, string[]> = {};
-      for (const file of readdirSync(folder)) {
-        if (!file.endsWith(suffix)) continue;
-        glyphs[file.slice(0, -suffix.length)] = paths(readFileSync(join(folder, file), 'utf8'));
-      }
-      return `export default ${JSON.stringify(glyphs)};`;
+      return ready(id);
     },
   };
 }

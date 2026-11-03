@@ -1157,5 +1157,6 @@
   "transition.none": "None",
   "transition.fade": "Fade",
   "transition.duration": "How long the fade takes",
-  "timeline.path": "Moves along {name} from {at}"
+  "timeline.path": "Moves along {name} from {at}",
+  "icons.failed": "The icons didn’t load. Close this and open it again to try again."
 }

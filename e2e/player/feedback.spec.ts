@@ -26,6 +26,9 @@ async function answer(page: Page, language: Language, verdict: Verdict): Promise
 
 /** True when the element drawn at the centre of `target` belongs to `layer`. */
 async function drawnOnTop(page: Page, layer: Locator, target: Locator): Promise<boolean> {
+  // A layer's objects appear on its own timeline, a timer tick after the layer itself: under
+  // load that tick can come late, so wait for the object before measuring it.
+  await expect(target).toBeVisible();
   const box = await target.boundingBox();
   if (!box) throw new Error('not visible');
   const layerId = await layer.getAttribute('data-layer-id');

@@ -128,8 +128,7 @@ test('export, check, build and review: only the script’s words reach the slide
 
   await dialog.getByRole('button', { name: 'Build 1 slides' }).click();
   const review = page.getByRole('dialog', { name: 'Check the text against the script' });
-  // Loading the icon library the first time takes a few seconds.
-  await expect(review).toContainText('Not in the script: left out', { timeout: 20_000 });
+  await expect(review).toContainText('Not in the script: left out');
   // The Arabic on the slide is the script's, diacritics and all.
   await expect(
     review.locator('mark').filter({ hasText: 'استخدمْ اثنَي عشرَ حرفاً على الأقلّ.' }),

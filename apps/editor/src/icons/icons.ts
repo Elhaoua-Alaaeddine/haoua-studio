@@ -14,8 +14,14 @@ const VIEW_BOX: [number, number, number, number] = [0, 0, 256, 256];
 let list: Promise<IconList> | undefined;
 const glyphs: Partial<Record<IconWeight, Promise<Glyphs>>> = {};
 
+// A load that failed is forgotten, so opening the picker again tries again.
 export function loadIconList(): Promise<IconList> {
-  list ??= import('virtual:phosphor-icons').then((module) => module.default);
+  list ??= import('virtual:phosphor-icons')
+    .then((module) => module.default)
+    .catch((problem: unknown) => {
+      list = undefined;
+      throw problem;
+    });
   return list;
 }
 
@@ -24,7 +30,12 @@ export function loadGlyphs(weight: IconWeight): Promise<Glyphs> {
     weight === 'fill'
       ? import('virtual:phosphor-icons/fill')
       : import('virtual:phosphor-icons/regular')
-  ).then((module) => module.default);
+  )
+    .then((module) => module.default)
+    .catch((problem: unknown) => {
+      delete glyphs[weight];
+      throw problem;
+    });
   return glyphs[weight];
 }
 

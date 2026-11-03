@@ -10,7 +10,8 @@ const side = (page: Page) => page.getByRole('complementary', { name: 'Properties
 async function insertIcon(page: Page, search: string, name: string) {
   await page.getByRole('button', { name: 'Icon…' }).click();
   const picker = page.getByRole('dialog', { name: 'Insert an icon' });
-  await expect(picker.getByRole('status')).toContainText('icons');
+  // The count, not "Loading the icons…": the search runs once they have loaded.
+  await expect(picker.getByRole('status')).toHaveText(/\d icons/);
   await picker.getByLabel('Search icons').fill(search);
   await picker.getByRole('button', { name, exact: true }).click();
   await expect(picker).toBeHidden();

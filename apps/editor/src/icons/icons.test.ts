@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { glyphFor, iconTitle, loadGlyphs, loadIconList, searchIcons } from './icons';
 
-// The icon library is read from @phosphor-icons/core at build time (apps/editor/phosphor-icons.ts).
-// Building its modules the first time takes a few seconds, longer on a busy machine.
+// The icon library is read from @phosphor-icons/core at build time (apps/editor/phosphor-icons.ts),
+// as soon as the test server starts. On a cold disk its 3,000 files can still take a while.
 const SLOW = 120_000;
 
 describe('the icon library', () => {

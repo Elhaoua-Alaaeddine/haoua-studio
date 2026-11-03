@@ -43,15 +43,20 @@ export function IconPicker({
   const [glyphs, setGlyphs] = useState<Glyphs | null>(null);
   const [weight, setWeight] = useState<IconWeight>(initialWeight);
   const [query, setQuery] = useState('');
+  const [failed, setFailed] = useState(false);
   const ids = { search: useId(), count: useId() };
 
   useEffect(() => {
-    void loadIconList().then(setList);
+    loadIconList()
+      .then(setList)
+      .catch(() => setFailed(true));
   }, []);
   useEffect(() => {
     let current = true;
     setGlyphs(null);
-    void loadGlyphs(weight).then((loaded) => current && setGlyphs(loaded));
+    loadGlyphs(weight)
+      .then((loaded) => current && setGlyphs(loaded))
+      .catch(() => current && setFailed(true));
     return () => {
       current = false;
     };
@@ -113,11 +118,13 @@ export function IconPicker({
           </fieldset>
         </div>
         <p id={ids.count} role="status" className="text-muted-foreground text-xs">
-          {!list || !glyphs
-            ? t('icons.loading')
-            : found.length > SHOWN
-              ? t('icons.countMore', { shown: SHOWN, count: found.length })
-              : t('icons.count', { count: found.length })}
+          {failed
+            ? t('icons.failed')
+            : !list || !glyphs
+              ? t('icons.loading')
+              : found.length > SHOWN
+                ? t('icons.countMore', { shown: SHOWN, count: found.length })
+                : t('icons.count', { count: found.length })}
         </p>
         {/* Arrow keys move between its buttons. */}
         <fieldset
