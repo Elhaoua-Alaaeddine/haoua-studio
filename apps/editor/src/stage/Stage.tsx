@@ -13,8 +13,10 @@ import {
   applyPoseAt,
   currentLook,
   fitStage,
+  movedAt,
   renderSlide,
   type SlideView,
+  timedMoves,
 } from '@haoua/player/render';
 import { BACKGROUND_ID } from '@haoua/schema';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
@@ -73,6 +75,7 @@ import {
   snapResize,
   stepZoom,
 } from './geometry';
+import { PathOverlay } from './PathOverlay';
 import { cropTo, fullPicture } from './pictures';
 import { StageMenu } from './StageMenu';
 
@@ -259,10 +262,18 @@ export function Stage() {
       rtl: current.settings.textDirection[language] === 'rtl',
       reducedMotion: false,
     };
+    // Moves along motion paths that the timeline starts (stage R), as the player plays them.
+    const moves = timedMoves(layer);
     for (const object of layer.objects) {
       const element = view.objects.get(object.id);
       if (!element) continue;
-      applyPoseAt(element, object, playhead, context);
+      applyPoseAt(
+        element,
+        object,
+        playhead,
+        context,
+        movedAt(object, moves, playhead, language, false),
+      );
       if (object.hiddenAtStart) element.hidden = true;
     }
   }, [playhead, slide, layerId, language, stage, current.settings.textDirection, timing]);
@@ -786,6 +797,29 @@ export function Stage() {
                           }}
                         />
                       ))}
+                    {only &&
+                      !editing &&
+                      !cropping &&
+                      (() => {
+                        const object = items.find((item) => item.object.id === only.id)?.object;
+                        return object ? (
+                          <PathOverlay
+                            object={object}
+                            rect={{ ...only.box, rotation: 0 }}
+                            language={language}
+                            scale={scale}
+                            onChange={(pathId, patch) =>
+                              editor.commit(() =>
+                                course.setMotionPath(
+                                  { slideId: slide.id, layerId, objectId: object.id },
+                                  pathId,
+                                  patch,
+                                ),
+                              )
+                            }
+                          />
+                        ) : null;
+                      })()}
                     {croppedItem &&
                       croppedItem.object.type === 'image' &&
                       (() => {

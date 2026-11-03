@@ -55,9 +55,31 @@ export interface OutlineSlide {
   layers?: OutlineLayer[];
   /** Stage Q. The course background (logo, brand bar) doesn't show behind this slide. */
   hideBackground?: boolean;
+  /** Stage R. Parts of the slide that move along a path when its timeline starts. */
+  paths?: OutlinePath[];
+  /** Stage R. How the slide comes in after the one before. */
+  transition?: 'fade' | 'none';
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
 }
+
+/**
+ * A part of the slide moving along a path (stage R): towards a side, as directions are named
+ * everywhere else (the start side is the left in English, the right in Arabic), never pixels.
+ */
+export interface OutlinePath {
+  part: OutlinePathPart;
+  shape: 'line' | 'arc';
+  toward: 'start' | 'end' | 'top' | 'bottom';
+  /** "short" by default. */
+  distance?: 'short' | 'long';
+}
+
+export const PATH_PARTS = ['title', 'points', 'illustration'] as const;
+export type OutlinePathPart = (typeof PATH_PARTS)[number];
+export const PATH_TOWARDS = ['start', 'end', 'top', 'bottom'] as const;
+/** How far each distance goes, in px of a 1280 × 720 slide. */
+export const PATH_DISTANCE = { short: 160, long: 400 } as const;
 
 export interface Outline {
   format: typeof OUTLINE_FORMAT;
@@ -114,8 +136,15 @@ export const PRESET_PURPOSE: Record<AnimationPreset, string> = {
   flyInFromStart: 'Flies in from the start side (the left in English, the right in Arabic).',
   floatUp: 'Floats up into place.',
   pointsOneByOne: 'Points appear one by one (for "points").',
+  zoomIn: 'Zooms in from small, fading in.',
+  growIn: 'Grows from nothing to full size.',
+  wipeFromStart: 'Wipes in from the start side.',
+  splitOpen: 'Opens from the middle towards both sides.',
+  bounceIn: 'Drops in from above and bounces into place.',
+  swivelIn: 'Swivels in, turning to face the learner.',
   fadeOut: 'Fades out at the end of the slide.',
   flyOutToEnd: 'Flies out to the end side.',
+  zoomOut: 'Zooms out to small, fading out, at the end of the slide.',
 };
 
 export const LAYOUT_IDS = LAYOUTS.map((layout) => layout.id) as LayoutId[];

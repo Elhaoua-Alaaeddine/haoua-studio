@@ -66,12 +66,27 @@ export function resolveMedia(media: MediaRef, language: Language): string | null
 
 // Objects -------------------------------------------------------------------------------------
 
-/** Entrances and exits (stage L, ADR 0018); more effects come in Phase 2. */
-export type AnimationEffect = 'fade' | 'fly' | 'float';
+/** Entrances and exits (stage L, ADR 0018); zoom to swivel came in stage R (ADR 0022). */
+export const ANIMATION_EFFECTS = [
+  'fade',
+  'fly',
+  'float',
+  'zoom',
+  'grow',
+  'wipe',
+  'split',
+  'bounce',
+  'swivel',
+] as const;
+export type AnimationEffect = (typeof ANIMATION_EFFECTS)[number];
+
+/** The effects that come from, or go to, a side; a split opens sideways or up and down. */
+export const DIRECTED_EFFECTS: readonly AnimationEffect[] = ['fly', 'float', 'wipe', 'bounce'];
 
 /**
- * Where a fly or float comes from, or goes to. `start` and `end` follow the reading
- * direction: the start side is the left in English and the right in Arabic.
+ * Where a fly, float, wipe or bounce comes from, or goes to. `start` and `end` follow the
+ * reading direction: the start side is the left in English and the right in Arabic. A split
+ * opens from the middle towards the sides (`start` or `end`) or the top and bottom.
  */
 export type AnimationDirection = 'start' | 'end' | 'top' | 'bottom';
 
@@ -95,6 +110,36 @@ export interface AnimationSpec {
     delaysMs?: number[];
   };
 }
+
+/**
+ * A motion path (stage R, ADR 0022): a line or an arc from where the object is to where it
+ * goes, in stage pixels of the English layout. A "move along" action starts it, from any
+ * trigger: when the timeline starts, at a cue point or on a click, as in Storyline. The object
+ * stays at the end until it moves again; every move starts from the object's own place.
+ */
+export interface MotionPath {
+  id: string;
+  /** Author-facing, shown in trigger sentences: "Line 1". */
+  name: string;
+  shape: 'line' | 'arc';
+  /** Where it ends, from the object's place. */
+  dx: number;
+  dy: number;
+  /**
+   * How far an arc bows out from the straight line at its middle, in px, to the left of the
+   * way it goes (negative: to the right). Lines have 0.
+   */
+  bend: number;
+  durationMs: number;
+  easing: PathEasing;
+  /**
+   * In Arabic, the path is mirrored left to right when its object's layout is (the object has
+   * its own Arabic place). On by default.
+   */
+  mirror: boolean;
+}
+
+export type PathEasing = 'none' | 'in' | 'out' | 'inOut';
 
 /** A named moment on a timeline, which triggers can wait for. */
 export interface CuePoint {
@@ -169,6 +214,8 @@ interface ObjectBase {
   startsWith?: { segment: string; offsetMs: number };
   /** The object's states (stage Q): colours resolved, a button's automatic ones worked out. */
   states?: Partial<Record<ObjectStateName, StateLook>>;
+  /** Motion paths (stage R), started by "move along" actions. */
+  paths?: MotionPath[];
 }
 
 interface TextContent {
@@ -337,7 +384,9 @@ export type Action =
   | { type: 'openUrl'; url: LocalizedText }
   | { type: 'changeLanguage'; language: Language }
   /** Stage Q: normal, selected, visited or disabled. */
-  | { type: 'changeState'; objectId: string; state: LastingState };
+  | { type: 'changeState'; objectId: string; state: LastingState }
+  /** Stage R: moves the object along one of its motion paths. */
+  | { type: 'movePath'; objectId: string; pathId: string };
 
 export type ComparisonOperator =
   | 'equals'
@@ -451,6 +500,14 @@ export interface Slide {
   result?: ResultSettings;
   /** Stage Q. The course background doesn't show behind this slide. */
   hideBackground?: boolean;
+  /** Stage R. How the slide comes in after the one before it. */
+  transition?: SlideTransition;
+}
+
+/** A slide transition (stage R): the slide fades in over the one before. */
+export interface SlideTransition {
+  effect: 'fade';
+  durationMs: number;
 }
 
 export type Numerals = 'latn' | 'arab';

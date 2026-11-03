@@ -21,6 +21,8 @@ export interface TriggerNames {
   variable(id: string): string;
   /** A cue point of the layer's timeline (stage L). */
   cuePoint(id: string): string;
+  /** One of an object's motion paths (stage R). */
+  path(objectId: string, pathId: string): string;
   /** True when describing a layer's triggers rather than the base layer's. */
   onLayer: boolean;
   language: Language;
@@ -51,6 +53,9 @@ export function namesFor(
       const layer = [slide.base, ...slide.layers].find((l) => l.id === layerId);
       return layer?.cuePoints?.find((cue) => cue.id === id)?.name ?? t('triggers.deletedCuePoint');
     },
+    path: (objectId, pathId) =>
+      objects.find((o) => o.id === objectId)?.paths?.find((p) => p.id === pathId)?.name ||
+      t('triggers.deletedPath'),
     onLayer: layerId !== slide.base.id,
     language,
   };
@@ -126,6 +131,11 @@ export function describeAction(action: Action, names: TriggerNames): string {
       return t('triggers.show', { object: names.object(action.objectId) });
     case 'hideObject':
       return t('triggers.hide', { object: names.object(action.objectId) });
+    case 'movePath':
+      return t('triggers.movePath', {
+        object: names.object(action.objectId),
+        path: names.path(action.objectId, action.pathId),
+      });
     case 'changeState':
       return t('triggers.changeState', {
         object: names.object(action.objectId),

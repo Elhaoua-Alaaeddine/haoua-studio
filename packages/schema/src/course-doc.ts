@@ -17,6 +17,7 @@ import {
   type LocalizedText,
   type MediaRef,
   type Motion,
+  type MotionPath,
   type ObjectStateName,
   type Palette,
   plainText,
@@ -26,6 +27,7 @@ import {
   roleColour,
   type ShapeKind,
   type SlideKind,
+  type SlideTransition,
   type StateLook,
   type TextStyle,
   type TimelineRange,
@@ -53,6 +55,7 @@ import { localizedMap } from './localized';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
 import { readPalette } from './palette';
+import { readPaths, readTransition } from './paths';
 import { choicePrefix, labelSuffix, reportingLabel } from './reporting-label';
 import { readRichText, writeRichText } from './rich-text';
 import {
@@ -1114,6 +1117,57 @@ export class CourseDoc {
       else states[state] = look;
       if (Object.keys(states).length) object.set('states', plain(states));
       else object.delete('states');
+    });
+  }
+
+  /** An object's motion paths (stage R). */
+  motionPaths(address: ObjectAddress): MotionPath[] {
+    return readPaths(this.objectAt(address).get('paths'));
+  }
+
+  /** Replaces an object's motion paths; none removes them. */
+  setMotionPaths(address: ObjectAddress, paths: MotionPath[]): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const clean = readPaths(plain(paths));
+      if (clean.length) object.set('paths', clean);
+      else object.delete('paths');
+    });
+  }
+
+  /** Adds a motion path to an object. Returns its ID. */
+  addMotionPath(address: ObjectAddress, path: Omit<MotionPath, 'id'>): string {
+    return this.transact(() => {
+      const id = this.createId();
+      this.setMotionPaths(address, [...this.motionPaths(address), { ...path, id }]);
+      return id;
+    });
+  }
+
+  /** Changes one of an object's motion paths. */
+  setMotionPath(
+    address: ObjectAddress,
+    pathId: string,
+    patch: Partial<Omit<MotionPath, 'id'>>,
+  ): void {
+    this.transact(() =>
+      this.setMotionPaths(
+        address,
+        this.motionPaths(address).map((path) =>
+          path.id === pathId ? { ...path, ...patch } : path,
+        ),
+      ),
+    );
+  }
+
+  /** How the slide comes in (stage R): a fade, or null for none. */
+  setSlideTransition(slideId: string, transition: SlideTransition | null): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (slideId === BACKGROUND_ID) return;
+      const clean = readTransition(transition);
+      if (clean) slide.set('transition', plain(clean));
+      else slide.delete('transition');
     });
   }
 

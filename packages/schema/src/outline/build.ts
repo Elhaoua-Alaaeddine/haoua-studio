@@ -11,8 +11,10 @@ import {
 } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
 import { LAYOUTS, type LayoutId } from '../layouts';
+import { addMotionPath } from '../paths';
 import { getEntity, getString, type YEntity } from '../roots';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
+import { PATH_DISTANCE } from './format';
 import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText } from './plan';
 
 /**
@@ -112,6 +114,11 @@ function buildSlide(
   const built: BuiltText[] = [];
   if (planned.hideBackground !== undefined)
     course.setHideBackground(slideId, planned.hideBackground);
+  if (planned.transition !== undefined)
+    course.setSlideTransition(
+      slideId,
+      planned.transition === 'fade' ? { effect: 'fade', durationMs: 500 } : null,
+    );
   const record = (text: PlannedOutlineText, layerId: string, objectId: string | null) =>
     built.push({ text, slideId, layerId, objectId });
 
@@ -261,6 +268,33 @@ function buildSlide(
     }
   }
   course.slide(slideId).set('layout', { id: layout, slots });
+
+  // Motion paths (stage R): the part moves when the timeline starts. Its Arabic layout is
+  // mirrored, so its path is too.
+  const across = course.stageSize().width / 1280;
+  for (const move of outline.paths ?? []) {
+    const roles = move.part === 'points' ? ['points', 'point'] : [move.part];
+    const distance = Math.round(PATH_DISTANCE[move.distance ?? 'short'] * across);
+    const dx = move.toward === 'start' ? -distance : move.toward === 'end' ? distance : 0;
+    const dy = move.toward === 'top' ? -distance : move.toward === 'bottom' ? distance : 0;
+    for (const objectId of course.objectIds(slideId, base)) {
+      const role = String(course.object(slideId, base, objectId).get('outline') ?? '');
+      if (!roles.includes(role)) continue;
+      const pathId = addMotionPath(course, { slideId, layerId: base, objectId }, move.shape, {
+        dx,
+        dy,
+        start: null,
+      });
+      const moves = course.addTrigger(slideId, base, {
+        event: { type: 'timelineStart' },
+        actions: [{ type: 'movePath', objectId, pathId }],
+      });
+      (getEntity(course.layer(slideId, base), 'triggers')?.get(moves) as YEntity | undefined)?.set(
+        'outline',
+        true,
+      );
+    }
+  }
 
   // Click to reveal: a button for each layer, in a row along the bottom.
   const layers = outline.layers ?? [];

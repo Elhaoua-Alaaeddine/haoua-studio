@@ -229,6 +229,8 @@ A content slide can have:
 - "narration": true makes the title and points appear as their segments are heard in the recordings, in each language.
 - "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers. Opening one layer closes the others, and each button gets its hover look and, once opened, a tick by itself: don't describe them.
 - "hideBackground": true hides the course background (the client's logo and brand bar) on this slide. Use it only where a slide needs the whole screen, such as a section title.
+- "paths": up to 3 parts that move along a path when the slide starts, to draw the eye: each with "part" ("title", "points" or "illustration", one the slide has), "shape" ("line" or "arc"), "toward" ("start", "end", "top" or "bottom"; the start side is the left in English and the right in Arabic, so the move mirrors by itself) and, if it should go further, "distance": "long". Use them sparingly.
+- "transition": "fade" fades the slide in over the one before; "none" has no transition.
 
 ## Layouts
 

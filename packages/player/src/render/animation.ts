@@ -7,16 +7,22 @@ import {
 import { applyMotionAt, clearMotion } from './motion';
 
 /**
- * Entrances and exits (stage L, ADR 0018), worked out as a pose at a time on the object's
- * timeline: the player hands the two ends to the Web Animations API, the editor's playhead
- * applies the pose at the time it shows. Directions are logical: "from the start side" is from
- * the left in English and from the right in Arabic.
+ * Entrances and exits (stage L, ADR 0018; more effects in stage R, ADR 0022), worked out as a
+ * pose at a time on the object's timeline: the player hands the poses to the Web Animations
+ * API, the editor's playhead applies the pose at the time it shows. Directions are logical:
+ * "from the start side" is from the left in English and from the right in Arabic.
  */
 export interface Pose {
   visible: boolean;
   opacity: number;
   dx: number;
   dy: number;
+  /** Zoom and grow. */
+  scale: number;
+  /** Swivel: the turn about the vertical axis, in degrees. */
+  turn: number;
+  /** Wipe and split: how much is cut off each side, as fractions (top, right, bottom, left). */
+  clip: [number, number, number, number];
 }
 
 export interface PoseContext {
@@ -29,8 +35,32 @@ export interface PoseContext {
 
 /** How far a float moves. */
 const FLOAT_PX = 40;
+/** How far a bounce comes from. */
+const BOUNCE_PX = 120;
+/** Where a zoom starts, as a scale. */
+const ZOOM_FROM = 0.3;
 
-const REST: Pose = { visible: true, opacity: 1, dx: 0, dy: 0 };
+const REST: Pose = {
+  visible: true,
+  opacity: 1,
+  dx: 0,
+  dy: 0,
+  scale: 1,
+  turn: 0,
+  clip: [0, 0, 0, 0],
+};
+
+type Side = 'left' | 'right' | 'top' | 'bottom';
+
+/** The physical side a logical direction means in this language. */
+function sideOf(direction: AnimationSpec['direction'], rtl: boolean): Side {
+  if (direction === 'start') return rtl ? 'right' : 'left';
+  if (direction === 'end') return rtl ? 'left' : 'right';
+  return direction;
+}
+
+const CLIP_INDEX: Record<Side, number> = { top: 0, right: 1, bottom: 2, left: 3 };
+const OPPOSITE: Record<Side, Side> = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
 
 export function entranceOf(object: CourseObject): AnimationSpec | undefined {
   return object.animations.find((spec) => spec.kind === 'entrance');
@@ -46,40 +76,67 @@ export function edgePose(
   rect: Pick<Rect, 'x' | 'y' | 'width' | 'height'>,
   context: PoseContext,
 ): Pose {
-  const moves = !context.reducedMotion && spec.effect !== 'fade';
-  // Without movement, a fly or float fades instead, so it still arrives and leaves.
-  const opacity = spec.effect === 'fly' && moves ? 1 : 0;
-  if (!moves) return { visible: true, opacity, dx: 0, dy: 0 };
-  const side =
-    spec.direction === 'start'
-      ? context.rtl
-        ? 'right'
-        : 'left'
-      : spec.direction === 'end'
-        ? context.rtl
-          ? 'left'
-          : 'right'
-        : spec.direction;
-  const fly = spec.effect === 'fly';
+  // Without movement, every effect but a fade fades instead, so it still arrives and leaves.
+  if (context.reducedMotion || spec.effect === 'fade') return { ...REST, opacity: 0 };
+  const side = sideOf(spec.direction, context.rtl);
   const { width, height } = context.stage;
-  switch (side) {
-    case 'left':
-      return { visible: true, opacity, dx: fly ? -(rect.x + rect.width) : -FLOAT_PX, dy: 0 };
-    case 'right':
-      return { visible: true, opacity, dx: fly ? width - rect.x : FLOAT_PX, dy: 0 };
-    case 'top':
-      return { visible: true, opacity, dx: 0, dy: fly ? -(rect.y + rect.height) : -FLOAT_PX };
-    default:
-      return { visible: true, opacity, dx: 0, dy: fly ? height - rect.y : FLOAT_PX };
+  const away = (distance: (side: Side) => number): Pick<Pose, 'dx' | 'dy'> => {
+    const by = distance(side);
+    if (side === 'left') return { dx: -by, dy: 0 };
+    if (side === 'right') return { dx: by, dy: 0 };
+    if (side === 'top') return { dx: 0, dy: -by };
+    return { dx: 0, dy: by };
+  };
+  switch (spec.effect) {
+    case 'fly':
+      // From, or to, beyond the slide's edge.
+      return {
+        ...REST,
+        ...away((s) =>
+          s === 'left'
+            ? rect.x + rect.width
+            : s === 'right'
+              ? width - rect.x
+              : s === 'top'
+                ? rect.y + rect.height
+                : height - rect.y,
+        ),
+      };
+    case 'float':
+      return { ...REST, opacity: 0, ...away(() => FLOAT_PX) };
+    case 'bounce':
+      return { ...REST, opacity: 0, ...away(() => BOUNCE_PX) };
+    case 'zoom':
+      return { ...REST, opacity: 0, scale: ZOOM_FROM };
+    case 'grow':
+      return { ...REST, scale: 0 };
+    case 'swivel':
+      return { ...REST, opacity: 0, turn: 90 };
+    case 'wipe': {
+      // Revealed from that side: cut off entirely from the other.
+      const clip: Pose['clip'] = [0, 0, 0, 0];
+      clip[CLIP_INDEX[OPPOSITE[side]]] = 1;
+      return { ...REST, clip };
+    }
+    case 'split':
+      // From the middle outwards: half cut off from each side.
+      return {
+        ...REST,
+        clip: side === 'top' || side === 'bottom' ? [0.5, 0, 0.5, 0] : [0, 0.5, 0, 0.5],
+      };
   }
 }
 
 function between(from: Pose, to: Pose, progress: number): Pose {
+  const mix = (a: number, b: number) => a + (b - a) * progress;
   return {
     visible: true,
-    opacity: from.opacity + (to.opacity - from.opacity) * progress,
-    dx: from.dx + (to.dx - from.dx) * progress,
-    dy: from.dy + (to.dy - from.dy) * progress,
+    opacity: mix(from.opacity, to.opacity),
+    dx: mix(from.dx, to.dx),
+    dy: mix(from.dy, to.dy),
+    scale: mix(from.scale, to.scale),
+    turn: mix(from.turn, to.turn),
+    clip: from.clip.map((value, index) => mix(value, to.clip[index] ?? 0)) as Pose['clip'],
   };
 }
 
@@ -94,6 +151,44 @@ export function partDelay(parts: NonNullable<AnimationSpec['byParagraph']>, inde
 const easeOut = (p: number) => 1 - (1 - p) ** 2;
 const easeIn = (p: number) => p ** 2;
 const clamp = (p: number) => Math.min(1, Math.max(0, p));
+
+/** Lands and bounces twice, the way a dropped ball settles. */
+function bounceOut(p: number): number {
+  const n = 7.5625;
+  const d = 2.75;
+  if (p < 1 / d) return n * p * p;
+  if (p < 2 / d) return n * (p - 1.5 / d) ** 2 + 0.75;
+  if (p < 2.5 / d) return n * (p - 2.25 / d) ** 2 + 0.9375;
+  return n * (p - 2.625 / d) ** 2 + 0.984375;
+}
+
+/**
+ * How far along an animation is at `progress` of its time, eased: entrances slow down as they
+ * arrive, exits speed up as they go, a bounce entrance bounces. Opacity of a bounce comes in
+ * over its first third, so it doesn't flicker as it lands.
+ */
+function eased(spec: AnimationSpec, progress: number, context: PoseContext): number {
+  if (spec.kind === 'exit') return easeIn(progress);
+  return spec.effect === 'bounce' && !context.reducedMotion
+    ? bounceOut(progress)
+    : easeOut(progress);
+}
+
+/** The pose `progress` of the way through an entrance or exit (0 to 1, not eased). */
+export function animationPose(
+  spec: AnimationSpec,
+  rect: Pick<Rect, 'x' | 'y' | 'width' | 'height'>,
+  progress: number,
+  context: PoseContext,
+): Pose {
+  const edge = edgePose(spec, rect, context);
+  const amount = eased(spec, progress, context);
+  if (spec.kind === 'exit') return between(REST, edge, amount);
+  const pose = between(edge, REST, amount);
+  if (spec.effect === 'bounce' && !context.reducedMotion)
+    return { ...pose, opacity: clamp(progress * 3) };
+  return pose;
+}
 
 /** The object's text parts that enter one after another ("points appear one by one"). */
 export function textParts(element: HTMLElement): HTMLElement[] {
@@ -121,43 +216,55 @@ export function poseAt(object: CourseObject, t: number, context: PoseContext, pa
     if (applies) {
       const delay = byParagraph && part !== undefined ? partDelay(byParagraph, part) : 0;
       const progress = clamp((t - startMs - delay) / entrance.durationMs);
-      if (progress < 1) pose = between(edgePose(entrance, rect, context), REST, easeOut(progress));
+      if (progress < 1) pose = animationPose(entrance, rect, progress, context);
     }
   }
   if (exit && endMs !== null && part === undefined) {
     const from = Math.max(startMs, endMs - exit.durationMs);
-    if (t >= from)
-      pose = between(
-        REST,
-        edgePose(exit, rect, context),
-        easeIn(clamp((t - from) / exit.durationMs)),
-      );
+    if (t >= from) pose = animationPose(exit, rect, clamp((t - from) / exit.durationMs), context);
   }
   return pose;
 }
 
 function transform(pose: Pose, rotation: number | undefined): string {
-  const turn = rotation ? ` rotate(${rotation}deg)` : '';
-  return pose.dx || pose.dy ? `translate(${pose.dx}px, ${pose.dy}px)${turn}` : turn.trim();
+  const parts: string[] = [];
+  if (pose.dx || pose.dy) parts.push(`translate(${pose.dx}px, ${pose.dy}px)`);
+  if (rotation) parts.push(`rotate(${rotation}deg)`);
+  if (pose.turn) parts.push(`perspective(800px) rotateY(${pose.turn}deg)`);
+  if (pose.scale !== 1) parts.push(`scale(${pose.scale})`);
+  return parts.join(' ');
 }
 
-/** Shows the object as it is at `t` (the editor's playhead). */
+/** A wipe's or split's cut, as CSS; nothing when the whole object shows. */
+function clipPath(pose: Pose): string {
+  if (pose.clip.every((side) => side === 0)) return '';
+  return `inset(${pose.clip.map((side) => `${Math.round(side * 1000) / 10}%`).join(' ')})`;
+}
+
+/**
+ * Shows the object as it is at `t` (the editor's playhead), `moved` along a motion path that
+ * far (stage R).
+ */
 export function applyPoseAt(
   element: HTMLElement,
   object: CourseObject,
   t: number,
   context: PoseContext,
+  moved: { dx: number; dy: number } = { dx: 0, dy: 0 },
 ): void {
   const pose = poseAt(object, t, context);
   const rotation = resolveGeometry(object.geometry, context.language).rotation;
   element.hidden = !pose.visible;
   element.style.opacity = pose.visible ? String(pose.opacity) : '';
   element.style.transform = transform(pose, rotation);
+  element.style.clipPath = clipPath(pose);
+  element.style.translate = moved.dx || moved.dy ? `${moved.dx}px ${moved.dy}px` : '';
   if (entranceOf(object)?.byParagraph) {
     textParts(element).forEach((part, index) => {
       const partPose = poseAt(object, t, context, index);
       part.style.opacity = String(partPose.opacity);
       part.style.transform = transform(partPose, undefined);
+      part.style.clipPath = clipPath(partPose);
     });
   }
   // An icon's or illustration's motion, from when it appeared (stage M).
@@ -170,11 +277,44 @@ export function clearPose(element: HTMLElement, object: CourseObject, language: 
   const rotation = resolveGeometry(object.geometry, language).rotation;
   element.style.opacity = '';
   element.style.transform = rotation ? `rotate(${rotation}deg)` : '';
+  element.style.clipPath = '';
+  element.style.translate = '';
   for (const part of textParts(element)) {
     part.style.opacity = '';
     part.style.transform = '';
+    part.style.clipPath = '';
   }
   clearMotion(element);
+}
+
+/** Frames for the Web Animations API: two ends with CSS easing, or a bounce, sampled. */
+function keyframes(
+  spec: AnimationSpec,
+  rect: Pick<Rect, 'x' | 'y' | 'width' | 'height'>,
+  rotation: number | undefined,
+  context: PoseContext,
+): { frames: Keyframe[]; easing: string } {
+  // Only wipes and splits cut the object, so nothing else is clipped while it animates.
+  const cuts = spec.effect === 'wipe' || spec.effect === 'split';
+  const frame = (pose: Pose): Keyframe => ({
+    opacity: pose.opacity,
+    transform: transform(pose, rotation) || 'none',
+    ...(cuts ? { clipPath: clipPath(pose) || 'inset(0%)' } : {}),
+  });
+  if (spec.effect === 'bounce' && spec.kind === 'entrance' && !context.reducedMotion) {
+    const steps = 24;
+    return {
+      frames: Array.from({ length: steps + 1 }, (_, index) =>
+        frame(animationPose(spec, rect, index / steps, context)),
+      ),
+      easing: 'linear',
+    };
+  }
+  const edge = frame(edgePose(spec, rect, context));
+  const rest = frame(REST);
+  return spec.kind === 'entrance'
+    ? { frames: [edge, rest], easing: 'ease-out' }
+    : { frames: [rest, edge], easing: 'ease-in' };
 }
 
 /** Plays an entrance or exit with the Web Animations API, where the browser has it. */
@@ -186,30 +326,23 @@ export function playAnimation(
 ): void {
   if (typeof element.animate !== 'function') return;
   const rect = resolveGeometry(object.geometry, context.language);
-  const edge = edgePose(spec, rect, context);
-  const frame = (pose: Pose, rotation?: number) => ({
-    opacity: pose.opacity,
-    transform: transform(pose, rotation) || 'none',
-  });
   if (spec.kind === 'entrance' && spec.byParagraph) {
     const parts = spec.byParagraph;
+    const { frames, easing } = keyframes(spec, rect, undefined, context);
     textParts(element).forEach((part, index) => {
-      part.animate([frame(edge), frame(REST)], {
+      part.animate(frames, {
         duration: spec.durationMs,
         delay: partDelay(parts, index),
-        easing: 'ease-out',
+        easing,
         fill: 'backwards',
       });
     });
     return;
   }
-  const keyframes =
-    spec.kind === 'entrance'
-      ? [frame(edge, rect.rotation), frame(REST, rect.rotation)]
-      : [frame(REST, rect.rotation), frame(edge, rect.rotation)];
-  element.animate(keyframes, {
+  const { frames, easing } = keyframes(spec, rect, rect.rotation, context);
+  element.animate(frames, {
     duration: spec.durationMs,
-    easing: spec.kind === 'entrance' ? 'ease-out' : 'ease-in',
+    easing,
     fill: spec.kind === 'entrance' ? 'backwards' : 'forwards',
   });
 }

@@ -13,9 +13,13 @@ import {
   OUTLINE_VERSION,
   type Outline,
   type OutlineLayer,
+  type OutlinePath,
+  type OutlinePathPart,
   type OutlinePoint,
   type OutlineSlide,
   type OutlineText,
+  PATH_PARTS,
+  PATH_TOWARDS,
   PRESET_IDS,
   ROLE_IDS,
 } from './format';
@@ -74,6 +78,8 @@ export interface PlannedOutlineSlide {
   texts: PlannedOutlineText[];
   /** Set when the outline shows or hides the course background and that is a change. */
   hideBackground?: boolean;
+  /** Set when the outline changes how the slide comes in (stage R). */
+  transition?: 'fade' | 'none';
 }
 
 export interface OutlinePlan {
@@ -211,6 +217,12 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       slide.hideBackground !== (course.slide(slideId).get('hideBackground') === true)
         ? { hideBackground: slide.hideBackground }
         : {};
+    const fades = course.slide(slideId).get('transition') !== undefined;
+    const transition =
+      (slide.transition === 'fade' || slide.transition === 'none') &&
+      (slide.transition === 'fade') !== fades
+        ? { transition: slide.transition }
+        : {};
     plan.slides.push({
       place,
       slideId,
@@ -218,6 +230,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       outline: slide,
       texts,
       ...hideBackground,
+      ...transition,
     });
   });
   return plan;
@@ -244,7 +257,10 @@ function unchanged(
 export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
   return plan.slides.filter(
     (slide) =>
-      slide.layout !== 'custom' || slide.texts.length > 0 || slide.hideBackground !== undefined,
+      slide.layout !== 'custom' ||
+      slide.texts.length > 0 ||
+      slide.hideBackground !== undefined ||
+      slide.transition !== undefined,
   );
 }
 
@@ -274,6 +290,54 @@ function isText(value: unknown): value is OutlineText {
     typeof (value as OutlineText).en === 'string' &&
     typeof (value as OutlineText).ar === 'string'
   );
+}
+
+/** Stage R: what moves, along what, towards which side, and how far. */
+function checkPaths(
+  slide: OutlineSlide,
+  at: string,
+  place: number,
+  problem: (text: string, slide?: number) => void,
+): void {
+  if (slide.paths === undefined) return;
+  if (!Array.isArray(slide.paths)) {
+    problem(`${at}: "paths" must be a list.`, place);
+    return;
+  }
+  if (slide.layout === 'custom' && slide.paths.length > 0) {
+    problem(
+      `${at}: "paths" work with a layout, not "custom". Choose a layout, or leave "paths" out.`,
+      place,
+    );
+    return;
+  }
+  if (slide.paths.length > 3) {
+    problem(`${at}: at most 3 "paths"; there are ${slide.paths.length}.`, place);
+  }
+  slide.paths.forEach((raw, index) => {
+    const label = `${at}, path ${index + 1}`;
+    const path = (raw ?? {}) as Partial<OutlinePath>;
+    if (!PATH_PARTS.includes(path.part as OutlinePathPart)) {
+      problem(`${label}: "part" must be one of: ${list(PATH_PARTS)}.`, place);
+    } else {
+      const has =
+        path.part === 'title'
+          ? !!slide.title
+          : path.part === 'points'
+            ? !!slide.points?.length
+            : !!slide.illustration;
+      if (!has) problem(`${label}: the slide has no ${quote(path.part as string)} to move.`, place);
+    }
+    if (path.shape !== 'line' && path.shape !== 'arc') {
+      problem(`${label}: "shape" must be "line" or "arc".`, place);
+    }
+    if (!PATH_TOWARDS.includes(path.toward as OutlinePath['toward'])) {
+      problem(`${label}: "toward" must be one of: ${list(PATH_TOWARDS)}.`, place);
+    }
+    if (path.distance !== undefined && path.distance !== 'short' && path.distance !== 'long') {
+      problem(`${label}: "distance" must be "short" or "long".`, place);
+    }
+  });
 }
 
 function checkSlide(
@@ -366,6 +430,14 @@ function checkSlide(
   if (slide.hideBackground !== undefined && typeof slide.hideBackground !== 'boolean') {
     problem(`${at}: "hideBackground" must be true or false.`, place);
   }
+  if (
+    slide.transition !== undefined &&
+    slide.transition !== 'fade' &&
+    slide.transition !== 'none'
+  ) {
+    problem(`${at}: "transition" must be "fade" or "none".`, place);
+  }
+  checkPaths(slide, at, place, problem);
   const checkPoint = (point: OutlinePoint, label: string) => {
     if (!isText(point)) {
       problem(`${at}, ${label}: each point must have "en" and "ar", each a string.`, place);

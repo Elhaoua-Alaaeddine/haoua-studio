@@ -16,9 +16,12 @@ import {
   OUTLINE_VERSION,
   type Outline,
   type OutlineLayer,
+  type OutlinePath,
   type OutlinePoint,
   type OutlineSlide,
   type OutlineText,
+  PATH_DISTANCE,
+  PATH_PARTS,
 } from './format';
 import { findSpan } from './verbatim';
 
@@ -45,6 +48,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         kind: slide.kind,
         layout: 'custom',
         ...(slide.hideBackground ? { hideBackground: true } : {}),
+        ...(slide.transition ? { transition: 'fade' as const } : {}),
       };
       if (slide.kind !== 'content') return { ...base, script };
       const role = (layerId: string, objectId: string) =>
@@ -110,6 +114,29 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           },
         ];
       });
+      // Stage R: the first path of each part, by side and distance.
+      const paths = PATH_PARTS.flatMap((part): OutlinePath[] => {
+        const roles = part === 'points' ? ['points', 'point'] : [part];
+        const path = slide.base.objects.find((object) =>
+          roles.includes(role(slide.base.id, object.id)),
+        );
+        const first = slide.base.objects
+          .filter((object) => roles.includes(role(slide.base.id, object.id)))
+          .flatMap((object) => object.paths ?? [])[0];
+        if (!path || !first) return [];
+        const across = Math.abs(first.dx) >= Math.abs(first.dy);
+        const length = Math.hypot(first.dx, first.dy) * (1280 / current.settings.stage.width);
+        return [
+          {
+            part,
+            shape: first.shape,
+            toward: across ? (first.dx < 0 ? 'start' : 'end') : first.dy < 0 ? 'top' : 'bottom',
+            ...(length > (PATH_DISTANCE.short + PATH_DISTANCE.long) / 2
+              ? { distance: 'long' as const }
+              : {}),
+          },
+        ];
+      });
       return {
         ...base,
         layout: layoutId,
@@ -122,6 +149,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(Object.keys(animation).length ? { animation } : {}),
         ...(narration ? { narration: true } : {}),
         ...(layers.length ? { layers } : {}),
+        ...(paths.length ? { paths } : {}),
         script,
       };
     }),

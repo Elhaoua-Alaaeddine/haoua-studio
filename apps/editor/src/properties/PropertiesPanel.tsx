@@ -23,6 +23,7 @@ import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
+import { PathFields } from './PathFields';
 import { StateFields } from './StateFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
@@ -108,7 +109,55 @@ function SlideProperties({ slideId }: { slideId: string }) {
         checked={slide.hideBackground === true}
         onChange={(hide) => commit(() => course.setHideBackground(slideId, hide))}
       />
+      <TransitionField slideId={slideId} />
     </FieldGroup>
+  );
+}
+
+/** How the slide comes in after the one before (stage R): no transition, or a fade. */
+function TransitionField({ slideId }: { slideId: string }) {
+  const { current, course, commit } = useEditor();
+  const id = useId();
+  const transition = current.slides.find((s) => s.id === slideId)?.transition;
+  return (
+    <div className="grid gap-2">
+      <label htmlFor={id} className="grid gap-1 text-xs">
+        <span className="text-muted-foreground">{t('transition.label')}</span>
+        <NativeSelect
+          id={id}
+          value={transition?.effect ?? 'none'}
+          onChange={(event) =>
+            commit(() =>
+              course.setSlideTransition(
+                slideId,
+                event.target.value === 'fade' ? { effect: 'fade', durationMs: 500 } : null,
+              ),
+            )
+          }
+        >
+          <option value="none">{t('transition.none')}</option>
+          <option value="fade">{t('transition.fade')}</option>
+        </NativeSelect>
+      </label>
+      {transition && (
+        <NumberField
+          label={t('transition.duration')}
+          unit="s"
+          min={0.1}
+          max={5}
+          value={transition.durationMs / 1000}
+          onCommit={(value) =>
+            value !== null &&
+            commit(() =>
+              course.setSlideTransition(slideId, {
+                ...transition,
+                durationMs: Math.round(value * 1000),
+              }),
+            )
+          }
+        />
+      )}
+    </div>
   );
 }
 
@@ -392,6 +441,8 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
       </FieldGroup>
 
       <AnimationFields object={object} address={address} />
+      {/* Paths need triggers, which the course background has none of. */}
+      {address.slideId !== BACKGROUND_ID && <PathFields object={object} address={address} />}
 
       <FieldGroup title={t('props.visibility')}>
         <CheckboxField

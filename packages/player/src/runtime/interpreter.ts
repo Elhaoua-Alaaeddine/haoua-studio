@@ -31,7 +31,9 @@ export type Effect =
   /** A question was submitted: report the interaction. */
   | { type: 'answered'; slideId: string; choiceId: string; correct: boolean }
   /** Results were submitted: report score and Passed/Failed. */
-  | { type: 'resultsSubmitted'; score: number; passed: boolean };
+  | { type: 'resultsSubmitted'; score: number; passed: boolean }
+  /** An object moves along one of its motion paths (stage R). */
+  | { type: 'movePath'; objectId: string; pathId: string };
 
 export interface DispatchResult {
   state: PlayerState;
@@ -238,6 +240,11 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
         stateChanged: { objectId: action.objectId, state: action.state },
       };
     }
+    case 'movePath':
+      return {
+        state,
+        effects: [{ type: 'movePath', objectId: action.objectId, pathId: action.pathId }],
+      };
     case 'submitAnswer': {
       const slide = currentSlide(course, state);
       const graded = slide ? submitAnswer(state.quiz, slide) : null;

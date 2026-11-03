@@ -108,7 +108,7 @@ describe('entrances and exits', () => {
 
   it('without movement when the learner asks for reduced motion: a fade instead', () => {
     const rect = { x: 100, y: 50, width: 200, height: 100 };
-    expect(edgePose(fly, rect, { ...context, reducedMotion: true })).toEqual({
+    expect(edgePose(fly, rect, { ...context, reducedMotion: true })).toMatchObject({
       visible: true,
       opacity: 0,
       dx: 0,
@@ -123,7 +123,12 @@ describe('entrances and exits', () => {
     ]);
     expect(poseAt(object, 500, context).visible).toBe(false);
     expect(poseAt(object, 1500, context).opacity).toBeCloseTo(0.75);
-    expect(poseAt(object, 2500, context)).toEqual({ visible: true, opacity: 1, dx: 0, dy: 0 });
+    expect(poseAt(object, 2500, context)).toMatchObject({
+      visible: true,
+      opacity: 1,
+      dx: 0,
+      dy: 0,
+    });
     expect(poseAt(object, 3500, context).dy).toBeCloseTo(-10);
     expect(poseAt(object, 4000, context).visible).toBe(false);
   });

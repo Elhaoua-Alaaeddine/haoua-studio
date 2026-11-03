@@ -4,6 +4,7 @@ import {
   type ComparisonOperator,
   type Condition,
   type Course,
+  type CourseObject,
   LANGUAGES,
   type LastingState,
   type Slide,
@@ -31,6 +32,7 @@ const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
   ['showObject', 'triggerEditor.showObject'],
   ['hideObject', 'triggerEditor.hideObject'],
   ['changeState', 'triggerEditor.changeState'],
+  ['movePath', 'triggerEditor.movePath'],
   ['setVariable', 'triggerEditor.setVariable'],
   ['submitAnswer', 'triggerEditor.submitAnswer'],
   ['submitResults', 'triggerEditor.submitResults'],
@@ -128,6 +130,15 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
         return { type, objectId: objects[0]?.object.id ?? '' };
       case 'changeState':
         return { type, objectId: objects[0]?.object.id ?? '', state: 'disabled' };
+      case 'movePath': {
+        // The first object that has a path, and its first path.
+        const mover = objects.find(({ object }) => object.paths?.length);
+        return {
+          type,
+          objectId: mover?.object.id ?? '',
+          pathId: mover?.object.paths?.[0]?.id ?? '',
+        };
+      }
       case 'setVariable': {
         const variable = ownVariables[0];
         return {
@@ -326,7 +337,7 @@ interface ActionRowProps {
   action: Action;
   slide: Slide;
   course: Course;
-  objects: Array<{ id: string; name: string }>;
+  objects: Array<Pick<CourseObject, 'id' | 'name' | 'paths'>>;
   onType(type: ActionType): void;
   onChange(action: Action): void;
   onRemove(): void;
@@ -480,6 +491,44 @@ function ActionDetails({
           ))}
         </NativeSelect>
       );
+    case 'movePath': {
+      const movers = objects.filter((object) => object.paths?.length);
+      if (movers.length === 0)
+        return <p className="text-muted-foreground text-xs">{t('triggerEditor.noPaths')}</p>;
+      const paths = objects.find((object) => object.id === action.objectId)?.paths ?? [];
+      return (
+        <div className="grid gap-1">
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.whichObject', { number })}
+            value={action.objectId}
+            onChange={(e) => {
+              const objectId = e.target.value;
+              const first = movers.find((object) => object.id === objectId)?.paths?.[0]?.id ?? '';
+              onChange({ ...action, objectId, pathId: first });
+            }}
+          >
+            {movers.map((object) => (
+              <option key={object.id} value={object.id}>
+                {object.name}
+              </option>
+            ))}
+          </NativeSelect>
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.whichPath', { number })}
+            value={action.pathId}
+            onChange={(e) => onChange({ ...action, pathId: e.target.value })}
+          >
+            {paths.map((path) => (
+              <option key={path.id} value={path.id}>
+                {path.name}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      );
+    }
     case 'changeState':
       return (
         <div className="grid gap-1">

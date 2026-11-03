@@ -22,6 +22,7 @@ import { fitStage } from './render/fit';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
 import { fontStack } from './render/objects';
+import { type Offset, pathOffset } from './render/paths';
 import { updateVariables } from './render/rich-text';
 import {
   controls,
@@ -105,6 +106,9 @@ export class Player {
   private readonly onTimeline = new Set<string>();
   /** Icons and illustrations whose motion is running: they show, on a shown layer. */
   private readonly moving = new Set<string>();
+  /** Objects moved along a motion path (stage R), and the path each rests at the end of. */
+  private readonly moved = new Map<string, string>();
+  private readonly pathAnimations = new Map<string, Animation>();
   /** When each running timeline started, by `Date.now()`. */
   private readonly startedAt = new Map<string, number>();
   /** Each running timeline's voiceovers. */
@@ -330,7 +334,7 @@ export class Player {
     if (next === previous) return;
     this.state = next;
     if (next.slideIndex !== previous.slideIndex) {
-      this.render();
+      this.render(new Map(), true);
     } else if (next.language !== previous.language) {
       // The same slide in the other language carries on from the segment being heard.
       const from = this.positionsInFor(previous, next.language);
@@ -357,6 +361,8 @@ export class Player {
     if (effect.type === 'openUrl') {
       const open = this.options.openUrl ?? ((url) => window.open(url, '_blank', 'noopener'));
       open(effect.url);
+    } else if (effect.type === 'movePath') {
+      this.movePath(effect.objectId, effect.pathId);
     } else {
       this.lms?.report(effect, this.state);
     }
@@ -400,14 +406,26 @@ export class Player {
     return type && value !== undefined ? { type, value } : undefined;
   }
 
-  private render(from: ReadonlyMap<string, number> = new Map()): void {
+  /**
+   * Draws the current slide. `entering` is a move to another slide: its transition plays over
+   * the slide before, and the objects moved on that slide are back in their places. Otherwise
+   * (a language switch) moved objects stay at the ends of their paths.
+   */
+  private render(from: ReadonlyMap<string, number> = new Map(), entering = false): void {
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
     const slide = this.course.slides[this.state.slideIndex];
+    const before = entering ? this.view?.element : undefined;
     this.view = slide ? renderSlide(slide, this.context(), this.course.background) : undefined;
     this.watchStates(slide);
     this.pausedAt = null;
+    for (const animation of this.pathAnimations.values()) animation.cancel();
+    this.pathAnimations.clear();
+    if (entering) this.moved.clear();
+    else this.restoreMoves();
     this.stage.replaceChildren(...(this.view ? [this.view.element] : []));
+    if (before && slide?.transition && this.view)
+      this.fadeIn(this.view.element, before, slide.transition.durationMs);
     this.moving.clear();
     this.syncVisibility();
     this.fit();
@@ -542,6 +560,75 @@ export class Player {
     const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
     at(duration, () => this.dispatch({ type: 'timelineEnd', layerId }));
     this.timelines.set(layerId, timers);
+  }
+
+  // Motion paths and transitions (stage R, ADR 0022) -----------------------------------------
+
+  /**
+   * Moves an object along one of its paths, from its own place to the path's end, where it
+   * stays. With reduced motion it is at the end at once.
+   */
+  private movePath(objectId: string, pathId: string): void {
+    const object = this.objectOnSlide(objectId);
+    const path = object?.paths?.find((candidate) => candidate.id === pathId);
+    const element = this.view?.objects.get(objectId);
+    if (!object || !path || !element) return;
+    this.moved.set(objectId, pathId);
+    const { language } = this.state;
+    const reduced = this.poseContext().reducedMotion;
+    const css = (offset: Offset) => `${offset.dx}px ${offset.dy}px`;
+    element.style.translate = css(pathOffset(object, path, path.durationMs, language, reduced));
+    this.pathAnimations.get(objectId)?.cancel();
+    this.pathAnimations.delete(objectId);
+    if (reduced || typeof element.animate !== 'function') return;
+    // Sampled, so an arc curves and the path's easing applies as on the editor's playhead.
+    const steps = 24;
+    const frames = Array.from({ length: steps + 1 }, (_, index) => ({
+      translate: css(pathOffset(object, path, (path.durationMs * index) / steps, language, false)),
+    }));
+    const animation = element.animate(frames, { duration: path.durationMs, easing: 'linear' });
+    // A move cut short by another, or by leaving the slide, is no failure.
+    void animation.finished?.catch(() => undefined);
+    this.pathAnimations.set(objectId, animation);
+  }
+
+  /** After a language switch, moved objects are at the ends of their paths in that language. */
+  private restoreMoves(): void {
+    for (const [objectId, pathId] of this.moved) {
+      const object = this.objectOnSlide(objectId);
+      const path = object?.paths?.find((candidate) => candidate.id === pathId);
+      const element = this.view?.objects.get(objectId);
+      if (!object || !path || !element) continue;
+      const end = pathOffset(object, path, path.durationMs, this.state.language, true);
+      element.style.translate = `${end.dx}px ${end.dy}px`;
+    }
+  }
+
+  private objectOnSlide(objectId: string): CourseObject | undefined {
+    const slide = this.course.slides[this.state.slideIndex];
+    return slide
+      ? [slide.base, ...slide.layers]
+          .flatMap((layer) => layer.objects)
+          .find((o) => o.id === objectId)
+      : undefined;
+  }
+
+  /**
+   * A fade transition: the new slide fades in over the one before, which can't be used
+   * meanwhile and goes when the fade ends. It isn't movement, so reduced motion keeps it.
+   */
+  private fadeIn(slide: HTMLElement, before: HTMLElement, durationMs: number): void {
+    if (typeof slide.animate !== 'function' || durationMs <= 0) return;
+    before.inert = true;
+    before.setAttribute('aria-hidden', 'true');
+    this.stage.insertBefore(before, slide);
+    const fade = slide.animate([{ opacity: 0 }, { opacity: 1 }], {
+      duration: durationMs,
+      easing: 'ease-out',
+    });
+    const done = () => before.remove();
+    fade.addEventListener('finish', done);
+    fade.addEventListener('cancel', done);
   }
 
   // Voiceovers and captions (stage N, ADR 0020) -----------------------------------------------

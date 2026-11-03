@@ -1,6 +1,7 @@
 import type { IconGlyph, RichText } from '@haoua/course-format';
 import { DEFAULT_PALETTE, plainText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import { checkCourse } from '../check';
 import { toCourseJson } from '../export';
 import { readContent } from '../read';
 import { newTestCourse } from '../test-utils';
@@ -339,6 +340,60 @@ describe('building from an outline', () => {
     const content = readContent(course.object(slideId, base, box));
     expect(plainText(content.ar)).toBe('تحقّقْ من المُرسِل.');
     expect(course.objectIds(slideId, base)).toEqual([box]);
+  });
+
+  it('moves parts along paths when the timeline starts, mirrored in Arabic, and fades the slide in', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titlePointsIllustration',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+      illustration: 'placeholder-idea',
+      paths: [{ part: 'illustration', shape: 'arc', toward: 'start', distance: 'long' }],
+      transition: 'fade',
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const picture = slide?.base.objects.find((o) => o.type === 'illustration');
+    expect(picture?.paths).toMatchObject([{ shape: 'arc', dx: -400, dy: 0, mirror: true }]);
+    expect(slide?.base.triggers).toContainEqual(
+      expect.objectContaining({
+        event: { type: 'timelineStart' },
+        actions: [{ type: 'movePath', objectId: picture?.id, pathId: picture?.paths?.[0]?.id }],
+      }),
+    );
+    expect(slide?.transition).toEqual({ effect: 'fade', durationMs: 500 });
+    // Built again, the old path and its trigger go: nothing is left pointing at nothing.
+    applyOutline(course, planOutline(value, context), assets);
+    expect(checkCourse(toCourseJson(doc)).filter((i) => i.code === 'brokenTrigger')).toEqual([]);
+    // Exported as named, never in pixels.
+    const exported = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(exported?.paths).toEqual([
+      { part: 'illustration', shape: 'arc', toward: 'start', distance: 'long' },
+    ]);
+    expect(exported?.transition).toBe('fade');
+  });
+
+  it('says what is wrong with a path', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        paths: [{ part: 'illustration', shape: 'zigzag', toward: 'left' }],
+        transition: 'dissolve',
+      }),
+      context,
+    );
+    expect(plan.problems.map((p) => p.text)).toEqual([
+      'Slide 1: "transition" must be "fade" or "none".',
+      'Slide 1, path 1: the slide has no "illustration" to move.',
+      'Slide 1, path 1: "shape" must be "line" or "arc".',
+      'Slide 1, path 1: "toward" must be one of: "start", "end", "top", "bottom".',
+    ]);
   });
 
   it('hides the course background on a slide, and exports it hidden', () => {

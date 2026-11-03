@@ -21,6 +21,7 @@ import {
   type ShapeKind,
   type Slide,
   type SlideKind,
+  type SlideTransition,
   type Trigger,
   type Variable,
   type VariableType,
@@ -34,6 +35,7 @@ import { readDetails, resolveDetails } from './details';
 import { readLocalized } from './localized';
 import { orderedIds } from './order';
 import { readPalette } from './palette';
+import { readPaths, readTransition } from './paths';
 import { readLogos } from './profile';
 import { readContent, readGeometry, readMedia, readTextDirection } from './read';
 import {
@@ -312,6 +314,9 @@ function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
       ? { question: readQuestion(question, [base, ...layers]) }
       : {}),
     ...(slide.get('hideBackground') === true ? { hideBackground: true } : {}),
+    ...(readTransition(slide.get('transition'))
+      ? { transition: readTransition(slide.get('transition')) as SlideTransition }
+      : {}),
     ...(kind === 'result' && result && typeof result === 'object'
       ? { result: plain(result as ResultSettings) }
       : {}),
@@ -416,6 +421,7 @@ function readObject(object: YEntity): CourseObject[] {
         }
       : {}),
     ...readStartsWith(object.get('startsWith')),
+    ...(readPaths(object.get('paths')).length ? { paths: readPaths(object.get('paths')) } : {}),
   };
   const shape = (
     getString(object, 'shape', 'rectangle') === 'ellipse' ? 'ellipse' : 'rectangle'

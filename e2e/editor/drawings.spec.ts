@@ -36,7 +36,7 @@ test('an icon is found by what it shows, recoloured by a role, and set moving', 
   // Decorative to start with: most icons sit beside text that says the same.
   await expect(side(page).getByLabel('Decorative')).toBeChecked();
 
-  const motion = side(page).getByRole('group', { name: 'Motion' }).last();
+  const motion = side(page).getByRole('group', { name: 'Motion', exact: true }).last();
   await motion.getByLabel('Movement').selectOption({ label: 'Sway' });
   await expect(motion.getByLabel('Keep repeating while it shows')).toBeChecked();
   // A swap asks which icon it turns into.
@@ -93,7 +93,7 @@ test('the playhead shows an icon’s motion on the stage', async ({ page }) => {
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
   await insertIcon(page, 'gear', 'Gear');
   await side(page)
-    .getByRole('group', { name: 'Motion' })
+    .getByRole('group', { name: 'Motion', exact: true })
     .last()
     .getByLabel('Movement')
     .selectOption({ label: 'Pulse' });

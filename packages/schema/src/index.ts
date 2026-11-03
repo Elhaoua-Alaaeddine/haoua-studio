@@ -16,6 +16,7 @@ export * from './order';
 export * from './origins';
 export * from './outline';
 export * from './palette';
+export * from './paths';
 export * from './profile';
 export * from './read';
 export * from './recording-import';

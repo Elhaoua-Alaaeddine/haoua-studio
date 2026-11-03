@@ -1,8 +1,10 @@
 import {
+  ANIMATION_EFFECTS,
   type AnimationDirection,
   type AnimationEffect,
   type AnimationSpec,
   type CourseObject,
+  DIRECTED_EFFECTS,
   plainText,
 } from '@haoua/course-format';
 import {
@@ -17,8 +19,17 @@ import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 
-const EFFECTS: AnimationEffect[] = ['fade', 'fly', 'float'];
 const DIRECTIONS: AnimationDirection[] = ['start', 'end', 'top', 'bottom'];
+/** A split opens sideways (`start`) or up and down (`top`), the same in both languages. */
+const SPLITS = ['start', 'top'] as const;
+
+/** Where an effect starts from when it is picked. */
+function directionFor(effect: AnimationEffect, before: AnimationDirection | undefined) {
+  if (effect === 'split') return before === 'top' || before === 'bottom' ? 'top' : 'start';
+  if (before && DIRECTED_EFFECTS.includes(effect)) return before;
+  if (effect === 'fly' || effect === 'wipe') return 'start';
+  return effect === 'bounce' ? 'top' : 'bottom';
+}
 const PRESETS = Object.keys(ANIMATION_PRESETS) as AnimationPreset[];
 
 /**
@@ -157,21 +168,27 @@ function AnimationRow({
               onChange({
                 kind,
                 effect: effect as AnimationEffect,
-                direction: spec?.direction ?? (effect === 'fly' ? 'start' : 'bottom'),
+                // A direction carries over only from an effect that had one.
+                direction: directionFor(
+                  effect as AnimationEffect,
+                  spec && (DIRECTED_EFFECTS.includes(spec.effect) || spec.effect === 'split')
+                    ? spec.direction
+                    : undefined,
+                ),
                 durationMs: spec?.durationMs ?? 500,
                 ...(spec?.byParagraph ? { byParagraph: spec.byParagraph } : {}),
               });
           }}
         >
           <option value="none">{t('animation.none')}</option>
-          {EFFECTS.map((effect) => (
+          {ANIMATION_EFFECTS.map((effect) => (
             <option key={effect} value={effect}>
               {t(`timeline.effect.${effect}`)}
             </option>
           ))}
         </NativeSelect>
       </label>
-      {spec && spec.effect !== 'fade' && (
+      {spec && DIRECTED_EFFECTS.includes(spec.effect) && (
         <label htmlFor={directionId} className="grid gap-1 text-xs">
           <span className="text-muted-foreground">
             {t(kind === 'entrance' ? 'animation.from' : 'animation.to')}
@@ -186,6 +203,24 @@ function AnimationRow({
             {DIRECTIONS.map((direction) => (
               <option key={direction} value={direction}>
                 {t(`animation.direction.${direction}`)}
+              </option>
+            ))}
+          </NativeSelect>
+        </label>
+      )}
+      {spec?.effect === 'split' && (
+        <label htmlFor={directionId} className="grid gap-1 text-xs">
+          <span className="text-muted-foreground">{t('animation.splitWay')}</span>
+          <NativeSelect
+            id={directionId}
+            value={spec.direction === 'top' || spec.direction === 'bottom' ? 'top' : 'start'}
+            onChange={(event) =>
+              onChange({ ...spec, direction: event.target.value as AnimationDirection })
+            }
+          >
+            {SPLITS.map((direction) => (
+              <option key={direction} value={direction}>
+                {t(`animation.split.${direction}`)}
               </option>
             ))}
           </NativeSelect>

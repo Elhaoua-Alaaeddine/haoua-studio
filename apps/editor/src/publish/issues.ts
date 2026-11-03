@@ -151,4 +151,5 @@ const BROKEN = {
   slide: 'check.brokenSlide',
   variable: 'check.brokenVariable',
   cuePoint: 'check.brokenCuePoint',
+  path: 'check.brokenPath',
 } as const;

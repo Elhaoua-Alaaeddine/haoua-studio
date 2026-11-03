@@ -6,6 +6,7 @@ import {
   resolveLayerTiming,
   segmentStartMs,
 } from '@haoua/course-format';
+import { timedMoves } from '@haoua/player/render';
 import { Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -529,6 +530,11 @@ export function TimelinePanel() {
           )}
           {rows.map((object) => {
             const { startMs, endMs } = timing(object);
+            // Moves along its paths that the timeline starts (stage R), under its bar.
+            const moves = (layer ? timedMoves(layer) : []).flatMap((move) => {
+              const path = object.paths?.find((p) => p.id === move.pathId);
+              return move.objectId === object.id && path ? [{ ...move, path }] : [];
+            });
             const end = endMs ?? durationMs;
             const picked = selection.includes(object.id);
             const entrance = object.animations.find((spec) => spec.kind === 'entrance');
@@ -634,6 +640,15 @@ export function TimelinePanel() {
                       />
                     ))}
                   </div>
+                  {moves.map(({ path, atMs }) => (
+                    <span
+                      key={`${path.id}-${atMs}`}
+                      data-path-mark={path.id}
+                      title={t('timeline.path', { name: path.name, at: seconds(atMs) })}
+                      className="pointer-events-none absolute bottom-0.5 h-1 rounded-full bg-green-600"
+                      style={{ left: px(atMs), width: Math.max(4, px(path.durationMs)) }}
+                    />
+                  ))}
                 </div>
               </div>
             );

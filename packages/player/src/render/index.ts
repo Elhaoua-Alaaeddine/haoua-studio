@@ -1,6 +1,7 @@
 // The renderers the editor's stage and slide thumbnails share with the player, so what an
 // author sees is what learners get. No runtime, no LMS.
 export {
+  animationPose,
   applyPoseAt,
   clearPose,
   edgePose,
@@ -23,6 +24,20 @@ export {
   playMotion,
 } from './motion';
 export { fontStack, type RenderContext, renderObject } from './objects';
+export {
+  controlPoint,
+  easePath,
+  movedAt,
+  type Offset,
+  pathIn,
+  pathMirrored,
+  pathOffset,
+  pathOrigin,
+  pathPoints,
+  pointOnPath,
+  type TimedMove,
+  timedMoves,
+} from './paths';
 export { renderRichText, type TextContext, updateVariables } from './rich-text';
 export {
   renderSlide,

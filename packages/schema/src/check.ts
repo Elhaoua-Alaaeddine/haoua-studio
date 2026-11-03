@@ -195,6 +195,13 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
           if (!objects.has(action.objectId)) missing.push('object');
         } else if (action.type === 'setVariable') {
           if (!variables.has(action.variableId)) missing.push('variable');
+        } else if (action.type === 'movePath') {
+          // Stage R: the object, and its path.
+          const object = [slide.base, ...slide.layers]
+            .flatMap((l) => l.objects)
+            .find((candidate) => candidate.id === action.objectId);
+          if (!object) missing.push('object');
+          else if (!object.paths?.some((path) => path.id === action.pathId)) missing.push('path');
         }
       }
       if (missing.length > 0) {

@@ -1,8 +1,8 @@
-import type {
-  AnimationDirection,
-  AnimationEffect,
-  AnimationSpec,
-  CuePoint,
+import {
+  ANIMATION_EFFECTS,
+  type AnimationDirection,
+  type AnimationSpec,
+  type CuePoint,
 } from '@haoua/course-format';
 import type { Migration } from './migrations';
 
@@ -16,7 +16,6 @@ export const DEFAULT_LAYER_DURATION_MS = 5000;
 /** The shortest timeline: a tenth of a second, so it still has an end to wait for. */
 export const MIN_DURATION_MS = 100;
 
-const EFFECTS: readonly AnimationEffect[] = ['fade', 'fly', 'float'];
 const DIRECTIONS: readonly AnimationDirection[] = ['start', 'end', 'top', 'bottom'];
 
 /** Animations as stored, tolerating what another version wrote: unknown ones are left out. */
@@ -27,7 +26,7 @@ export function readAnimations(value: unknown): AnimationSpec[] {
     if (!item || typeof item !== 'object') continue;
     const spec = item as Record<string, unknown>;
     const kind = spec.kind === 'entrance' || spec.kind === 'exit' ? spec.kind : null;
-    const effect = EFFECTS.find((candidate) => candidate === spec.effect);
+    const effect = ANIMATION_EFFECTS.find((candidate) => candidate === spec.effect);
     if (!kind || !effect) continue;
     const direction = DIRECTIONS.find((candidate) => candidate === spec.direction) ?? 'bottom';
     const durationMs =
@@ -98,8 +97,16 @@ export const ANIMATION_PRESETS = {
     durationMs: 500,
     byParagraph: { stepMs: 700 },
   },
+  // Stage R (ADR 0022).
+  zoomIn: { kind: 'entrance', effect: 'zoom', direction: 'bottom', durationMs: 500 },
+  growIn: { kind: 'entrance', effect: 'grow', direction: 'bottom', durationMs: 500 },
+  wipeFromStart: { kind: 'entrance', effect: 'wipe', direction: 'start', durationMs: 700 },
+  splitOpen: { kind: 'entrance', effect: 'split', direction: 'start', durationMs: 600 },
+  bounceIn: { kind: 'entrance', effect: 'bounce', direction: 'top', durationMs: 1000 },
+  swivelIn: { kind: 'entrance', effect: 'swivel', direction: 'bottom', durationMs: 700 },
   fadeOut: { kind: 'exit', effect: 'fade', direction: 'bottom', durationMs: 500 },
   flyOutToEnd: { kind: 'exit', effect: 'fly', direction: 'end', durationMs: 600 },
+  zoomOut: { kind: 'exit', effect: 'zoom', direction: 'bottom', durationMs: 500 },
 } as const satisfies Record<string, AnimationSpec>;
 
 export type AnimationPreset = keyof typeof ANIMATION_PRESETS;
