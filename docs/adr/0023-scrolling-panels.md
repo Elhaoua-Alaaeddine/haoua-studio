@@ -1,7 +1,7 @@
 # 0023. Scrolling panels and the scrolling policy
 
 Date: 2026-11-03
-Status: Proposed
+Status: Decided (user, 3 Nov 2026, after stage S)
 
 ## Context
 

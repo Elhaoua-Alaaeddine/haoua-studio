@@ -8,7 +8,9 @@ export const EDITOR = 'http://localhost:5176';
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  // No retries, in CI either: a test that passes on a second try hides a flaky test, and
+  // flaky tests teach everyone to ignore red runs (user, 3 Nov).
+  retries: 0,
   // Three browsers at once need memory; more workers made Firefox time out on a 16 GB laptop.
   workers: 2,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',

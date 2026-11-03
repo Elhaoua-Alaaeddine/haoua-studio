@@ -508,3 +508,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Scrolling panels, the end-of-panel event and the scrolling policy template are done (ADR 0023, decision 48 Proposed). A player button whose triggers' conditions don't hold now shows as disabled, so Next can wait for a policy to be read. Schema 10.
   - The outline format and the AI guide have `scrolling`.
   - Manual checks are in "Before team rollout": touch on a tablet, NVDA, the scroll bar in real browsers and Safari, and a native speaker's check of the template's Arabic.
+- **3 Nov 2026 (stage S signed off):**
+  - ADR 0023 and decision 48 are Decided. The template's Arabic title, panel name and button are confirmed; only its instruction text stays on the native-speaker list. Playwright no longer retries failed tests in CI.
