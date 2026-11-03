@@ -5,6 +5,7 @@ import {
   type Layer,
   plainText,
   type RichText,
+  type Slide,
 } from '@haoua/course-format';
 import { textPartsOf } from '../clips';
 import type { CourseDoc } from '../course-doc';
@@ -15,6 +16,7 @@ import {
   OUTLINE_FORMAT,
   OUTLINE_VERSION,
   type Outline,
+  type OutlineCondition,
   type OutlineLayer,
   type OutlinePath,
   type OutlinePoint,
@@ -36,6 +38,9 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
     format: OUTLINE_FORMAT,
     version: OUTLINE_VERSION,
     course: { title: { ...current.title } },
+    ...(current.variables.length
+      ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
+      : {}),
     slides: current.slides.map((slide) => {
       const segments = course.segments(slide.id);
       const script = segments.map((segment) => ({
@@ -154,10 +159,71 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(layers.length ? { layers } : {}),
         ...(paths.length ? { paths } : {}),
         ...scrolling,
+        ...rulesOf(slide, course, current, layers),
         script,
       };
     }),
   };
+}
+
+/** Stage T: the slide's conditions on Next and the layers a variable change opens, by name. */
+function rulesOf(
+  slide: Slide,
+  course: CourseDoc,
+  current: Course,
+  layers: OutlineLayer[],
+): Pick<OutlineSlide, 'next' | 'onVariableChange'> {
+  const variable = (id: string) => current.variables.find((v) => v.id === id)?.name;
+  const layerName = (id: string) => slide.layers.find((l) => l.id === id)?.name;
+  const opener = (buttonId: string) =>
+    slide.base.triggers
+      .filter(
+        (t) =>
+          t.event.type === 'click' &&
+          t.event.target.kind === 'object' &&
+          t.event.target.objectId === buttonId,
+      )
+      .flatMap((t) => t.actions)
+      .find((action) => action.type === 'showLayer');
+  const out: Pick<OutlineSlide, 'next' | 'onVariableChange'> = {};
+  const next = slide.base.triggers.find(
+    (t) =>
+      t.event.type === 'click' &&
+      t.event.target.kind === 'player' &&
+      t.event.target.button === 'next',
+  );
+  if (course.slide(slide.id).get('outlineNext') && next?.conditions.length) {
+    const when = next.conditions.flatMap((condition): OutlineCondition[] => {
+      if (condition.kind === 'state') {
+        const show = opener(condition.objectId);
+        const name = show?.type === 'showLayer' ? layerName(show.layerId) : undefined;
+        return name ? [{ opened: name }] : [];
+      }
+      const name = variable(condition.variableId);
+      return name
+        ? [
+            {
+              variable: name,
+              ...(condition.operator === 'equals' ? {} : { operator: condition.operator }),
+              value: condition.value,
+            },
+          ]
+        : [];
+    });
+    if (when.length)
+      out.next = { ...(next.match === 'any' ? { match: 'any' as const } : {}), when };
+  }
+  const onChange = slide.base.triggers.flatMap((t) => {
+    if (t.event.type !== 'variableChange') return [];
+    const name = variable(t.event.variableId);
+    const show = t.actions.find((a) => a.type === 'showLayer');
+    const layer = show?.type === 'showLayer' ? layerName(show.layerId) : undefined;
+    return name && layer && layers.some((l) => l.name === layer)
+      ? [{ variable: name, show: layer }]
+      : [];
+  });
+  if (onChange.length) out.onVariableChange = onChange;
+  return out;
 }
 
 function texts(content: Record<'en' | 'ar', RichText>): OutlineText {

@@ -98,6 +98,9 @@ export function SlideList() {
     addQuiz(() => addQuestionSlide(course, slideId, type));
   const addResult = () => addQuiz(() => addResultSlide(course, slideId));
   const addReveal = () => selectSlide(commit(() => addRevealSlide(course, slideId)));
+  // Next waits until every point has been opened (stage T).
+  const addRevealAll = () =>
+    selectSlide(commit(() => addRevealSlide(course, slideId, { nextAfterAll: true })));
   const addPolicy = () => selectSlide(commit(() => addPolicySlide(course, slideId)));
   // Phase 1 courses have one result slide (more come in Phase 2).
   const hasResult = slides.some((slide) => slide.kind === 'result');
@@ -180,6 +183,15 @@ export function SlideList() {
               <DropdownMenuItem onSelect={addReveal}>
                 <MousePointerClickIcon aria-hidden="true" />
                 {t('slides.newReveal')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={addRevealAll}>
+                <ListChecksIcon aria-hidden="true" />
+                <span className="grid">
+                  {t('slides.newRevealAll')}
+                  <span className="text-muted-foreground text-xs">
+                    {t('slides.newRevealAllHint')}
+                  </span>
+                </span>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={addPolicy}>
                 <ScrollTextIcon aria-hidden="true" />

@@ -63,4 +63,33 @@ describe('triggers read as sentences', () => {
       ),
     ).toBe('When the learner clicks a deleted object, do nothing yet.');
   });
+  it('reads state conditions, and "or" when any one of them is enough (stage T)', () => {
+    const names = {
+      object: (id: string) => (id === 'b2' ? 'Button 2' : 'Button 3'),
+      layer: () => '',
+      slide: () => '',
+      variable: () => 'Q1 Score',
+      cuePoint: () => '',
+      path: () => '',
+      onLayer: false,
+      language: 'en' as const,
+    };
+    const trigger = {
+      id: 't',
+      enabled: true,
+      event: { type: 'variableChange' as const, variableId: 'q1' },
+      conditions: [
+        { variableId: 'q1', operator: 'greaterThan' as const, value: 50 },
+        { kind: 'state' as const, objectId: 'b2', is: true, state: 'visited' as const },
+        { kind: 'state' as const, objectId: 'b3', is: false, state: 'disabled' as const },
+      ],
+      actions: [{ type: 'jumpToSlide' as const, target: { kind: 'next' as const } }],
+    };
+    expect(describeTrigger(trigger, names)).toBe(
+      'When Q1 Score changes, go to the next slide, only if Q1 Score is more than 50 and Button 2 is Visited and Button 3 is not Disabled.',
+    );
+    expect(describeTrigger({ ...trigger, match: 'any' }, names)).toContain(
+      'only if Q1 Score is more than 50 or Button 2 is Visited or Button 3 is not Disabled.',
+    );
+  });
 });

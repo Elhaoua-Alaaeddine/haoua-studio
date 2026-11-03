@@ -56,7 +56,7 @@ interface TriggerEditorProps {
   /** The layer the trigger belongs to. */
   layerId: string;
   trigger: Trigger;
-  onChange(patch: Partial<Pick<Trigger, 'event' | 'actions' | 'conditions'>>): void;
+  onChange(patch: Partial<Pick<Trigger, 'event' | 'actions' | 'conditions' | 'match'>>): void;
 }
 
 /** Variables a trigger can read: the course's own and the player's built-ins. */
@@ -75,7 +75,8 @@ function defaultValue(type: VariableType): VariableValue {
 
 /**
  * Builds a trigger from dropdowns: when it fires, what it does (one or more actions, in
- * order) and, optionally, only if some variables hold. No IDs are ever typed.
+ * order) and, optionally, only if all or any of some conditions hold: variables, or objects'
+ * states (stage T). No IDs are ever typed.
  */
 export function TriggerEditor({ course, slide, layerId, trigger, onChange }: TriggerEditorProps) {
   const whenId = useId();
@@ -99,13 +100,17 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
           ? `state:${trigger.event.objectId}`
           : trigger.event.type === 'panelEnd'
             ? `end:${trigger.event.objectId}`
-            : trigger.event.type;
+            : trigger.event.type === 'variableChange'
+              ? `var:${trigger.event.variableId}`
+              : trigger.event.type;
 
   const setEvent = (value: string) => {
     let event: TriggerEvent;
     if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
     else if (value.startsWith('cue:')) event = { type: 'cuePoint', cuePointId: value.slice(4) };
     else if (value.startsWith('end:')) event = { type: 'panelEnd', objectId: value.slice(4) };
+    else if (value.startsWith('var:'))
+      event = { type: 'variableChange', variableId: value.slice(4) };
     else if (value.startsWith('state:')) {
       const state = trigger.event.type === 'stateChange' ? trigger.event.state : 'visited';
       event = { type: 'stateChange', objectId: value.slice(6), state };
@@ -206,6 +211,15 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
               </option>
             ))}
           </optgroup>
+          {ownVariables.length > 0 && (
+            <optgroup label={t('triggerEditor.variableChanges')}>
+              {ownVariables.map((variable) => (
+                <option key={variable.id} value={`var:${variable.id}`}>
+                  {variableLabel(course, variable.id)}
+                </option>
+              ))}
+            </optgroup>
+          )}
           {objects.some(({ object }) => object.type === 'panel') && (
             <optgroup label={t('triggerEditor.panelEnds')}>
               {objects
@@ -259,72 +273,40 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
 
       <fieldset className="grid gap-2">
         <legend className="mb-1 font-medium text-xs">{t('triggerEditor.onlyIf')}</legend>
-        {trigger.conditions.map((condition, index) => {
-          const type = variables.find((v) => v.id === condition.variableId)?.type ?? 'text';
-          return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no IDs
-            <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1">
-              <div className="grid gap-1">
-                <NativeSelect
-                  className="w-full min-w-0"
-                  aria-label={t('triggerEditor.conditionVariable', { number: index + 1 })}
-                  value={condition.variableId}
-                  onChange={(e) => {
-                    const next = variables.find((v) => v.id === e.target.value);
-                    setCondition(index, {
-                      ...condition,
-                      variableId: e.target.value,
-                      value: defaultValue(next?.type ?? 'text'),
-                    });
-                  }}
-                >
-                  {variables.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {variableLabel(course, v.id)}
-                    </option>
-                  ))}
-                </NativeSelect>
-                <div className="flex gap-1">
-                  <NativeSelect
-                    className="w-full min-w-0"
-                    aria-label={t('triggerEditor.conditionOperator', { number: index + 1 })}
-                    value={condition.operator}
-                    onChange={(e) =>
-                      setCondition(index, {
-                        ...condition,
-                        operator: e.target.value as ComparisonOperator,
-                      })
-                    }
-                  >
-                    {OPERATORS.filter(
-                      ([op]) => type === 'number' || op === 'equals' || op === 'notEquals',
-                    ).map(([op, label]) => (
-                      <option key={op} value={op}>
-                        {t(label)}
-                      </option>
-                    ))}
-                  </NativeSelect>
-                  <ValueInput
-                    label={t('triggerEditor.conditionValue', { number: index + 1 })}
-                    type={type}
-                    value={condition.value}
-                    onChange={(value) => setCondition(index, { ...condition, value })}
-                  />
-                </div>
-              </div>
-              <Button
-                size="icon-sm"
-                variant="ghost"
-                aria-label={t('triggerEditor.removeCondition', { number: index + 1 })}
-                onClick={() =>
-                  onChange({ conditions: trigger.conditions.filter((_, i) => i !== index) })
-                }
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            </div>
-          );
-        })}
+        {trigger.conditions.length > 1 && (
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.match')}
+            value={trigger.match ?? 'all'}
+            onChange={(e) => onChange({ match: e.target.value as 'all' | 'any' })}
+          >
+            <option value="all">{t('triggerEditor.matchAll')}</option>
+            <option value="any">{t('triggerEditor.matchAny')}</option>
+          </NativeSelect>
+        )}
+        {trigger.conditions.map((condition, index) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no IDs
+          <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1">
+            <ConditionRow
+              course={course}
+              number={index + 1}
+              condition={condition}
+              variables={variables}
+              objects={objects.map(({ object }) => object)}
+              onChange={(next) => setCondition(index, next)}
+            />
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('triggerEditor.removeCondition', { number: index + 1 })}
+              onClick={() =>
+                onChange({ conditions: trigger.conditions.filter((_, i) => i !== index) })
+              }
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
+        ))}
         <Button
           size="sm"
           variant="ghost"
@@ -400,6 +382,136 @@ function ActionRow({
       >
         <XIcon aria-hidden="true" />
       </Button>
+    </div>
+  );
+}
+
+/**
+ * One condition, as dropdowns: what it tests (a variable, or an object's state, stage T), how,
+ * and against what. Switching between a variable and an object starts the condition afresh.
+ */
+function ConditionRow({
+  course,
+  number,
+  condition,
+  variables,
+  objects,
+  onChange,
+}: {
+  course: Course;
+  number: number;
+  condition: Condition;
+  variables: Array<{ id: string; type: VariableType }>;
+  objects: Array<Pick<CourseObject, 'id' | 'name'>>;
+  onChange(condition: Condition): void;
+}) {
+  const subject =
+    condition.kind === 'state'
+      ? `object:${condition.objectId}`
+      : `variable:${condition.variableId}`;
+  const pick = (value: string) => {
+    if (value.startsWith('object:')) {
+      const objectId = value.slice(7);
+      onChange(
+        condition.kind === 'state'
+          ? { ...condition, objectId }
+          : { kind: 'state', objectId, is: true, state: 'visited' },
+      );
+      return;
+    }
+    const variableId = value.slice(9);
+    const type = variables.find((v) => v.id === variableId)?.type ?? 'text';
+    onChange({ variableId, operator: 'equals', value: defaultValue(type) });
+  };
+  return (
+    <div className="grid gap-1">
+      <NativeSelect
+        className="w-full min-w-0"
+        aria-label={t('triggerEditor.conditionVariable', { number })}
+        value={subject}
+        onChange={(e) => pick(e.target.value)}
+      >
+        <optgroup label={t('triggerEditor.conditionVariables')}>
+          {variables.map((v) => (
+            <option key={v.id} value={`variable:${v.id}`}>
+              {variableLabel(course, v.id)}
+            </option>
+          ))}
+        </optgroup>
+        {objects.length > 0 && (
+          <optgroup label={t('triggerEditor.conditionStates')}>
+            {objects.map((object) => (
+              <option key={object.id} value={`object:${object.id}`}>
+                {object.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </NativeSelect>
+      {condition.kind === 'state' ? (
+        <div className="flex gap-1">
+          <NativeSelect
+            className="w-full min-w-0"
+            aria-label={t('triggerEditor.conditionOperator', { number })}
+            value={condition.is ? 'is' : 'isNot'}
+            onChange={(e) => onChange({ ...condition, is: e.target.value === 'is' })}
+          >
+            <option value="is">{t('triggerEditor.is')}</option>
+            <option value="isNot">{t('triggerEditor.isNot')}</option>
+          </NativeSelect>
+          <StateSelect
+            label={t('triggerEditor.conditionValue', { number })}
+            value={condition.state}
+            onChange={(state) => onChange({ ...condition, state })}
+          />
+        </div>
+      ) : (
+        <VariableTest
+          number={number}
+          condition={condition}
+          variables={variables}
+          onChange={onChange}
+        />
+      )}
+    </div>
+  );
+}
+
+/** How a variable is compared, and with what. */
+function VariableTest({
+  number,
+  condition,
+  variables,
+  onChange,
+}: {
+  number: number;
+  condition: Exclude<Condition, { kind: 'state' }>;
+  variables: Array<{ id: string; type: VariableType }>;
+  onChange(condition: Condition): void;
+}) {
+  const type = variables.find((v) => v.id === condition.variableId)?.type ?? 'text';
+  return (
+    <div className="flex gap-1">
+      <NativeSelect
+        className="w-full min-w-0"
+        aria-label={t('triggerEditor.conditionOperator', { number })}
+        value={condition.operator}
+        onChange={(e) => onChange({ ...condition, operator: e.target.value as ComparisonOperator })}
+      >
+        {OPERATORS.filter(([op]) => type === 'number' || op === 'equals' || op === 'notEquals').map(
+          ([op, label]) => (
+            <option key={op} value={op}>
+              {t(label)}
+            </option>
+          ),
+        )}
+      </NativeSelect>
+      <ValueInput
+        label={t('triggerEditor.conditionValue', { number })}
+        type={type}
+        value={condition.value}
+        onChange={(value) => onChange({ ...condition, value })}
+      />
     </div>
   );
 }

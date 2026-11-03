@@ -400,6 +400,8 @@ function readTrigger(trigger: YEntity): Trigger {
     enabled: getBoolean(trigger, 'enabled', true),
     event: plain(trigger.get('event') as Trigger['event']),
     conditions: list('conditions'),
+    // Stage T: "any of these"; all of them otherwise, as before.
+    ...(trigger.get('match') === 'any' ? { match: 'any' as const } : {}),
     actions: list('actions'),
   };
 }

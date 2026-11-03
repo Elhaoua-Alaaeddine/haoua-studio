@@ -85,6 +85,8 @@ export function describeEvent(event: TriggerEvent, names: TriggerNames): string 
       return t('triggers.whenCuePoint', { cue: names.cuePoint(event.cuePointId) });
     case 'panelEnd':
       return t('triggers.whenPanelEnd', { object: names.object(event.objectId) });
+    case 'variableChange':
+      return t('triggers.whenVariable', { variable: names.variable(event.variableId) });
     case 'stateChange':
       return t('triggers.whenState', {
         object: names.object(event.objectId),
@@ -172,6 +174,13 @@ const OPERATORS: Record<ComparisonOperator, Parameters<typeof t>[0]> = {
 };
 
 export function describeCondition(condition: Condition, names: TriggerNames): string {
+  // Stage T: "Button 2 is Visited".
+  if (condition.kind === 'state') {
+    return t(condition.is ? 'triggers.stateIs' : 'triggers.stateIsNot', {
+      object: names.object(condition.objectId),
+      state: t(STATE_NAMES[condition.state]),
+    });
+  }
   return t(OPERATORS[condition.operator], {
     variable: names.variable(condition.variableId),
     value: describeValue(condition.value),
@@ -187,5 +196,7 @@ export function describeTrigger(trigger: Trigger, names: TriggerNames): string {
   });
   if (trigger.conditions.length === 0) return `${sentence}${t('triggers.end')}`;
   const conditions = trigger.conditions.map((c) => describeCondition(c, names));
-  return `${sentence}${t('triggers.onlyIf', { conditions: conditions.join(t('triggers.and')) })}${t('triggers.end')}`;
+  // "…and…" when all of them must hold, "…or…" when any one is enough (stage T).
+  const joined = conditions.join(t(trigger.match === 'any' ? 'triggers.or' : 'triggers.and'));
+  return `${sentence}${t('triggers.onlyIf', { conditions: joined })}${t('triggers.end')}`;
 }

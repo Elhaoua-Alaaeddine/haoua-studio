@@ -65,6 +65,13 @@ export interface OutlineSlide {
    * script) that works once they have; without, Next waits for it.
    */
   scrolling?: { confirm?: OutlineText & { source?: string } };
+  /**
+   * Stage T. Next works only when all (or any) of these hold: a reveal layer was opened, or a
+   * course variable has a value. Not with "scrolling", which decides that itself.
+   */
+  next?: { match?: 'all' | 'any'; when: OutlineCondition[] };
+  /** Stage T. A reveal layer opens when a course variable changes. */
+  onVariableChange?: Array<{ variable: string; show: string }>;
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
 }
@@ -87,11 +94,28 @@ export const PATH_TOWARDS = ['start', 'end', 'top', 'bottom'] as const;
 /** How far each distance goes, in px of a 1280 × 720 slide. */
 export const PATH_DISTANCE = { short: 160, long: 400 } as const;
 
+/** A condition by name (stage T): a reveal layer opened, or a variable's value. */
+export type OutlineCondition =
+  | { opened: string }
+  | { variable: string; operator?: OutlineOperator; value: boolean | number | string };
+
+export const OUTLINE_OPERATORS = [
+  'equals',
+  'notEquals',
+  'greaterThan',
+  'greaterOrEqual',
+  'lessThan',
+  'lessOrEqual',
+] as const;
+export type OutlineOperator = (typeof OUTLINE_OPERATORS)[number];
+
 export interface Outline {
   format: typeof OUTLINE_FORMAT;
   version: typeof OUTLINE_VERSION;
   /** Read only: the course's title. */
   course?: { title?: OutlineText };
+  /** Read only (stage T): the course's variables, for "next" and "onVariableChange". */
+  variables?: Array<{ name: string; type: 'boolean' | 'number' | 'text' }>;
   slides: OutlineSlide[];
 }
 

@@ -2,6 +2,7 @@ import type * as Y from 'yjs';
 import { BACKGROUND_MIGRATION } from './background';
 import { AUDIO_MIGRATION } from './clips';
 import { COLOUR_ROLES_MIGRATION } from './colour-roles-migration';
+import { CONDITIONS_MIGRATION } from './conditions';
 import { CLIENT_PROFILES_MIGRATION } from './details';
 import { MIGRATION_ORIGIN } from './origins';
 import { PANELS_MIGRATION } from './panels';
@@ -35,6 +36,7 @@ export const MIGRATIONS: readonly Migration[] = [
   BACKGROUND_MIGRATION,
   PATHS_MIGRATION,
   PANELS_MIGRATION,
+  CONDITIONS_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

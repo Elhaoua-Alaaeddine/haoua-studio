@@ -4,6 +4,7 @@ export * from './check';
 export * from './clipboard';
 export * from './clips';
 export * from './clone';
+export * from './conditions';
 export * from './course-doc';
 export * from './defaults';
 export * from './details';

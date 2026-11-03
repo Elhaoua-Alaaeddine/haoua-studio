@@ -10,9 +10,11 @@ import {
   LAYOUT_IDS,
   LAYOUT_ROOM,
   OUTLINE_FORMAT,
+  OUTLINE_OPERATORS,
   OUTLINE_VERSION,
   type Outline,
   type OutlineLayer,
+  type OutlineOperator,
   type OutlinePath,
   type OutlinePathPart,
   type OutlinePoint,
@@ -87,6 +89,17 @@ export interface PlannedOutlineSlide {
   hideBackground?: boolean;
   /** Set when the outline changes how the slide comes in (stage R). */
   transition?: 'fade' | 'none';
+  /** Stage T: the outline's "next" and "onVariableChange", by variable ID. */
+  rules?: PlannedRules;
+}
+
+export interface PlannedRules {
+  match: 'all' | 'any';
+  next: Array<
+    | { opened: string }
+    | { variableId: string; operator: OutlineOperator; value: boolean | number | string }
+  >;
+  onChange: Array<{ variableId: string; show: string }>;
 }
 
 export interface OutlinePlan {
@@ -238,6 +251,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       texts,
       ...hideBackground,
       ...transition,
+      ...(rulesOf(slide, course) ? { rules: rulesOf(slide, course) as PlannedRules } : {}),
     });
   });
   return plan;
@@ -267,7 +281,8 @@ export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
       slide.layout !== 'custom' ||
       slide.texts.length > 0 ||
       slide.hideBackground !== undefined ||
-      slide.transition !== undefined,
+      slide.transition !== undefined ||
+      slide.rules !== undefined,
   );
 }
 
@@ -297,6 +312,105 @@ function isText(value: unknown): value is OutlineText {
     typeof (value as OutlineText).en === 'string' &&
     typeof (value as OutlineText).ar === 'string'
   );
+}
+
+/** A course variable's ID by name, ignoring case. */
+function variableNamed(course: CourseDoc, name: unknown): string | undefined {
+  if (typeof name !== 'string') return undefined;
+  const wanted = name.trim().toLowerCase();
+  return course.variableIds().find((id) => course.variableName(id).toLowerCase() === wanted);
+}
+
+/** Stage T: the slide's "next" and "onVariableChange" with variable IDs, when it has any. */
+function rulesOf(slide: OutlineSlide, course: CourseDoc): PlannedRules | null {
+  if (!slide.next && !slide.onVariableChange) return null;
+  const next: PlannedRules['next'] = [];
+  for (const condition of slide.next?.when ?? []) {
+    if ('opened' in condition) next.push({ opened: condition.opened });
+    else {
+      const variableId = variableNamed(course, condition.variable);
+      if (variableId)
+        next.push({ variableId, operator: condition.operator ?? 'equals', value: condition.value });
+    }
+  }
+  const onChange = (slide.onVariableChange ?? []).flatMap((rule) => {
+    const variableId = variableNamed(course, rule.variable);
+    return variableId ? [{ variableId, show: rule.show }] : [];
+  });
+  return { match: slide.next?.match === 'any' ? 'any' : 'all', next, onChange };
+}
+
+/** Stage T: conditions on Next and layers opened by a variable, by names the slide has. */
+function checkRules(
+  slide: OutlineSlide,
+  at: string,
+  place: number,
+  context: OutlineContext,
+  problem: (text: string, slide?: number) => void,
+): void {
+  const layerNames = new Set((slide.layers ?? []).map((layer) => layer?.name));
+  const names = context.course.variableIds().map((id) => context.course.variableName(id));
+  const checkVariable = (label: string, name: unknown) => {
+    if (variableNamed(context.course, name)) return;
+    problem(
+      names.length
+        ? `${label}: the course has no variable ${quote(String(name))}. Use one of: ${list(names)}.`
+        : `${label}: the course has no variables yet; leave this out.`,
+      place,
+    );
+  };
+  const checkLayer = (label: string, name: unknown) => {
+    if (!layerNames.has(name as string)) {
+      problem(`${label}: ${quote(String(name))} isn't one of this slide's "layers".`, place);
+    }
+  };
+  if (slide.next !== undefined) {
+    if (slide.scrolling)
+      problem(
+        `${at}: "next" and "scrolling" can't go together; "scrolling" already decides when Next works.`,
+        place,
+      );
+    const next = slide.next as { match?: unknown; when?: unknown };
+    if (next.match !== undefined && next.match !== 'all' && next.match !== 'any') {
+      problem(`${at}: "match" must be "all" or "any".`, place);
+    }
+    if (!Array.isArray(next.when) || next.when.length === 0) {
+      problem(`${at}: "next" needs "when", a list of conditions.`, place);
+    } else {
+      next.when.forEach((raw: unknown, index: number) => {
+        const label = `${at}, next condition ${index + 1}`;
+        const condition = (raw ?? {}) as Record<string, unknown>;
+        if ('opened' in condition) checkLayer(label, condition.opened);
+        else if ('variable' in condition) {
+          checkVariable(label, condition.variable);
+          if (
+            condition.operator !== undefined &&
+            !OUTLINE_OPERATORS.includes(condition.operator as OutlineOperator)
+          ) {
+            problem(`${label}: "operator" must be one of: ${list(OUTLINE_OPERATORS)}.`, place);
+          }
+          if (!['boolean', 'number', 'string'].includes(typeof condition.value)) {
+            problem(`${label}: "value" must be true, false, a number or text.`, place);
+          }
+        } else
+          problem(
+            `${label}: use { "opened": layer name } or { "variable": name, "value": … }.`,
+            place,
+          );
+      });
+    }
+  }
+  if (slide.onVariableChange !== undefined) {
+    if (!Array.isArray(slide.onVariableChange)) {
+      problem(`${at}: "onVariableChange" must be a list.`, place);
+      return;
+    }
+    slide.onVariableChange.forEach((raw, index) => {
+      const label = `${at}, onVariableChange ${index + 1}`;
+      checkVariable(label, raw?.variable);
+      checkLayer(label, raw?.show);
+    });
+  }
 }
 
 /** Stage R: what moves, along what, towards which side, and how far. */
@@ -446,6 +560,7 @@ function checkSlide(
     problem(`${at}: "transition" must be "fade" or "none".`, place);
   }
   checkPaths(slide, at, place, problem);
+  checkRules(slide, at, place, context, problem);
   if (slide.scrolling !== undefined) {
     const scrolling = slide.scrolling as unknown;
     if (!scrolling || typeof scrolling !== 'object') {

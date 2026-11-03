@@ -18,7 +18,7 @@ import { getEntity, getString, type YEntity } from '../roots';
 import { newBooleanVariable } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
 import { PATH_DISTANCE } from './format';
-import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText } from './plan';
+import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText, PlannedRules } from './plan';
 
 /**
  * Building from an outline (stage O, ADR 0016), one undo step. Each slide is laid out from its
@@ -102,6 +102,13 @@ function clearOutline(course: CourseDoc, slideId: string): void {
     }
   }
   const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  // Conditions an earlier outline put on Next (stage T) come off.
+  if (course.slide(slideId).get('outlineNext')) {
+    for (const triggerId of nextTriggers(course, slideId, base)) {
+      course.updateTrigger(slideId, base, triggerId, { conditions: [], match: 'all' });
+    }
+    course.slide(slideId).delete('outlineNext');
+  }
   // What waited for the end of an earlier scrolling panel (stage S) waits no more.
   const read = course.slide(slideId).get('outlineVariable');
   for (const triggerId of course.triggerIds(slideId, base)) {
@@ -111,7 +118,9 @@ function clearOutline(course: CourseDoc, slideId: string): void {
       continue;
     }
     const conditions = (trigger?.get('conditions') as Condition[] | undefined) ?? [];
-    const kept = conditions.filter((condition) => condition.variableId !== read);
+    const kept = conditions.filter(
+      (condition) => condition.kind === 'state' || condition.variableId !== read,
+    );
     if (kept.length !== conditions.length)
       course.updateTrigger(slideId, base, triggerId, { conditions: kept });
   }
@@ -453,6 +462,7 @@ function buildSlide(
 
   // Click to reveal: a button for each layer, in a row along the bottom.
   const layers = outline.layers ?? [];
+  const opened = new Map<string, { button: string; layer: string }>();
   const stage = course.stageSize();
   layers.forEach((layer, index) => {
     const button = planned.texts.find((text) => text.role === 'button' && text.layer === index);
@@ -483,6 +493,7 @@ function buildSlide(
       content: bilingual(button),
     });
     mark(course, slideId, base, opener, 'button');
+    opened.set(layer.name, { button: opener, layer: layerId });
     const show = course.addTrigger(slideId, base, {
       event: { type: 'click', target: { kind: 'object', objectId: opener } },
       actions: [{ type: 'showLayer', layerId }],
@@ -559,7 +570,61 @@ function buildSlide(
       actions: [{ type: 'hideLayer', layerId }],
     });
   });
+  if (planned.rules) applyRules(course, slideId, base, planned.rules, opened);
   return built;
+}
+
+/**
+ * Stage T: the outline's conditions on Next, which replace the slide's Next conditions (the
+ * slide remembers, so the next build can take them off again), and the layers a variable
+ * change opens.
+ */
+function applyRules(
+  course: CourseDoc,
+  slideId: string,
+  base: string,
+  rules: PlannedRules,
+  opened: ReadonlyMap<string, { button: string; layer: string }>,
+) {
+  const conditions = rules.next.flatMap((rule): Condition[] => {
+    if ('variableId' in rule) {
+      return [{ variableId: rule.variableId, operator: rule.operator, value: rule.value }];
+    }
+    const button = opened.get(rule.opened)?.button;
+    return button ? [{ kind: 'state', objectId: button, is: true, state: 'visited' }] : [];
+  });
+  if (conditions.length) {
+    for (const triggerId of nextTriggers(course, slideId, base)) {
+      course.updateTrigger(slideId, base, triggerId, { conditions, match: rules.match });
+    }
+    course.slide(slideId).set('outlineNext', true);
+  }
+  for (const rule of rules.onChange) {
+    const layer = opened.get(rule.show)?.layer;
+    if (!layer) continue;
+    markTrigger(
+      course,
+      slideId,
+      base,
+      course.addTrigger(slideId, base, {
+        event: { type: 'variableChange', variableId: rule.variableId },
+        actions: [{ type: 'showLayer', layerId: layer }],
+      }),
+    );
+  }
+}
+
+/** The slide's "When the learner clicks Next" triggers. */
+function nextTriggers(course: CourseDoc, slideId: string, base: string): string[] {
+  const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  return course.triggerIds(slideId, base).filter((triggerId) => {
+    const event = (triggers?.get(triggerId) as YEntity | undefined)?.get('event') as
+      | { type?: string; target?: { kind?: string; button?: string } }
+      | undefined;
+    return (
+      event?.type === 'click' && event.target?.kind === 'player' && event.target.button === 'next'
+    );
+  });
 }
 
 /** Each segment is heard where its words are put: the slide, or the layer (stage N). */

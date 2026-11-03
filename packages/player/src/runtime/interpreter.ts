@@ -1,6 +1,7 @@
 import type {
   Action,
   ClickTarget,
+  ComparisonOperator,
   Condition,
   Course,
   CourseObject,
@@ -25,7 +26,9 @@ export type PlayerEvent =
   /** An object's lasting state changed (stage Q). */
   | { type: 'stateChange'; objectId: string; state: LastingState }
   /** The learner has seen the end of a scrolling panel (stage S). */
-  | { type: 'panelEnd'; objectId: string };
+  | { type: 'panelEnd'; objectId: string }
+  /** A trigger changed a variable's value (stage T). */
+  | { type: 'variableChange'; variableId: string };
 
 /** Work the interpreter asks the player to do outside the state: the outside world. */
 export type Effect =
@@ -80,7 +83,8 @@ export function dispatch(course: Course, state: PlayerState, event: PlayerEvent)
     const pending = queue.shift() as Pending;
     const slideBefore = current.slideIndex;
     for (const trigger of matchingTriggers(course, current, pending)) {
-      if (!trigger.enabled || !conditionsHold(course, current, trigger.conditions)) continue;
+      if (!trigger.enabled || !conditionsHold(course, current, trigger.conditions, trigger.match))
+        continue;
       for (const action of trigger.actions) {
         const outcome = applyAction(course, current, action);
         current = outcome.state;
@@ -88,6 +92,8 @@ export function dispatch(course: Course, state: PlayerState, event: PlayerEvent)
         if (outcome.layerStarted) queue.push({ layerStart: outcome.layerStarted });
         if (outcome.stateChanged)
           queue.push({ event: { type: 'stateChange', ...outcome.stateChanged } });
+        if (outcome.variableChanged)
+          queue.push({ event: { type: 'variableChange', variableId: outcome.variableChanged } });
         if (current.slideIndex !== slideBefore) break;
       }
       if (current.slideIndex !== slideBefore) break;
@@ -147,6 +153,9 @@ function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
       expected.state === event.state
     );
   }
+  if (event.type === 'variableChange') {
+    return expected.type === 'variableChange' && expected.variableId === event.variableId;
+  }
   if (event.type === 'panelEnd') {
     return expected.type === 'panelEnd' && expected.objectId === event.objectId;
   }
@@ -163,24 +172,34 @@ export function conditionsHold(
   course: Course,
   state: PlayerState,
   conditions: Condition[],
+  match: 'all' | 'any' = 'all',
 ): boolean {
-  return conditions.every((condition) => {
-    const value = variableValue(course, state, condition.variableId);
-    if (value === undefined) return false;
-    switch (condition.operator) {
-      case 'equals':
-        return value === condition.value;
-      case 'notEquals':
-        return value !== condition.value;
-      default:
-        return typeof value === 'number' && typeof condition.value === 'number'
-          ? compareNumbers(value, condition.operator, condition.value)
-          : false;
-    }
-  });
+  if (conditions.length === 0) return true;
+  const holds = (condition: Condition) => conditionHolds(course, state, condition);
+  return match === 'any' ? conditions.some(holds) : conditions.every(holds);
 }
 
-function compareNumbers(value: number, operator: Condition['operator'], target: number): boolean {
+/** One condition: a variable compared with a value, or an object's lasting state (stage T). */
+function conditionHolds(course: Course, state: PlayerState, condition: Condition): boolean {
+  if (condition.kind === 'state') {
+    const now = state.objectStates[condition.objectId] ?? 'normal';
+    return (now === condition.state) === condition.is;
+  }
+  const value = variableValue(course, state, condition.variableId);
+  if (value === undefined) return false;
+  switch (condition.operator) {
+    case 'equals':
+      return value === condition.value;
+    case 'notEquals':
+      return value !== condition.value;
+    default:
+      return typeof value === 'number' && typeof condition.value === 'number'
+        ? compareNumbers(value, condition.operator, condition.value)
+        : false;
+  }
+}
+
+function compareNumbers(value: number, operator: ComparisonOperator, target: number): boolean {
   if (operator === 'greaterThan') return value > target;
   if (operator === 'greaterOrEqual') return value >= target;
   if (operator === 'lessThan') return value < target;
@@ -196,17 +215,23 @@ interface ActionOutcome {
   layerStarted?: string;
   /** Set when the action changed an object's lasting state (stage Q). */
   stateChanged?: { objectId: string; state: LastingState };
+  /** Set when the action changed a variable's value (stage T). */
+  variableChanged?: string;
 }
 
 function applyAction(course: Course, state: PlayerState, action: Action): ActionOutcome {
   switch (action.type) {
     case 'jumpToSlide':
       return { state: jump(course, state, action.target), effects: [] };
-    case 'setVariable':
+    case 'setVariable': {
+      const next = setVariable(course, state, action.variableId, action.operation);
+      const changed = next.variables[action.variableId] !== state.variables[action.variableId];
       return {
-        state: setVariable(course, state, action.variableId, action.operation),
+        state: next,
         effects: [],
+        ...(changed ? { variableChanged: action.variableId } : {}),
       };
+    }
     case 'showObject':
     case 'hideObject':
       return {
@@ -312,11 +337,13 @@ function findObject(
 
 /**
  * What a click does to an object's lasting state, as in Storyline: one with a selected state
- * toggles it; otherwise one with a visited state becomes visited. Null when nothing changes.
+ * toggles it; otherwise it becomes visited. Null when nothing changes.
  */
 function stateAfterClick(object: CourseObject, now: LastingState): LastingState | null {
   if (object.states?.selected) return now === 'selected' ? 'normal' : 'selected';
-  if (object.states?.visited && now === 'normal') return 'visited';
+  // Any clicked object is visited (ADR 0021), so "is Visited" conditions work for it whether
+  // or not it shows a tick (stage T).
+  if (now === 'normal') return 'visited';
   return null;
 }
 
@@ -410,7 +437,7 @@ export function playerButtonReady(
         trigger.event.type === 'click' &&
         trigger.event.target.kind === 'player' &&
         trigger.event.target.button === button &&
-        conditionsHold(course, state, trigger.conditions),
+        conditionsHold(course, state, trigger.conditions, trigger.match),
     ),
   );
 }

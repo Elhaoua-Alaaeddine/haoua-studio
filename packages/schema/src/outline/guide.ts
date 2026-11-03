@@ -232,6 +232,8 @@ A content slide can have:
 - "paths": up to 3 parts that move along a path when the slide starts, to draw the eye: each with "part" ("title", "points" or "illustration", one the slide has), "shape" ("line" or "arc"), "toward" ("start", "end", "top" or "bottom"; the start side is the left in English and the right in Arabic, so the move mirrors by itself) and, if it should go further, "distance": "long". Use them sparingly.
 - "transition": "fade" fades the slide in over the one before; "none" has no transition.
 - "scrolling": for a policy or other long text, with the layout "titleAndBody": its "points" become paragraphs in a scrolling panel, as many as the text has, and the learner must reach the end before going on. Add "confirm" (words from the script, with "source", such as "I have read the policy") for a button that works once they have; without it, Next waits for the end.
+- "next": Next works only when the conditions in "when" hold, "all" of them (the default) or "any" ("match"). A condition is { "opened": a layer's name } (its button has been clicked) or { "variable": a name from the outline's "variables", "operator": "equals" (the default), "notEquals", "greaterThan", "greaterOrEqual", "lessThan" or "lessOrEqual", "value": … }. Use { "opened": … } for each layer to make learners open every reveal layer before going on. Not with "scrolling".
+- "onVariableChange": [{ "variable": a name from "variables", "show": a layer's name }] opens that layer whenever the variable changes.
 
 ## Layouts
 

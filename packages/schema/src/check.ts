@@ -188,7 +188,13 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
         if (!(layer.cuePoints ?? []).some((cue) => cue.id === cueId)) missing.push('cuePoint');
       }
       for (const condition of trigger.conditions) {
-        if (!variables.has(condition.variableId)) missing.push('variable');
+        // Stage T: a state condition tests an object on the slide.
+        if (condition.kind === 'state') {
+          if (!objects.has(condition.objectId)) missing.push('object');
+        } else if (!variables.has(condition.variableId)) missing.push('variable');
+      }
+      if (trigger.event.type === 'variableChange' && !variables.has(trigger.event.variableId)) {
+        missing.push('variable');
       }
       for (const action of trigger.actions) {
         if (action.type === 'jumpToSlide' && action.target.kind === 'slide') {

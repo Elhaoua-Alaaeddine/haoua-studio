@@ -223,6 +223,8 @@ export interface TriggerInit {
   event: TriggerEvent;
   actions: Action[];
   conditions?: Condition[];
+  /** Stage T: all conditions must hold (the default), or any one of them. */
+  match?: 'all' | 'any';
   enabled?: boolean;
 }
 
@@ -450,6 +452,11 @@ export class CourseDoc {
       this.roots.variableOrder.push([id]);
       return id;
     });
+  }
+
+  /** A variable's name, for matching names an outline gives (stage T). */
+  variableName(variableId: string): string {
+    return getString(this.variable(variableId), 'name');
   }
 
   private variable(variableId: string): YEntity {
@@ -1601,6 +1608,7 @@ export class CourseDoc {
           ['event', plain(init.event)],
           ['conditions', plain(init.conditions ?? [])],
           ['actions', plain(init.actions)],
+          ...(init.match === 'any' ? ([['match', 'any']] as const) : []),
         ]),
       );
       requireArray<string>(layer, 'triggerOrder', 'trigger order').push([id]);

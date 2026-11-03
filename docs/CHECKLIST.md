@@ -137,6 +137,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Motion paths and effects by hand (stage R): draw a line and an arc and drag their handles, in English and Arabic, at 125% and 150% Windows scaling; start one at a cue point and one on a click; zoom, grow, wipe, split, bounce and swivel in and out; a fade transition; then in a published course on the real LMS and SCORM Cloud in both languages, also with Windows' "Show animations" off (paths jump to their end, effects fade)
 - [ ] Scrolling panels by hand (stage S): a policy slide from the template with a real policy, scrolled by touch on a tablet, with the keyboard, and read through with NVDA in English and Arabic; check that reaching the end enables the button and Next; the scroll bar's side in Edge, Chrome and Firefox in Arabic, and in Safari on a real Apple device; in a published course on the real LMS and SCORM Cloud
 - [ ] A native speaker checks the scrolling policy template's Arabic instruction text ("الصق نص السياسة هنا…"); its title, panel name and button were confirmed by the user, 3 Nov
+- [ ] Conditions by hand (stage T): build "Next when every point is visited" and an "any of these" rule in the trigger builder, read the sentences aloud with NVDA, and play them in a published course on the real LMS, including resume part-way
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 - [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
@@ -200,8 +201,8 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Layers, advanced: modal layers, hide other layers, layer timelines (layer timelines done in stage L; the rest in stage Q, ADR 0021: new layers hide the others, and a layer can pause the slide)
 - [x] Object states: normal, hover, down, selected, visited, disabled (all states in the current courses are built-in); custom states later (stage Q, ADR 0021: buttons, shapes and text, looks in colour roles, shown on the stage while edited; "down" is called pressed)
 - [x] Built-in state behavior for buttons and choices (stage Q: automatic hover, pressed and disabled looks, lighter on very dark buttons; a visited tick at the inline end, with words for screen readers, on buttons that show a layer; a click selects or visits; lasting states resume. Choices keep their native radio buttons and answer marks)
-- [ ] Trigger events: state changes, variable changes, layer timeline events (state changes, with a "change state" action, done in stage Q; layer timeline events in stage L)
-- [ ] Trigger conditions with AND/OR
+- [x] Trigger events: state changes, variable changes, layer timeline events (state changes, with a "change state" action, done in stage Q; layer timeline events in stage L; "when a variable changes" in stage T, ADR 0024)
+- [x] Trigger conditions with AND/OR (stage T, ADR 0024: "all of these" or "any of these", one level; conditions on variables and on objects' states, Visited included; click to reveal with Next after every point, in one click)
 - [ ] Multiple response questions (1 of 5 courses)
 - [ ] Quiz review slides (3 of 5 courses) and more than one result slide per course
 - [ ] Custom checkbox/button interactions graded through variables and states (1 course)

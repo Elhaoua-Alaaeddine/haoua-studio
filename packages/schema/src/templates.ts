@@ -6,8 +6,10 @@ import {
   type Rect,
   type RichText,
   roleColour,
+  type TriggerEvent,
 } from '@haoua/course-format';
 import type { CourseDoc, QuestionType, StyleInit } from './course-doc';
+import { getEntity, type YEntity } from './roots';
 
 /**
  * Ready-made quiz slides (stage G), built the way the sample course builds its own: a question
@@ -212,7 +214,11 @@ function addPanelLayer(
  * showing its own layer with a panel, text and a Close button. Authors delete the buttons they
  * don't need, with their layers. Returns the slide's ID.
  */
-export function addRevealSlide(course: CourseDoc, afterId: string | null): string {
+export function addRevealSlide(
+  course: CourseDoc,
+  afterId: string | null,
+  options: { nextAfterAll?: boolean } = {},
+): string {
   return course.transact(() => {
     const at = scaler(course);
     const slideId = course.addSlide({
@@ -221,6 +227,7 @@ export function addRevealSlide(course: CourseDoc, afterId: string | null): strin
     });
     const base = course.baseLayerId(slideId);
     addTitle(course, slideId, 'Key points', 'نقاط أساسية');
+    const buttons: string[] = [];
     for (let point = 1; point <= 3; point++) {
       // In Arabic the first point is on the right.
       const rect = at({ x: 160 + (point - 1) * 360, y: 190, width: 240, height: 64 });
@@ -239,7 +246,9 @@ export function addRevealSlide(course: CourseDoc, afterId: string | null): strin
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
       });
+      buttons.push(button);
     }
+    if (options.nextAfterAll) waitForVisits(course, slideId, buttons);
     return slideId;
   });
 }
@@ -318,6 +327,41 @@ export function addPolicySlide(course: CourseDoc, afterId: string | null): strin
       });
     }
     return slideId;
+  });
+}
+
+/**
+ * Next waits until every one of `objects` is Visited (stage T): the slide's Next triggers get
+ * a state condition for each, all of which must hold. Until then Next shows as disabled.
+ */
+export function waitForVisits(
+  course: CourseDoc,
+  slideId: string,
+  objects: readonly string[],
+): void {
+  course.transact(() => {
+    const base = course.baseLayerId(slideId);
+    for (const trigger of course.triggerIds(slideId, base)) {
+      const entity = getEntity(course.layer(slideId, base), 'triggers')?.get(trigger) as
+        | YEntity
+        | undefined;
+      const event = entity?.get('event') as TriggerEvent | undefined;
+      if (
+        event?.type !== 'click' ||
+        event.target.kind !== 'player' ||
+        event.target.button !== 'next'
+      )
+        continue;
+      course.updateTrigger(slideId, base, trigger, {
+        conditions: objects.map((objectId) => ({
+          kind: 'state' as const,
+          objectId,
+          is: true,
+          state: 'visited' as const,
+        })),
+        match: 'all',
+      });
+    }
   });
 }
 

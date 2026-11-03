@@ -452,6 +452,87 @@ describe('building from an outline', () => {
     );
   });
 
+  it('puts conditions on Next and opens a layer when a variable changes, by name', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    course.addVariable({ name: 'Q1 Score', type: 'number', defaultValue: 0 });
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      layers: [
+        {
+          name: 'Why it matters',
+          button: { en: 'Why it matters', ar: 'لماذا يهم ذلك', source: codes[3] },
+          points: [
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تدخل المهاجمين.',
+              source: codes[4],
+            },
+          ],
+        },
+      ],
+      next: {
+        match: 'any',
+        when: [
+          { opened: 'Why it matters' },
+          { variable: 'q1 score', operator: 'greaterThan', value: 50 },
+        ],
+      },
+      onVariableChange: [{ variable: 'Q1 Score', show: 'Why it matters' }],
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = () => toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const opener = slide()?.base.objects.find((o) => o.name === 'Why it matters button');
+    const next = () =>
+      slide()?.base.triggers.find(
+        (t) => t.event.type === 'click' && t.event.target.kind === 'player',
+      );
+    expect(next()?.match).toBe('any');
+    expect(next()?.conditions).toEqual([
+      { kind: 'state', objectId: opener?.id, is: true, state: 'visited' },
+      { variableId: expect.any(String), operator: 'greaterThan', value: 50 },
+    ]);
+    expect(slide()?.base.triggers.some((t) => t.event.type === 'variableChange')).toBe(true);
+    // Exported by name, and read back the same.
+    const exported = exportOutline(course, toCourseJson(doc));
+    expect(exported.variables).toEqual([{ name: 'Q1 Score', type: 'number' }]);
+    const back = exported.slides.find((s) => s.id === slideId);
+    expect(back?.next).toEqual({
+      match: 'any',
+      when: [
+        { opened: 'Why it matters' },
+        { variable: 'Q1 Score', operator: 'greaterThan', value: 50 },
+      ],
+    });
+    expect(back?.onVariableChange).toEqual([{ variable: 'Q1 Score', show: 'Why it matters' }]);
+    // Built without them, Next no longer waits.
+    const without = JSON.parse(JSON.stringify(value));
+    delete without.slides[0].next;
+    delete without.slides[0].onVariableChange;
+    applyOutline(course, planOutline(without, context), assets);
+    expect(next()?.conditions).toEqual([]);
+    expect(slide()?.base.triggers.some((t) => t.event.type === 'variableChange')).toBe(false);
+  });
+
+  it('says which names don’t exist', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        next: { when: [{ opened: 'Nowhere' }, { variable: 'Missing', value: true }] },
+      }),
+      context,
+    );
+    expect(plan.problems.map((p) => p.text)).toEqual([
+      'Slide 1, next condition 1: "Nowhere" isn\'t one of this slide\'s "layers".',
+      'Slide 1, next condition 2: the course has no variables yet; leave this out.',
+    ]);
+  });
+
   it('says what is wrong with a path', () => {
     const { slideId, context } = scripted();
     const plan = planOutline(

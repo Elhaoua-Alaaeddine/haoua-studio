@@ -39,7 +39,7 @@ export function TriggerPanel() {
 
   const update =
     (layer: string, trigger: string) =>
-    (patch: Partial<Pick<Trigger, 'event' | 'actions' | 'conditions' | 'enabled'>>) =>
+    (patch: Partial<Pick<Trigger, 'event' | 'actions' | 'conditions' | 'match' | 'enabled'>>) =>
       commit(() => course.updateTrigger(slide.id, layer, trigger, patch));
 
   return (

@@ -133,7 +133,7 @@ test('Click to reveal adds a slide whose buttons each open their own layer', asy
   await openSample(page);
   await slideOptions(page).nth(1).click();
   await page.getByRole('button', { name: 'More kinds of slide' }).click();
-  await page.getByRole('menuitem', { name: 'Click to reveal' }).click();
+  await page.getByRole('menuitem', { name: 'Click to reveal', exact: true }).click();
   await expect.poll(async () => (await names(page))[2]).toBe('Slide 3: Key points');
   await expect(slideOptions(page).nth(2)).toHaveAttribute('aria-selected', 'true');
   for (const layer of ['Point 1', 'Point 2', 'Point 3']) {

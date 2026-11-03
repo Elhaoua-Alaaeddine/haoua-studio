@@ -375,6 +375,8 @@ export type TriggerEvent =
   | { type: 'stateChange'; objectId: string; state: LastingState }
   /** Stage S: the learner has seen the end of a scrolling panel's content, once a visit. */
   | { type: 'panelEnd'; objectId: string }
+  /** Stage T: a trigger changed the variable's value. */
+  | { type: 'variableChange'; variableId: string }
   | { type: 'click'; target: ClickTarget };
 
 export type SlideTarget =
@@ -415,19 +417,36 @@ export type ComparisonOperator =
   | 'lessThan'
   | 'lessOrEqual';
 
-export interface Condition {
+/** A variable compared with a value. Older courses have no `kind`. */
+export interface VariableCondition {
+  kind?: 'variable';
   variableId: string;
   operator: ComparisonOperator;
   value: VariableValue;
 }
+
+/** Stage T: an object is, or is not, in a lasting state, such as "Button 2 is Visited". */
+export interface StateCondition {
+  kind: 'state';
+  objectId: string;
+  /** False for "is not". */
+  is: boolean;
+  state: LastingState;
+}
+
+export type Condition = VariableCondition | StateCondition;
 
 export interface Trigger {
   id: string;
   /** Authors disable triggers instead of deleting them. */
   enabled: boolean;
   event: TriggerEvent;
-  /** All must hold (AND). */
   conditions: Condition[];
+  /**
+   * Stage T: whether all the conditions must hold (AND, the default, as before) or any one of
+   * them (OR).
+   */
+  match?: 'all' | 'any';
   actions: Action[];
 }
 

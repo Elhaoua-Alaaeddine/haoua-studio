@@ -510,3 +510,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Manual checks are in "Before team rollout": touch on a tablet, NVDA, the scroll bar in real browsers and Safari, and a native speaker's check of the template's Arabic.
 - **3 Nov 2026 (stage S signed off):**
   - ADR 0023 and decision 48 are Decided. The template's Arabic title, panel name and button are confirmed; only its instruction text stays on the native-speaker list. Playwright no longer retries failed tests in CI.
+- **3 Nov 2026 (stage T):**
+  - Conditions with "all of these" or "any of these", conditions on objects' states, and "when a variable changes" are done (ADR 0024, decision 49 Proposed). A click now marks any object visited, as ADR 0021 says. The click-to-reveal template can have Next wait for every point. Schema 11.
+  - The outline format and the AI guide have `next` and `onVariableChange`, and exported outlines list the course's variables.
