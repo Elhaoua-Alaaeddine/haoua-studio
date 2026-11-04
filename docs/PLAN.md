@@ -521,3 +521,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Manual checks are in "Before team rollout": music and the seekbar in real browsers and the LMS, expiry with a learner who has progress, and a native speaker's check of the new Arabic labels.
 - **4 Nov 2026 (stage U signed off):**
   - ADR 0025 and decision 50 are Decided, with two changes. Slides played through are kept on resume (key `p`, a bitset over the visited slides), so the seekbar stays free on them. For an expired course, "never contact the LMS" was tested in the Moodle harness against "Initialize, exit suspend, Terminate" on 4.5 and 5.3, for a learner with progress, one who passed and one who never started: it changes nothing but Moodle's own launch time, while the other adds a session time everywhere and, in SCORM 1.2, completes a learner who never started with a grade of 0. Neither showed a message. The Moodle suite keeps the check. Volume stays unsaved across visits.
+- **4 Nov 2026 (stage V):**
+  - Quiz review, several result slides, multiple response and graded slides are done (ADR 0026, decision 51 Proposed). Schema 13.
+  - Multiple response reports SCORM 2004 IDs joined by [,] and SCORM 1.2 letters joined by commas; the Moodle harness checks both on 4.5 and 5.3 with a quiz build of the sample, which has a graded slide too.
+  - A shown layer no longer blocks clicks on the base layer below it (only a modal layer does): the result slide's buttons under its message needed it.
+  - The script importer reads several right answers and "Review Quiz"; the outline format has "graded", and question and result information read only; the AI guide has both.
+  - Manual checks are in "Before team rollout": quizzes by hand with NVDA and in the real LMS, and a native speaker's check of the new Arabic.

@@ -15,10 +15,11 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/locallib.php');
 
-[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '', 'expired' => '']);
-// Expired builds of the sample (ADR 0025), comma-separated: one activity each, named after the file.
-$expired = array_filter(explode(',', $options['expired']));
-foreach (array_merge(array_filter(array_diff_key($options, ['expired' => 1])), $expired) as $file) {
+[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '', 'extra' => '']);
+// More builds of the sample, comma-separated, one activity each named after the file: expired
+// (ADR 0025) and the quiz build with multiple response and a graded slide (stage V, ADR 0026).
+$extra = array_filter(explode(',', $options['extra']));
+foreach (array_merge(array_filter(array_diff_key($options, ['extra' => 1])), $extra) as $file) {
     if (!is_readable($file)) {
         cli_error("The package {$file} can't be read.");
     }
@@ -58,6 +59,8 @@ $learners = [
     'en12' => 'en', 'ar12' => 'en', 'rel12' => 'en', 'story' => 'en',
     // An expired course (ADR 0025): one with progress, one who passed, one who never started.
     'exprog' => 'en', 'exppass' => 'en', 'expnew' => 'en',
+    // The quiz build (stage V), in each standard.
+    'quiz04' => 'en', 'quiz12' => 'en',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);
@@ -99,7 +102,7 @@ $activities = [
         'package' => $options['storyline'],
     ],
 ];
-foreach ($expired as $file) {
+foreach ($extra as $file) {
     $activities[basename($file, '.zip')] = [
         'name' => basename($file, '.zip'),
         'forcenewattempt' => SCORM_FORCEATTEMPT_NO,
@@ -140,7 +143,7 @@ foreach ($activities as $idnumber => $settings) {
         'completionstatusrequired' => 6,
     ]);
     echo "Made the activity {$idnumber} (course module {$scorm->cmid}).\n";
-    if (in_array($settings['package'], $expired, true)) {
+    if (in_array($settings['package'], $extra, true) && str_starts_with($idnumber, 'expired-')) {
         seed_expired($scorm, str_contains($idnumber, '12') ? '1.2' : '2004');
     }
 }

@@ -19,8 +19,13 @@ const DOCKER = join(HOME, 'moodle-docker');
 const SCRIPTS = join(ROOT, 'scripts', 'moodle');
 const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
 const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
-/** The sample past its expiry date, in both standards (ADR 0025). */
-const EXPIRED = ['2004', '12'].map((standard) => join(ROOT, 'out', `expired-${standard}.zip`));
+/**
+ * More builds of the sample, in both standards: past its expiry date (ADR 0025), and with a
+ * multiple response question and a graded slide (stage V, ADR 0026).
+ */
+const EXTRA = ['expired', 'quiz'].flatMap((build) =>
+  ['2004', '12'].map((standard) => join(ROOT, 'out', `${build}-${standard}.zip`)),
+);
 const SAMPLE_COURSE = 'packages/schema/src/__golden__/sample-course.json';
 /** A Storyline export to compare, if the user put one there (never committed). */
 const STORYLINE = join(ROOT, 'private', 'storyline-comparison.zip');
@@ -207,16 +212,16 @@ function up(name) {
       '--adminemail=admin@example.com',
     ]);
   }
-  if (![PACKAGE, PACKAGE_12, ...EXPIRED].every((file) => existsSync(file))) packageSample();
+  if (![PACKAGE, PACKAGE_12, ...EXTRA].every((file) => existsSync(file))) packageSample();
   const fileName = (file) => file.split(/[\\/]/).pop();
   php(v, [
     '/haoua/setup.php',
     `--package=/haoua-package/${fileName(PACKAGE)}`,
     `--package12=/haoua-package/${fileName(PACKAGE_12)}`,
     ...(existsSync(STORYLINE) ? [`--storyline=/haoua-private/${fileName(STORYLINE)}`] : []),
-    ...(expiredPackages().length
+    ...(extraPackages().length
       ? [
-          `--expired=${expiredPackages()
+          `--extra=${extraPackages()
             .map((file) => `/haoua-package/${file}`)
             .join(',')}`,
         ]
@@ -225,10 +230,12 @@ function up(name) {
   console.log(`Moodle ${name} is ready at http://localhost:${v.port}/ (admin / test).`);
 }
 
-/** The expired builds of the sample in out/ (ADR 0025), each made into an activity of its own. */
-function expiredPackages() {
+/** The sample's other builds in out/, each made into an activity of its own. */
+function extraPackages() {
   const out = join(ROOT, 'out');
-  return existsSync(out) ? readdirSync(out).filter((file) => /^expired-.*\.zip$/.test(file)) : [];
+  return existsSync(out)
+    ? readdirSync(out).filter((file) => /^(expired|quiz)-(2004|12)\.zip$/.test(file))
+    : [];
 }
 
 function stop(name, quiet = false) {
@@ -253,41 +260,81 @@ function report(name, activity = 'haoua-main') {
 function packageSample() {
   run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
   run('pnpm', ['package:sample12'], { cwd: ROOT, shell: true });
+  const sample = JSON.parse(readFileSync(join(ROOT, SAMPLE_COURSE), 'utf8'));
   // The same course, expired on 1 January 2020 (ADR 0025).
-  const course = JSON.parse(readFileSync(join(ROOT, SAMPLE_COURSE), 'utf8'));
-  course.settings.expiresOn = '2020-01-01';
-  const expired = join(ROOT, 'out', 'expired-course.json');
-  writeFileSync(expired, JSON.stringify(course));
-  for (const [standard, file] of [
-    ['2004', EXPIRED[0]],
-    ['1.2', EXPIRED[1]],
+  const expired = structuredClone(sample);
+  expired.settings.expiresOn = '2020-01-01';
+  pack('expired', expired);
+  pack('quiz', quizCourse(sample));
+}
+
+/** Writes a build of the sample to out/ and packages it in both standards. */
+function pack(build, course) {
+  const json = join(ROOT, 'out', `${build}-course.json`);
+  writeFileSync(json, JSON.stringify(course));
+  for (const [standard, name] of [
+    ['2004', '2004'],
+    ['1.2', '12'],
   ]) {
     run(
       'cargo',
       [
-        'run',
-        '-q',
-        '-p',
-        'haoua-packager',
-        '--bin',
-        'haoua-pack',
-        '--',
-        '--course',
-        expired,
-        '--assets',
-        'samples/assets',
-        '--player',
-        'packages/player/dist',
-        '--fonts',
-        'packages/player/fonts',
-        '--standard',
-        standard,
-        '--out',
-        file,
+        ...['run', '-q', '-p', 'haoua-packager', '--bin', 'haoua-pack', '--'],
+        ...['--course', json, '--assets', 'samples/assets', '--player', 'packages/player/dist'],
+        ...['--fonts', 'packages/player/fonts', '--standard', standard],
+        ...['--out', join(ROOT, 'out', `${build}-${name}.zip`)],
       ],
       { cwd: ROOT },
     );
   }
+}
+
+/**
+ * The sample with stage V's quiz (ADR 0026): "Three warning signs" graded (right when the
+ * learner has opened the sender's sign, reported as Q02), and after the multiple choice question
+ * a multiple response one (Q03, "which should you not do": A, B and D are right),
+ * all scored by the one result slide.
+ */
+function quizCourse(sample) {
+  const course = structuredClone(sample);
+  const signs = course.slides.find((slide) => slide.title.en === 'Three warning signs');
+  const hotspot = signs.base.objects.find((object) => object.type === 'hotspot');
+  signs.kind = 'question';
+  signs.question = {
+    reportingId: 'Q02',
+    type: 'graded',
+    prompt: { ...signs.title },
+    choices: [],
+    correctChoiceId: null,
+    correctWhen: {
+      match: 'all',
+      conditions: [{ kind: 'state', objectId: hotspot.id, is: true, state: 'visited' }],
+    },
+    shuffle: false,
+    points: 1,
+    showResultOnChoices: true,
+    feedback: { correctLayerId: null, incorrectLayerId: null },
+  };
+  for (const trigger of signs.base.triggers) {
+    if (trigger.event.type === 'click' && trigger.event.target.kind === 'player') {
+      trigger.actions = [{ type: 'submitAnswer' }, ...trigger.actions];
+    }
+  }
+  const at = course.slides.findIndex((slide) => slide.question?.type === 'multipleChoice');
+  // A copy of the question with its own IDs: s0… becomes m0…, Q01 becomes Q03.
+  const several = JSON.parse(
+    JSON.stringify(course.slides[at]).replaceAll('"s0', '"m0').replaceAll('Q01', 'Q03'),
+  );
+  several.question.type = 'multipleResponse';
+  several.question.prompt = {
+    en: 'Which of these should you NOT do with a phishing email?',
+    ar: 'أيّ مما يلي يجب ألّا تفعله مع رسالة تصيّد احتيالي؟',
+  };
+  const [a, b, , d] = several.question.choices.map((choice) => choice.id);
+  several.question.correctChoiceId = null;
+  several.question.correctChoiceIds = [a, b, d];
+  course.slides.splice(at + 1, 0, several);
+  return course;
 }
 
 function test(names) {
