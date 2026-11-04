@@ -139,6 +139,7 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
       slideIds.has(id),
     ),
     objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
+    review: null,
   };
 }
 

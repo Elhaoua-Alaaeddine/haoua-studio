@@ -102,6 +102,8 @@ function fullestState(course: Course): PlayerState {
     language: 'ar',
     slideIndex: course.slides.length - 1,
     visited: course.slides.map((slide) => slide.id),
+    // Review is never saved.
+    review: null,
     visibleLayers: last.layers.map((layer) => layer.id),
     objectVisibility: {},
     // Captions on and the music muted, the fuller settings.

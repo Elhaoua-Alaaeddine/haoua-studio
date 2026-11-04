@@ -6,6 +6,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import { EMPTY_QUIZ, type QuizState, shownScore } from './quiz';
+import type { Review } from './review';
 
 /** Everything that changes while a learner plays a course. Plain data, so it can be saved for resume. */
 export interface PlayerState {
@@ -34,6 +35,11 @@ export interface PlayerState {
    * when the learner leaves the slide and comes back, as Storyline does, and for resume.
    */
   objectStates: Record<string, Exclude<LastingState, 'normal'>>;
+  /**
+   * Stage V: going through a result slide's questions with the learner's answers. Not kept
+   * for resume: a learner who comes back is on the slide they left, out of review.
+   */
+  review: Review | null;
 }
 
 export function initialState(
@@ -57,6 +63,7 @@ export function initialState(
     musicMuted: false,
     played: [],
     objectStates: {},
+    review: null,
   };
 }
 

@@ -155,4 +155,16 @@ describe('result slides', () => {
     course.setReportedResult(null);
     expect(toCourseJson(doc).settings.quiz.reportedResultId).toBeUndefined();
   });
+
+  it('come with a Review quiz button in both languages', () => {
+    const { doc, course } = newTestCourse();
+    const id = addResultSlide(course, null);
+    const slide = slideOf(doc, id);
+    const button = slide.base.objects.find((object) => object.name === 'Review button');
+    expect(JSON.stringify(button)).toContain('Review quiz');
+    expect(JSON.stringify(button)).toContain('مراجعة الاختبار');
+    expect(
+      slide.base.triggers.find((trigger) => trigger.actions[0]?.type === 'reviewQuiz')?.event,
+    ).toEqual({ type: 'click', target: { kind: 'object', objectId: button?.id } });
+  });
 });

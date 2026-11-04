@@ -512,8 +512,8 @@ export function addStarterSlides(course: CourseDoc): void {
 }
 
 /**
- * The result slide after `afterId`: the score, a Passed layer and a Failed layer with a Try
- * again button. The player shows one of the layers when the results are in. Returns its ID.
+ * The result slide after `afterId`: the score, a Review quiz button (stage V), a Passed layer
+ * and a Failed layer with a Try again button. The player shows one of the layers when the results are in. Returns its ID.
  */
 export function addResultSlide(course: CourseDoc, afterId: string | null): string {
   return course.transact(() => {
@@ -574,6 +574,17 @@ export function addResultSlide(course: CourseDoc, afterId: string | null): strin
     course.addTrigger(slideId, failed, {
       event: { type: 'click', target: { kind: 'object', objectId: retry } },
       actions: [{ type: 'retryQuiz' }],
+    });
+    // Review quiz (stage V), under either message.
+    const review = course.addObject(slideId, base, {
+      type: 'button',
+      name: 'Review button',
+      rect: at({ x: 520, y: 540, width: 240, height: 64 }),
+      content: bilingual('Review quiz', 'مراجعة الاختبار'),
+    });
+    course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: review } },
+      actions: [{ type: 'reviewQuiz' }],
     });
     course.setResultLayers(slideId, { passedLayerId: passed, failedLayerId: failed });
     return slideId;

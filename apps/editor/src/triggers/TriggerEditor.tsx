@@ -37,6 +37,7 @@ const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
   ['submitAnswer', 'triggerEditor.submitAnswer'],
   ['submitResults', 'triggerEditor.submitResults'],
   ['retryQuiz', 'triggerEditor.retryQuiz'],
+  ['reviewQuiz', 'triggerEditor.reviewQuiz'],
   ['openUrl', 'triggerEditor.openUrl'],
   ['changeLanguage', 'triggerEditor.changeLanguage'],
 ];

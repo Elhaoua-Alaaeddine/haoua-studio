@@ -53,6 +53,9 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   volume: 'labels.volume',
   seekbar: 'labels.seekbar',
   expired: 'labels.expired',
+  reviewCorrect: 'labels.reviewCorrect',
+  reviewIncorrect: 'labels.reviewIncorrect',
+  reviewUnanswered: 'labels.reviewUnanswered',
 };
 
 /** Course-wide settings. Every change applies at once and can be undone. */
@@ -371,6 +374,16 @@ function QuizSettings() {
         checked={quiz.allowRetry}
         onChange={(allowRetry) => commit(() => course.updateSettings({ quiz: { allowRetry } }))}
       />
+      <div className="grid gap-1">
+        <CheckboxField
+          label={t('settings.reviewShowsAnswers')}
+          checked={quiz.reviewShowsAnswers !== false}
+          onChange={(reviewShowsAnswers) =>
+            commit(() => course.updateSettings({ quiz: { reviewShowsAnswers } }))
+          }
+        />
+        <p className="text-muted-foreground text-xs">{t('settings.reviewHelp')}</p>
+      </div>
       {results.length > 1 && (
         <div className="grid gap-1">
           <SelectField

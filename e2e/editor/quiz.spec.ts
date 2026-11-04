@@ -253,3 +253,34 @@ test('several result slides: each scores its own questions, and one reports to t
   await page.keyboard.press('Escape');
   await expect(panel).toContainText('another result slide reports to the LMS');
 });
+
+test('Review quiz on a result slide goes through the answers, right ones marked', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  // A new result slide, with its Review quiz button, right after the sample's question.
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Result slide');
+  await expect(page.locator('.haoua-editor-stage')).toContainText('Review quiz');
+  await slides(page).nth(3).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page)
+    .getByRole('radio', { name: /^Click the link/ })
+    .check();
+  await player(page).getByRole('button', { name: 'Submit' }).click();
+  await player(page).locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  await player(page).getByRole('button', { name: 'Review quiz' }).click();
+
+  const review = player(page).getByRole('status').filter({ hasText: 'incorrect' });
+  await expect(review).toHaveText('Your answer to this question was incorrect.');
+  await expect(player(page).getByRole('radio', { name: /^Click the link/ })).toBeChecked();
+  await expect(player(page).getByRole('radio', { name: /^Click the link/ })).toBeDisabled();
+  // The right answer is marked too (Show the right answers in review is on by default).
+  await expect(
+    player(page).locator('.haoua-choice[data-result="right"]', { hasText: 'Report the email' }),
+  ).toBeVisible();
+  await expect(player(page).getByRole('button', { name: 'Submit' })).toBeHidden();
+  await player(page).getByRole('button', { name: 'Next' }).click();
+  await expect(player(page).getByRole('button', { name: 'Review quiz' })).toBeVisible();
+  await expect(review).toHaveCount(0);
+});

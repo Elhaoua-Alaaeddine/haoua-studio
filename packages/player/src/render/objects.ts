@@ -204,9 +204,8 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
       text.className = 'haoua-choice-placeholder';
     }
     label.append(input, text);
-    if (choices.question.showResultOnChoices !== false) {
-      label.append(resultMark(right.includes(choice.id), choices));
-    }
+    // Always there, hidden: shown after Submit when the question says so, and in review.
+    label.append(resultMark(right.includes(choice.id), choices));
     items.append(label);
   }
   list.append(legend, items);

@@ -297,7 +297,8 @@ describe('answer marks on choices', () => {
     player.goToSlide(1);
     radio('choiceA00001')?.click();
     $('.haoua-submit')?.click();
-    expect(root.querySelector('.haoua-choice-mark')).toBeNull();
+    // The marks are there for review (stage V), but none shows.
+    expect(root.querySelector('.haoua-choice-mark:not([hidden])')).toBeNull();
     expect(choice(root, 'choiceA00001')?.dataset.result).toBeUndefined();
   });
 

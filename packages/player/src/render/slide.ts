@@ -82,13 +82,15 @@ export function setLayerVisible(view: SlideView, layerId: string, visible: boole
 }
 
 /**
- * Brings the choice list in line with the state: the picked choice, locked once submitted, and
- * then the ✓ or ✗ mark on it when the question shows results on choices.
+ * Brings the choice list in line with the state: the picked choices, locked once submitted.
+ * `marks.chosen` puts the ✓ or ✗ on the picked choices; `marks.right` (in review, stage V)
+ * puts the ✓ on right choices the learner didn't pick as well.
  */
 export function syncChoices(
   view: SlideView,
   selectedIds: readonly string[],
   locked: boolean,
+  marks: { chosen: boolean; right: boolean },
 ): void {
   for (const choice of view.element.querySelectorAll<HTMLElement>('.haoua-choice')) {
     const input = choice.querySelector('input');
@@ -96,10 +98,12 @@ export function syncChoices(
     input.checked = selectedIds.includes(input.value);
     input.disabled = locked;
     const mark = choice.querySelector<HTMLElement>('.haoua-choice-mark');
-    const marked = locked && input.checked && !!mark;
+    const right = mark?.dataset.result === 'correct';
+    const marked = input.checked ? marks.chosen : marks.right && right;
     if (mark) mark.hidden = !marked;
-    if (marked && mark?.dataset.result) choice.dataset.result = mark.dataset.result;
-    else delete choice.dataset.result;
+    if (marked && mark?.dataset.result) {
+      choice.dataset.result = input.checked ? mark.dataset.result : 'right';
+    } else delete choice.dataset.result;
   }
 }
 

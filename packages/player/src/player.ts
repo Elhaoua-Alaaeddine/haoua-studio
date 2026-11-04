@@ -16,6 +16,7 @@ import {
 } from '@haoua/course-format';
 import { type LmsAdapter, matchLanguage } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
+import { icon } from './chrome/icons';
 import { label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { fitStage } from './render/fit';
@@ -49,6 +50,7 @@ import {
 } from './runtime/interpreter';
 import { LmsBridge } from './runtime/lms-bridge';
 import { orderChoices, resultFor, select } from './runtime/quiz';
+import { inReview, reviewStep } from './runtime/review';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
 
 export interface PlayerOptions {
@@ -280,6 +282,12 @@ export class Player {
   /** A player button (Next, Previous, Submit) was pressed. */
   press(button: PlayerButton): void {
     if (!this.canPress(button)) return;
+    if (inReview(this.course, this.state)) {
+      // Review (stage V): Next and Previous go through the questions, back to the results.
+      const to = reviewStep(this.course, this.state, button === 'previous' ? -1 : 1);
+      if (to) this.goTo(jump(this.course, this.state, { kind: 'slide', slideId: to }));
+      return;
+    }
     if (button === 'previous' && !handlesPlayerButton(this.course, this.state, 'previous')) {
       // Previous goes back by default, as in Storyline.
       this.goTo(jump(this.course, this.state, { kind: 'previous' }));
@@ -290,10 +298,15 @@ export class Player {
 
   /** True when the slide offers this button at all (Submit shows only on question slides). */
   hasButton(button: PlayerButton): boolean {
+    if (inReview(this.course, this.state)) return button !== 'submit';
     return button === 'previous' || handlesPlayerButton(this.course, this.state, button);
   }
 
   canPress(button: PlayerButton): boolean {
+    if (inReview(this.course, this.state)) {
+      if (button === 'submit') return false;
+      return reviewStep(this.course, this.state, button === 'previous' ? -1 : 1) !== null;
+    }
     if (button === 'previous') {
       return this.state.slideIndex > 0 || handlesPlayerButton(this.course, this.state, 'previous');
     }
@@ -469,6 +482,43 @@ export class Player {
    * the slide before, and the objects moved on that slide are back in their places. Otherwise
    * (a language switch) moved objects stay at the ends of their paths.
    */
+  /**
+   * In review (stage V): the slide can't be used, and a line over it says how the learner did,
+   * in their language and announced to screen readers.
+   */
+  private syncReview(reviewing: boolean): void {
+    if (!this.view) return;
+    const slide = this.course.slides[this.state.slideIndex];
+    this.view.element.classList.toggle('haoua-reviewing', reviewing);
+    let banner = this.view.element.querySelector<HTMLElement>('.haoua-review');
+    if (!reviewing || !slide) {
+      banner?.remove();
+      return;
+    }
+    const answer = this.state.quiz.answers[slide.id];
+    const result = !answer ? 'unanswered' : answer.correct ? 'correct' : 'incorrect';
+    if (!banner) {
+      banner = document.createElement('p');
+      banner.className = 'haoua-review';
+      banner.setAttribute('role', 'status');
+      this.view.element.prepend(banner);
+    }
+    banner.dataset.result = result;
+    const key =
+      result === 'correct'
+        ? 'reviewCorrect'
+        : result === 'incorrect'
+          ? 'reviewIncorrect'
+          : 'reviewUnanswered';
+    const words = label(this.course, this.state.language, key);
+    if (banner.textContent !== words) {
+      banner.replaceChildren(
+        ...(result === 'unanswered' ? [] : [icon(result === 'correct' ? 'check' : 'cross')]),
+        document.createTextNode(words),
+      );
+    }
+  }
+
   private render(from: ReadonlyMap<string, number> = new Map(), entering = false): void {
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
@@ -1014,11 +1064,13 @@ export class Player {
         this.syncMotion(object, this.started && visible && layerShown);
       }
     }
-    syncChoices(
-      this.view,
-      this.state.quiz.selected[slide.id] ?? [],
-      !!this.state.quiz.answers[slide.id],
-    );
+    const reviewing = inReview(this.course, this.state);
+    const answered = !!this.state.quiz.answers[slide.id];
+    syncChoices(this.view, this.state.quiz.selected[slide.id] ?? [], answered || reviewing, {
+      chosen: reviewing || (answered && slide.question?.showResultOnChoices !== false),
+      right: reviewing && this.course.settings.quiz.reviewShowsAnswers !== false,
+    });
+    this.syncReview(reviewing);
     this.syncStates();
     const feedback = setModalLayer(this.view, this.modalLayerId());
     // Focus moves into the layer, unless the learner is on the language switch, which redraws

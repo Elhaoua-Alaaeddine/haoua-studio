@@ -21,6 +21,7 @@ import {
   submitGraded,
   submitResults,
 } from './quiz';
+import { inReview, reviewedQuestions } from './review';
 import { type PlayerState, variableValue } from './state';
 
 /** Things that happen to a course while it plays. */
@@ -86,6 +87,8 @@ export function dispatch(course: Course, state: PlayerState, event: PlayerEvent)
   // A click on an object: a disabled one does nothing; otherwise it may become visited or
   // selected (stage Q), after its own click triggers.
   if (event.type === 'click' && event.target.kind === 'object') {
+    // A question under review (stage V) can't be changed, a graded slide's objects included.
+    if (inReview(course, current)) return { state, effects };
     const objectId = event.target.objectId;
     if (current.objectStates[objectId] === 'disabled') return { state, effects };
     const object = findObject(course, current, objectId);
@@ -137,7 +140,8 @@ function baseLayerId(course: Course, state: PlayerState): string {
 /** Base layer, then shown layers in slide order: only those layers' triggers are live. */
 function activeLayers(course: Course, state: PlayerState): Layer[] {
   const slide = currentSlide(course, state);
-  if (!slide) return [];
+  // In review (stage V) a question's triggers never run: the answer is shown, not given.
+  if (!slide || inReview(course, state)) return [];
   return [slide.base, ...slide.layers.filter((layer) => state.visibleLayers.includes(layer.id))];
 }
 
@@ -341,9 +345,14 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       const reported = resultId === null || resultId === reportedResultId(course);
       return { ...shown, effects: [{ type: 'resultsSubmitted', ...result, reported }] };
     }
-    case 'reviewQuiz':
-      // The review comes with the next change of stage V.
-      return { state, effects: [] };
+    case 'reviewQuiz': {
+      // Stage V: the result slide's questions, from the first, with the learner's answers.
+      const resultId = resultFor(course, currentSlide(course, state));
+      const first = scoredQuestions(course, resultId)[0];
+      if (!resultId || !first) return { state, effects: [] };
+      const reviewing = { ...state, review: { resultId } };
+      return { state: jump(course, reviewing, { kind: 'slide', slideId: first }), effects: [] };
+    }
     case 'retryQuiz': {
       // Stage V: a result slide's own questions start again; other results stay.
       const resultId = resultFor(course, currentSlide(course, state));
@@ -424,8 +433,14 @@ export function jump(
         : course.slides.findIndex((slide) => slide.id === target.slideId);
   const slide = course.slides[index];
   if (!slide || index === state.slideIndex) return state;
+  // Review (stage V) lasts while the learner stays on the reviewed questions.
+  const review =
+    state.review && reviewedQuestions(course, state.review).includes(slide.id)
+      ? state.review
+      : null;
   return {
     ...state,
+    review,
     slideIndex: index,
     visibleLayers: [],
     objectVisibility: {},

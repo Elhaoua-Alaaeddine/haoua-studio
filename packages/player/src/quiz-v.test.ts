@@ -216,3 +216,88 @@ describe('several result slides', () => {
     expect(read?.quiz.answers.question0001).toEqual({ choiceIds: ['choiceB00001'], correct: true });
   });
 });
+
+/** The quiz course with a Review quiz button on its result slide. */
+function reviewCourse(showAnswers?: boolean): Course {
+  const course = quizCourse();
+  const result = course.slides[2] as Slide;
+  result.base.triggers.push({
+    id: 'review',
+    enabled: true,
+    event: { type: 'click', target: { kind: 'object', objectId: 'reviewButton' } },
+    conditions: [],
+    actions: [{ type: 'reviewQuiz' }],
+  });
+  if (showAnswers !== undefined) course.settings.quiz.reviewShowsAnswers = showAnswers;
+  return course;
+}
+
+const review = (player: Player) =>
+  player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'reviewButton' } });
+const choiceResult = (root: HTMLElement, id: string) =>
+  root.querySelector<HTMLElement>(`.haoua-choice:has(input[value="${id}"])`)?.dataset.result;
+
+describe('quiz review', () => {
+  it('goes through the questions with the answers locked, then back to the results', () => {
+    const { player, root, box } = mount(reviewCourse());
+    answer(player, root, 1, 'choiceB00001');
+    player.goToSlide(2);
+    review(player);
+    expect(player.currentSlideIndex).toBe(1);
+    const banner = root.querySelector<HTMLElement>('.haoua-review');
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toBe('You answered this question correctly.');
+    expect(box('choiceB00001')?.checked).toBe(true);
+    expect(box('choiceA00001')?.disabled).toBe(true);
+    expect(choiceResult(root, 'choiceB00001')).toBe('correct');
+    // No feedback layer and no Submit: the slide's triggers don't run in review.
+    expect(player.snapshot.visibleLayers).toEqual([]);
+    expect(player.hasButton('submit')).toBe(false);
+    expect(player.canPress('previous')).toBe(false);
+    player.press('next');
+    expect(player.currentSlideIndex).toBe(2);
+    expect(player.snapshot.review).toBeNull();
+    expect(root.querySelector('.haoua-review')).toBeNull();
+  });
+
+  it('marks the right answer the learner missed, unless the course says not to', () => {
+    const shown = mount(reviewCourse());
+    answer(shown.player, shown.root, 1, 'choiceA00001');
+    shown.player.goToSlide(2);
+    review(shown.player);
+    expect(shown.root.querySelector('.haoua-review')?.textContent).toBe(
+      'Your answer to this question was incorrect.',
+    );
+    expect(choiceResult(shown.root, 'choiceA00001')).toBe('incorrect');
+    expect(choiceResult(shown.root, 'choiceB00001')).toBe('right');
+
+    const hidden = mount(reviewCourse(false));
+    answer(hidden.player, hidden.root, 1, 'choiceA00001');
+    hidden.player.goToSlide(2);
+    review(hidden.player);
+    expect(choiceResult(hidden.root, 'choiceA00001')).toBe('incorrect');
+    expect(choiceResult(hidden.root, 'choiceB00001')).toBeUndefined();
+  });
+
+  it('says so for a question the learner didn’t answer, and ends when they leave', () => {
+    const { player, root } = mount(reviewCourse());
+    player.goToSlide(2);
+    review(player);
+    expect(root.querySelector('.haoua-review')?.textContent).toBe(
+      'You didn’t answer this question.',
+    );
+    player.goToSlide(0);
+    expect(player.snapshot.review).toBeNull();
+  });
+
+  it('shows in the learner’s language', () => {
+    const { player, root } = mount(reviewCourse());
+    answer(player, root, 1, 'choiceB00001');
+    player.goToSlide(2);
+    review(player);
+    player.setLanguage('ar');
+    expect(root.querySelector('.haoua-review')?.textContent).toBe(
+      'أجبت عن هذا السؤال إجابة صحيحة.',
+    );
+  });
+});

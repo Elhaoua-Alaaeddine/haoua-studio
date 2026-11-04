@@ -23,6 +23,9 @@ export const PLAYER_LABEL_KEYS = [
   'volume',
   'seekbar',
   'expired',
+  'reviewCorrect',
+  'reviewIncorrect',
+  'reviewUnanswered',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -54,6 +57,9 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     volume: 'Volume',
     seekbar: 'Position in the slide',
     expired: 'This course is no longer available. Contact your administrator.',
+    reviewCorrect: 'You answered this question correctly.',
+    reviewIncorrect: 'Your answer to this question was incorrect.',
+    reviewUnanswered: 'You didn’t answer this question.',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -77,5 +83,8 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     volume: 'مستوى الصوت',
     seekbar: 'الموضع في الشريحة',
     expired: 'هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.',
+    reviewCorrect: 'أجبت عن هذا السؤال إجابة صحيحة.',
+    reviewIncorrect: 'إجابتك عن هذا السؤال غير صحيحة.',
+    reviewUnanswered: 'لم تُجب عن هذا السؤال.',
   },
 };

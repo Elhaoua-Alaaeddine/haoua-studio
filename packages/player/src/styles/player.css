@@ -28,9 +28,16 @@
 }
 
 .haoua-slide,
+/* A layer covers the slide but only its objects take clicks: what shows through it, on the base
+   layer, still works, as in Storyline. A modal layer (stage Q) makes the rest inert instead. */
 .haoua-layer {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+
+.haoua-layer > * {
+  pointer-events: auto;
 }
 
 .haoua-layer[hidden],
@@ -611,4 +618,57 @@ fieldset.haoua-object {
   /* Its own colours: the player's letterbox behind it is dark. */
   background: #ffffff;
   color: #111827;
+}
+
+/* Quiz review (stage V): the slide shows the learner's answer and can't be used; a line over
+   it says how they did, with an icon as well as a colour. */
+.haoua-reviewing .haoua-object {
+  pointer-events: none;
+}
+
+.haoua-review {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding-block: 10px;
+  padding-inline: 16px;
+  font-size: 22px;
+  font-weight: 600;
+  background: #ffffff;
+  color: #111827;
+  border-block-end: 4px solid #6b7280;
+}
+
+.haoua-review[data-result="correct"] {
+  border-block-end-color: var(--haoua-correct);
+}
+
+.haoua-review[data-result="incorrect"] {
+  border-block-end-color: var(--haoua-incorrect);
+}
+
+.haoua-review .haoua-icon {
+  inline-size: 26px;
+  block-size: 26px;
+  stroke-width: 3;
+}
+
+.haoua-review[data-result="correct"] .haoua-icon {
+  color: var(--haoua-correct);
+}
+
+.haoua-review[data-result="incorrect"] .haoua-icon {
+  color: var(--haoua-incorrect);
+}
+
+/* In review with the right answers shown: a right choice the learner didn't pick. */
+.haoua-choice[data-result="right"] {
+  border-style: dashed;
+  border-color: var(--haoua-correct);
 }
