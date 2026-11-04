@@ -1,7 +1,7 @@
 # 0026. Quiz review, several result slides, multiple response and graded slides
 
 Date: 2026-11-04
-Status: Proposed
+Status: Decided (user, 4 Nov 2026, after stage V: all five choices kept)
 
 ## Context
 
