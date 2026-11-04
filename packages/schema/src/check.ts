@@ -10,6 +10,7 @@ import {
   plainText,
   type RichText,
   resolveGeometry,
+  rightChoiceIds,
   type Slide,
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
@@ -142,7 +143,9 @@ function questionIssues(slide: Slide): Issue[] {
   if (LANGUAGES.every((l) => !question.prompt[l].trim())) {
     issues.push({ severity: 'error', code: 'emptyQuestion', ...at });
   }
-  if (!question.choices.some((choice) => choice.id === question.correctChoiceId)) {
+  // Multiple response needs at least one right choice (stage V); graded slides are checked
+  // with their conditions.
+  if (question.type !== 'graded' && rightChoiceIds(question).length === 0) {
     issues.push({ severity: 'error', code: 'noRightAnswer', ...at });
   }
   for (const choice of question.choices) {

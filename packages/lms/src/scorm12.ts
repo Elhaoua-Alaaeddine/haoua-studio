@@ -140,26 +140,29 @@ export class Scorm12Adapter implements LmsAdapter {
   recordInteraction(interaction: Interaction): void {
     const n = Number.parseInt(this.get('cmi.interactions._count') || '0', 10) || 0;
     const at = `cmi.interactions.${n}`;
-    const response = (reportingId: string, index: number | null) =>
+    // Letters separated by commas; true/false as t or f.
+    const response = (reportingIds: readonly string[], indexes: readonly number[]) =>
       interaction.type === 'true-false'
-        ? reportingId === 'true'
+        ? reportingIds[0] === 'true'
           ? 't'
           : 'f'
-        : index === null
-          ? ''
-          : choiceLetter(index);
+        : indexes.map(choiceLetter).join(',');
     this.set(`${at}.id`, interaction.id);
     this.set(`${at}.type`, interaction.type);
     this.set(`${at}.time`, timeOfDay(interaction.timestamp));
     this.set(`${at}.weighting`, String(interaction.weighting));
-    this.set(
-      `${at}.correct_responses.0.pattern`,
-      response(interaction.correctResponse, interaction.correctIndex),
-    );
-    this.set(
-      `${at}.student_response`,
-      response(interaction.learnerResponse, interaction.responseIndex),
-    );
+    interaction.correctResponses.forEach((pattern, n) => {
+      this.set(
+        `${at}.correct_responses.${n}.pattern`,
+        response(pattern, interaction.correctIndexes[n] ?? []),
+      );
+    });
+    if (interaction.learnerResponse.length) {
+      this.set(
+        `${at}.student_response`,
+        response(interaction.learnerResponse, interaction.responseIndexes),
+      );
+    }
     this.set(`${at}.result`, interaction.result === 'correct' ? 'correct' : 'wrong');
     this.set(`${at}.latency`, scorm12Duration(interaction.latencyMs));
   }

@@ -1,4 +1,4 @@
-import { LANGUAGES, type Question, type Slide } from '@haoua/course-format';
+import { LANGUAGES, type Question, rightChoiceIds, type Slide } from '@haoua/course-format';
 import { reportingIdProblem } from '@haoua/schema';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -25,6 +25,7 @@ function letter(index: number): string {
 export function QuestionPanel({ slide, question }: { slide: Slide; question: Question }) {
   const { course, commit } = useEditor();
   const trueFalse = question.type === 'trueFalse';
+  const several = question.type === 'multipleResponse';
   const textBoxes = slide.base.objects.filter((object) => object.type === 'text');
   const update = (patch: Parameters<typeof course.updateQuestion>[1]) =>
     commit(() => course.updateQuestion(slide.id, patch));
@@ -33,7 +34,15 @@ export function QuestionPanel({ slide, question }: { slide: Slide; question: Que
 
   return (
     <div data-question-panel="">
-      <FieldGroup title={t(trueFalse ? 'quiz.trueFalseQuestion' : 'quiz.multipleChoiceQuestion')}>
+      <FieldGroup
+        title={t(
+          trueFalse
+            ? 'quiz.trueFalseQuestion'
+            : several
+              ? 'quiz.multipleResponseQuestion'
+              : 'quiz.multipleChoiceQuestion',
+        )}
+      >
         <SelectField
           label={t('quiz.promptBox')}
           value={course.promptObjectId(slide.id) ?? ''}
@@ -44,6 +53,24 @@ export function QuestionPanel({ slide, question }: { slide: Slide; question: Que
           ]}
         />
         <p className="text-muted-foreground text-xs">{t('quiz.promptHelp')}</p>
+        {!trueFalse && (
+          <>
+            <SelectField
+              label={t('quiz.answers')}
+              value={question.type}
+              onChange={(value) =>
+                commit(() =>
+                  course.setQuestionType(slide.id, value as 'multipleChoice' | 'multipleResponse'),
+                )
+              }
+              options={[
+                ['multipleChoice', t('quiz.oneRight')],
+                ['multipleResponse', t('quiz.severalRight')],
+              ]}
+            />
+            {several && <p className="text-muted-foreground text-xs">{t('quiz.severalHelp')}</p>}
+          </>
+        )}
       </FieldGroup>
 
       <FieldGroup title={t('quiz.choices')}>
@@ -68,9 +95,9 @@ export function QuestionPanel({ slide, question }: { slide: Slide; question: Que
             {t('quiz.addChoice')}
           </Button>
         )}
-        {question.correctChoiceId === null && (
+        {rightChoiceIds(question).length === 0 && (
           <p role="status" className="text-sm text-warning">
-            {t('quiz.pickRightAnswer')}
+            {t(several ? 'quiz.pickRightAnswers' : 'quiz.pickRightAnswer')}
           </p>
         )}
       </FieldGroup>
@@ -145,6 +172,8 @@ function ChoiceRow({
   const choice = question.choices[index];
   if (!choice) return null;
   const name = t('quiz.choiceName', { letter: letter(index) });
+  const right = rightChoiceIds(question);
+  const several = question.type === 'multipleResponse';
   const last = question.choices.length - 1;
   return (
     <fieldset
@@ -191,12 +220,26 @@ function ChoiceRow({
       </div>
       <label className="flex items-center gap-1.5 whitespace-nowrap text-sm">
         <input
-          type="radio"
-          name={`right-answer-${slideId}`}
+          type={several ? 'checkbox' : 'radio'}
+          name={several ? undefined : `right-answer-${slideId}`}
           className="size-4 accent-primary"
-          checked={question.correctChoiceId === choice.id}
-          onChange={() =>
-            commit(() => course.updateQuestion(slideId, { correctChoiceId: choice.id }))
+          checked={right.includes(choice.id)}
+          onChange={(event) =>
+            commit(() =>
+              course.updateQuestion(
+                slideId,
+                several
+                  ? {
+                      // In the choices' order, so reports always list them the same way.
+                      correctChoiceIds: question.choices
+                        .map((c) => c.id)
+                        .filter((id) =>
+                          id === choice.id ? event.target.checked : right.includes(id),
+                        ),
+                    }
+                  : { correctChoiceId: choice.id },
+              ),
+            )
           }
         />
         {t('quiz.rightAnswer')}

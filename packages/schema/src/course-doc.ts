@@ -10,6 +10,7 @@ import {
   type CropRect,
   type CuePoint,
   type DirectionOverride,
+  type GradedAnswer,
   type IconGlyph,
   type IllustrationObject,
   type IllustrationPart,
@@ -22,6 +23,7 @@ import {
   type ObjectStateName,
   type Palette,
   plainText,
+  type QuestionType,
   type Rect,
   type ResultSettings,
   type RichText,
@@ -99,7 +101,7 @@ export interface CourseInit {
   settings?: Partial<Omit<CourseSettings, 'labels'>>;
 }
 
-export type QuestionType = 'multipleChoice' | 'trueFalse';
+export type { QuestionType } from '@haoua/course-format';
 
 type SettingsGroup = 'stage' | 'textDirection' | 'fonts' | 'quiz' | 'player';
 
@@ -239,6 +241,10 @@ export interface VariableInit {
 export interface QuestionPatch {
   promptObjectId?: string | null;
   correctChoiceId?: string | null;
+  /** Stage V, multiple response. */
+  correctChoiceIds?: string[];
+  /** Stage V, a graded slide. */
+  correctWhen?: GradedAnswer;
   shuffle?: boolean;
   showResultOnChoices?: boolean;
   points?: number;
@@ -1668,6 +1674,12 @@ export class CourseDoc {
     });
   }
 
+  /** A layer's triggers, in order. */
+  private triggers(slideId: string, layerId: string): YEntity[] {
+    const all = requireEntity(this.layer(slideId, layerId), 'triggers', 'triggers');
+    return this.triggerIds(slideId, layerId).flatMap((id) => getEntity(all, id) ?? []);
+  }
+
   removeTrigger(slideId: string, layerId: string, triggerId: string): void {
     this.transact(() => {
       const layer = this.layer(slideId, layerId);
@@ -1733,6 +1745,113 @@ export class CourseDoc {
       requireEntity(question, 'choices', 'choices').delete(choiceId);
       removeId(requireArray(question, 'choiceOrder', 'choice order'), choiceId);
       if (question.get('correctChoiceId') === choiceId) question.set('correctChoiceId', null);
+      const right = question.get('correctChoiceIds');
+      if (Array.isArray(right) && right.includes(choiceId)) {
+        question.set(
+          'correctChoiceIds',
+          right.filter((id) => id !== choiceId),
+        );
+      }
+    });
+  }
+
+  /**
+   * Switches a question between one right answer (multiple choice) and several (multiple
+   * response, stage V), keeping its choices and as much of its right answer as fits.
+   */
+  setQuestionType(slideId: string, type: 'multipleChoice' | 'multipleResponse'): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      const was = getString(question, 'type');
+      if (was === type) return;
+      if (was !== 'multipleChoice' && was !== 'multipleResponse') {
+        throw new Error('Only multiple choice and multiple response questions can switch.');
+      }
+      const one = question.get('correctChoiceId');
+      const several = question.get('correctChoiceIds');
+      if (type === 'multipleResponse') {
+        question.set('correctChoiceIds', typeof one === 'string' ? [one] : []);
+      } else {
+        const first = Array.isArray(several) ? several[0] : undefined;
+        question.set('correctChoiceId', typeof first === 'string' ? first : null);
+        question.delete('correctChoiceIds');
+      }
+      question.set('type', type);
+    });
+  }
+
+  /**
+   * Makes any slide a graded question (stage V, ADR 0026): its right answer is a set of
+   * conditions on its objects and variables. Next submits the answer before going on; a slide
+   * without a Next trigger gets Submit. The slide keeps everything on it.
+   */
+  makeGraded(slideId: string): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (getString(slide, 'kind') !== 'content') {
+        throw new Error('Only a content slide can become a graded question.');
+      }
+      slide.set('kind', 'question');
+      this.attachQuestion(slide, slideId, 'graded');
+      const base = this.baseLayerId(slideId);
+      const prompt = this.objectIds(slideId, base).find(
+        (id) => this.object(slideId, base, id).get('type') === 'text',
+      );
+      if (prompt) this.question(slideId).set('promptObjectId', prompt);
+      let next = false;
+      for (const trigger of this.triggers(slideId, base)) {
+        const event = trigger.get('event') as TriggerEvent | undefined;
+        if (
+          event?.type === 'click' &&
+          event.target.kind === 'player' &&
+          event.target.button === 'next'
+        ) {
+          const actions = (trigger.get('actions') as Action[] | undefined) ?? [];
+          trigger.set('actions', plain<Action[]>([{ type: 'submitAnswer' }, ...actions]));
+          next = true;
+        }
+      }
+      if (!next) this.addTrigger(slideId, base, plain(DEFAULT_TRIGGERS.question));
+    });
+  }
+
+  /** A graded slide back to a plain one: no question, and its triggers no longer submit. */
+  stopGrading(slideId: string): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      const question = getEntity(slide, 'question');
+      if (!question || getString(question, 'type') !== 'graded') {
+        throw new Error('This slide is not a graded question.');
+      }
+      slide.delete('question');
+      slide.set('kind', 'content');
+      const base = this.baseLayerId(slideId);
+      for (const trigger of [...this.triggers(slideId, base)]) {
+        const actions = ((trigger.get('actions') as Action[] | undefined) ?? []).filter(
+          (action) => action.type !== 'submitAnswer',
+        );
+        if (actions.length) trigger.set('actions', plain(actions));
+        else this.removeTrigger(slideId, base, getString(trigger, 'id'));
+      }
+    });
+  }
+
+  /**
+   * The question slides a result slide scores (stage V), in course order; null goes back to
+   * the default: the questions since the result slide before it.
+   */
+  setResultQuestions(slideId: string, questionSlideIds: string[] | null): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      const result = slide.get('result');
+      if (getString(slide, 'kind') !== 'result' || !result || typeof result !== 'object') {
+        throw new Error('This slide is not a result slide.');
+      }
+      const { questions: _old, ...rest } = result as ResultSettings;
+      slide.set(
+        'result',
+        plain(questionSlideIds ? { ...rest, questions: questionSlideIds } : rest),
+      );
     });
   }
 
@@ -1866,6 +1985,8 @@ export class CourseDoc {
     question.set('showResultOnChoices', true);
     question.set('points', 1);
     question.set('feedback', { correctLayerId: null, incorrectLayerId: null });
+    if (type === 'multipleResponse') question.set('correctChoiceIds', []);
+    if (type === 'graded') question.set('correctWhen', { conditions: [], match: 'all' });
     if (type === 'trueFalse') {
       for (const choice of TRUE_FALSE_CHOICES) {
         this.addChoice(slideId, choice.text, choice.reportingId);

@@ -1,13 +1,28 @@
-import type { Course, Question, Slide } from '@haoua/course-format';
+import {
+  type Course,
+  choicesAreRight,
+  type Question,
+  reportedResultId,
+  resultQuestionIds,
+  type Slide,
+} from '@haoua/course-format';
 
 export interface QuizAnswer {
-  choiceId: string;
+  /** The choices submitted: one, or several for multiple response; none on a graded slide. */
+  choiceIds: string[];
   correct: boolean;
 }
 
+/** A result slide's result (stage V: each result slide has its own). */
+export interface QuizResult {
+  /** Percent. */
+  score: number;
+  passed: boolean;
+}
+
 export interface QuizState {
-  /** The choice picked on each question slide, by slide ID. */
-  selected: Record<string, string>;
+  /** The choices picked on each question slide, by slide ID. */
+  selected: Record<string, string[]>;
   /** Submitted answers, by question slide ID. They can't change until a retry. */
   answers: Record<string, QuizAnswer>;
   /**
@@ -15,17 +30,15 @@ export interface QuizState {
    * ID: fixed once shown, kept for resume and across a language switch, new after a retry.
    */
   order: Record<string, string[]>;
-  /** Percent, once results are submitted. */
-  score: number | null;
-  passed: boolean | null;
+  /** Submitted results, by result slide ID. */
+  results: Record<string, QuizResult>;
 }
 
 export const EMPTY_QUIZ: QuizState = {
   selected: {},
   answers: {},
   order: {},
-  score: null,
-  passed: null,
+  results: {},
 };
 
 /**
@@ -54,27 +67,71 @@ export function questionSlides(course: Course): Array<Slide & { question: Questi
   return course.slides.filter((slide): slide is Slide & { question: Question } => !!slide.question);
 }
 
-/** Picks a choice, unless the question was already submitted. */
-export function select(quiz: QuizState, slideId: string, choiceId: string): QuizState {
-  if (quiz.answers[slideId]) return quiz;
-  return { ...quiz, selected: { ...quiz.selected, [slideId]: choiceId } };
+/**
+ * Picks a choice, unless the question was already submitted. Multiple response turns the
+ * choice on or off; the others pick just this one.
+ */
+export function select(quiz: QuizState, slide: Slide, choiceId: string): QuizState {
+  if (quiz.answers[slide.id] || !slide.question) return quiz;
+  const picked = quiz.selected[slide.id] ?? [];
+  const next =
+    slide.question.type !== 'multipleResponse'
+      ? [choiceId]
+      : picked.includes(choiceId)
+        ? picked.filter((id) => id !== choiceId)
+        : // In the authored order, so the LMS always gets the same response for the same answer.
+          slide.question.choices
+            .map((choice) => choice.id)
+            .filter((id) => id === choiceId || picked.includes(id));
+  return { ...quiz, selected: { ...quiz.selected, [slide.id]: next } };
 }
 
-/** Grades the picked choice. Returns null when nothing is picked or it was already submitted. */
+/** Grades the picked choices. Returns null when nothing is picked or it was already submitted. */
 export function submitAnswer(
   quiz: QuizState,
   slide: Slide,
 ): { quiz: QuizState; answer: QuizAnswer } | null {
   const question = slide.question;
-  const choiceId = quiz.selected[slide.id];
-  if (!question || !choiceId || quiz.answers[slide.id]) return null;
-  const answer = { choiceId, correct: choiceId === question.correctChoiceId };
-  return { quiz: { ...quiz, answers: { ...quiz.answers, [slide.id]: answer } }, answer };
+  const choiceIds = quiz.selected[slide.id] ?? [];
+  if (!question || question.type === 'graded' || !choiceIds.length || quiz.answers[slide.id]) {
+    return null;
+  }
+  return answered(quiz, slide.id, { choiceIds, correct: choicesAreRight(question, choiceIds) });
 }
 
-/** Score in percent: points of correct answers over points of all questions in the course. */
-export function scorePercent(course: Course, quiz: QuizState): number {
-  const questions = questionSlides(course);
+/** A graded slide's answer (stage V), right or not as its conditions said. */
+export function submitGraded(
+  quiz: QuizState,
+  slide: Slide,
+  correct: boolean,
+): { quiz: QuizState; answer: QuizAnswer } | null {
+  if (slide.question?.type !== 'graded' || quiz.answers[slide.id]) return null;
+  return answered(quiz, slide.id, { choiceIds: [], correct });
+}
+
+function answered(quiz: QuizState, slideId: string, answer: QuizAnswer) {
+  return { quiz: { ...quiz, answers: { ...quiz.answers, [slideId]: answer } }, answer };
+}
+
+/**
+ * The result slide a quiz action on this slide is about: the slide itself when it is a result
+ * slide, or else the one reported to the LMS. Null when the course has none.
+ */
+export function resultFor(course: Course, slide: Slide | undefined): string | null {
+  return slide?.result ? slide.id : reportedResultId(course);
+}
+
+/** The questions a result scores; with no result slide at all, every question. */
+export function scoredQuestions(course: Course, resultId: string | null): string[] {
+  return resultId
+    ? resultQuestionIds(course, resultId)
+    : questionSlides(course).map((slide) => slide.id);
+}
+
+/** Score in percent: points of correct answers over points of all the questions it scores. */
+export function scorePercent(course: Course, quiz: QuizState, resultId: string | null): number {
+  const scored = new Set(scoredQuestions(course, resultId));
+  const questions = questionSlides(course).filter((slide) => scored.has(slide.id));
   const total = questions.reduce((sum, slide) => sum + slide.question.points, 0);
   if (total <= 0) return 0;
   const earned = questions.reduce(
@@ -84,7 +141,34 @@ export function scorePercent(course: Course, quiz: QuizState): number {
   return Math.round((earned / total) * 100);
 }
 
-export function submitResults(course: Course, quiz: QuizState): QuizState {
-  const score = scorePercent(course, quiz);
-  return { ...quiz, score, passed: score >= course.settings.quiz.passMarkPercent };
+export function submitResults(
+  course: Course,
+  quiz: QuizState,
+  resultId: string | null,
+): { quiz: QuizState; result: QuizResult } {
+  const score = scorePercent(course, quiz, resultId);
+  const result = { score, passed: score >= course.settings.quiz.passMarkPercent };
+  return { quiz: { ...quiz, results: { ...quiz.results, [resultId ?? '']: result } }, result };
+}
+
+/** Clears the answers to a result's questions and the result itself, for a retry. */
+export function clearResult(course: Course, quiz: QuizState, resultId: string | null): QuizState {
+  const cleared = new Set(scoredQuestions(course, resultId));
+  const keep = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).filter(([id]) => !cleared.has(id)));
+  const { [resultId ?? '']: _gone, ...results } = quiz.results;
+  return {
+    selected: keep(quiz.selected),
+    answers: keep(quiz.answers),
+    order: keep(quiz.order),
+    results,
+  };
+}
+
+/**
+ * The score the built-in Score variable shows: on a result slide its own, elsewhere the
+ * reported one's; 0 until submitted.
+ */
+export function shownScore(course: Course, quiz: QuizState, slide: Slide | undefined): number {
+  return quiz.results[resultFor(course, slide) ?? '']?.score ?? 0;
 }

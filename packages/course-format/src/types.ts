@@ -402,6 +402,8 @@ export type Action =
   | { type: 'submitAnswer' }
   | { type: 'submitResults' }
   | { type: 'retryQuiz' }
+  /** Stage V: goes through the result slide's questions, showing the learner's answers. */
+  | { type: 'reviewQuiz' }
   | { type: 'openUrl'; url: LocalizedText }
   | { type: 'changeLanguage'; language: Language }
   /** Stage Q: normal, selected, visited or disabled. */
@@ -477,14 +479,24 @@ export interface Choice {
   text: LocalizedText;
 }
 
+/**
+ * Stage V adds multiple response (checkboxes: every right choice and no other) and graded, a
+ * slide of any design whose right answer is a set of conditions on its objects and variables.
+ */
+export type QuestionType = 'multipleChoice' | 'trueFalse' | 'multipleResponse' | 'graded';
+
 export interface Question {
   /** ASCII ID sent to the LMS as the interaction ID. */
   reportingId: string;
-  type: 'multipleChoice' | 'trueFalse';
+  type: QuestionType;
   /** Plain text of the question, used for the LMS interaction description. */
   prompt: LocalizedText;
   choices: Choice[];
   correctChoiceId: string | null;
+  /** Stage V, multiple response: the right choices. All of them and no other is right. */
+  correctChoiceIds?: string[];
+  /** Stage V, a graded slide: right when these conditions hold. It has no choices. */
+  correctWhen?: GradedAnswer;
   shuffle: boolean;
   points: number;
   /**
@@ -496,9 +508,20 @@ export interface Question {
   feedback: { correctLayerId: string | null; incorrectLayerId: string | null };
 }
 
+/** A graded slide's right answer (stage V): conditions, as a trigger's, all or any of them. */
+export interface GradedAnswer {
+  conditions: Condition[];
+  match: 'all' | 'any';
+}
+
 export interface ResultSettings {
   passedLayerId: string | null;
   failedLayerId: string | null;
+  /**
+   * Stage V: the question slides this result scores, by ID. Without it, the questions after
+   * the result slide before it (or the course's start) and up to this one.
+   */
+  questions?: string[];
 }
 
 // Slides and course ---------------------------------------------------------------------------
@@ -556,7 +579,14 @@ export interface CourseSettings {
   textDirection: Record<Language, TextDirection>;
   numerals: Numerals;
   fonts: Record<Language, string>;
-  quiz: { passMarkPercent: number; allowRetry: boolean };
+  quiz: {
+    passMarkPercent: number;
+    allowRetry: boolean;
+    /** Stage V: the result slide whose result goes to the LMS. Without it, the last one. */
+    reportedResultId?: string;
+    /** Stage V: review marks the right answers as well as the learner's. On by default. */
+    reviewShowsAnswers?: boolean;
+  };
   player: {
     restrictedNavigation: boolean;
     resumePrompt: boolean;

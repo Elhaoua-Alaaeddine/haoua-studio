@@ -6,6 +6,7 @@ import {
   type CourseMusic,
   type CourseObject,
   type CourseSettings,
+  type GradedAnswer,
   LANGUAGES,
   type Language,
   type Layer,
@@ -15,6 +16,7 @@ import {
   type Palette,
   plainText,
   type Question,
+  type QuestionType,
   type ResultSettings,
   type RichText,
   resolveColour,
@@ -552,9 +554,21 @@ function readStyle(object: YEntity, type: keyof typeof DEFAULT_STYLES): BoxStyle
 
 // Quiz ----------------------------------------------------------------------------------------
 
+const QUESTION_TYPES: readonly QuestionType[] = [
+  'multipleChoice',
+  'trueFalse',
+  'multipleResponse',
+  'graded',
+];
+
 function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Question {
-  const type = getString(question, 'type') === 'trueFalse' ? 'trueFalse' : 'multipleChoice';
+  const stored = getString(question, 'type');
+  const type: QuestionType = QUESTION_TYPES.includes(stored as QuestionType)
+    ? (stored as QuestionType)
+    : 'multipleChoice';
   const correct = question.get('correctChoiceId');
+  const several = question.get('correctChoiceIds');
+  const graded = question.get('correctWhen') as GradedAnswer | undefined;
   const feedback = question.get('feedback');
   return {
     reportingId: getString(question, 'reportingId'),
@@ -566,6 +580,21 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
       text: readLocalized(getEntity(choice, 'text')),
     })),
     correctChoiceId: typeof correct === 'string' ? correct : null,
+    ...(type === 'multipleResponse'
+      ? {
+          correctChoiceIds: Array.isArray(several)
+            ? several.filter((id): id is string => typeof id === 'string')
+            : [],
+        }
+      : {}),
+    ...(type === 'graded'
+      ? {
+          correctWhen: {
+            conditions: Array.isArray(graded?.conditions) ? plain(graded.conditions) : [],
+            match: graded?.match === 'any' ? ('any' as const) : ('all' as const),
+          },
+        }
+      : {}),
     shuffle: getBoolean(question, 'shuffle', false),
     // Questions made before the setting existed read as on, its default.
     showResultOnChoices: getBoolean(question, 'showResultOnChoices', true),

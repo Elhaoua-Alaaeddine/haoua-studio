@@ -85,11 +85,15 @@ export function setLayerVisible(view: SlideView, layerId: string, visible: boole
  * Brings the choice list in line with the state: the picked choice, locked once submitted, and
  * then the ✓ or ✗ mark on it when the question shows results on choices.
  */
-export function syncChoices(view: SlideView, selectedId: string | null, locked: boolean): void {
+export function syncChoices(
+  view: SlideView,
+  selectedIds: readonly string[],
+  locked: boolean,
+): void {
   for (const choice of view.element.querySelectorAll<HTMLElement>('.haoua-choice')) {
     const input = choice.querySelector('input');
     if (!input) continue;
-    input.checked = input.value === selectedId;
+    input.checked = selectedIds.includes(input.value);
     input.disabled = locked;
     const mark = choice.querySelector<HTMLElement>('.haoua-choice-mark');
     const marked = locked && input.checked && !!mark;

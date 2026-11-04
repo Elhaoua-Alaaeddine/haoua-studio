@@ -33,8 +33,8 @@ test('Arabic: a right answer shows the correct feedback and reports Q01_C in Ara
   expect(interaction?.args[0]).toMatchObject({
     id: 'Q01',
     type: 'choice',
-    learnerResponse: 'Q01_C',
-    correctResponse: 'Q01_C',
+    learnerResponse: ['Q01_C'],
+    correctResponses: [['Q01_C']],
     result: 'correct',
     language: 'ar',
     description: expect.stringContaining('ماذا يجب أن تفعل؟'),

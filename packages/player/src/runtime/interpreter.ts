@@ -1,18 +1,26 @@
-import type {
-  Action,
-  ClickTarget,
-  ComparisonOperator,
-  Condition,
-  Course,
-  CourseObject,
-  LastingState,
-  Layer,
-  Slide,
-  Trigger,
-  VariableOperation,
-  VariableValue,
+import {
+  type Action,
+  type ClickTarget,
+  type ComparisonOperator,
+  type Condition,
+  type Course,
+  type CourseObject,
+  type LastingState,
+  type Layer,
+  reportedResultId,
+  type Slide,
+  type Trigger,
+  type VariableOperation,
+  type VariableValue,
 } from '@haoua/course-format';
-import { EMPTY_QUIZ, questionSlides, submitAnswer, submitResults } from './quiz';
+import {
+  clearResult,
+  resultFor,
+  scoredQuestions,
+  submitAnswer,
+  submitGraded,
+  submitResults,
+} from './quiz';
 import { type PlayerState, variableValue } from './state';
 
 /** Things that happen to a course while it plays. */
@@ -34,9 +42,20 @@ export type PlayerEvent =
 export type Effect =
   | { type: 'openUrl'; url: string }
   /** A question was submitted: report the interaction. */
-  | { type: 'answered'; slideId: string; choiceId: string; correct: boolean }
-  /** Results were submitted: report score and Passed/Failed. */
-  | { type: 'resultsSubmitted'; score: number; passed: boolean }
+  | {
+      type: 'answered';
+      slideId: string;
+      /** The choices given: one, several (multiple response) or none (a graded slide). */
+      choiceIds: string[];
+      correct: boolean;
+      /** A graded slide's conditions that held, by their place in its right answer. */
+      held?: number[];
+    }
+  /**
+   * Results were submitted: report score and Passed/Failed when `reported`, the result slide
+   * whose result goes to the LMS (stage V).
+   */
+  | { type: 'resultsSubmitted'; score: number; passed: boolean; reported: boolean }
   /** An object moves along one of its motion paths (stage R). */
   | { type: 'movePath'; objectId: string; pathId: string };
 
@@ -277,34 +296,71 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       };
     case 'submitAnswer': {
       const slide = currentSlide(course, state);
-      const graded = slide ? submitAnswer(state.quiz, slide) : null;
-      if (!slide?.question || !graded) return { state, effects: [] };
-      const { feedback } = slide.question;
+      const question = slide?.question;
+      if (!slide || !question) return { state, effects: [] };
+      // A graded slide (stage V) is right when its conditions hold; it needs at least one.
+      const right = question.correctWhen;
+      const held =
+        question.type === 'graded'
+          ? (right?.conditions ?? []).flatMap((condition, place) =>
+              conditionsHold(course, state, [condition]) ? [place] : [],
+            )
+          : undefined;
+      const graded =
+        question.type === 'graded'
+          ? submitGraded(
+              state.quiz,
+              slide,
+              !!right?.conditions.length &&
+                conditionsHold(course, state, right.conditions, right.match),
+            )
+          : submitAnswer(state.quiz, slide);
+      if (!graded) return { state, effects: [] };
+      const { feedback } = question;
       const layerId = graded.answer.correct ? feedback.correctLayerId : feedback.incorrectLayerId;
       const answered = { ...state, quiz: graded.quiz };
       const shown = layerId
         ? showLayer(course, answered, layerId)
         : { state: answered, effects: [] };
-      return { ...shown, effects: [{ type: 'answered', slideId: slide.id, ...graded.answer }] };
-    }
-    case 'submitResults': {
-      const quiz = submitResults(course, state.quiz);
-      const result = currentSlide(course, state)?.result;
-      const layerId = quiz.passed ? result?.passedLayerId : result?.failedLayerId;
-      const scored = { ...state, quiz };
-      const shown = layerId ? showLayer(course, scored, layerId) : { state: scored, effects: [] };
       return {
         ...shown,
         effects: [
-          { type: 'resultsSubmitted', score: quiz.score ?? 0, passed: quiz.passed === true },
+          { type: 'answered', slideId: slide.id, ...graded.answer, ...(held ? { held } : {}) },
         ],
       };
     }
+    case 'submitResults': {
+      const slide = currentSlide(course, state);
+      const resultId = resultFor(course, slide);
+      const { quiz, result } = submitResults(course, state.quiz, resultId);
+      const layers = slide?.result;
+      const layerId = result.passed ? layers?.passedLayerId : layers?.failedLayerId;
+      const scored = { ...state, quiz };
+      const shown = layerId ? showLayer(course, scored, layerId) : { state: scored, effects: [] };
+      // Several result slides (stage V): only one result goes to the LMS.
+      const reported = resultId === null || resultId === reportedResultId(course);
+      return { ...shown, effects: [{ type: 'resultsSubmitted', ...result, reported }] };
+    }
+    case 'reviewQuiz':
+      // The review comes with the next change of stage V.
+      return { state, effects: [] };
     case 'retryQuiz': {
-      const first = questionSlides(course)[0];
+      // Stage V: a result slide's own questions start again; other results stay.
+      const resultId = resultFor(course, currentSlide(course, state));
+      const questions = scoredQuestions(course, resultId);
+      const first = questions[0];
       if (!course.settings.quiz.allowRetry || !first) return { state, effects: [] };
-      const reset = { ...state, quiz: EMPTY_QUIZ };
-      return { state: jump(course, reset, { kind: 'slide', slideId: first.id }), effects: [] };
+      // A graded slide's answer is its objects' states: they go back to normal too.
+      const graded = new Set(
+        course.slides
+          .filter((s) => questions.includes(s.id) && s.question?.type === 'graded')
+          .flatMap((s) => [s.base, ...s.layers].flatMap((layer) => layer.objects.map((o) => o.id))),
+      );
+      const objectStates = Object.fromEntries(
+        Object.entries(state.objectStates).filter(([id]) => !graded.has(id)),
+      );
+      const reset = { ...state, objectStates, quiz: clearResult(course, state.quiz, resultId) };
+      return { state: jump(course, reset, { kind: 'slide', slideId: first }), effects: [] };
     }
   }
 }

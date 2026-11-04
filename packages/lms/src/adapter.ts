@@ -37,12 +37,19 @@ export interface Interaction {
   /** ASCII question reporting ID, e.g. Q01. */
   id: string;
   type: 'choice' | 'true-false';
-  /** ASCII choice reporting ID, e.g. Q01_C, or true/false. Display text is never sent. */
-  learnerResponse: string;
-  correctResponse: string;
-  /** Places of the chosen and the right choice in the authored list: SCORM 1.2 reports letters. */
-  responseIndex: number;
-  correctIndex: number | null;
+  /**
+   * ASCII choice reporting IDs, e.g. Q01_C, or true/false. Display text is never sent. One,
+   * or several for multiple response (stage V); a graded slide's are its conditions that held.
+   */
+  learnerResponse: string[];
+  /**
+   * The right answers, each a set of reporting IDs: usually one; a graded slide whose
+   * conditions are "any of these" has one per condition. Empty when there is none.
+   */
+  correctResponses: string[][];
+  /** Places of the given and the right answers in the authored list: SCORM 1.2 reports letters. */
+  responseIndexes: number[];
+  correctIndexes: number[][];
   result: 'correct' | 'incorrect';
   /** The question text in the language the learner answered in. */
   description: string;

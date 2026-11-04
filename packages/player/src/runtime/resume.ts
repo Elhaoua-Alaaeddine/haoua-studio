@@ -1,6 +1,12 @@
-import { type Course, LANGUAGES, type Language, type VariableValue } from '@haoua/course-format';
+import {
+  type Course,
+  LANGUAGES,
+  type Language,
+  reportedResultId,
+  type VariableValue,
+} from '@haoua/course-format';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
-import { EMPTY_QUIZ, type QuizAnswer, type QuizState } from './quiz';
+import { EMPTY_QUIZ, type QuizAnswer, type QuizResult, type QuizState } from './quiz';
 import type { PlayerState } from './state';
 
 /** Marks the format, so a later version can still read (or knowingly ignore) old data. */
@@ -14,10 +20,14 @@ interface Saved {
   ly: string[];
   vars: Record<string, VariableValue>;
   q: {
-    sel: Record<string, string>;
-    ans: Record<string, [string, 0 | 1]>;
-    sc: number | null;
-    ps: 0 | 1 | null;
+    /** One choice as its ID; several (multiple response, stage V) as a list. */
+    sel: Record<string, string | string[]>;
+    ans: Record<string, [string | string[], 0 | 1]>;
+    /** Before stage V: the one result. Read for older data, no longer written. */
+    sc?: number | null;
+    ps?: 0 | 1 | null;
+    /** Stage V: each result slide's score and whether it passed, by its ID. */
+    rs?: Record<string, [number, 0 | 1]>;
     /** Shuffled orders: each choice's place in the authored list, one base-36 digit each. */
     o?: Record<string, string>;
   };
@@ -47,15 +57,23 @@ export function encodeResume(course: Course, state: PlayerState): string {
     ly: state.visibleLayers,
     vars: state.variables,
     q: {
-      sel: state.quiz.selected,
+      sel: Object.fromEntries(
+        Object.entries(state.quiz.selected).flatMap(([slideId, ids]) =>
+          ids.length ? [[slideId, choices(ids)]] : [],
+        ),
+      ),
       ans: Object.fromEntries(
         Object.entries(state.quiz.answers).map(([slideId, answer]) => [
           slideId,
-          [answer.choiceId, answer.correct ? 1 : 0],
+          [choices(answer.choiceIds), answer.correct ? 1 : 0],
         ]),
       ),
-      sc: state.quiz.score,
-      ps: state.quiz.passed === null ? null : state.quiz.passed ? 1 : 0,
+      rs: Object.fromEntries(
+        Object.entries(state.quiz.results).map(([slideId, result]) => [
+          slideId,
+          [result.score, result.passed ? 1 : 0],
+        ]),
+      ),
       o: Object.fromEntries(
         Object.entries(state.quiz.order).flatMap(([slideId, ids]) => {
           const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices;
@@ -122,6 +140,11 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     ),
     objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
   };
+}
+
+/** Choices as saved: one as its ID, as before stage V; several as a list. */
+function choices(ids: readonly string[]): string | string[] {
+  return ids.length === 1 ? (ids[0] as string) : [...ids];
 }
 
 /** The played slides as a bitset over the visited ones, in hexadecimal (stage U). */
@@ -206,15 +229,39 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     course.slides
       .find((slide) => slide.id === slideId)
       ?.question?.choices.some((choice) => choice.id === choiceId) ?? false;
-  const selected: Record<string, string> = {};
-  for (const [slideId, choiceId] of Object.entries(saved.sel ?? {})) {
-    if (choiceExists(slideId, choiceId)) selected[slideId] = choiceId;
+  const kept = (slideId: string, value: unknown): string[] | null => {
+    const ids = typeof value === 'string' ? [value] : Array.isArray(value) ? value : null;
+    return ids?.every((id) => choiceExists(slideId, id)) ? (ids as string[]) : null;
+  };
+  const isQuestion = (slideId: string) =>
+    course.slides.some((slide) => slide.id === slideId && slide.question);
+  const selected: Record<string, string[]> = {};
+  for (const [slideId, value] of Object.entries(saved.sel ?? {})) {
+    const ids = kept(slideId, value);
+    if (ids?.length) selected[slideId] = ids;
   }
   const answers: Record<string, QuizAnswer> = {};
   for (const [slideId, entry] of Object.entries(saved.ans ?? {})) {
-    if (Array.isArray(entry) && choiceExists(slideId, entry[0])) {
-      answers[slideId] = { choiceId: entry[0], correct: entry[1] === 1 };
+    const ids = Array.isArray(entry) ? kept(slideId, entry[0]) : null;
+    // A graded slide's answer has no choices (stage V).
+    if (ids && isQuestion(slideId) && Array.isArray(entry)) {
+      answers[slideId] = { choiceIds: ids, correct: entry[1] === 1 };
     }
+  }
+  const results: Record<string, QuizResult> = {};
+  for (const [slideId, entry] of Object.entries(saved.rs ?? {})) {
+    if (
+      Array.isArray(entry) &&
+      typeof entry[0] === 'number' &&
+      course.slides.some((slide) => slide.id === slideId && slide.result)
+    ) {
+      results[slideId] = { score: entry[0], passed: entry[1] === 1 };
+    }
+  }
+  // Saved before stage V: the one result belongs to the result slide the LMS hears about.
+  const reported = reportedResultId(course);
+  if (!saved.rs && typeof saved.sc === 'number' && reported) {
+    results[reported] = { score: saved.sc, passed: saved.ps === 1 };
   }
   // An order is kept only if it still fits the question: republishing may change the choices.
   const order: Record<string, string[]> = {};
@@ -230,7 +277,6 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     selected,
     answers,
     order,
-    score: typeof saved.sc === 'number' ? saved.sc : null,
-    passed: saved.ps === 1 ? true : saved.ps === 0 ? false : null,
+    results,
   };
 }

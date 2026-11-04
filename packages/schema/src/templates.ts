@@ -85,7 +85,7 @@ function insertAt(course: CourseDoc, afterId: string | null): number {
 
 /**
  * A question slide after `afterId` (at the end when null): the question text box, the answer
- * choices (four empty ones, or True and False), and Correct and Incorrect feedback layers
+ * choices (four empty ones, or True and False; multiple response has checkboxes, stage V), and Correct and Incorrect feedback layers
  * whose Continue button goes to the next slide. Returns the slide's ID.
  */
 export function addQuestionSlide(
@@ -113,7 +113,7 @@ export function addQuestionSlide(
       name: 'Choices',
       rect: at({ x: 80, y: 210, width: 1120, height: 360 }),
     });
-    if (type === 'multipleChoice') {
+    if (type === 'multipleChoice' || type === 'multipleResponse') {
       for (let choice = 0; choice < 4; choice++) course.addChoice(slideId, {});
     }
 

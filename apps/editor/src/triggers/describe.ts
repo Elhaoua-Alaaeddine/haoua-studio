@@ -155,6 +155,8 @@ export function describeAction(action: Action, names: TriggerNames): string {
       return t('triggers.submitResults');
     case 'retryQuiz':
       return t('triggers.retryQuiz');
+    case 'reviewQuiz':
+      return t('triggers.reviewQuiz');
     case 'openUrl':
       return t('triggers.openUrl', {
         url: action.url[names.language] || action.url.en || action.url.ar || t('triggers.noUrl'),

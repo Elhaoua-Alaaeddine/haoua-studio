@@ -4,6 +4,7 @@ import { AUDIO_MIGRATION } from './clips';
 import { COLOUR_ROLES_MIGRATION } from './colour-roles-migration';
 import { CONDITIONS_MIGRATION } from './conditions';
 import { CLIENT_PROFILES_MIGRATION } from './details';
+import { QUIZ_MIGRATION } from './grading';
 import { MEDIA_MIGRATION } from './media';
 import { MIGRATION_ORIGIN } from './origins';
 import { PANELS_MIGRATION } from './panels';
@@ -39,6 +40,7 @@ export const MIGRATIONS: readonly Migration[] = [
   PANELS_MIGRATION,
   CONDITIONS_MIGRATION,
   MEDIA_MIGRATION,
+  QUIZ_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

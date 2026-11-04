@@ -37,7 +37,7 @@ export function editorRenderContext(
       ? {
           choices: {
             question: slide.question,
-            selectedId: null,
+            selectedIds: [],
             locked: false,
             select: () => {},
             resultLabels: { correct: labels.answerCorrect, incorrect: labels.answerIncorrect },

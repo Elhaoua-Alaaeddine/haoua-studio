@@ -23,10 +23,10 @@ describe('the preview log', () => {
     const answer: Interaction = {
       id: 'Q01',
       type: 'choice',
-      learnerResponse: 'Q01_C',
-      correctResponse: 'Q01_C',
-      responseIndex: 2,
-      correctIndex: 2,
+      learnerResponse: ['Q01_A', 'Q01_C'],
+      correctResponses: [['Q01_A', 'Q01_C']],
+      responseIndexes: [0, 2],
+      correctIndexes: [[0, 2]],
       result: 'correct',
       description: 'أي رسالة هي رسالة تصيّد؟',
       language: 'ar',
@@ -35,7 +35,7 @@ describe('the preview log', () => {
       weighting: 1,
     };
     expect(describeCall(call('recordInteraction', answer))).toBe(
-      'Answer to Q01: Q01_C, correct (in Arabic)',
+      'Answer to Q01: Q01_A, Q01_C, correct (in Arabic)',
     );
   });
 

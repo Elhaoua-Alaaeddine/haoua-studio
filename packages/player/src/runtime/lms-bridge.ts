@@ -1,4 +1,10 @@
-import { type Course, LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  type Course,
+  LANGUAGES,
+  type Language,
+  type Question,
+  rightChoiceIds,
+} from '@haoua/course-format';
 import {
   type HeldResult,
   type Interaction,
@@ -64,7 +70,7 @@ export class LmsBridge {
       const interaction = this.interaction(effect, state);
       if (interaction) this.lms.recordInteraction(interaction);
       this.lms.commit();
-    } else if (effect.type === 'resultsSubmitted') {
+    } else if (effect.type === 'resultsSubmitted' && effect.reported) {
       // The best result counts: a passed learner who retakes the quiz stays passed, and the
       // score reported is never lower than one reported before.
       const score = Math.max(effect.score, this.best.score ?? 0);
@@ -87,16 +93,13 @@ export class LmsBridge {
     state: PlayerState,
   ): Interaction | null {
     const question = this.course.slides.find((slide) => slide.id === effect.slideId)?.question;
-    const chosen = question?.choices.find((choice) => choice.id === effect.choiceId);
-    const correct = question?.choices.find((choice) => choice.id === question.correctChoiceId);
-    if (!question || !chosen) return null;
+    if (!question) return null;
+    const answer = interactionAnswer(question, effect);
+    if (!answer) return null;
     return {
       id: question.reportingId,
       type: question.type === 'trueFalse' ? 'true-false' : 'choice',
-      learnerResponse: chosen.reportingId,
-      correctResponse: correct?.reportingId ?? '',
-      responseIndex: question.choices.indexOf(chosen),
-      correctIndex: correct ? question.choices.indexOf(correct) : null,
+      ...answer,
       result: effect.correct ? 'correct' : 'incorrect',
       description: question.prompt[state.language] || question.prompt.en,
       language: state.language,
@@ -105,4 +108,44 @@ export class LmsBridge {
       weighting: question.points,
     };
   }
+}
+
+/**
+ * What the learner gave and what was right, as reporting IDs and places. A graded slide
+ * (stage V) reports its conditions as the choices: `Q05_1`, `Q05_2`, … by their place, the
+ * ones that held as the response; the right answer is all of them, or any one.
+ */
+function interactionAnswer(
+  question: Question,
+  effect: Extract<Effect, { type: 'answered' }>,
+): Pick<
+  Interaction,
+  'learnerResponse' | 'correctResponses' | 'responseIndexes' | 'correctIndexes'
+> | null {
+  if (question.type === 'graded') {
+    const conditions = question.correctWhen?.conditions ?? [];
+    const places = conditions.map((_, place) => place);
+    const id = (place: number) => `${question.reportingId}_${place + 1}`;
+    const held = effect.held ?? [];
+    const right = question.correctWhen?.match === 'any' ? places.map((p) => [p]) : [places];
+    const patterns = conditions.length ? right : [];
+    return {
+      learnerResponse: held.map(id),
+      responseIndexes: held,
+      correctResponses: patterns.map((pattern) => pattern.map(id)),
+      correctIndexes: patterns,
+    };
+  }
+  const place = (choiceId: string) => question.choices.findIndex((c) => c.id === choiceId);
+  const given = effect.choiceIds.filter((id) => place(id) >= 0);
+  if (!given.length) return null;
+  const right = rightChoiceIds(question);
+  const reporting = (ids: readonly string[]) =>
+    ids.map((id) => question.choices[place(id)]?.reportingId ?? '');
+  return {
+    learnerResponse: reporting(given),
+    responseIndexes: given.map(place),
+    correctResponses: right.length ? [reporting(right)] : [],
+    correctIndexes: right.length ? [right.map(place)] : [],
+  };
 }

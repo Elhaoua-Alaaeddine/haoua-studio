@@ -5,7 +5,7 @@ import {
   type LastingState,
   type VariableValue,
 } from '@haoua/course-format';
-import { EMPTY_QUIZ, type QuizState } from './quiz';
+import { EMPTY_QUIZ, type QuizState, shownScore } from './quiz';
 
 /** Everything that changes while a learner plays a course. Plain data, so it can be saved for resume. */
 export interface PlayerState {
@@ -76,7 +76,7 @@ export function variableValue(
     case BUILT_IN_VARIABLES.language:
       return state.language;
     case BUILT_IN_VARIABLES.score:
-      return state.quiz.score ?? 0;
+      return shownScore(course, state.quiz, course.slides[state.slideIndex]);
     case BUILT_IN_VARIABLES.progress:
       return progressPercent(course, state);
     default:

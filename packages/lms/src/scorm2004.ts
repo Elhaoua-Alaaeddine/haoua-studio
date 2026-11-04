@@ -121,8 +121,14 @@ export class Scorm2004Adapter implements LmsAdapter {
     this.set(`${at}.type`, interaction.type);
     this.set(`${at}.timestamp`, isoTimestamp(interaction.timestamp));
     this.set(`${at}.weighting`, String(interaction.weighting));
-    this.set(`${at}.correct_responses.0.pattern`, interaction.correctResponse);
-    this.set(`${at}.learner_response`, interaction.learnerResponse);
+    // Several choices go in one response, separated by [,] (SCORM 2004's bracketed comma).
+    interaction.correctResponses.forEach((pattern, n) => {
+      this.set(`${at}.correct_responses.${n}.pattern`, pattern.join('[,]'));
+    });
+    // No response at all (a graded slide where nothing held) is left unset, not set empty.
+    if (interaction.learnerResponse.length) {
+      this.set(`${at}.learner_response`, interaction.learnerResponse.join('[,]'));
+    }
     this.set(`${at}.result`, interaction.result);
     this.set(`${at}.latency`, isoDuration(interaction.latencyMs));
     const tag = `{lang=${interaction.language}}`;

@@ -47,10 +47,10 @@ function fakeLms(initial: Record<string, string> = {}) {
 const ANSWER: Interaction = {
   id: 'Q01',
   type: 'choice',
-  learnerResponse: 'Q01_C',
-  correctResponse: 'Q01_C',
-  responseIndex: 2,
-  correctIndex: 2,
+  learnerResponse: ['Q01_C'],
+  correctResponses: [['Q01_C']],
+  responseIndexes: [2],
+  correctIndexes: [[2]],
   result: 'correct',
   description: 'تصلك رسالة بريد إلكتروني من «الدعم الفني» ماذا يجب أن تفعل؟',
   language: 'ar',
@@ -124,6 +124,37 @@ describe('Scorm2004Adapter', () => {
       'cmi.interactions.1.id': 'Q02',
       'cmi.interactions.1.description': '{lang=en}Second',
     });
+  });
+
+  it('records multiple response with the choices separated by [,] (stage V)', () => {
+    const lms = fakeLms();
+    const adapter = new Scorm2004Adapter(lms.api);
+    adapter.initialize();
+    adapter.recordInteraction({
+      ...ANSWER,
+      learnerResponse: ['Q01_A', 'Q01_C'],
+      correctResponses: [['Q01_A', 'Q01_C', 'Q01_D']],
+      responseIndexes: [0, 2],
+      correctIndexes: [[0, 2, 3]],
+      result: 'incorrect',
+    });
+    // A graded slide where nothing held, with "any of these" right answers.
+    adapter.recordInteraction({
+      ...ANSWER,
+      id: 'Q02',
+      learnerResponse: [],
+      correctResponses: [['Q02_1'], ['Q02_2']],
+      responseIndexes: [],
+      correctIndexes: [[0], [1]],
+      result: 'incorrect',
+    });
+    expect(lms.data).toMatchObject({
+      'cmi.interactions.0.learner_response': 'Q01_A[,]Q01_C',
+      'cmi.interactions.0.correct_responses.0.pattern': 'Q01_A[,]Q01_C[,]Q01_D',
+      'cmi.interactions.1.correct_responses.0.pattern': 'Q02_1',
+      'cmi.interactions.1.correct_responses.1.pattern': 'Q02_2',
+    });
+    expect(lms.data['cmi.interactions.1.learner_response']).toBeUndefined();
   });
 
   it('keeps descriptions within 250 characters, tag included', () => {
@@ -301,14 +332,28 @@ describe('Scorm12Adapter', () => {
     const lms = fakeLms12();
     const adapter = new Scorm12Adapter(lms.api);
     adapter.initialize();
-    adapter.recordInteraction({ ...ANSWER, result: 'incorrect', responseIndex: 1 });
+    adapter.recordInteraction({
+      ...ANSWER,
+      result: 'incorrect',
+      learnerResponse: ['Q01_B'],
+      responseIndexes: [1],
+    });
     adapter.recordInteraction({
       ...ANSWER,
       id: 'Q02',
       type: 'true-false',
-      learnerResponse: 'false',
-      correctResponse: 'true',
+      learnerResponse: ['false'],
+      correctResponses: [['true']],
       result: 'incorrect',
+    });
+    // Multiple response (stage V): letters separated by commas.
+    adapter.recordInteraction({
+      ...ANSWER,
+      id: 'Q03',
+      learnerResponse: ['Q03_A', 'Q03_C'],
+      correctResponses: [['Q03_A', 'Q03_C']],
+      responseIndexes: [0, 2],
+      correctIndexes: [[0, 2]],
     });
     expect(lms.data).toMatchObject({
       'cmi.interactions.0.id': 'Q01',
@@ -319,6 +364,9 @@ describe('Scorm12Adapter', () => {
       'cmi.interactions.0.latency': '0000:00:12.30',
       'cmi.interactions.1.student_response': 'f',
       'cmi.interactions.1.correct_responses.0.pattern': 't',
+      'cmi.interactions.2.student_response': 'a,c',
+      'cmi.interactions.2.correct_responses.0.pattern': 'a,c',
+      'cmi.interactions.2.result': 'correct',
     });
     expect(lms.data['cmi.interactions.0.time']).toMatch(/^\d\d:\d\d:\d\d$/);
     // SCORM 1.2 has no description; nothing is invented for it.

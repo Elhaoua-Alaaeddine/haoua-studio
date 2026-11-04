@@ -69,6 +69,47 @@ test('a multiple-choice question: write the choices in both languages and pick t
   await expect(player(page).locator('.haoua-layer[role="dialog"]')).toContainText('Correct.');
 });
 
+test('a multiple response question: tick the right answers; all of them are needed', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Multiple response question');
+  await expect(form(page)).toContainText('Multiple response question');
+  await expect(form(page).getByLabel('Right answers')).toHaveValue('multipleResponse');
+  await expect(form(page)).toContainText('Tick the right answers');
+  for (const [letter, en] of [
+    ['A', 'Check the sender'],
+    ['B', 'Click the link'],
+    ['C', 'Report it'],
+  ] as const) {
+    await type(choice(page, letter).getByLabel('Text in English'), en);
+  }
+  await choice(page, 'D').getByRole('button', { name: 'Delete Choice D' }).click();
+  await choice(page, 'A').getByRole('checkbox', { name: 'Right answer' }).check();
+  await choice(page, 'C').getByRole('checkbox', { name: 'Right answer' }).check();
+  await expect(form(page)).not.toContainText('Tick the right answers');
+
+  // Learners tick boxes; both right ones together are reported, separated as SCORM wants.
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page).getByRole('checkbox', { name: 'Report it' }).check();
+  await player(page).getByRole('checkbox', { name: 'Check the sender' }).check();
+  await player(page).getByRole('button', { name: 'Submit' }).click();
+  await expect(log(page)).toContainText('Answer to Q02: Q02_A, Q02_C, correct (in English)');
+});
+
+test('a multiple choice question becomes multiple response, keeping its right answer', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Multiple choice question');
+  await choice(page, 'B').getByRole('radio', { name: 'Right answer' }).check();
+  await form(page).getByLabel('Right answers').selectOption('multipleResponse');
+  await expect(choice(page, 'B').getByRole('checkbox', { name: 'Right answer' })).toBeChecked();
+  await expect(choice(page, 'A').getByRole('checkbox', { name: 'Right answer' })).not.toBeChecked();
+});
+
 test('a true/false question keeps True and False, reported as true and false', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();

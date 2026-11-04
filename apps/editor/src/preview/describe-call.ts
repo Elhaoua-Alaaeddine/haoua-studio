@@ -22,7 +22,7 @@ export function describeCall(call: MockCall): string {
       const answer = first as Interaction;
       return t('preview.callInteraction', {
         question: answer.id,
-        answer: answer.learnerResponse,
+        answer: answer.learnerResponse.join(', '),
         result: t(answer.result === 'correct' ? 'preview.correct' : 'preview.incorrect'),
         language: t(LANGUAGE_NAMES[answer.language]),
       });

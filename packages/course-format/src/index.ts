@@ -8,6 +8,7 @@ export * from './audio';
 export * from './colours';
 export * from './digits';
 export * from './labels';
+export * from './quiz';
 export * from './rich-text';
 export * from './timing';
 export * from './types';

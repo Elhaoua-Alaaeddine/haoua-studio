@@ -48,7 +48,7 @@ import {
   playerButtonReady,
 } from './runtime/interpreter';
 import { LmsBridge } from './runtime/lms-bridge';
-import { orderChoices, select } from './runtime/quiz';
+import { orderChoices, resultFor, select } from './runtime/quiz';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
 
 export interface PlayerOptions {
@@ -304,7 +304,10 @@ export class Player {
     const slide = this.course.slides[this.state.slideIndex];
     if (button === 'submit' && slide?.question) {
       // Submit needs an answer, once.
-      return !!this.state.quiz.selected[slide.id] && !this.state.quiz.answers[slide.id];
+      // A graded slide (stage V) is answered by what is on it: Submit works at once.
+      const picked =
+        slide.question.type === 'graded' || !!this.state.quiz.selected[slide.id]?.length;
+      return picked && !this.state.quiz.answers[slide.id];
     }
     return true;
   }
@@ -322,13 +325,17 @@ export class Player {
   selectChoice(choiceId: string): void {
     const slide = this.course.slides[this.state.slideIndex];
     if (slide?.question)
-      this.update({ ...this.state, quiz: select(this.state.quiz, slide.id, choiceId) });
+      this.update({ ...this.state, quiz: select(this.state.quiz, slide, choiceId) });
   }
 
   /** Sets a variable, or the built-in score for previews and tests. */
   setVariable(id: string, value: VariableValue): void {
     if (id === BUILT_IN_VARIABLES.score && typeof value === 'number') {
-      this.update({ ...this.state, quiz: { ...this.state.quiz, score: value } });
+      // On a result slide its own score, elsewhere the reported one's (stage V).
+      const resultId = resultFor(this.course, this.course.slides[this.state.slideIndex]) ?? '';
+      const passed = value >= this.course.settings.quiz.passMarkPercent;
+      const results = { ...this.state.quiz.results, [resultId]: { score: value, passed } };
+      this.update({ ...this.state, quiz: { ...this.state.quiz, results } });
     } else if (id in this.state.variables) {
       this.update({ ...this.state, variables: { ...this.state.variables, [id]: value } });
     }
@@ -400,7 +407,7 @@ export class Player {
       }
       this.syncPause();
       this.syncVisibility();
-      if (next.variables !== previous.variables || next.quiz.score !== previous.quiz.score) {
+      if (next.variables !== previous.variables || next.quiz.results !== previous.quiz.results) {
         this.refreshVariables();
       }
     }
@@ -434,7 +441,7 @@ export class Player {
         ? {
             choices: {
               question: slide.question,
-              selectedId: this.state.quiz.selected[slide.id] ?? null,
+              selectedIds: this.state.quiz.selected[slide.id] ?? [],
               ...(this.state.quiz.order[slide.id]
                 ? { order: this.state.quiz.order[slide.id] }
                 : {}),
@@ -1009,7 +1016,7 @@ export class Player {
     }
     syncChoices(
       this.view,
-      this.state.quiz.selected[slide.id] ?? null,
+      this.state.quiz.selected[slide.id] ?? [],
       !!this.state.quiz.answers[slide.id],
     );
     this.syncStates();

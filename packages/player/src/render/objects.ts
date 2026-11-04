@@ -7,6 +7,7 @@ import {
   type Question,
   resolveGeometry,
   resolveMedia,
+  rightChoiceIds,
   type ShapeObject,
   type TextDirection,
   type TextObject,
@@ -27,7 +28,8 @@ export interface RenderContext extends TextContext {
   /** The slide's question, for its choice list. */
   choices?: {
     question: Question;
-    selectedId: string | null;
+    /** The choices picked: one, or several for multiple response (stage V). */
+    selectedIds: readonly string[];
     /** Submitted: the answer can't change until a retry. */
     locked: boolean;
     select(choiceId: string): void;
@@ -162,7 +164,7 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
 }
 
 /**
- * The answer choices as native radio buttons in a fieldset: arrow keys, screen readers and
+ * The answer choices as native radio buttons (checkboxes for multiple response) in a fieldset: arrow keys, screen readers and
  * right-to-left layout all work without extra code. The legend carries the question.
  */
 function choiceList(object: ChoiceListObject, context: RenderContext): HTMLElement {
@@ -181,6 +183,7 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
   items.style.fontSize = `${object.style.text.size}px`;
   items.style.color = object.style.text.color;
   const authored = choices.question.choices;
+  const right = rightChoiceIds(choices.question);
   const byId = new Map(authored.map((choice) => [choice.id, choice]));
   const shuffled = choices.order?.flatMap((id) => byId.get(id) ?? []) ?? [];
   const shown = shuffled.length === authored.length ? shuffled : authored;
@@ -188,10 +191,10 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
     const label = document.createElement('label');
     label.className = 'haoua-choice';
     const input = document.createElement('input');
-    input.type = 'radio';
+    input.type = choices.question.type === 'multipleResponse' ? 'checkbox' : 'radio';
     input.name = `haoua-${object.id}`;
     input.value = choice.id;
-    input.checked = choice.id === choices.selectedId;
+    input.checked = choices.selectedIds.includes(choice.id);
     input.disabled = choices.locked;
     input.addEventListener('change', () => choices.select(choice.id));
     const text = document.createElement('span');
@@ -202,7 +205,7 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
     }
     label.append(input, text);
     if (choices.question.showResultOnChoices !== false) {
-      label.append(resultMark(choice.id === choices.question.correctChoiceId, choices));
+      label.append(resultMark(right.includes(choice.id), choices));
     }
     items.append(label);
   }

@@ -129,8 +129,9 @@ describe('script segments', () => {
       'Slides can have scrolling panels',
       'Triggers can test object states, and need any or all of their conditions',
       'Courses can have music, a seekbar setting and an expiry date',
+      'Multiple response, graded slides, several result slides and quiz review',
     ]);
-    expect(readSchemaVersion(doc)).toBe(12);
+    expect(readSchemaVersion(doc)).toBe(13);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

@@ -35,6 +35,8 @@ function biggestCourse(): Course {
   const slides: Slide[] = [];
   for (let n = 0; n < 60; n++) {
     const question = n % 4 === 1 && slides.filter((s) => s.question).length < 15;
+    // Stage V: a result slide after every few questions, each with its own result.
+    const result = n % 15 === 14;
     const choices = Array.from({ length: 4 }, (_, c) => ({
       id: id(),
       reportingId: `Q${String(n).padStart(2, '0')}_${'ABCD'[c]}`,
@@ -42,7 +44,7 @@ function biggestCourse(): Course {
     }));
     slides.push({
       id: id(),
-      kind: question ? 'question' : 'content',
+      kind: question ? 'question' : result ? 'result' : 'content',
       title: { en: `Slide ${n}`, ar: `شريحة ${n}` },
       durationMs: 5000,
       // Two reveal buttons, each opening a layer: our most used pattern (stage Q).
@@ -60,10 +62,12 @@ function biggestCourse(): Course {
         ? {
             question: {
               reportingId: `Q${String(n).padStart(2, '0')}`,
-              type: 'multipleChoice' as const,
+              // Multiple response (stage V): several choices each, the most to keep.
+              type: 'multipleResponse' as const,
               prompt: { en: 'Question', ar: 'سؤال' },
               choices,
-              correctChoiceId: choices[0]?.id ?? null,
+              correctChoiceId: null,
+              correctChoiceIds: choices.slice(0, 2).map((choice) => choice.id),
               shuffle: true,
               points: 1,
               showResultOnChoices: true,
@@ -71,6 +75,7 @@ function biggestCourse(): Course {
             },
           }
         : {}),
+      ...(result ? { result: { passedLayerId: null, failedLayerId: null } } : {}),
     });
   }
   const variables: Variable[] = Array.from({ length: 40 }, (_, v) => {
@@ -82,6 +87,11 @@ function biggestCourse(): Course {
         : { id: id(), name: `Name ${v}`, type: 'text', defaultValue: '' };
   });
   return { ...base, slides, variables };
+}
+
+/** Three of the four choices: as much as a multiple response answer saves. */
+function picked(slide: Slide): string[] {
+  return (slide.question?.choices ?? []).slice(0, 3).map((choice) => choice.id);
 }
 
 /** Everything a learner can fill in: every slide seen, every question answered and shuffled. */
@@ -112,18 +122,16 @@ function fullestState(course: Course): PlayerState {
       ]),
     ),
     quiz: {
-      selected: Object.fromEntries(questions.map((s) => [s.id, s.question?.choices[2]?.id ?? ''])),
+      selected: Object.fromEntries(questions.map((s) => [s.id, picked(s)])),
       answers: Object.fromEntries(
-        questions.map((s) => [
-          s.id,
-          { choiceId: s.question?.choices[2]?.id ?? '', correct: false },
-        ]),
+        questions.map((s) => [s.id, { choiceIds: picked(s), correct: false }]),
       ),
       order: Object.fromEntries(
         questions.map((s) => [s.id, [...(s.question?.choices ?? [])].reverse().map((c) => c.id)]),
       ),
-      score: 0,
-      passed: false,
+      results: Object.fromEntries(
+        course.slides.filter((s) => s.result).map((s) => [s.id, { score: 100, passed: true }]),
+      ),
     },
   };
 }

@@ -27,6 +27,7 @@ import {
   FileIcon,
   ImageIcon,
   ListChecksIcon,
+  ListTodoIcon,
   MousePointerClickIcon,
   PlusIcon,
   ScissorsIcon,
@@ -200,6 +201,10 @@ export function SlideList() {
               <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
                 <ListChecksIcon aria-hidden="true" />
                 {t('slides.newMultipleChoice')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => addQuestion('multipleResponse')}>
+                <ListTodoIcon aria-hidden="true" />
+                {t('slides.newMultipleResponse')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => addQuestion('trueFalse')}>
                 <ToggleLeftIcon aria-hidden="true" />

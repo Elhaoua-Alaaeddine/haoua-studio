@@ -2,120 +2,10 @@ import type { Course, Slide } from '@haoua/course-format';
 import { type Interaction, MockAdapter } from '@haoua/lms';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Player, type PlayerOptions } from './player';
+import { quizCourse } from './quiz-course';
 import { decodeResume, encodeResume } from './runtime/resume';
 import { initialState } from './runtime/state';
-import { objectCommon, testCourse, testStyle, text, textObject } from './test-course';
-
-/** Intro, a three-choice question (B is right) with feedback layers, and a result slide. */
-function quizCourse(): Course {
-  const course = testCourse();
-  const intro = course.slides[0] as Slide;
-  const question: Slide = {
-    id: 'question0001',
-    kind: 'question',
-    title: { en: 'Question', ar: 'سؤال' },
-    durationMs: 60_000,
-    base: {
-      id: 'qbase0000001',
-      name: '',
-      objects: [
-        {
-          ...textObject('choices', '', ''),
-          type: 'choiceList',
-        } as unknown as Course['slides'][number]['base']['objects'][number],
-      ],
-      triggers: [
-        {
-          id: 'submit',
-          enabled: true,
-          event: { type: 'click', target: { kind: 'player', button: 'submit' } },
-          conditions: [],
-          actions: [{ type: 'submitAnswer' }],
-        },
-      ],
-    },
-    layers: [
-      {
-        id: 'correct00001',
-        name: 'Correct',
-        objects: [
-          textObject('feedbackText', 'Correct.', 'إجابة صحيحة.'),
-          {
-            ...objectCommon('continue0001'),
-            type: 'button',
-            content: { en: text('Continue'), ar: text('متابعة') },
-            textDirection: {},
-            style: testStyle,
-          },
-        ],
-        triggers: [
-          {
-            id: 'continue',
-            enabled: true,
-            event: { type: 'click', target: { kind: 'object', objectId: 'continue0001' } },
-            conditions: [],
-            actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
-          },
-        ],
-      },
-      { id: 'incorrect001', name: 'Incorrect', objects: [], triggers: [] },
-    ],
-    question: {
-      reportingId: 'Q01',
-      type: 'multipleChoice',
-      prompt: { en: 'What should you do?', ar: 'ماذا يجب أن تفعل؟' },
-      choices: [
-        { id: 'choiceA00001', reportingId: 'Q01_A', text: { en: 'Click', ar: 'النقر' } },
-        { id: 'choiceB00001', reportingId: 'Q01_B', text: { en: 'Report', ar: 'الإبلاغ' } },
-        { id: 'choiceC00001', reportingId: 'Q01_C', text: { en: 'Reply', ar: 'الرد' } },
-      ],
-      correctChoiceId: 'choiceB00001',
-      shuffle: false,
-      points: 1,
-      showResultOnChoices: true,
-      feedback: { correctLayerId: 'correct00001', incorrectLayerId: 'incorrect001' },
-    },
-  };
-  const result: Slide = {
-    id: 'result000001',
-    kind: 'result',
-    title: { en: 'Result', ar: 'النتيجة' },
-    durationMs: 60_000,
-    base: {
-      id: 'rbase0000001',
-      name: '',
-      objects: [],
-      triggers: [
-        {
-          id: 'results',
-          enabled: true,
-          event: { type: 'timelineStart' },
-          conditions: [],
-          actions: [{ type: 'submitResults' }],
-        },
-      ],
-    },
-    layers: [
-      { id: 'passed000001', name: 'Passed', objects: [], triggers: [] },
-      {
-        id: 'failed000001',
-        name: 'Failed',
-        objects: [],
-        triggers: [
-          {
-            id: 'retry',
-            enabled: true,
-            event: { type: 'click', target: { kind: 'object', objectId: 'retryButton' } },
-            conditions: [],
-            actions: [{ type: 'retryQuiz' }],
-          },
-        ],
-      },
-    ],
-    result: { passedLayerId: 'passed000001', failedLayerId: 'failed000001' },
-  };
-  return { ...course, slides: [intro, question, result] };
-}
+import { textObject } from './test-course';
 
 const mounted: Player[] = [];
 afterEach(() => {
@@ -179,8 +69,8 @@ describe('quiz with an LMS', () => {
       expect.objectContaining({
         id: 'Q01',
         type: 'choice',
-        learnerResponse: 'Q01_B',
-        correctResponse: 'Q01_B',
+        learnerResponse: ['Q01_B'],
+        correctResponses: [['Q01_B']],
         result: 'correct',
         description: 'ماذا يجب أن تفعل؟',
         language: 'ar',
@@ -241,7 +131,7 @@ describe('quiz with an LMS', () => {
     $('.haoua-submit')?.click();
     player.setLanguage('ar');
     expect(player.snapshot.quiz.answers.question0001).toEqual({
-      choiceId: 'choiceB00001',
+      choiceIds: ['choiceB00001'],
       correct: true,
     });
     expect(radio('choiceB00001')?.checked).toBe(true);
@@ -432,11 +322,10 @@ describe('resume', () => {
       visibleLayers: ['correct00001'],
       variables: { attempts0001: 5 },
       quiz: {
-        selected: { question0001: 'choiceB00001' },
-        answers: { question0001: { choiceId: 'choiceB00001', correct: true } },
+        selected: { question0001: ['choiceB00001'] },
+        answers: { question0001: { choiceIds: ['choiceB00001'], correct: true } },
         order: { question0001: ['choiceC00001', 'choiceA00001', 'choiceB00001'] },
-        score: null,
-        passed: null,
+        results: {},
       },
     };
   }
@@ -558,7 +447,7 @@ describe('shuffled choices', () => {
     expect(shown(root)).toEqual(SHUFFLED);
     radio('choiceC00001')?.click();
     $('.haoua-submit')?.click();
-    expect(interactions(lms)[0]?.learnerResponse).toBe('Q01_C');
+    expect(interactions(lms)[0]?.learnerResponse).toEqual(['Q01_C']);
     player.goToSlide(2);
     value = 0.99;
     player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'retryButton' } });
