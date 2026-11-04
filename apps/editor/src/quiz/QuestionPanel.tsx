@@ -1,13 +1,13 @@
 import { LANGUAGES, type Question, rightChoiceIds, type Slide } from '@haoua/course-format';
-import { reportingIdProblem } from '@haoua/schema';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
-import { problemText, SelectField } from './quiz-fields';
+import { GradedPanel } from './GradedPanel';
+import { ReportingIdField, SelectField } from './quiz-fields';
 
 /** Storyline allows up to ten; more would not fit the slide. */
 const MAX_CHOICES = 10;
@@ -23,6 +23,15 @@ function letter(index: number): string {
  * layers, and the reporting IDs the LMS sees.
  */
 export function QuestionPanel({ slide, question }: { slide: Slide; question: Question }) {
+  // A graded slide (stage V) has conditions where other questions have choices.
+  return question.type === 'graded' ? (
+    <GradedPanel slide={slide} question={question} />
+  ) : (
+    <ChoiceQuestion slide={slide} question={question} />
+  );
+}
+
+function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question }) {
   const { course, commit } = useEditor();
   const trueFalse = question.type === 'trueFalse';
   const several = question.type === 'multipleResponse';
@@ -294,39 +303,5 @@ function ReportingIds({ slideId, question }: { slideId: string; question: Questi
         ))}
       </div>
     </details>
-  );
-}
-
-function ReportingIdField(props: {
-  label: string;
-  value: string;
-  taken: string[];
-  disabled?: boolean;
-  onCommit(id: string): void;
-}) {
-  const { commit } = useEditor();
-  const [problem, setProblem] = useState<ReturnType<typeof reportingIdProblem>>(null);
-  const errorId = useId();
-  return (
-    <div className="grid gap-1">
-      <TextField
-        label={props.label}
-        value={props.value}
-        dir="ltr"
-        disabled={props.disabled}
-        describedBy={problem ? errorId : undefined}
-        onCommit={(raw) => {
-          const id = raw.trim();
-          const found = reportingIdProblem(id, props.taken);
-          setProblem(found);
-          if (!found) commit(() => props.onCommit(id));
-        }}
-      />
-      {problem && (
-        <p id={errorId} role="alert" className="text-destructive text-xs">
-          {problemText(problem)}
-        </p>
-      )}
-    </div>
   );
 }

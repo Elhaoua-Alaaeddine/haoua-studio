@@ -60,6 +60,10 @@ export function describeIssue(
       return { text: t('check.emptyQuestion', values), fix: at({ quizTab: true }) };
     case 'noRightAnswer':
       return { text: t('check.noRightAnswer', values), fix: at({ quizTab: true }) };
+    case 'noGradedAnswer':
+      return { text: t('check.noGradedAnswer', values), fix: at({ quizTab: true }) };
+    case 'brokenGradedAnswer':
+      return { text: t('check.brokenGradedAnswer', values), fix: at({ quizTab: true }) };
     case 'emptyChoice':
       return { text: t('check.emptyChoice', values), fix: at({ quizTab: true }) };
     case 'missingAltText':

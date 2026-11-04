@@ -6,6 +6,7 @@ import { Player } from './player';
 import { quizCourse } from './quiz-course';
 import { decodeResume, encodeResume } from './runtime/resume';
 import { variableValue } from './runtime/state';
+import { textObject } from './test-course';
 
 // Stage V (ADR 0026): multiple response, several result slides, review and graded slides.
 
@@ -299,5 +300,126 @@ describe('quiz review', () => {
     expect(root.querySelector('.haoua-review')?.textContent).toBe(
       'أجبت عن هذا السؤال إجابة صحيحة.',
     );
+  });
+});
+
+/**
+ * The quiz course with its question slide made graded: three boxes with a Selected state, as
+ * the Data Classification course's checkboxes; right when box 1 and box 3 are selected and box
+ * 2 isn't (or any one of the three, with "any").
+ */
+function gradedCourse(match: 'all' | 'any' = 'all'): Course {
+  const course = quizCourse();
+  const slide = course.slides[1] as Slide;
+  const box = (id: string) => ({
+    ...textObject(id, id, id),
+    states: { selected: {} },
+  });
+  slide.base.objects = [box('box1'), box('box2'), box('box3')];
+  slide.question = {
+    ...(slide.question as Question),
+    reportingId: 'Q05',
+    type: 'graded',
+    choices: [],
+    correctChoiceId: null,
+    correctWhen: {
+      match,
+      conditions: [
+        { kind: 'state', objectId: 'box1', is: true, state: 'selected' },
+        { kind: 'state', objectId: 'box2', is: false, state: 'selected' },
+        { kind: 'state', objectId: 'box3', is: true, state: 'selected' },
+      ],
+    },
+  };
+  return course;
+}
+
+const click = (player: Player, objectId: string) =>
+  player.dispatch({ type: 'click', target: { kind: 'object', objectId } });
+
+describe('graded slides', () => {
+  it('are right when their conditions hold, and report the ones that held', () => {
+    const lms = new MockAdapter();
+    const { player, submit } = mount(gradedCourse(), lms);
+    player.goToSlide(1);
+    // Answered by what is on the slide: Submit works at once.
+    expect(submit()?.disabled).toBe(false);
+    click(player, 'box1');
+    click(player, 'box3');
+    submit()?.click();
+    expect(player.snapshot.quiz.answers.question0001).toEqual({ choiceIds: [], correct: true });
+    expect(player.snapshot.visibleLayers).toEqual(['correct00001']);
+    expect(interactions(lms)[0]).toMatchObject({
+      id: 'Q05',
+      type: 'choice',
+      learnerResponse: ['Q05_1', 'Q05_2', 'Q05_3'],
+      correctResponses: [['Q05_1', 'Q05_2', 'Q05_3']],
+      responseIndexes: [0, 1, 2],
+      result: 'correct',
+    });
+  });
+
+  it('are wrong when one fails, which the report shows', () => {
+    const lms = new MockAdapter();
+    const { player, submit } = mount(gradedCourse(), lms);
+    player.goToSlide(1);
+    click(player, 'box1');
+    click(player, 'box2');
+    submit()?.click();
+    expect(interactions(lms)[0]).toMatchObject({
+      learnerResponse: ['Q05_1'],
+      result: 'incorrect',
+    });
+  });
+
+  it('with "any of these", have one right answer per condition', () => {
+    const lms = new MockAdapter();
+    const { player, submit } = mount(gradedCourse('any'), lms);
+    player.goToSlide(1);
+    click(player, 'box2');
+    submit()?.click();
+    expect(interactions(lms)[0]).toMatchObject({
+      learnerResponse: [],
+      correctResponses: [['Q05_1'], ['Q05_2'], ['Q05_3']],
+      result: 'incorrect',
+    });
+  });
+
+  it('count for the result, and a retry clears their objects', () => {
+    const { player, root, submit } = mount(gradedCourse());
+    player.goToSlide(1);
+    click(player, 'box1');
+    submit()?.click();
+    player.goToSlide(2);
+    expect(player.snapshot.quiz.results.result000001).toEqual({ score: 0, passed: false });
+    expect(player.snapshot.objectStates).toEqual({ box1: 'selected' });
+    // Try again, on the Failed layer.
+    player.dispatch({ type: 'click', target: { kind: 'object', objectId: 'retryButton' } });
+    expect(player.currentSlideIndex).toBe(1);
+    expect(player.snapshot.objectStates).toEqual({});
+    expect(player.snapshot.quiz.answers).toEqual({});
+    expect(root.querySelector('.haoua-review')).toBeNull();
+  });
+
+  it('can’t be changed in review', () => {
+    const course = gradedCourse();
+    (course.slides[2] as Slide).base.triggers.push({
+      id: 'review',
+      enabled: true,
+      event: { type: 'click', target: { kind: 'object', objectId: 'reviewButton' } },
+      conditions: [],
+      actions: [{ type: 'reviewQuiz' }],
+    });
+    const { player, root, submit } = mount(course);
+    player.goToSlide(1);
+    click(player, 'box1');
+    submit()?.click();
+    player.goToSlide(2);
+    review(player);
+    expect(root.querySelector('.haoua-review')?.textContent).toBe(
+      'Your answer to this question was incorrect.',
+    );
+    click(player, 'box2');
+    expect(player.snapshot.objectStates).toEqual({ box1: 'selected' });
   });
 });

@@ -22,7 +22,8 @@ export function describeCall(call: MockCall): string {
       const answer = first as Interaction;
       return t('preview.callInteraction', {
         question: answer.id,
-        answer: answer.learnerResponse.join(', '),
+        // A graded slide where no condition held has no response (stage V).
+        answer: answer.learnerResponse.join(', ') || t('preview.noResponse'),
         result: t(answer.result === 'correct' ? 'preview.correct' : 'preview.incorrect'),
         language: t(LANGUAGE_NAMES[answer.language]),
       });

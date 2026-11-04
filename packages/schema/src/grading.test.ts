@@ -117,6 +117,41 @@ describe('graded slides', () => {
   });
 });
 
+describe('graded slides before publishing', () => {
+  it('need conditions, on objects and variables that still exist', () => {
+    const { doc, course } = newTestCourse();
+    const id = course.addSlide();
+    const base = course.baseLayerId(id);
+    course.addObject(id, base, {
+      type: 'text',
+      name: 'Instructions',
+      rect: { x: 0, y: 0, width: 400, height: 80 },
+      content: { en: [{ type: 'paragraph', content: [{ type: 'text', text: 'Tick' }] }] },
+    });
+    const box = course.addObject(id, base, {
+      type: 'shape',
+      name: 'Box',
+      rect: { x: 0, y: 100, width: 40, height: 40 },
+    });
+    course.makeGraded(id);
+    const codes = () =>
+      checkCourse(toCourseJson(doc))
+        .filter((issue) => issue.slideId === id)
+        .map((issue) => issue.code);
+    expect(codes()).toContain('noGradedAnswer');
+    course.updateQuestion(id, {
+      correctWhen: {
+        conditions: [{ kind: 'state', objectId: box, is: true, state: 'selected' }],
+        match: 'all',
+      },
+    });
+    expect(codes()).not.toContain('noGradedAnswer');
+    expect(codes()).not.toContain('brokenGradedAnswer');
+    course.removeObject({ slideId: id, layerId: base, objectId: box });
+    expect(codes()).toContain('brokenGradedAnswer');
+  });
+});
+
 describe('result slides', () => {
   it('keep a chosen set of questions, and go back to the default', () => {
     const { doc, course } = newTestCourse();

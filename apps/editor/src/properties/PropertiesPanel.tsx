@@ -15,6 +15,7 @@ import {
 } from '@haoua/schema';
 import { useId } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
+import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { editedSlide } from '../editor/edited-slide';
@@ -88,7 +89,7 @@ export function PropertiesPanel() {
 }
 
 function SlideProperties({ slideId }: { slideId: string }) {
-  const { current, course, commit } = useEditor();
+  const { current, course, commit, setSideTab } = useEditor();
   const slide = current.slides.find((s) => s.id === slideId);
   if (!slide) return null;
   return (
@@ -111,6 +112,22 @@ function SlideProperties({ slideId }: { slideId: string }) {
         onChange={(hide) => commit(() => course.setHideBackground(slideId, hide))}
       />
       <TransitionField slideId={slideId} />
+      {slide.kind === 'content' && (
+        <div className="grid gap-1 border-t pt-3">
+          <Button
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => {
+              commit(() => course.makeGraded(slideId));
+              setSideTab('quiz');
+            }}
+          >
+            {t('graded.make')}
+          </Button>
+          <p className="text-muted-foreground text-xs">{t('graded.makeHelp')}</p>
+        </div>
+      )}
     </FieldGroup>
   );
 }

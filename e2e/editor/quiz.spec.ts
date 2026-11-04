@@ -284,3 +284,32 @@ test('Review quiz on a result slide goes through the answers, right ones marked'
   await expect(player(page).getByRole('button', { name: 'Review quiz' })).toBeVisible();
   await expect(review).toHaveCount(0);
 });
+
+test('a graded slide: any slide scored by conditions, reported by the ones that held', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(2).click();
+  await page.getByRole('tab', { name: 'Properties' }).click();
+  await page.getByRole('button', { name: 'Grade this slide as a question' }).click();
+  const graded = page.locator('[data-graded]');
+  await expect(graded).toContainText('Graded slide');
+  await expect(graded).toContainText('Add a condition');
+  await graded.getByRole('button', { name: 'Add a condition' }).click();
+  await graded.getByLabel('What condition 1 tests').selectOption({ label: 'Sender hotspot' });
+  await graded.getByLabel('Value for condition 1').selectOption({ label: 'Visited' });
+  await expect(graded).not.toContainText('Add a condition:');
+  await graded.getByText('Reporting IDs (advanced)').click();
+  await expect(graded.locator('[data-condition-ids]')).toContainText('Q02_1');
+
+  // Next grades the slide before going on.
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page).getByRole('button', { name: 'Sender address' }).click();
+  await player(page).getByRole('button', { name: 'Next' }).click();
+  await expect(log(page)).toContainText('Answer to Q02: Q02_1, correct (in English)');
+  await page.getByRole('button', { name: 'Close preview' }).click();
+
+  // And back to a plain slide.
+  await graded.getByRole('button', { name: 'Stop grading this slide' }).click();
+  await expect(page.getByRole('tab', { name: 'Question' })).toHaveCount(0);
+});

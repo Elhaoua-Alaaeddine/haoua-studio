@@ -1,6 +1,8 @@
-import { REPORTING_ID_MAX, type ReportingIdProblem } from '@haoua/schema';
-import { useId } from 'react';
+import { REPORTING_ID_MAX, type ReportingIdProblem, reportingIdProblem } from '@haoua/schema';
+import { useId, useState } from 'react';
+import { TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
+import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 
 /** A labelled dropdown of [value, text] options. */
@@ -44,4 +46,39 @@ export function problemText(problem: ReportingIdProblem): string {
     case 'taken':
       return t('quiz.idTaken');
   }
+}
+
+/** A reporting ID, checked as it is typed in: the problem is said, the ID kept until fixed. */
+export function ReportingIdField(props: {
+  label: string;
+  value: string;
+  taken: string[];
+  disabled?: boolean;
+  onCommit(id: string): void;
+}) {
+  const { commit } = useEditor();
+  const [problem, setProblem] = useState<ReturnType<typeof reportingIdProblem>>(null);
+  const errorId = useId();
+  return (
+    <div className="grid gap-1">
+      <TextField
+        label={props.label}
+        value={props.value}
+        dir="ltr"
+        disabled={props.disabled}
+        describedBy={problem ? errorId : undefined}
+        onCommit={(raw) => {
+          const id = raw.trim();
+          const found = reportingIdProblem(id, props.taken);
+          setProblem(found);
+          if (!found) commit(() => props.onCommit(id));
+        }}
+      />
+      {problem && (
+        <p id={errorId} role="alert" className="text-destructive text-xs">
+          {problemText(problem)}
+        </p>
+      )}
+    </div>
+  );
 }

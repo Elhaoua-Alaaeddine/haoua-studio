@@ -30,6 +30,8 @@ export type IssueCode =
   | 'missingInOneLanguage'
   | 'emptyQuestion'
   | 'noRightAnswer'
+  | 'noGradedAnswer'
+  | 'brokenGradedAnswer'
   | 'emptyChoice'
   | 'missingAltText'
   | 'brokenTrigger'
@@ -76,7 +78,7 @@ export function checkCourse(course: Course): Issue[] {
   const seenQuestionIds = new Set<string>();
 
   for (const slide of course.slides) {
-    issues.push(...questionIssues(slide));
+    issues.push(...questionIssues(course, slide));
     issues.push(...duplicateIdIssues(slide, seenQuestionIds));
     issues.push(...triggerIssues(course, slide));
     for (const layer of [slide.base, ...slide.layers])
@@ -149,7 +151,7 @@ function needsAltText(object: CourseObject): boolean {
   return visual && !object.decorative;
 }
 
-function questionIssues(slide: Slide): Issue[] {
+function questionIssues(course: Course, slide: Slide): Issue[] {
   const question = slide.question;
   if (!question) return [];
   const issues: Issue[] = [];
@@ -161,6 +163,24 @@ function questionIssues(slide: Slide): Issue[] {
   // with their conditions.
   if (question.type !== 'graded' && rightChoiceIds(question).length === 0) {
     issues.push({ severity: 'error', code: 'noRightAnswer', ...at });
+  }
+  // A graded slide (stage V) needs conditions, on objects and variables that still exist.
+  if (question.type === 'graded') {
+    const conditions = question.correctWhen?.conditions ?? [];
+    if (conditions.length === 0) issues.push({ severity: 'error', code: 'noGradedAnswer', ...at });
+    const objects = new Set(
+      [slide.base, ...slide.layers].flatMap((layer) => layer.objects.map((object) => object.id)),
+    );
+    const variables = new Set([
+      ...course.variables.map((variable) => variable.id),
+      ...Object.values(BUILT_IN_VARIABLES),
+    ]);
+    const broken = conditions.some((condition) =>
+      condition.kind === 'state'
+        ? !objects.has(condition.objectId)
+        : !variables.has(condition.variableId),
+    );
+    if (broken) issues.push({ severity: 'error', code: 'brokenGradedAnswer', ...at });
   }
   for (const choice of question.choices) {
     if (LANGUAGES.every((l) => !choice.text[l].trim())) {

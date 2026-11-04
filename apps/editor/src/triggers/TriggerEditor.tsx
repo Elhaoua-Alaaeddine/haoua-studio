@@ -84,7 +84,6 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
   const objects = [slide.base, ...slide.layers].flatMap((layer) =>
     layer.objects.map((object) => ({ object, layer })),
   );
-  const variables = readable(course);
   const ownVariables = course.variables;
   const onLayer = layerId !== slide.base.id;
   // Cue points of this trigger's own timeline: the slide's, or the layer's (stage L).
@@ -164,9 +163,6 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
         return { type } as Action;
     }
   };
-
-  const setCondition = (index: number, condition: Condition) =>
-    onChange({ conditions: trigger.conditions.map((c, i) => (i === index ? condition : c)) });
 
   return (
     <div className="grid gap-3 rounded-md border bg-muted/30 p-2 text-sm">
@@ -272,60 +268,93 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
         </Button>
       </fieldset>
 
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 font-medium text-xs">{t('triggerEditor.onlyIf')}</legend>
-        {trigger.conditions.length > 1 && (
-          <NativeSelect
-            className="w-full min-w-0"
-            aria-label={t('triggerEditor.match')}
-            value={trigger.match ?? 'all'}
-            onChange={(e) => onChange({ match: e.target.value as 'all' | 'any' })}
-          >
-            <option value="all">{t('triggerEditor.matchAll')}</option>
-            <option value="any">{t('triggerEditor.matchAny')}</option>
-          </NativeSelect>
-        )}
-        {trigger.conditions.map((condition, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no IDs
-          <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1">
-            <ConditionRow
-              course={course}
-              number={index + 1}
-              condition={condition}
-              variables={variables}
-              objects={objects.map(({ object }) => object)}
-              onChange={(next) => setCondition(index, next)}
-            />
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t('triggerEditor.removeCondition', { number: index + 1 })}
-              onClick={() =>
-                onChange({ conditions: trigger.conditions.filter((_, i) => i !== index) })
-              }
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </div>
-        ))}
-        <Button
-          size="sm"
-          variant="ghost"
-          className="justify-self-start"
-          onClick={() =>
-            onChange({
-              conditions: [
-                ...trigger.conditions,
-                { variableId: BUILT_IN_VARIABLES.score, operator: 'greaterOrEqual', value: 80 },
-              ],
-            })
-          }
-        >
-          <PlusIcon aria-hidden="true" />
-          {t('triggerEditor.addCondition')}
-        </Button>
-      </fieldset>
+      <ConditionsEditor
+        course={course}
+        slide={slide}
+        legend={t('triggerEditor.onlyIf')}
+        conditions={trigger.conditions}
+        match={trigger.match ?? 'all'}
+        onChange={onChange}
+        newCondition={() => ({
+          variableId: BUILT_IN_VARIABLES.score,
+          operator: 'greaterOrEqual',
+          value: 80,
+        })}
+      />
     </div>
+  );
+}
+
+/**
+ * Conditions as sentences (stage T): all or any of them, each a variable or an object's
+ * state. A trigger's "only if", and a graded slide's right answer (stage V).
+ */
+export function ConditionsEditor({
+  course,
+  slide,
+  legend,
+  conditions,
+  match,
+  onChange,
+  newCondition,
+}: {
+  course: Course;
+  slide: Slide;
+  legend: string;
+  conditions: Condition[];
+  match: 'all' | 'any';
+  onChange(patch: { conditions?: Condition[]; match?: 'all' | 'any' }): void;
+  newCondition(): Condition;
+}) {
+  const objects = [slide.base, ...slide.layers].flatMap((layer) => layer.objects);
+  const variables = readable(course);
+  const setCondition = (index: number, condition: Condition) =>
+    onChange({ conditions: conditions.map((c, i) => (i === index ? condition : c)) });
+  return (
+    <fieldset className="grid gap-2">
+      <legend className="mb-1 font-medium text-xs">{legend}</legend>
+      {conditions.length > 1 && (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.match')}
+          value={match}
+          onChange={(e) => onChange({ match: e.target.value as 'all' | 'any' })}
+        >
+          <option value="all">{t('triggerEditor.matchAll')}</option>
+          <option value="any">{t('triggerEditor.matchAny')}</option>
+        </NativeSelect>
+      )}
+      {conditions.map((condition, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: conditions have no IDs
+        <div key={index} className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-1">
+          <ConditionRow
+            course={course}
+            number={index + 1}
+            condition={condition}
+            variables={variables}
+            objects={objects}
+            onChange={(next) => setCondition(index, next)}
+          />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('triggerEditor.removeCondition', { number: index + 1 })}
+            onClick={() => onChange({ conditions: conditions.filter((_, i) => i !== index) })}
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
+        </div>
+      ))}
+      <Button
+        size="sm"
+        variant="ghost"
+        className="justify-self-start"
+        onClick={() => onChange({ conditions: [...conditions, newCondition()] })}
+      >
+        <PlusIcon aria-hidden="true" />
+        {t('triggerEditor.addCondition')}
+      </Button>
+    </fieldset>
   );
 }
 
