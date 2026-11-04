@@ -513,3 +513,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **3 Nov 2026 (stage T):**
   - Conditions with "all of these" or "any of these", conditions on objects' states, and "when a variable changes" are done (ADR 0024, decision 49 Proposed). A click now marks any object visited, as ADR 0021 says. The click-to-reveal template can have Next wait for every point. Schema 11.
   - The outline format and the AI guide have `next` and `onVariableChange`, and exported outlines list the course's variables.
+- **4 Nov 2026 (stage T signed off):**
+  - ADR 0024 and decision 49 are Decided. With retries off, CI showed two failures it had hidden: a race in the WebKit scroll-bar test (fixed) and one refused page load (the test servers now listen on 127.0.0.1, with their output in the log).

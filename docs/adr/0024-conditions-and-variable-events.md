@@ -1,7 +1,7 @@
 # 0024. Conditions on states, all or any, and "a variable changes"
 
 Date: 2026-11-03
-Status: Proposed
+Status: Decided (user, 4 Nov 2026, after stage T)
 
 ## Context
 
