@@ -326,6 +326,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 **W. Smaller items** (about 5): copy and paste between projects; per-slide navigation settings.
 
+**Phase 2 is built** (4 Nov 2026), stages Q to W. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-2-usability.md`. What comes next is proposed in `docs/proposals/after-phase-2.md` (rollout preparation, Phase 3 or stage P); **waiting for the user's review**.
+
 Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
 ## How I'll work
@@ -532,4 +534,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Per-slide navigation (resume or reset when revisited, hidden bar buttons, left out of the menu) and copy and paste between projects are done (ADR 0027, decision 52 Proposed). Schema 14.
   - Copying objects now brings their triggers, and copying slides their script and recordings, within a project too. Layers can be copied.
   - The outline format and the AI guide have "navigation".
-  - Phase 2 is complete.
+  - Phase 2 is complete. Its usability test is `docs/verification/phase-2-usability.md`; the proposal for what comes next is `docs/proposals/after-phase-2.md` (rollout preparation recommended first).

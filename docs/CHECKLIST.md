@@ -133,6 +133,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] A native speaker checks the new Arabic player labels: ابدأ (Start) and التسميات التوضيحية (Captions), and the reveal layers' Close button, إغلاق
 - [ ] Test the AI authoring guide with two different AI assistants, one on a free plan, following `docs/verification/ai-authoring.md` (stage O)
 - [ ] Phase 1.5 usability test with 2 or 3 colleagues: the five tasks in `docs/verification/phase-1.5-usability.md`, watched without helping, times and top issues sent back to fix
+- [ ] Phase 2 usability test with 2 or 3 colleagues: the five tasks in `docs/verification/phase-2-usability.md` (a policy panel, a quiz with review, the client's look, movement and sound, reusing another course)
 - [ ] Outlines by hand (stage O): export, an assistant's outline imported and built, the review, reveal layers with their narration, and undo, in the real app at 125% and 150% Windows scaling
 - [ ] Motion paths and effects by hand (stage R): draw a line and an arc and drag their handles, in English and Arabic, at 125% and 150% Windows scaling; start one at a cue point and one on a click; zoom, grow, wipe, split, bounce and swivel in and out; a fade transition; then in a published course on the real LMS and SCORM Cloud in both languages, also with Windows' "Show animations" off (paths jump to their end, effects fade)
 - [ ] Scrolling panels by hand (stage S): a policy slide from the template with a real policy, scrolled by touch on a tablet, with the keyboard, and read through with NVDA in English and Arabic; check that reaching the end enables the button and Next; the scroll bar's side in Edge, Chrome and Firefox in Arabic, and in Safari on a real Apple device; in a published course on the real LMS and SCORM Cloud
@@ -232,7 +233,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
 - [x] Cue-point trigger events (moved into stage L at the user's request, 29 Oct)
 - [ ] Video object with controls and captions
-- [ ] Seekbar in player chrome (moved to Phase 2, stage U, 3 Nov)
+- [x] Seekbar in player chrome (moved to Phase 2 and built in stage U, ADR 0025)
 - [ ] Emphasis animations (1 of 5 courses)
 
 ## Phase 4: remaining standards
