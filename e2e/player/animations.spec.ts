@@ -51,8 +51,11 @@ test('an object appears at its time and flies in from the start side', async ({ 
   const objectId = await timedSample(page);
   await page.goto('/dev/index.html?slide=2');
   const id = await objectId();
+  // Drawn but not yet shown: its time comes 0.8 s into the slide. (Hidden alone would also
+  // pass before the page has drawn anything, leaving the page load inside the wait below.)
+  await expect(object(page, id)).toBeAttached();
   await expect(object(page, id)).toBeHidden();
-  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  await expect(object(page, id)).toBeVisible();
   // From the left in English: a negative offset.
   await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(-\d/);
 });
@@ -61,7 +64,7 @@ test('in Arabic the start side is the right', async ({ page }) => {
   const objectId = await timedSample(page);
   await page.goto('/dev/index.html?slide=2&lang=ar');
   const id = await objectId();
-  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  await expect(object(page, id)).toBeVisible();
   await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(\d/);
 });
 
@@ -70,7 +73,7 @@ test('with reduced motion, it fades in without moving', async ({ page }) => {
   const objectId = await timedSample(page);
   await page.goto('/dev/index.html?slide=2');
   const id = await objectId();
-  await expect(object(page, id)).toBeVisible({ timeout: 3000 });
+  await expect(object(page, id)).toBeVisible();
   await expect.poll(() => firstFrame(page, id)).toBe('none');
 });
 
