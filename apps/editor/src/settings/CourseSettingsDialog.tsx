@@ -26,6 +26,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { SelectField } from '../quiz/quiz-fields';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { ExpiryField } from './ExpiryField';
 import { FONTS } from './fonts';
@@ -349,8 +350,10 @@ function TextSettings() {
 }
 
 function QuizSettings() {
-  const { current, course, commit } = useEditor();
+  const { current, course, commit, language } = useEditor();
   const { quiz } = current.settings;
+  // Stage V: with several result slides, which one reports.
+  const results = current.slides.filter((slide) => slide.result);
   return (
     <div className="grid gap-4">
       <NumberField
@@ -368,6 +371,26 @@ function QuizSettings() {
         checked={quiz.allowRetry}
         onChange={(allowRetry) => commit(() => course.updateSettings({ quiz: { allowRetry } }))}
       />
+      {results.length > 1 && (
+        <div className="grid gap-1">
+          <SelectField
+            label={t('settings.reportedResult')}
+            value={quiz.reportedResultId ?? ''}
+            onChange={(value) => commit(() => course.setReportedResult(value || null))}
+            options={[
+              ['', t('settings.lastResult')],
+              ...results.map((slide): [string, string] => [
+                slide.id,
+                t('quiz.questionSlide', {
+                  number: current.slides.indexOf(slide) + 1,
+                  title: slide.title[language] || slide.title.en,
+                }),
+              ]),
+            ]}
+          />
+          <p className="text-muted-foreground text-xs">{t('settings.reportedResultHelp')}</p>
+        </div>
+      )}
     </div>
   );
 }

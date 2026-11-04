@@ -187,17 +187,13 @@ test('feedback layers are picked from the slide, and a deleted one is forgotten'
   await expect(whenRight.locator('option:checked')).toHaveText('Correct');
 });
 
-test('a result slide: one per course, with its pass mark and its layers', async ({ page }) => {
+test('a result slide: its questions, its pass mark and its layers', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
-  // The sample has its result slide already.
-  await expect(page.getByRole('menuitem', { name: /^Result slide/ })).toBeDisabled();
-  await page.keyboard.press('Escape');
-
   await slides(page).nth(4).click();
   await page.getByRole('tab', { name: 'Result' }).click();
   const panel = page.locator('[data-result-panel]');
-  await expect(panel).toContainText('Scores the 1 questions of the course');
+  await expect(panel).toContainText('Questions it scores: 1.');
+  await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).toBeChecked();
   await expect(
     panel.getByLabel('When the learner fails, show').locator('option:checked'),
   ).toHaveText('Failed');
@@ -217,4 +213,43 @@ test('a result slide: one per course, with its pass mark and its layers', async 
       .locator('option:checked'),
   ).toHaveText('Passed');
   await expect(page.locator('.haoua-editor-stage')).toContainText('Your score:');
+});
+
+test('several result slides: each scores its own questions, and one reports to the LMS', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  // A question and a result slide of its own before the sample's question.
+  await slides(page).nth(2).click();
+  await newSlide(page, 'True/false question');
+  await newSlide(page, 'Result slide');
+  await expect(slides(page)).toHaveCount(7);
+  const panel = page.locator('[data-result-panel]');
+  await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /^Slide 6: / })).not.toBeChecked();
+  await expect(panel).toContainText('another result slide reports to the LMS');
+
+  // The last one scores only the question after the new result slide.
+  await slides(page).nth(6).click();
+  await page.getByRole('tab', { name: 'Result' }).click();
+  await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).not.toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /^Slide 6: / })).toBeChecked();
+  await expect(panel).toContainText('Its result goes to the LMS');
+  // A chosen set, and back to the default.
+  await panel.getByRole('checkbox', { name: /^Slide 4: / }).check();
+  await expect(panel).toContainText('Questions it scores: 2.');
+  await panel
+    .getByRole('button', { name: 'Score the questions since the last result slide' })
+    .click();
+  await expect(panel).toContainText('Questions it scores: 1.');
+
+  // Course settings choose which result reports.
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Course settings' });
+  await settings.getByRole('tab', { name: 'Quiz' }).click();
+  const reported = settings.getByLabel('Result reported to the LMS');
+  await expect(reported.locator('option:checked')).toHaveText('The last result slide');
+  await reported.selectOption({ label: 'Slide 5: Your result' });
+  await page.keyboard.press('Escape');
+  await expect(panel).toContainText('another result slide reports to the LMS');
 });

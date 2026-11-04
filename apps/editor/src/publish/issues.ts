@@ -122,6 +122,8 @@ export function describeIssue(
       };
     case 'noResultSlide':
       return { text: t('check.noResultSlide'), fix: null };
+    case 'questionNotScored':
+      return { text: t('check.questionNotScored', values), fix: at({ quizTab: true }) };
     case 'missingInOneLanguage': {
       const fix = issue.language ? at({ language: issue.language }) : at();
       switch (issue.field) {

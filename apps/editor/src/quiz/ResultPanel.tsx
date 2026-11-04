@@ -1,26 +1,78 @@
-import type { ResultSettings, Slide } from '@haoua/course-format';
-import { FieldGroup } from '../components/ui/fields';
+import {
+  type ResultSettings,
+  reportedResultId,
+  resultQuestionIds,
+  type Slide,
+} from '@haoua/course-format';
+import { Button } from '../components/ui/button';
+import { CheckboxField, FieldGroup } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { SelectField } from './quiz-fields';
 
 /**
- * The result slide: which layer shows when the learner passes and which when they fail. The
- * pass mark and retries are course settings; the score text is on the slide.
+ * The result slide: which questions it scores (stage V: a course can have several result
+ * slides, each with its own questions), which layer shows when the learner passes and which
+ * when they fail. The pass mark, retries and the result the LMS gets are course settings.
  */
 export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSettings }) {
-  const { course, current, commit } = useEditor();
+  const { course, current, commit, language } = useEditor();
   const { passMarkPercent, allowRetry } = current.settings.quiz;
-  const questions = current.slides.filter((candidate) => candidate.question).length;
+  const scored = resultQuestionIds(current, slide.id);
+  const questions = current.slides.filter((candidate) => candidate.question);
+  const several = current.slides.filter((candidate) => candidate.result).length > 1;
+  const reported = reportedResultId(current) === slide.id;
+  const choose = (questionId: string, on: boolean) =>
+    commit(() =>
+      course.setResultQuestions(
+        slide.id,
+        questions
+          .map((question) => question.id)
+          .filter((id) => (id === questionId ? on : scored.includes(id))),
+      ),
+    );
   return (
     <div data-result-panel="">
       <FieldGroup title={t('quiz.resultSlide')}>
         <p className="text-sm">
-          {t('quiz.resultSummary', { questions, passMark: passMarkPercent })}
+          {t('quiz.resultSummary', { questions: scored.length, passMark: passMarkPercent })}
         </p>
+        {several && (
+          <p className="text-muted-foreground text-xs">
+            {t(reported ? 'quiz.resultReported' : 'quiz.resultNotReported')}
+          </p>
+        )}
         <p className="text-muted-foreground text-xs">
           {t(allowRetry ? 'quiz.retryAllowed' : 'quiz.retryNotAllowed')}
         </p>
+      </FieldGroup>
+      <FieldGroup title={t('quiz.scoredQuestions')}>
+        {questions.length === 0 && (
+          <p className="text-muted-foreground text-xs">{t('quiz.noQuestionsYet')}</p>
+        )}
+        {questions.map((question) => (
+          <CheckboxField
+            key={question.id}
+            label={t('quiz.questionSlide', {
+              number: current.slides.indexOf(question) + 1,
+              title: question.title[language] || question.title.en,
+            })}
+            checked={scored.includes(question.id)}
+            onChange={(on) => choose(question.id, on)}
+          />
+        ))}
+        {result.questions ? (
+          <Button
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => commit(() => course.setResultQuestions(slide.id, null))}
+          >
+            {t('quiz.defaultQuestions')}
+          </Button>
+        ) : (
+          <p className="text-muted-foreground text-xs">{t('quiz.defaultQuestionsHelp')}</p>
+        )}
       </FieldGroup>
       <FieldGroup title={t('quiz.feedback')}>
         {(['passedLayerId', 'failedLayerId'] as const).map((which) => (
@@ -37,7 +89,9 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
             ]}
           />
         ))}
-        <p className="text-muted-foreground text-xs">{t('quiz.resultHelp')}</p>
+        <p className="text-muted-foreground text-xs">
+          {t(reported ? 'quiz.resultHelp' : 'quiz.resultHelpNotReported')}
+        </p>
       </FieldGroup>
     </div>
   );

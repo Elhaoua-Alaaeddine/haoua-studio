@@ -10,6 +10,7 @@ import {
   plainText,
   type RichText,
   resolveGeometry,
+  resultQuestionIds,
   rightChoiceIds,
   type Slide,
 } from '@haoua/course-format';
@@ -35,6 +36,7 @@ export type IssueCode =
   | 'largePicture'
   | 'hotspotOverArabicPicture'
   | 'noResultSlide'
+  | 'questionNotScored'
   | 'templateText'
   | 'placeholderText'
   | 'lowContrast'
@@ -120,6 +122,18 @@ export function checkCourse(course: Course): Issue[] {
   const questions = course.slides.filter((slide) => slide.question);
   if (questions.length > 0 && !course.slides.some((slide) => slide.kind === 'result')) {
     issues.push({ severity: 'warning', code: 'noResultSlide' });
+  } else if (questions.length > 0) {
+    // Stage V: each result slide scores its own questions; one none scores never counts.
+    const scored = new Set(
+      course.slides
+        .filter((slide) => slide.result)
+        .flatMap((slide) => resultQuestionIds(course, slide.id)),
+    );
+    for (const slide of questions) {
+      if (!scored.has(slide.id)) {
+        issues.push({ severity: 'warning', code: 'questionNotScored', slideId: slide.id });
+      }
+    }
   }
 
   // Errors first; otherwise course order.

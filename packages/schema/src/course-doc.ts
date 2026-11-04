@@ -331,6 +331,24 @@ export class CourseDoc {
     });
   }
 
+  /**
+   * The result slide whose result goes to the LMS (stage V), or null for the default: the last
+   * result slide.
+   */
+  setReportedResult(slideId: string | null): void {
+    this.transact(() => {
+      const stored = this.roots.settings.get('quiz');
+      const { reportedResultId: _old, ...quiz } =
+        stored && typeof stored === 'object'
+          ? (plain(stored) as CourseSettings['quiz'])
+          : DEFAULT_SETTINGS.quiz;
+      this.roots.settings.set(
+        'quiz',
+        plain(slideId ? { ...quiz, reportedResultId: slideId } : quiz),
+      );
+    });
+  }
+
   /** The course's music (stage U), or null for none. */
   setMusic(music: CourseMusic | null): void {
     this.transact(() => {

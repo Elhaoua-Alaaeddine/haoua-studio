@@ -130,4 +130,29 @@ describe('result slides', () => {
     course.setResultQuestions(result, null);
     expect(slideOf(doc, result).result?.questions).toBeUndefined();
   });
+
+  it('warn about a question no result slide scores', () => {
+    const { doc, course } = newTestCourse();
+    const q1 = addQuestionSlide(course, null, 'multipleChoice');
+    const result = addResultSlide(course, q1);
+    const q2 = addQuestionSlide(course, result, 'trueFalse');
+    const unscored = () =>
+      checkCourse(toCourseJson(doc))
+        .filter((issue) => issue.code === 'questionNotScored')
+        .map((issue) => issue.slideId);
+    expect(unscored()).toEqual([q2]);
+    course.setResultQuestions(result, [q1, q2]);
+    expect(unscored()).toEqual([]);
+  });
+
+  it('report the last one to the LMS, or the one the course chose', () => {
+    const { doc, course } = newTestCourse();
+    const first = addResultSlide(course, null);
+    addResultSlide(course, first);
+    course.setReportedResult(first);
+    expect(toCourseJson(doc).settings.quiz.reportedResultId).toBe(first);
+    expect(toCourseJson(doc).settings.quiz.passMarkPercent).toBe(80);
+    course.setReportedResult(null);
+    expect(toCourseJson(doc).settings.quiz.reportedResultId).toBeUndefined();
+  });
 });

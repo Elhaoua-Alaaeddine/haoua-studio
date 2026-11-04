@@ -103,8 +103,6 @@ export function SlideList() {
   const addRevealAll = () =>
     selectSlide(commit(() => addRevealSlide(course, slideId, { nextAfterAll: true })));
   const addPolicy = () => selectSlide(commit(() => addPolicySlide(course, slideId)));
-  // Phase 1 courses have one result slide (more come in Phase 2).
-  const hasResult = slides.some((slide) => slide.kind === 'result');
   const duplicate = () => slideId && selectSlide(commit(() => course.duplicateSlide(slideId)));
   const remove = () => slideId && selectSlide(commit(() => deleteSlide(course, slideId)));
 
@@ -210,14 +208,9 @@ export function SlideList() {
                 <ToggleLeftIcon aria-hidden="true" />
                 {t('slides.newTrueFalse')}
               </DropdownMenuItem>
-              <DropdownMenuItem disabled={hasResult} onSelect={addResult}>
+              <DropdownMenuItem onSelect={addResult}>
                 <TrophyIcon aria-hidden="true" />
-                <span className="grid">
-                  {t('slides.newResult')}
-                  {hasResult && (
-                    <span className="text-muted-foreground text-xs">{t('slides.oneResult')}</span>
-                  )}
-                </span>
+                {t('slides.newResult')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
