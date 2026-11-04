@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test';
 
 // Triggers of the golden sample course (samples/sample-course.md), played on the dev page.
 

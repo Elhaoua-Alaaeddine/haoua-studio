@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test';
 
 // The course fonts (decision 10; six more added 29 Oct) load from the package in every browser,
 // and Arabic letters join (shaping) in each Arabic font. Runs in Chromium, Firefox and WebKit, and

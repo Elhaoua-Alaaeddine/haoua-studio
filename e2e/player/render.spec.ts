@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test';
 
 // The dev page plays the golden sample course; see packages/player/dev/main.ts.
 

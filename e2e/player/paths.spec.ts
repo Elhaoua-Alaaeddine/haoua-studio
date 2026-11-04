@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Stage R in the player, in every browser: a motion path started when the timeline starts,
 // mirrored in Arabic and without movement under reduced motion; a wipe entrance; a fade

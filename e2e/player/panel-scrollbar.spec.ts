@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from '../test';
 import { PANEL, withPanel } from './panel-course';
 
 // Where a scrolling panel's scroll bar sits (stage S): on the right in English, on the left in

@@ -534,4 +534,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Per-slide navigation (resume or reset when revisited, hidden bar buttons, left out of the menu) and copy and paste between projects are done (ADR 0027, decision 52 Proposed). Schema 14.
   - Copying objects now brings their triggers, and copying slides their script and recordings, within a project too. Layers can be copied.
   - The outline format and the AI guide have "navigation".
+  - CI: the first Firefox test on each worker failed once more: a freshly launched Firefox took 24 s to make its first page, inside that test's 30 s. Each worker now makes and closes one page when it gets its browser (e2e/test.ts), outside any test; the first Firefox tests went from 31 s and 49 s to 6 s and 5 s. No retries.
   - Phase 2 is complete. Its usability test is `docs/verification/phase-2-usability.md`; the proposal for what comes next is `docs/proposals/after-phase-2.md` (rollout preparation recommended first).

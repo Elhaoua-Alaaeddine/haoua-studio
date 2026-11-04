@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Scrolling panels in the player (stage S), in every browser: the wheel and the keys scroll
 // them, screen readers find them as named regions, the scroll bar is on the left in Arabic,

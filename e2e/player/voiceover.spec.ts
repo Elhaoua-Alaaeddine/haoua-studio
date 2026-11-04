@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 import { testClip } from '../test-clips';
 
 // Voiceovers and captions in the player (stage N, ADR 0020), in every browser: the Start

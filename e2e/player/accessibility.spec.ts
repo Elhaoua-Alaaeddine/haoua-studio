@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Keyboard operability, visible focus, logical tab order and reduced motion.
 

@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '../test';
 
 // Quiz feedback layers on the sample's question (slide 4), in a real browser. The unit tests
 // run without layout, so only here can we check what is drawn on top and what gets clicks.

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Timelines and animations in the player (stage L, ADR 0018), in every browser: an object
 // appears at its time, flies in from the start side (the left in English, the right in Arabic),

@@ -1,4 +1,4 @@
-import { expect, type FrameLocator, type Page, test } from '@playwright/test';
+import { expect, type FrameLocator, type Page, test } from '../test';
 
 // The SCORM 1.2 build of the sample (scripts/e2e-global-setup.mjs) in a SCORM 1.2 test LMS made
 // of scorm-again (e2e/lms/harness12.html), in both languages.

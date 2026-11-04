@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 import { testClip } from '../test-clips';
 
 // Stage U in the player, in every browser: the course's music (started by the first click,

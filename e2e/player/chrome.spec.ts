@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '../test';
 
 // The player chrome (decision 27): one bar under the slide, a menu panel from the
 // inline-start side, everything mirrored in Arabic.

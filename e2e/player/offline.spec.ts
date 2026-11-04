@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Published courses must work with no network: LMSs may be offline or block external hosts.
 

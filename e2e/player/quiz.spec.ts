@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // The sample's question (slide 4) and result (slide 5), reported to the dev page's mock LMS.
 

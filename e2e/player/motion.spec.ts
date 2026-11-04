@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '../test';
 
 // Icons and illustrations in the player (stage M, ADR 0019), in every browser: drawn as inline
 // SVG in the course's colours; an icon sways and a swap turns it into another; an

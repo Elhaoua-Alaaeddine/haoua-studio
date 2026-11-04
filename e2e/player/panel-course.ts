@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page } from '../test';
 
 /**
  * The sample with a scrolling panel on slide 2 (stage S): a tall text inside it, and a trigger

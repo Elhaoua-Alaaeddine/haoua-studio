@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from '@playwright/test';
+import { expect, type Locator, test } from '../test';
 
 // The result slide of the sample course shows "Your score: {Score}" with the percent format.
 // These tests read where each character lands on screen, so they check visual order, not
