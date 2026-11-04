@@ -3,6 +3,10 @@ import { expect, type FrameLocator, type Page, test } from '@playwright/test';
 // The SCORM 1.2 build of the sample (scripts/e2e-global-setup.mjs) in a SCORM 1.2 test LMS made
 // of scorm-again (e2e/lms/harness12.html), in both languages.
 
+// A course that once drew nothing in its frame for 5 s (4 Nov) left no clue: keep a trace of
+// any failure here, with its network timings, so the next one can be explained.
+test.use({ trace: 'retain-on-failure' });
+
 const LMS = 'http://127.0.0.1:5175/harness/harness12.html';
 
 interface Cmi12 {

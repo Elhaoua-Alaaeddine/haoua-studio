@@ -30,7 +30,9 @@ test('double-click edits a box in place; Escape ends; undo works afterwards', as
   await expect(page.getByRole('toolbar', { name: 'Text formatting' })).toBeVisible();
 
   await page.keyboard.press('Control+a');
-  await page.keyboard.type('Spot the scam');
+  // As one input: typed key by key, a pause of half a second (a busy CI machine) splits the
+  // typing into two undo steps, as it does for an author, and one Ctrl+Z undoes only the end.
+  await page.keyboard.insertText('Spot the scam');
   await page.keyboard.press('Escape');
   await expect(editor(page)).toHaveCount(0);
   await expect(drawn(page, 'Spot the scam')).toHaveCount(1);
