@@ -196,6 +196,10 @@ export class MemoryPlatform implements Platform {
     return () => this.dropListeners.delete(listener);
   }
 
+  async pickAudioFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
   async pickProjectFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
   }

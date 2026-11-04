@@ -19,6 +19,10 @@ export const PLAYER_LABEL_KEYS = [
   'start',
   'captions',
   'visited',
+  'muteMusic',
+  'volume',
+  'seekbar',
+  'expired',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -46,6 +50,10 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     start: 'Start',
     captions: 'Captions',
     visited: 'Visited',
+    muteMusic: 'Mute music',
+    volume: 'Volume',
+    seekbar: 'Position in the slide',
+    expired: 'This course is no longer available. Contact your administrator.',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -65,5 +73,9 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     start: 'ابدأ',
     captions: 'التسميات التوضيحية',
     visited: 'تمّت زيارته',
+    muteMusic: 'كتم الموسيقى',
+    volume: 'مستوى الصوت',
+    seekbar: 'الموضع في الشريحة',
+    expired: 'هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.',
   },
 };

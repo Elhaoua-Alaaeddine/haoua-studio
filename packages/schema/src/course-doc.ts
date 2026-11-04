@@ -5,6 +5,7 @@ import {
   type BoxStyle,
   type ColourRole,
   type Condition,
+  type CourseMusic,
   type CourseSettings,
   type CropRect,
   type CuePoint,
@@ -53,6 +54,7 @@ import {
 import { type Detail, isDetailName, readDetails } from './details';
 import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
+import { readDate, readMusic } from './media';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
 import { readPalette } from './palette';
@@ -320,6 +322,24 @@ export class CourseDoc {
           settings.set(key, value);
         }
       }
+    });
+  }
+
+  /** The course's music (stage U), or null for none. */
+  setMusic(music: CourseMusic | null): void {
+    this.transact(() => {
+      const clean = readMusic(music);
+      if (clean) this.roots.settings.set('music', plain(clean));
+      else this.roots.settings.delete('music');
+    });
+  }
+
+  /** The course's last day, `YYYY-MM-DD` (stage U), or null for none. */
+  setExpiresOn(date: string | null): void {
+    this.transact(() => {
+      const clean = readDate(date);
+      if (clean) this.roots.settings.set('expiresOn', clean);
+      else this.roots.settings.delete('expiresOn');
     });
   }
 

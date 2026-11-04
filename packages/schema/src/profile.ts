@@ -10,6 +10,7 @@ import {
 import type { CourseDoc } from './course-doc';
 import { DEFAULT_SETTINGS, type PublishStandard } from './defaults';
 import { convertPlaceholders, isDetailName } from './details';
+import { readDate } from './media';
 import { LOCAL_ORIGIN } from './origins';
 import type { YEntity } from './roots';
 
@@ -37,6 +38,11 @@ export interface ClientProfile {
   details: Array<{ name: string; value: LocalizedText }>;
   /** Entries in the kit (`logos/client-base.png`), per slot and language. */
   logos: Partial<Record<LogoSlot, { base?: string; ar?: string }>>;
+  /**
+   * Stage U: the client's courses stop on this day (`YYYY-MM-DD`), usually when the contract
+   * ends. Applying the profile sets the course's expiry date.
+   */
+  expiresOn?: string;
 }
 
 /** The detail a profile's client name fills. */
@@ -103,6 +109,7 @@ export function parseProfile(value: unknown): ClientProfile {
         })
       : [],
     logos,
+    ...(readDate(kit.expiresOn) ? { expiresOn: readDate(kit.expiresOn) as string } : {}),
   };
 }
 
@@ -177,6 +184,8 @@ export function applyProfile(
     for (const role of COLOUR_ROLES) course.setRoleColour(role, profile.colours[role]);
     course.updateSettings({ fonts: profile.fonts });
     course.setPublishStandard(profile.standard);
+    // The contract's end, when the profile has one; a course's own date stays otherwise.
+    if (profile.expiresOn) course.setExpiresOn(profile.expiresOn);
     course.roots.settings.set('logos', JSON.parse(JSON.stringify(logos)));
     course.roots.settings.set('client', {
       id: profile.id,

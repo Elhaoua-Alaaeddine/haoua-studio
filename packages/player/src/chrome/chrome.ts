@@ -23,6 +23,11 @@ export class Chrome {
   private readonly submit = button('haoua-submit');
   private readonly next = button('haoua-next');
   private readonly captions = button('haoua-cc');
+  private readonly musicButton = button('haoua-music');
+  private readonly volume = range('haoua-volume-range');
+  private readonly volumeBox = document.createElement('span');
+  private readonly seekbar = range('haoua-seekbar');
+  private readonly timer: ReturnType<typeof setInterval>;
   private readonly menuTitle = document.createElement('h2');
   private readonly menuLogo = document.createElement('img');
   private readonly menuClose = button('haoua-menu-close');
@@ -44,10 +49,17 @@ export class Chrome {
     this.counter.className = 'haoua-counter';
     this.counter.setAttribute('aria-hidden', 'true');
 
-    // Captions (stage N); the seekbar, volume and music-mute controls come later.
+    // The seekbar, volume and music (stage U), then captions (stage N).
     const media = document.createElement('div');
     media.className = 'haoua-bar-media';
-    media.append(this.captions);
+    this.volume.min = '0';
+    this.volume.max = '100';
+    this.volume.step = '5';
+    this.volumeBox.className = 'haoua-volume';
+    this.volumeBox.append(icon('volume'), this.volume);
+    this.seekbar.min = '0';
+    this.seekbar.step = '100';
+    media.append(this.seekbar, this.volumeBox, this.musicButton, this.captions);
 
     const navigation = document.createElement('div');
     navigation.className = 'haoua-nav';
@@ -93,13 +105,43 @@ export class Chrome {
     this.submit.addEventListener('click', () => this.player.press('submit'));
     this.next.addEventListener('click', () => this.player.press('next'));
     this.captions.addEventListener('click', () => this.player.toggleCaptions());
+    this.musicButton.addEventListener('click', () => this.player.toggleMusic());
+    this.volume.addEventListener('input', () =>
+      this.player.setVolume(Number(this.volume.value) / 100),
+    );
+    this.seekbar.addEventListener('input', () => {
+      // Read-only until the slide has played through, when the course says so.
+      if (this.player.slidePosition.canSeek) this.player.seek(Number(this.seekbar.value));
+      else this.updateSeekbar();
+    });
 
     this.unsubscribe = player.subscribe(() => this.update());
+    // Where the slide is, as it plays.
+    this.timer = setInterval(() => this.updateSeekbar(), 250);
     this.update();
   }
 
   destroy(): void {
     this.unsubscribe();
+    clearInterval(this.timer);
+  }
+
+  /** The seekbar's place in the slide's timeline, and whether the learner may move it. */
+  private updateSeekbar(): void {
+    const { course } = this.player;
+    const language = this.player.currentLanguage;
+    const { atMs, durationMs, canSeek } = this.player.slidePosition;
+    this.seekbar.max = String(durationMs);
+    if (document.activeElement !== this.seekbar || !canSeek) this.seekbar.value = String(atMs);
+    this.seekbar.setAttribute('aria-readonly', String(!canSeek));
+    this.seekbar.classList.toggle('haoua-locked', !canSeek);
+    const time = (ms: number) => {
+      const seconds = Math.round(ms / 1000);
+      const minutes = Math.floor(seconds / 60);
+      const rest = String(seconds % 60).padStart(2, '0');
+      return `${chromeNumber(course, language, minutes)}:${[...rest].map((digit) => chromeNumber(course, language, Number(digit))).join('')}`;
+    };
+    this.seekbar.setAttribute('aria-valuetext', `${time(atMs)} / ${time(durationMs)}`);
   }
 
   /** The language switch, when the bar shows it: usable even while feedback is open. */
@@ -216,6 +258,22 @@ export class Chrome {
     this.submit.hidden = !this.player.hasButton('submit');
     this.submit.disabled = !this.player.canPress('submit');
 
+    // The seekbar and the volume run with the reading direction, as the bar does.
+    this.seekbar.dir = dir;
+    this.seekbar.setAttribute('aria-label', t('seekbar'));
+    this.seekbar.title = t('seekbar');
+    this.volume.dir = dir;
+    this.volume.setAttribute('aria-label', t('volume'));
+    this.volumeBox.title = t('volume');
+    this.volume.value = String(Math.round(this.player.volume * 100));
+    this.updateSeekbar();
+    // Music: shown when the course has some; pressed while muted.
+    this.musicButton.hidden = !this.player.hasMusic;
+    this.musicButton.replaceChildren(icon(this.player.musicMuted ? 'musicOff' : 'music'));
+    this.musicButton.setAttribute('aria-label', t('muteMusic'));
+    this.musicButton.title = t('muteMusic');
+    this.musicButton.setAttribute('aria-pressed', String(this.player.musicMuted));
+
     // CC: shown when the course has captions; pressed while they show.
     this.captions.hidden = !this.player.hasCaptions;
     this.captions.textContent = 'CC';
@@ -268,6 +326,13 @@ export class Chrome {
 function button(className: string): HTMLButtonElement {
   const element = document.createElement('button');
   element.type = 'button';
+  element.className = className;
+  return element;
+}
+
+function range(className: string): HTMLInputElement {
+  const element = document.createElement('input');
+  element.type = 'range';
   element.className = className;
   return element;
 }

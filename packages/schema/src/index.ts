@@ -12,6 +12,7 @@ export * from './export';
 export * from './ids';
 export * from './layouts';
 export * from './localized';
+export * from './media';
 export * from './migrations';
 export * from './order';
 export * from './origins';

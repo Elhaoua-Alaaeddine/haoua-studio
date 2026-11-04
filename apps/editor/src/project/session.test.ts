@@ -57,8 +57,8 @@ describe('ProjectSession', () => {
     expect(folder.schemaVersion).toBeNull();
 
     const reopened = await ProjectSession.open(folder.device('devAAAAAAAAA'));
-    expect(reopened.doc.getMap('meta').get('schemaVersion')).toBe(11);
-    expect(folder.schemaVersion).toBe(11);
+    expect(reopened.doc.getMap('meta').get('schemaVersion')).toBe(12);
+    expect(folder.schemaVersion).toBe(12);
     const stored = new CourseDoc(reopened.doc).storedStyle({
       slideId: slide,
       layerId: base,

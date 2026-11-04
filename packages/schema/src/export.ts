@@ -3,6 +3,7 @@ import {
   type BoxStyle,
   COURSE_FORMAT_VERSION,
   type Course,
+  type CourseMusic,
   type CourseObject,
   type CourseSettings,
   LANGUAGES,
@@ -33,6 +34,7 @@ import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
 import { readDetails, resolveDetails } from './details';
 import { readLocalized } from './localized';
+import { readDate, readMusic } from './media';
 import { orderedIds } from './order';
 import { readPalette } from './palette';
 import { readPaths, readTransition } from './paths';
@@ -88,6 +90,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
         background ? [...slides, backgroundAsSlide(background)] : slides,
         settings.logo,
         roots.assets,
+        settings.music,
       ),
     },
     options.resolveDetails === false ? [] : readDetails(doc),
@@ -251,6 +254,13 @@ function readSettings(settings: YEntity): CourseSettings {
     player: { ...DEFAULT_SETTINGS.player, ...group('player') },
     labels: { en: readLabels('en'), ar: readLabels('ar') },
     ...readLogo(settings),
+    // Stage U: the course's music and last day.
+    ...(readMusic(settings.get('music'))
+      ? { music: readMusic(settings.get('music')) as CourseMusic }
+      : {}),
+    ...(readDate(settings.get('expiresOn'))
+      ? { expiresOn: readDate(settings.get('expiresOn')) as string }
+      : {}),
   };
 }
 
@@ -587,6 +597,7 @@ function referencedAssets(
   slides: Slide[],
   logo: MediaRef | undefined,
   assets: Y.Map<unknown>,
+  music?: CourseMusic,
 ): Asset[] {
   const keys = new Set<string>();
   const collect = (media: MediaRef) => {
@@ -595,6 +606,7 @@ function referencedAssets(
     }
   };
   if (logo) collect(logo);
+  if (music) keys.add(music.asset);
   for (const slide of slides) {
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) if (object.type === 'image') collect(object.media);

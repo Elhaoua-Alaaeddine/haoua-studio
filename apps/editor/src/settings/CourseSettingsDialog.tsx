@@ -27,6 +27,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { ExpiryField } from './ExpiryField';
 import { FONTS } from './fonts';
 
 const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
@@ -47,6 +48,10 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   start: 'labels.start',
   captions: 'labels.captions',
   visited: 'labels.visited',
+  muteMusic: 'labels.muteMusic',
+  volume: 'labels.volume',
+  seekbar: 'labels.seekbar',
+  expired: 'labels.expired',
 };
 
 /** Course-wide settings. Every change applies at once and can be undone. */
@@ -71,6 +76,7 @@ export function CourseSettingsDialog() {
             <TabsTrigger value="colours">{t('settings.colours')}</TabsTrigger>
             <TabsTrigger value="quiz">{t('settings.quiz')}</TabsTrigger>
             <TabsTrigger value="player">{t('settings.player')}</TabsTrigger>
+            <TabsTrigger value="media">{t('settings.media')}</TabsTrigger>
             <TabsTrigger value="labels">{t('settings.labels')}</TabsTrigger>
           </TabsList>
           <TabsContent value="general">
@@ -87,6 +93,9 @@ export function CourseSettingsDialog() {
           </TabsContent>
           <TabsContent value="player">
             <PlayerSettings />
+          </TabsContent>
+          <TabsContent value="media">
+            <MediaSettings />
           </TabsContent>
           <TabsContent value="labels">
             <LabelSettings />
@@ -155,6 +164,109 @@ function GeneralSettings() {
         />
       </div>
       <p className="text-muted-foreground text-xs">{t('settings.stageHelp')}</p>
+      <ExpiryField
+        value={settings.expiresOn}
+        help={t('expiry.courseHelp')}
+        onChange={(date) => commit(() => course.setExpiresOn(date))}
+      />
+    </div>
+  );
+}
+
+/**
+ * The course's music and the seekbar (stage U, ADR 0025): one track for the whole course, in
+ * both languages, and whether learners can move through a slide before it has played once.
+ */
+function MediaSettings() {
+  const { current, course, commit, platform, notify } = useEditor();
+  const seekbarId = useId();
+  const { music, player } = current.settings;
+  const file = music ? current.assets.find((asset) => asset.key === music.asset)?.name : undefined;
+  const chooseMusic = async () => {
+    const path = await platform.pickAudioFile();
+    if (!path) return;
+    try {
+      const asset = await platform.importAsset(path);
+      commit(() =>
+        course.transact(() => {
+          course.registerAsset(asset);
+          course.setMusic({
+            asset: asset.key,
+            volume: music?.volume ?? 0.4,
+            duck: music?.duck ?? true,
+          });
+        }),
+      );
+    } catch (error) {
+      notify(
+        t('music.failed', {
+          name: path,
+          reason: error instanceof Error ? error.message : String(error),
+        }),
+        'problem',
+      );
+    }
+  };
+  return (
+    <div className="grid gap-4">
+      <section className="grid gap-2">
+        <h3 className="font-medium text-sm">{t('music.title')}</h3>
+        <p className="text-muted-foreground text-xs">{t('music.help')}</p>
+        {music && (
+          <p className="text-sm" data-music-file>
+            {file ?? music.asset}
+          </p>
+        )}
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" onClick={chooseMusic}>
+            {t(music ? 'music.replace' : 'music.choose')}
+          </Button>
+          {music && (
+            <Button size="sm" variant="ghost" onClick={() => commit(() => course.setMusic(null))}>
+              {t('music.remove')}
+            </Button>
+          )}
+        </div>
+        {music && (
+          <>
+            <NumberField
+              label={t('music.volume')}
+              unit="%"
+              min={0}
+              max={100}
+              value={Math.round(music.volume * 100)}
+              onCommit={(value) =>
+                commit(() => course.setMusic({ ...music, volume: (value ?? 40) / 100 }))
+              }
+            />
+            <CheckboxField
+              label={t('music.duck')}
+              checked={music.duck}
+              onChange={(duck) => commit(() => course.setMusic({ ...music, duck }))}
+            />
+          </>
+        )}
+      </section>
+      <section className="grid gap-2 border-t pt-3">
+        <label htmlFor={seekbarId} className="font-medium text-sm">
+          {t('seekbar.title')}
+        </label>
+        <NativeSelect
+          id={seekbarId}
+          value={player.seekbar ?? 'afterPlayed'}
+          onChange={(event) =>
+            commit(() =>
+              course.updateSettings({
+                player: { seekbar: event.target.value === 'free' ? 'free' : 'afterPlayed' },
+              }),
+            )
+          }
+        >
+          <option value="afterPlayed">{t('seekbar.afterPlayed')}</option>
+          <option value="free">{t('seekbar.free')}</option>
+        </NativeSelect>
+        <p className="text-muted-foreground text-xs">{t('seekbar.help')}</p>
+      </section>
     </div>
   );
 }

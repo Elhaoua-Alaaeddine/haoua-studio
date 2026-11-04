@@ -112,8 +112,16 @@ export type OutlineOperator = (typeof OUTLINE_OPERATORS)[number];
 export interface Outline {
   format: typeof OUTLINE_FORMAT;
   version: typeof OUTLINE_VERSION;
-  /** Read only: the course's title. */
-  course?: { title?: OutlineText };
+  /**
+   * Read only: the course's title, and (stage U) whether it has music, how its seekbar works
+   * and its last day, set in Haoua.
+   */
+  course?: {
+    title?: OutlineText;
+    music?: boolean;
+    seekbar?: 'free' | 'afterPlayed';
+    expiresOn?: string;
+  };
   /** Read only (stage T): the course's variables, for "next" and "onVariableChange". */
   variables?: Array<{ name: string; type: 'boolean' | 'number' | 'text' }>;
   slides: OutlineSlide[];

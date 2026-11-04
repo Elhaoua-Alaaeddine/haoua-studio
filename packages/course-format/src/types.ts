@@ -567,11 +567,34 @@ export interface CourseSettings {
      * colour role, `role:primary` by default (stage J2). Older courses have none.
      */
     accent?: string;
+    /**
+     * Stage U: the seekbar in the bar moves freely, or only once the slide has played
+     * through (compliance courses). Older courses: once played.
+     */
+    seekbar?: SeekbarMode;
   };
+  /** Stage U: one music track for the whole course, in both languages. */
+  music?: CourseMusic;
+  /**
+   * Stage U: the last day the course can be taken, `YYYY-MM-DD`, on the learner's device clock;
+   * after it the course says it is no longer available and leaves the LMS's data alone.
+   */
+  expiresOn?: string;
   /** Per-course overrides of the built-in player labels. */
   labels: Record<Language, Record<string, string>>;
   /** Course logo at the top of the player menu, with per-language variants. */
   logo?: MediaRef;
+}
+
+export type SeekbarMode = 'free' | 'afterPlayed';
+
+export interface CourseMusic {
+  /** The audio file, by asset key. */
+  asset: string;
+  /** 0 to 1, against the voiceovers' full volume. */
+  volume: number;
+  /** Lower the music while a voiceover plays. On by default. */
+  duck: boolean;
 }
 
 export interface Course {

@@ -66,6 +66,8 @@ export interface PlayerOptions {
   lms?: LmsAdapter;
   /** Random numbers in [0, 1) for shuffled choices. Defaults to Math.random; tests fix it. */
   random?: () => number;
+  /** The learner's clock, for the expiry date (stage U). Defaults to the device's; tests fix it. */
+  now?: () => Date;
 }
 
 export type PlayerListener = (state: PlayerState) => void;
@@ -96,6 +98,21 @@ function soundBlocked(): boolean | null {
   }
   return browser.userActivation ? !browser.userActivation.hasBeenActive : null;
 }
+/**
+ * True once the course is past its last day (stage U), on the learner's device clock, as
+ * Storyline does: the day it expires on can still be taken, in the learner's own time zone.
+ */
+export function courseExpired(course: Course, now: Date): boolean {
+  const last = course.settings.expiresOn;
+  if (!last || !/^\d{4}-\d{2}-\d{2}$/.test(last)) return false;
+  const two = (n: number) => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  return today > last;
+}
+
+/** How far the music goes down while a voiceover plays. */
+const DUCKED = 0.3;
+
 /** Plays a course.json inside `root`, using DOM and CSS only. */
 export class Player {
   private state: PlayerState;
@@ -131,6 +148,20 @@ export class Player {
   /** Where the slide's timeline stopped while a layer that pauses it shows (stage Q). */
   private pausedAt: number | null = null;
   private readonly listeners = new Set<PlayerListener>();
+  /**
+   * The course's music (stage U): one track for the whole course, looping across slides, which
+   * starts with the learner's first click or key, or the Start overlay.
+   */
+  private readonly music: HTMLAudioElement | undefined;
+  private musicPlaying = false;
+  /** Voiceovers playing now; the music goes down while there are any. */
+  private readonly narrating = new Set<HTMLAudioElement>();
+  /** The learner's volume, 0 to 1, for voiceovers and music alike. */
+  private volumeLevel = 1;
+  /** Slides whose own timeline has played to its end in this visit to the course. */
+  private readonly playedThrough = new Set<string>();
+  /** Past its expiry date (stage U): the course says so, and does nothing else. */
+  readonly expired: boolean;
   private readonly chrome: Chrome | undefined;
   private readonly lms: LmsBridge | undefined;
   private readonly viewport: HTMLElement;
@@ -143,7 +174,9 @@ export class Player {
     readonly course: Course,
     private readonly options: PlayerOptions = {},
   ) {
-    this.lms = options.lms ? new LmsBridge(course, options.lms) : undefined;
+    // An expired course never talks to the LMS, so it changes nothing the LMS holds.
+    this.expired = courseExpired(course, (options.now ?? (() => new Date()))());
+    this.lms = options.lms && !this.expired ? new LmsBridge(course, options.lms) : undefined;
     const launch = this.lms?.start();
     // A returning learner is asked, and continues, in the language they last used. Otherwise:
     // the LMS's learner preference, then the hosting page's language, then the course default.
@@ -186,6 +219,11 @@ export class Player {
     root.addEventListener('keydown', this.onFeedbackTab);
     this.viewport.append(this.stage);
     root.replaceChildren(this.viewport, this.captionBox);
+    this.music = this.expired ? undefined : this.createMusic();
+    if (this.expired) {
+      this.showExpired();
+      return;
+    }
 
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(this.onResize);
@@ -303,6 +341,9 @@ export class Player {
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
     this.stopTimelines();
+    this.music?.pause();
+    this.root.removeEventListener('pointerdown', this.onFirstGesture, true);
+    this.root.removeEventListener('keydown', this.onFirstGesture, true);
     for (const stop of this.unwatchPanels) stop();
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onResize);
@@ -319,6 +360,8 @@ export class Player {
   private begin(saved: PlayerState | null): void {
     this.started = true;
     if (saved) this.update(saved);
+    // Music the browser lets play at once starts now; otherwise with the first click or key.
+    if (soundBlocked() === false) this.startMusic();
     this.scheduleTimeline();
     this.dispatch({ type: 'slideStart' });
     // Save once at the start too, so the LMS has a bookmark before the first change.
@@ -570,8 +613,138 @@ export class Player {
       at(cue.atMs, () => this.dispatch({ type: 'cuePoint', layerId, cuePointId: cue.id }));
     }
     const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
-    at(duration, () => this.dispatch({ type: 'timelineEnd', layerId }));
+    at(duration, () => {
+      // Played through once: the seekbar is free on it from now on (stage U).
+      if (layer === slide.base) this.playedThrough.add(slide.id);
+      this.dispatch({ type: 'timelineEnd', layerId });
+    });
     this.timelines.set(layerId, timers);
+  }
+
+  // Music, volume, seeking and expiry (stage U, ADR 0025) ---------------------------------
+
+  private createMusic(): HTMLAudioElement | undefined {
+    const music = this.course.settings.music;
+    if (!music || typeof Audio === 'undefined') return undefined;
+    const audio = new Audio(this.assetUrl(music.asset));
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.dataset.music = '';
+    // Browsers play sound only after the learner has done something on the page.
+    this.root.addEventListener('pointerdown', this.onFirstGesture, true);
+    this.root.addEventListener('keydown', this.onFirstGesture, true);
+    return audio;
+  }
+
+  private readonly onFirstGesture = () => this.startMusic();
+
+  /** Starts the music if there is some, it isn't muted and the browser lets it play. */
+  private startMusic(): void {
+    if (!this.music || this.musicPlaying || this.state.musicMuted) return;
+    this.applyVolumes();
+    this.musicPlaying = true;
+    const playing = this.music.play();
+    void playing
+      ?.then?.(() => {
+        this.root.removeEventListener('pointerdown', this.onFirstGesture, true);
+        this.root.removeEventListener('keydown', this.onFirstGesture, true);
+      })
+      .catch?.(() => {
+        // Not yet: the next click or key tries again.
+        this.musicPlaying = false;
+      });
+  }
+
+  /** True when the course has music, for the bar's mute button. */
+  get hasMusic(): boolean {
+    return !!this.course.settings.music;
+  }
+
+  get musicMuted(): boolean {
+    return this.state.musicMuted;
+  }
+
+  /** The mute button: the choice holds for the rest of the course and comes back on resume. */
+  toggleMusic(): void {
+    const muted = !this.state.musicMuted;
+    this.update({ ...this.state, musicMuted: muted });
+    if (muted) {
+      this.music?.pause();
+      this.musicPlaying = false;
+    } else this.startMusic();
+  }
+
+  get volume(): number {
+    return this.volumeLevel;
+  }
+
+  /** The learner's volume, 0 to 1, for voiceovers and music. */
+  setVolume(level: number): void {
+    this.volumeLevel = Math.min(1, Math.max(0, level));
+    this.applyVolumes();
+  }
+
+  private applyVolumes(): void {
+    for (const sounds of this.sounds.values()) {
+      for (const sound of sounds) sound.volume = this.volumeLevel;
+    }
+    const music = this.course.settings.music;
+    if (this.music && music) {
+      const duck = music.duck && this.narrating.size > 0 ? DUCKED : 1;
+      this.music.volume = Math.min(1, Math.max(0, music.volume * this.volumeLevel * duck));
+    }
+  }
+
+  /**
+   * Where the slide's own timeline is, how long it is, and whether the learner may move it: always
+   * with a free seekbar; otherwise once the slide has played through (stage U).
+   */
+  get slidePosition(): { atMs: number; durationMs: number; canSeek: boolean } {
+    const slide = this.timedSlide();
+    if (!slide) return { atMs: 0, durationMs: 0, canSeek: false };
+    const started = this.startedAt.get(slide.base.id);
+    const running = started === undefined ? 0 : Date.now() - started;
+    const atMs = Math.min(slide.durationMs, Math.max(0, this.pausedAt ?? running));
+    const free = (this.course.settings.player.seekbar ?? 'afterPlayed') === 'free';
+    return {
+      atMs,
+      durationMs: slide.durationMs,
+      canSeek: this.started && (free || this.playedThrough.has(slide.id)),
+    };
+  }
+
+  /** The seekbar: the slide's timeline carries on from `ms`, voiceovers and all. */
+  seek(ms: number): void {
+    const slide = this.timedSlide();
+    if (!slide || !this.slidePosition.canSeek || this.overlay) return;
+    const at = Math.min(slide.durationMs, Math.max(0, Math.round(ms)));
+    if (this.pausedAt !== null) this.pausedAt = at;
+    else this.startTimeline(slide.base.id, at);
+    this.syncVisibility();
+    for (const listener of this.listeners) listener(this.state);
+  }
+
+  /**
+   * An expired course (stage U): the message in both languages, the learner's first, and
+   * nothing else. Never a silent close, and no call to the LMS.
+   */
+  private showExpired(): void {
+    const box = document.createElement('div');
+    box.className = 'haoua-expired';
+    box.setAttribute('role', 'alert');
+    const languages = [
+      this.state.language,
+      ...LANGUAGES.filter((language) => language !== this.state.language),
+    ];
+    for (const language of languages) {
+      const line = document.createElement('p');
+      line.lang = language;
+      line.dir = this.course.settings.textDirection[language];
+      line.style.fontFamily = fontStack(this.course.settings.fonts[language]);
+      line.textContent = label(this.course, language, 'expired');
+      box.append(line);
+    }
+    this.root.replaceChildren(box);
   }
 
   // Scrolling panels (stage S, ADR 0023) ---------------------------------------------------
@@ -697,6 +870,18 @@ export class Player {
     const url = this.assetUrl(clip.asset);
     const sound = new Audio(offsetMs > 0 ? `${url}#t=${(offsetMs / 1000).toFixed(3)}` : url);
     sound.dataset.clipId = clip.id;
+    sound.volume = this.volumeLevel;
+    // The music goes down while a voiceover plays, and back up after (stage U).
+    sound.addEventListener('playing', () => {
+      this.narrating.add(sound);
+      this.applyVolumes();
+    });
+    for (const type of ['pause', 'ended']) {
+      sound.addEventListener(type, () => {
+        this.narrating.delete(sound);
+        this.applyVolumes();
+      });
+    }
     this.sounds.set(layerId, [...(this.sounds.get(layerId) ?? []), sound]);
     const playing = sound.play();
     void playing?.catch?.((error: unknown) => {
@@ -726,6 +911,7 @@ export class Player {
     button.textContent = label(this.course, this.state.language, 'start');
     button.addEventListener('click', () => {
       this.soundAllowed = true;
+      this.startMusic();
       overlay.remove();
       this.overlay = null;
       this.scheduleTimeline();

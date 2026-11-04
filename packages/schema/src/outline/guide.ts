@@ -235,6 +235,10 @@ A content slide can have:
 - "next": Next works only when the conditions in "when" hold, "all" of them (the default) or "any" ("match"). A condition is { "opened": a layer's name } (its button has been clicked) or { "variable": a name from the outline's "variables", "operator": "equals" (the default), "notEquals", "greaterThan", "greaterOrEqual", "lessThan" or "lessOrEqual", "value": … }. Use { "opened": … } for each layer to make learners open every reveal layer before going on. Not with "scrolling".
 - "onVariableChange": [{ "variable": a name from "variables", "show": a layer's name }] opens that layer whenever the variable changes.
 
+## Course settings you can't change
+
+The outline's "course" says, for your information, whether the course has background music ("music"), how its seekbar works ("seekbar": "afterPlayed" means learners can't skip ahead on a slide until it has played once) and its last day ("expiresOn"). The author sets these in Haoua; leave them as they are, and don't write on-screen text about them.
+
 ## Layouts
 
 ${layouts}

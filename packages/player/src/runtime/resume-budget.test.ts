@@ -94,8 +94,9 @@ function fullestState(course: Course): PlayerState {
     visited: course.slides.map((slide) => slide.id),
     visibleLayers: last.layers.map((layer) => layer.id),
     objectVisibility: {},
-    // Captions on, the fuller setting.
+    // Captions on and the music muted, the fuller settings.
     captions: true,
+    musicMuted: true,
     // Every reveal button visited.
     objectStates: Object.fromEntries(
       course.slides.flatMap((slide) =>

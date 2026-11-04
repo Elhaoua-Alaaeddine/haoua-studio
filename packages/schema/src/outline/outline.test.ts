@@ -517,6 +517,15 @@ describe('building from an outline', () => {
     expect(slide()?.base.triggers.some((t) => t.event.type === 'variableChange')).toBe(false);
   });
 
+  it('tells the assistant about the music, the seekbar and the last day, read only', () => {
+    const { doc, course } = scripted();
+    course.setExpiresOn('2027-06-30');
+    course.updateSettings({ player: { seekbar: 'free' } });
+    const exported = exportOutline(course, toCourseJson(doc));
+    expect(exported.course).toMatchObject({ seekbar: 'free', expiresOn: '2027-06-30' });
+    expect(exported.course?.music).toBeUndefined();
+  });
+
   it('says which names don’t exist', () => {
     const { slideId, context } = scripted();
     const plan = planOutline(

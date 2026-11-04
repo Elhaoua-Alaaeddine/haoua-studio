@@ -22,6 +22,8 @@ export interface PlayerState {
   quiz: QuizState;
   /** Captions on (the CC button), for the rest of the course (stage N). */
   captions: boolean;
+  /** The course's music muted by the learner, for the rest of the course (stage U). */
+  musicMuted: boolean;
   /**
    * Objects not in their normal state, by ID (stage Q): selected, visited or disabled. Kept
    * when the learner leaves the slide and comes back, as Storyline does, and for resume.
@@ -47,6 +49,7 @@ export function initialState(
     visited: first ? [first.id] : [],
     quiz: EMPTY_QUIZ,
     captions: false,
+    musicMuted: false,
     objectStates: {},
   };
 }

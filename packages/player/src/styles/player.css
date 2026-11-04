@@ -568,3 +568,42 @@ fieldset.haoua-object {
   block-size: 1px;
   pointer-events: none;
 }
+
+/* The media slot's seekbar, volume and music (stage U): ranges run with the reading
+   direction, so they fill from the right in Arabic. */
+.haoua-seekbar {
+  inline-size: 9rem;
+  accent-color: var(--haoua-accent);
+}
+
+.haoua-seekbar.haoua-locked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.haoua-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.haoua-volume .haoua-icon {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+}
+
+.haoua-volume-range {
+  inline-size: 4.5rem;
+  accent-color: var(--haoua-accent);
+}
+
+/* An expired course (stage U): its message, in both languages, in the middle of the page. */
+.haoua-expired {
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  min-block-size: 100%;
+  padding: 2rem;
+  text-align: center;
+  font-size: 1.25rem;
+}

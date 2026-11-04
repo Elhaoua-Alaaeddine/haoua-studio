@@ -515,3 +515,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The outline format and the AI guide have `next` and `onVariableChange`, and exported outlines list the course's variables.
 - **4 Nov 2026 (stage T signed off):**
   - ADR 0024 and decision 49 are Decided. With retries off, CI showed two failures it had hidden: a race in the WebKit scroll-bar test (fixed) and one refused page load (the test servers now listen on 127.0.0.1, with their output in the log).
+- **4 Nov 2026 (stage U):**
+  - Background music with mute and ducking, volume, the seekbar and the expiry date are done (ADR 0025, decision 50 Proposed). The seekbar is read-only until a slide has played once by default; an expired course never calls the LMS. Schema 12.
+  - The outline shows the music, seekbar setting and last day as read-only course information, and the guide says to leave them.
+  - Manual checks are in "Before team rollout": music and the seekbar in real browsers and the LMS, expiry with a learner who has progress, and a native speaker's check of the new Arabic labels.

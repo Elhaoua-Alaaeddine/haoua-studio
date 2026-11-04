@@ -128,8 +128,9 @@ describe('script segments', () => {
       'Objects have motion paths and more effects; slides have transitions',
       'Slides can have scrolling panels',
       'Triggers can test object states, and need any or all of their conditions',
+      'Courses can have music, a seekbar setting and an expiry date',
     ]);
-    expect(readSchemaVersion(doc)).toBe(11);
+    expect(readSchemaVersion(doc)).toBe(12);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

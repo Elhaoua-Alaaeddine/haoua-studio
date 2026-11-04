@@ -23,6 +23,8 @@ interface Saved {
   };
   /** Captions on; left out while off, which saves room. */
   cc?: 1;
+  /** The music muted (stage U); left out while it plays. */
+  mm?: 1;
   /**
    * Objects' lasting states (stage Q): for a slide, by its place in `v`, one letter per object
    * in the slide's order (base layer, then layers): - normal, s(elected), v(isited),
@@ -60,6 +62,7 @@ export function encodeResume(course: Course, state: PlayerState): string {
     },
   };
   if (state.captions) saved.cc = 1;
+  if (state.musicMuted) saved.mm = 1;
   const os = encodeObjectStates(course, state);
   if (os) saved.os = os;
   return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
@@ -106,6 +109,7 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     visited,
     quiz: readQuiz(course, saved.q),
     captions: saved.cc === 1,
+    musicMuted: saved.mm === 1,
     objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
   };
 }

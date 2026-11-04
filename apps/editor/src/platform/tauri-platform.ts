@@ -215,6 +215,16 @@ export class TauriPlatform implements Platform {
     return invoke('list_recordings', { folder, extensions });
   }
 
+  async pickAudioFile(): Promise<string | null> {
+    const picked = await open({
+      title: t('music.pickTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('music.files'), extensions: ['mp3', 'm4a', 'wav'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
   async pickScriptFile(): Promise<string | null> {
     const picked = await open({
       title: t('script.openTitle'),

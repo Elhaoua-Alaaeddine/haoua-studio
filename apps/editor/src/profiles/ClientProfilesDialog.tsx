@@ -28,6 +28,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
 import type { Platform, ProfileLogoSource } from '../platform/platform';
+import { ExpiryField } from '../settings/ExpiryField';
 import { FONTS } from '../settings/fonts';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { type ListedProfile, logoUrl, useProfiles } from './profiles';
@@ -333,6 +334,15 @@ function ProfileForm({
           </NativeSelect>
         </label>
       </fieldset>
+
+      <ExpiryField
+        value={profile.expiresOn}
+        help={t('expiry.profileHelp')}
+        onChange={(date) => {
+          const { expiresOn: _old, ...rest } = profile;
+          onChange({ ...draft, profile: date ? { ...rest, expiresOn: date } : rest });
+        }}
+      />
 
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium text-sm">{t('profiles.logos')}</legend>

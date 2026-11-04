@@ -37,7 +37,13 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
   return {
     format: OUTLINE_FORMAT,
     version: OUTLINE_VERSION,
-    course: { title: { ...current.title } },
+    course: {
+      title: { ...current.title },
+      // Stage U, for the assistant to know: set in Haoua, never by an outline.
+      ...(current.settings.music ? { music: true } : {}),
+      seekbar: current.settings.player.seekbar ?? 'afterPlayed',
+      ...(current.settings.expiresOn ? { expiresOn: current.settings.expiresOn } : {}),
+    },
     ...(current.variables.length
       ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
       : {}),

@@ -86,6 +86,8 @@ export interface Platform {
   pickProjectFile(): Promise<string | null>;
   /** Asks for one or more pictures. Empty when the author cancels. */
   pickPictures(): Promise<string[]>;
+  /** Asks for one audio file (MP3, M4A or WAV), for the course's music. Null when cancelled. */
+  pickAudioFile(): Promise<string | null>;
   /** Asks for a folder, starting in `start`. Null when the author cancels. */
   pickFolder(start: string): Promise<string | null>;
   /** Asks where to save a SCORM package, suggesting `suggested`. Null when the author cancels. */

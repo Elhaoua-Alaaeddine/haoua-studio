@@ -7,12 +7,17 @@ import { testCourse, textObject } from './test-course';
 // Voiceovers and captions in the player (stage N). The browser's audio is replaced by a
 // stand-in that records what was asked of it: these tests never make or play any sound.
 
-class FakeAudio {
+/** An audio element without sound: it plays and pauses, and says so as real ones do. */
+class FakeAudio extends EventTarget {
   static made: FakeAudio[] = [];
   static refuse = false;
   readonly dataset: Record<string, string> = {};
   paused = true;
+  volume = 1;
+  loop = false;
+  preload = '';
   constructor(readonly src: string) {
+    super();
     FakeAudio.made.push(this);
   }
   play(): Promise<void> {
@@ -20,10 +25,12 @@ class FakeAudio {
       return Promise.reject(Object.assign(new Error('blocked'), { name: 'NotAllowedError' }));
     }
     this.paused = false;
+    this.dispatchEvent(new Event('playing'));
     return Promise.resolve();
   }
   pause(): void {
     this.paused = true;
+    this.dispatchEvent(new Event('pause'));
   }
 }
 
