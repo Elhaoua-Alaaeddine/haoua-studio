@@ -7,22 +7,24 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
 ## What it does
 
 `pnpm test:moodle` does the following for Moodle 4.5, then 5.3, one at a time to save memory:
-1. Builds the current package both ways (decision 37): `pnpm package:sample` (SCORM 2004) and `pnpm package:sample12` (SCORM 1.2).
+1. Builds the current package both ways (decision 37): `pnpm package:sample` (SCORM 2004) and `pnpm package:sample12` (SCORM 1.2). It also builds the sample expired on 1 January 2020 in both standards (`out/expired-2004.zip` and `out/expired-12.zip`, ADR 0025).
 2. Starts Moodle with the official [moodlehq/moodle-docker](https://github.com/moodlehq/moodle-docker) setup, and installs it the first time.
 3. Sets it up with `scripts/moodle/php/setup.php`:
    - the Arabic language pack;
    - a course;
-   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, and `ar1` with Arabic as profile language;
+   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, `ar1` with Arabic as profile language, and `exprog`, `exppass` and `expnew` for the expired course;
    - SCORM activities, all with "Display course structure in player: Hidden", "Show navigation: No" and the current window:
      - the 2004 package with "Force new attempt: No";
      - the 2004 package with "When previous attempt completed, passed or failed";
      - the 1.2 package with "Force new attempt: No";
-     - a Storyline export, only if one is at `private/storyline-comparison.zip` (see below).
+     - a Storyline export, only if one is at `private/storyline-comparison.zip` (see below);
+     - each expired build, with records already in place for `exprog` (part-way through) and `exppass` (passed with 100); `expnew` has none.
 
    The activities are made again on every run, so each run starts with no attempts. That is how the current package is uploaded.
 4. Runs `e2e/moodle/` in Chromium:
    - `checkpoint.spec.ts`: checkpoint scenarios 1 to 7 (`scorm-checkpoint.md`) and relaunch after a pass in both modes, with the 2004 package;
-   - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package.
+   - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package;
+   - `expiry.spec.ts`: the three learners open each expired build; their records stay as they were apart from Moodle's own launch time, and Moodle shows no message.
 
    Each test logs in as each learner, presses Enter, plays the course in Moodle's player and leaves with "Exit activity".
 5. Reads each result back from Moodle's own tables (`scripts/moodle/php/report.php`): every SCORM element exactly as stored, the activity completion and the gradebook grade.

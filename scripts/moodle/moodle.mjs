@@ -10,7 +10,7 @@
 //   node scripts/moodle/moodle.mjs down <4.5|5.3>      remove the containers, database and code
 //   node scripts/moodle/moodle.mjs remove              down both, delete the images and private/moodle
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -19,6 +19,9 @@ const DOCKER = join(HOME, 'moodle-docker');
 const SCRIPTS = join(ROOT, 'scripts', 'moodle');
 const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
 const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
+/** The sample past its expiry date, in both standards (ADR 0025). */
+const EXPIRED = ['2004', '12'].map((standard) => join(ROOT, 'out', `expired-${standard}.zip`));
+const SAMPLE_COURSE = 'packages/schema/src/__golden__/sample-course.json';
 /** A Storyline export to compare, if the user put one there (never committed). */
 const STORYLINE = join(ROOT, 'private', 'storyline-comparison.zip');
 
@@ -204,15 +207,28 @@ function up(name) {
       '--adminemail=admin@example.com',
     ]);
   }
-  if (!existsSync(PACKAGE) || !existsSync(PACKAGE_12)) packageSample();
+  if (![PACKAGE, PACKAGE_12, ...EXPIRED].every((file) => existsSync(file))) packageSample();
   const fileName = (file) => file.split(/[\\/]/).pop();
   php(v, [
     '/haoua/setup.php',
     `--package=/haoua-package/${fileName(PACKAGE)}`,
     `--package12=/haoua-package/${fileName(PACKAGE_12)}`,
     ...(existsSync(STORYLINE) ? [`--storyline=/haoua-private/${fileName(STORYLINE)}`] : []),
+    ...(expiredPackages().length
+      ? [
+          `--expired=${expiredPackages()
+            .map((file) => `/haoua-package/${file}`)
+            .join(',')}`,
+        ]
+      : []),
   ]);
   console.log(`Moodle ${name} is ready at http://localhost:${v.port}/ (admin / test).`);
+}
+
+/** The expired builds of the sample in out/ (ADR 0025), each made into an activity of its own. */
+function expiredPackages() {
+  const out = join(ROOT, 'out');
+  return existsSync(out) ? readdirSync(out).filter((file) => /^expired-.*\.zip$/.test(file)) : [];
 }
 
 function stop(name, quiet = false) {
@@ -237,6 +253,41 @@ function report(name, activity = 'haoua-main') {
 function packageSample() {
   run('pnpm', ['package:sample'], { cwd: ROOT, shell: true });
   run('pnpm', ['package:sample12'], { cwd: ROOT, shell: true });
+  // The same course, expired on 1 January 2020 (ADR 0025).
+  const course = JSON.parse(readFileSync(join(ROOT, SAMPLE_COURSE), 'utf8'));
+  course.settings.expiresOn = '2020-01-01';
+  const expired = join(ROOT, 'out', 'expired-course.json');
+  writeFileSync(expired, JSON.stringify(course));
+  for (const [standard, file] of [
+    ['2004', EXPIRED[0]],
+    ['1.2', EXPIRED[1]],
+  ]) {
+    run(
+      'cargo',
+      [
+        'run',
+        '-q',
+        '-p',
+        'haoua-packager',
+        '--bin',
+        'haoua-pack',
+        '--',
+        '--course',
+        expired,
+        '--assets',
+        'samples/assets',
+        '--player',
+        'packages/player/dist',
+        '--fonts',
+        'packages/player/fonts',
+        '--standard',
+        standard,
+        '--out',
+        file,
+      ],
+      { cwd: ROOT },
+    );
+  }
 }
 
 function test(names) {

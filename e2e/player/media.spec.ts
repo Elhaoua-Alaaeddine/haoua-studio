@@ -116,6 +116,12 @@ test('an expired course says so in both languages and leaves the LMS alone', asy
     'This course is no longer available. Contact your administrator.',
   );
   await expect(page.locator('.haoua-stage')).toHaveCount(0);
+  // Readable: dark words on its own light background, whatever is behind the player.
+  const colours = await message.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.color, style.backgroundColor];
+  });
+  expect(colours).toEqual(['rgb(17, 24, 39)', 'rgb(255, 255, 255)']);
   // The dev page's preview LMS: not one call.
   const calls = await page.evaluate(
     () => (window as unknown as { lms: { calls: unknown[] } }).lms.calls,

@@ -25,6 +25,11 @@ export interface PlayerState {
   /** The course's music muted by the learner, for the rest of the course (stage U). */
   musicMuted: boolean;
   /**
+   * Slides whose own timeline has played to its end (stage U): the seekbar moves freely on
+   * them. Kept for resume (user, 4 Nov), so finished slides needn't be watched again.
+   */
+  played: string[];
+  /**
    * Objects not in their normal state, by ID (stage Q): selected, visited or disabled. Kept
    * when the learner leaves the slide and comes back, as Storyline does, and for resume.
    */
@@ -50,6 +55,7 @@ export function initialState(
     quiz: EMPTY_QUIZ,
     captions: false,
     musicMuted: false,
+    played: [],
     objectStates: {},
   };
 }

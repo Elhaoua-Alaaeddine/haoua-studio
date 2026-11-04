@@ -2,7 +2,7 @@ import type { Course } from '@haoua/course-format';
 import { MockAdapter } from '@haoua/lms';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { courseExpired, Player } from './player';
-import { decodeResume, encodeResume } from './runtime/resume';
+import { decodePlayed, decodeResume, encodePlayed, encodeResume } from './runtime/resume';
 import { testCourse, textObject } from './test-course';
 
 // Music, volume, the seekbar and the expiry date (stage U, ADR 0025).
@@ -148,6 +148,38 @@ describe('the seekbar', () => {
     player.setLanguage('ar');
     expect(root.querySelector<HTMLInputElement>('.haoua-seekbar')?.dir).toBe('rtl');
     player.destroy();
+  });
+});
+
+describe('played slides', () => {
+  it('come back on resume, as a short bitset over the visited ones', () => {
+    vi.useFakeTimers();
+    const course = testCourse([textObject('t1', 'Hello', 'مرحبا')]);
+    const root = document.createElement('div');
+    const player = new Player(root, course);
+    vi.advanceTimersByTime(5001);
+    expect(player.slidePosition.canSeek).toBe(true);
+    const saved = encodeResume(course, player.snapshot);
+    const back = decodeResume(course, saved);
+    expect(back?.played).toEqual([course.slides[0]?.id]);
+    player.destroy();
+    // A resumed course: the seekbar moves at once on a slide finished before.
+    const again = new Player(document.createElement('div'), course, {
+      lms: new MockAdapter({ resume: saved }),
+      // Straight back in, without the bar's resume question.
+      chrome: false,
+    });
+    vi.advanceTimersByTime(1);
+    expect(again.slidePosition.canSeek).toBe(true);
+    again.destroy();
+  });
+
+  it('pack four slides to a hexadecimal digit', () => {
+    const visited = ['a', 'b', 'c', 'd', 'e', 'f'];
+    expect(encodePlayed(visited, ['a', 'd', 'e'])).toBe('91');
+    expect(encodePlayed(visited, [])).toBe('');
+    expect(decodePlayed(visited, '91')).toEqual(['a', 'd', 'e']);
+    expect(decodePlayed(visited, 'zz')).toEqual([]);
   });
 });
 

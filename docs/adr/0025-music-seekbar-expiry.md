@@ -1,7 +1,7 @@
 # 0025. Background music, volume, the seekbar and the expiry date
 
 Date: 2026-11-04
-Status: Proposed
+Status: Decided (4 Nov 2026, with two changes: played slides kept on resume, and the expiry tested in Moodle)
 
 ## Context
 
@@ -59,11 +59,15 @@ The asset is packed with the course like any other.
   - Voiceovers play from the matching place.
   - A slide paused by a layer resumes from there.
 - **Course setting:** `settings.player.seekbar`.
-  - `afterPlayed`: read-only until the slide has played through once in this visit. This is the default, also for older courses, which had no seekbar.
+  - `afterPlayed`: read-only until the slide has played through once, in this visit or an earlier one. This is the default, also for older courses, which had no seekbar.
   - `free`.
 - **While read-only:**
   - the slider stays focusable and readable, `aria-readonly="true"`, and faded;
   - moving it puts it back.
+- **Played slides are kept on resume** (user, 4 Nov), so compliance learners needn't watch again a slide they already finished.
+  - They are in the player state (`played`) and the resume data under key `p`: a bitset over the visited slides, like them, written in hexadecimal. The first visited slide is the lowest bit of the first digit, four slides to a digit, and trailing zeros are left out.
+  - Sixty played slides take 15 characters. The key is left out while no slide has played through.
+  - A played slide is always visited, so the bitset needs no slide list of its own. A slide deleted since is dropped on resume.
 - **Screen readers** hear the time as "0:12 / 0:30", in the course's numerals.
 
 ### Mirroring
@@ -80,6 +84,24 @@ Both sliders and the bar take the language's direction, so in Arabic they fill f
 - The player never creates its LMS bridge: no Initialize, no Commit and no Terminate. So nothing the LMS holds can change.
 - It never closes the window.
 - It never shows the slides.
+
+**Tested in Moodle (user, 4 Nov).** Two ways an expired course could leave the LMS were compared with the Moodle harness on 4.5 and 5.3, in both standards:
+- **none:** never contact the LMS;
+- **suspend:** Initialize, set exit to suspend, Terminate, nothing else.
+
+Each expired build was opened by three learners, whose records the harness seeded first: one with progress (incomplete, a location and suspend data), one who passed with 100, and one who never started. What Moodle held before and after:
+
+| Learner | none, 2004 | none, 1.2 | suspend, 2004 | suspend, 1.2 |
+| --- | --- | --- | --- | --- |
+| With progress | launch time only | launch time only | adds `cmi.total_time` P | adds `cmi.core.total_time` 00:00:00.00 |
+| Passed | launch time only | launch time only | adds `cmi.total_time` P | adds `cmi.core.total_time` 00:00:00.00 |
+| Never started | attempt 1 with the launch time only; completion incomplete, no grade | the same | attempt 1 with `cmi.exit` suspend and `cmi.total_time`; incomplete, no grade | attempt 1 with **lesson_status completed, completion complete and a grade of 0** |
+
+- **Both versions agree**, 4.5 and 5.3, row for row.
+- **Moodle writes `x.start.time` itself** on every launch, before the course runs. For a learner who never started, that opens attempt 1, which shows as incomplete with no grade. Neither way can avoid it. No new attempt was made for the others: everyone stayed on attempt 1.
+- **No messages or dialogs:** Moodle showed no warning, alert or dialog in either way, before, during or after, on either version.
+- **Decision: none.** It touches nothing Moodle doesn't touch itself. The suspend way adds a session time to every record. In SCORM 1.2 it marks a learner who never started as completed with a grade of 0, because Moodle completes a 1.2 attempt that finishes with no lesson status.
+- `e2e/moodle/expiry.spec.ts` keeps the check: the harness builds the sample expired in both standards (`out/expired-*.zip`), and the spec checks the three learners' records stay as they were, apart from Moodle's launch time, with no message.
 
 **Client profiles.** A profile can carry `expiresOn`, usually the contract's end. Applying the profile sets the course's date; a profile without one leaves the course's own date.
 
@@ -99,8 +121,8 @@ A marker migration. An older app would publish such a course without its music, 
 ## Consequences
 
 - Music and expiry need no JavaScript, and an expired course is never a blank or closed window.
-- Because an expired course never calls Initialize, some LMSs may show the attempt as never started or warn that the course didn't communicate. Nothing about the learner's record changes. The real LMS check is in "Before team rollout".
-- "Played once" is remembered for the visit only, not across resume. On a resumed course a slide must play through again before the seekbar moves.
+- Because an expired course never calls Initialize, an LMS other than Moodle may show the attempt as never started or warn that the course didn't communicate. In Moodle nothing changes but its own launch time, and it shows nothing. The real LMS check is in "Before team rollout".
+- "Played once" holds across resume, at a cost of one hex digit per four visited slides in the resume data.
 - **Left for later:**
   - a play/pause button;
   - remembering the volume across visits;

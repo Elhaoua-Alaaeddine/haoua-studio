@@ -602,8 +602,13 @@ fieldset.haoua-object {
   display: grid;
   place-content: center;
   gap: 1rem;
+  inline-size: 100%;
   min-block-size: 100%;
   padding: 2rem;
+  box-sizing: border-box;
   text-align: center;
   font-size: 1.25rem;
+  /* Its own colours: the player's letterbox behind it is dark. */
+  background: #ffffff;
+  color: #111827;
 }

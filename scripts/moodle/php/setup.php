@@ -15,8 +15,10 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/locallib.php');
 
-[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '']);
-foreach (array_filter($options) as $file) {
+[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '', 'expired' => '']);
+// Expired builds of the sample (ADR 0025), comma-separated: one activity each, named after the file.
+$expired = array_filter(explode(',', $options['expired']));
+foreach (array_merge(array_filter(array_diff_key($options, ['expired' => 1])), $expired) as $file) {
     if (!is_readable($file)) {
         cli_error("The package {$file} can't be read.");
     }
@@ -54,6 +56,8 @@ $learners = [
     'ar1' => 'ar', 'relno' => 'en', 'relnew' => 'en',
     // SCORM 1.2 build and the Storyline comparison.
     'en12' => 'en', 'ar12' => 'en', 'rel12' => 'en', 'story' => 'en',
+    // An expired course (ADR 0025): one with progress, one who passed, one who never started.
+    'exprog' => 'en', 'exppass' => 'en', 'expnew' => 'en',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);
@@ -95,6 +99,13 @@ $activities = [
         'package' => $options['storyline'],
     ],
 ];
+foreach ($expired as $file) {
+    $activities[basename($file, '.zip')] = [
+        'name' => basename($file, '.zip'),
+        'forcenewattempt' => SCORM_FORCEATTEMPT_NO,
+        'package' => $file,
+    ];
+}
 foreach ($activities as $idnumber => $settings) {
     $old = $DB->get_record('course_modules', ['course' => $course->id, 'idnumber' => $idnumber]);
     if ($old) {
@@ -129,6 +140,61 @@ foreach ($activities as $idnumber => $settings) {
         'completionstatusrequired' => 6,
     ]);
     echo "Made the activity {$idnumber} (course module {$scorm->cmid}).\n";
+    if (in_array($settings['package'], $expired, true)) {
+        seed_expired($scorm, str_contains($idnumber, '12') ? '1.2' : '2004');
+    }
+}
+
+/**
+ * Records the expired activity's learners already have (ADR 0025): exprog part-way through,
+ * exppass passed with 100, expnew nothing at all. Written as the course itself would have.
+ */
+function seed_expired(stdClass $scorm, string $standard): void {
+    global $DB;
+    $scoid = (int) $DB->get_field('scorm_scoes', 'id', ['scorm' => $scorm->id, 'scormtype' => 'sco']);
+    $tracks = $standard === '1.2'
+        ? [
+            'exprog' => [
+                'cmi.core.lesson_status' => 'incomplete',
+                'cmi.core.lesson_location' => 'slide2',
+                'cmi.suspend_data' => 'seeded-progress',
+                'cmi.core.exit' => 'suspend',
+            ],
+            'exppass' => [
+                'cmi.core.lesson_status' => 'passed',
+                'cmi.core.score.raw' => '100',
+                'cmi.core.score.min' => '0',
+                'cmi.core.score.max' => '100',
+                'cmi.suspend_data' => 'seeded-passed',
+                'cmi.core.exit' => 'suspend',
+            ],
+        ]
+        : [
+            'exprog' => [
+                'cmi.completion_status' => 'incomplete',
+                'cmi.success_status' => 'unknown',
+                'cmi.location' => 'slide2',
+                'cmi.suspend_data' => 'seeded-progress',
+                'cmi.exit' => 'suspend',
+            ],
+            'exppass' => [
+                'cmi.completion_status' => 'completed',
+                'cmi.success_status' => 'passed',
+                'cmi.score.raw' => '100',
+                'cmi.score.min' => '0',
+                'cmi.score.max' => '100',
+                'cmi.score.scaled' => '1',
+                'cmi.suspend_data' => 'seeded-passed',
+                'cmi.exit' => 'suspend',
+            ],
+        ];
+    foreach ($tracks as $username => $elements) {
+        $user = $DB->get_record('user', ['username' => $username], '*', MUST_EXIST);
+        foreach ($elements as $element => $value) {
+            scorm_insert_track($user->id, $scorm->id, $scoid, 1, $element, $value);
+        }
+        scorm_update_grades($scorm, $user->id);
+    }
 }
 
 // The admin's Interactions report shows every column, as if ticked in its options: question

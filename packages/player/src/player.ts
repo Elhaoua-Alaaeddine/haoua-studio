@@ -158,8 +158,6 @@ export class Player {
   private readonly narrating = new Set<HTMLAudioElement>();
   /** The learner's volume, 0 to 1, for voiceovers and music alike. */
   private volumeLevel = 1;
-  /** Slides whose own timeline has played to its end in this visit to the course. */
-  private readonly playedThrough = new Set<string>();
   /** Past its expiry date (stage U): the course says so, and does nothing else. */
   readonly expired: boolean;
   private readonly chrome: Chrome | undefined;
@@ -615,7 +613,9 @@ export class Player {
     const duration = layer === slide.base ? slide.durationMs : (layer.durationMs ?? 5000);
     at(duration, () => {
       // Played through once: the seekbar is free on it from now on (stage U).
-      if (layer === slide.base) this.playedThrough.add(slide.id);
+      if (layer === slide.base && !this.state.played.includes(slide.id)) {
+        this.update({ ...this.state, played: [...this.state.played, slide.id] });
+      }
       this.dispatch({ type: 'timelineEnd', layerId });
     });
     this.timelines.set(layerId, timers);
@@ -709,7 +709,7 @@ export class Player {
     return {
       atMs,
       durationMs: slide.durationMs,
-      canSeek: this.started && (free || this.playedThrough.has(slide.id)),
+      canSeek: this.started && (free || this.state.played.includes(slide.id)),
     };
   }
 

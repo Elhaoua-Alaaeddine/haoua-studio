@@ -26,6 +26,11 @@ interface Saved {
   /** The music muted (stage U); left out while it plays. */
   mm?: 1;
   /**
+   * Slides played through (stage U): a bitset over `v` in hexadecimal, the first slide in the
+   * lowest bit of the first digit; trailing zeros left out, and the key while none.
+   */
+  p?: string;
+  /**
    * Objects' lasting states (stage Q): for a slide, by its place in `v`, one letter per object
    * in the slide's order (base layer, then layers): - normal, s(elected), v(isited),
    * d(isabled). Only slides with some; trailing normals left out. Object IDs would not fit.
@@ -63,6 +68,8 @@ export function encodeResume(course: Course, state: PlayerState): string {
   };
   if (state.captions) saved.cc = 1;
   if (state.musicMuted) saved.mm = 1;
+  const played = encodePlayed(state.visited, state.played);
+  if (played) saved.p = played;
   const os = encodeObjectStates(course, state);
   if (os) saved.os = os;
   return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
@@ -110,8 +117,39 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     quiz: readQuiz(course, saved.q),
     captions: saved.cc === 1,
     musicMuted: saved.mm === 1,
+    played: decodePlayed(Array.isArray(saved.v) ? saved.v : [], saved.p).filter((id) =>
+      slideIds.has(id),
+    ),
     objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
   };
+}
+
+/** The played slides as a bitset over the visited ones, in hexadecimal (stage U). */
+export function encodePlayed(visited: readonly string[], played: readonly string[]): string {
+  const done = new Set(played);
+  let digits = '';
+  for (let start = 0; start < visited.length; start += 4) {
+    let digit = 0;
+    for (let bit = 0; bit < 4; bit++) {
+      const id = visited[start + bit];
+      if (id !== undefined && done.has(id)) digit |= 1 << bit;
+    }
+    digits += digit.toString(16);
+  }
+  return digits.replace(/0+$/, '');
+}
+
+export function decodePlayed(visited: readonly unknown[], bits: unknown): string[] {
+  if (typeof bits !== 'string' || !/^[0-9a-f]*$/.test(bits)) return [];
+  const played: string[] = [];
+  [...bits].forEach((hex, place) => {
+    const digit = Number.parseInt(hex, 16);
+    for (let bit = 0; bit < 4; bit++) {
+      const id = visited[place * 4 + bit];
+      if (digit & (1 << bit) && typeof id === 'string') played.push(id);
+    }
+  });
+  return played;
 }
 
 const LASTING = { s: 'selected', v: 'visited', d: 'disabled' } as const;
