@@ -21,6 +21,7 @@ import {
   type Outline,
   type OutlineCondition,
   type OutlineLayer,
+  type OutlineNavigation,
   type OutlinePath,
   type OutlinePoint,
   type OutlineSlide,
@@ -65,6 +66,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         layout: 'custom',
         ...(slide.hideBackground ? { hideBackground: true } : {}),
         ...(slide.transition ? { transition: 'fade' as const } : {}),
+        ...navigationOf(slide),
       };
       if (slide.kind !== 'content' && !gradedByOutline) {
         return { ...base, ...quizOf(slide, current), script };
@@ -179,6 +181,16 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       };
     }),
   };
+}
+
+/** Stage W: the slide's navigation, when it has any. */
+function navigationOf(slide: Slide): Pick<OutlineSlide, 'navigation'> {
+  const navigation: OutlineNavigation = {
+    ...(slide.revisit ? { revisit: slide.revisit } : {}),
+    ...(slide.hideButtons?.length ? { hide: [...slide.hideButtons] } : {}),
+    ...(slide.hideFromMenu ? { menu: false } : {}),
+  };
+  return Object.keys(navigation).length ? { navigation } : {};
 }
 
 /** Stage V, read only: a question's kind, or what a result slide scores and reports. */

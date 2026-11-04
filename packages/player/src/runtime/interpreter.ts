@@ -438,12 +438,32 @@ export function jump(
     state.review && reviewedQuestions(course, state.review).includes(slide.id)
       ? state.review
       : null;
+  // Stage W: a slide that resumes remembers how it was left, and gets it back on return; one
+  // that resets loses its objects' states too.
+  const leaving = course.slides[state.slideIndex];
+  const slideMemory =
+    leaving?.revisit === 'resume'
+      ? {
+          ...state.slideMemory,
+          [leaving.id]: { layers: state.visibleLayers, visibility: state.objectVisibility },
+        }
+      : state.slideMemory;
+  const saved = slide.revisit === 'resume' ? slideMemory[slide.id] : undefined;
+  let objectStates = state.objectStates;
+  if (slide.revisit === 'reset') {
+    const own = new Set(
+      [slide.base, ...slide.layers].flatMap((layer) => layer.objects.map((object) => object.id)),
+    );
+    objectStates = Object.fromEntries(Object.entries(objectStates).filter(([id]) => !own.has(id)));
+  }
   return {
     ...state,
     review,
+    slideMemory,
+    objectStates,
     slideIndex: index,
-    visibleLayers: [],
-    objectVisibility: {},
+    visibleLayers: saved?.layers ?? [],
+    objectVisibility: saved?.visibility ?? {},
     visited: state.visited.includes(slide.id) ? state.visited : [...state.visited, slide.id],
   };
 }

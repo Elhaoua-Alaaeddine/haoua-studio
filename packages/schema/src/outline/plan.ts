@@ -2,6 +2,7 @@ import { LANGUAGES, type Language, plainText, type RichText } from '@haoua/cours
 import type { CourseDoc } from '../course-doc';
 import type { LayoutId } from '../layouts';
 import { readLocalized } from '../localized';
+import type { SlideNavigation } from '../navigation';
 import { readContent } from '../read';
 import { getEntity } from '../roots';
 import type { Segment } from '../script';
@@ -9,12 +10,14 @@ import type { AnimationPreset } from '../timeline';
 import {
   LAYOUT_IDS,
   LAYOUT_ROOM,
+  NAVIGATION_BUTTONS,
   OUTLINE_FORMAT,
   OUTLINE_OPERATORS,
   OUTLINE_VERSION,
   type Outline,
   type OutlineCondition,
   type OutlineLayer,
+  type OutlineNavigation,
   type OutlineOperator,
   type OutlinePath,
   type OutlinePathPart,
@@ -92,6 +95,8 @@ export interface PlannedOutlineSlide {
   transition?: 'fade' | 'none';
   /** Stage T: the outline's "next" and "onVariableChange", by variable ID. */
   rules?: PlannedRules;
+  /** Stage W: the slide's navigation, when the outline gives it. */
+  navigation?: Partial<SlideNavigation>;
 }
 
 export interface PlannedRules {
@@ -257,6 +262,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       ...hideBackground,
       ...transition,
       ...(rulesOf(slide, course) ? { rules: rulesOf(slide, course) as PlannedRules } : {}),
+      ...(slide.navigation ? { navigation: navigationOf(slide.navigation) } : {}),
     });
   });
   return plan;
@@ -355,6 +361,48 @@ function rulesOf(slide: OutlineSlide, course: CourseDoc): PlannedRules | null {
         }
       : {}),
   };
+}
+
+/** Stage W: the outline's navigation as the slide's settings; what it leaves out is the default. */
+function navigationOf(navigation: OutlineNavigation): Partial<SlideNavigation> {
+  return {
+    revisit:
+      navigation.revisit === 'resume' || navigation.revisit === 'reset' ? navigation.revisit : null,
+    hideButtons: (navigation.hide ?? []).filter((button) => NAVIGATION_BUTTONS.includes(button)),
+    hideFromMenu: navigation.menu === false,
+  };
+}
+
+/** Stage W: what can be wrong with "navigation". */
+function checkNavigation(
+  slide: OutlineSlide,
+  at: string,
+  place: number,
+  problem: (text: string, slide?: number) => void,
+): void {
+  if (slide.navigation === undefined) return;
+  const navigation = slide.navigation as Record<string, unknown>;
+  if (!navigation || typeof navigation !== 'object' || Array.isArray(navigation)) {
+    problem(`${at}: "navigation" must be an object.`, place);
+    return;
+  }
+  if (
+    navigation.revisit !== undefined &&
+    navigation.revisit !== 'resume' &&
+    navigation.revisit !== 'reset'
+  ) {
+    problem(`${at}: "revisit" must be "resume" or "reset".`, place);
+  }
+  if (
+    navigation.hide !== undefined &&
+    (!Array.isArray(navigation.hide) ||
+      navigation.hide.some((button) => !NAVIGATION_BUTTONS.includes(button as 'next')))
+  ) {
+    problem(`${at}: "hide" must be a list of: ${list(NAVIGATION_BUTTONS)}.`, place);
+  }
+  if (navigation.menu !== undefined && typeof navigation.menu !== 'boolean') {
+    problem(`${at}: "menu" must be true or false.`, place);
+  }
 }
 
 /** Stage T: conditions on Next and layers opened by a variable, by names the slide has. */
@@ -580,6 +628,7 @@ function checkSlide(
   }
   checkPaths(slide, at, place, problem);
   checkRules(slide, at, place, context, problem);
+  checkNavigation(slide, at, place, problem);
   if (slide.scrolling !== undefined) {
     const scrolling = slide.scrolling as unknown;
     if (!scrolling || typeof scrolling !== 'object') {

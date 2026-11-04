@@ -162,3 +162,27 @@ test('text colour: a word can take a role from the text toolbar', async ({ page 
     'rgb(30, 64, 175)',
   );
 });
+
+test('a slide’s navigation: revisit, hidden buttons and the menu, seen in the preview', async ({
+  page,
+}) => {
+  await openSlide(page, /^Slide 2:/);
+  const navigation = panel(page).locator('[data-navigation]');
+  await navigation
+    .getByLabel('When the learner comes back to this slide')
+    .selectOption({ label: 'Resume as they left it' });
+  await navigation.getByLabel('Hide Previous on this slide').check();
+  await navigation.getByLabel('Leave this slide out of the menu').check();
+
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const player = page.frameLocator('iframe[title="Course preview"]');
+  await expect(player.getByRole('button', { name: 'Previous' })).toBeHidden();
+  await expect(player.getByRole('button', { name: 'Next' })).toBeVisible();
+  await player.getByRole('button', { name: 'Menu' }).click();
+  await expect(
+    player.locator('.haoua-menu-item', { hasText: 'Spot the phishing email' }),
+  ).toHaveCount(0);
+  await expect(
+    player.locator('.haoua-menu-item', { hasText: 'Three warning signs' }),
+  ).toBeVisible();
+});

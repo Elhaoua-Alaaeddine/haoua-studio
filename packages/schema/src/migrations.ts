@@ -6,6 +6,7 @@ import { CONDITIONS_MIGRATION } from './conditions';
 import { CLIENT_PROFILES_MIGRATION } from './details';
 import { QUIZ_MIGRATION } from './grading';
 import { MEDIA_MIGRATION } from './media';
+import { NAVIGATION_MIGRATION } from './navigation';
 import { MIGRATION_ORIGIN } from './origins';
 import { PANELS_MIGRATION } from './panels';
 import { PATHS_MIGRATION } from './paths';
@@ -41,6 +42,7 @@ export const MIGRATIONS: readonly Migration[] = [
   CONDITIONS_MIGRATION,
   MEDIA_MIGRATION,
   QUIZ_MIGRATION,
+  NAVIGATION_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

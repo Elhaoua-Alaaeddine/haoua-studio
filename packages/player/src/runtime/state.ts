@@ -40,6 +40,11 @@ export interface PlayerState {
    * for resume: a learner who comes back is on the slide they left, out of review.
    */
   review: Review | null;
+  /**
+   * Stage W: how each slide whose revisit is "resume" was left: its shown layers and what
+   * triggers showed or hid. Not kept for resume: it lasts the visit.
+   */
+  slideMemory: Record<string, { layers: string[]; visibility: Record<string, boolean> }>;
 }
 
 export function initialState(
@@ -64,6 +69,7 @@ export function initialState(
     played: [],
     objectStates: {},
     review: null,
+    slideMemory: {},
   };
 }
 

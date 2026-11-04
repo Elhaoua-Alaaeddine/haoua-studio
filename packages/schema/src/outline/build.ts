@@ -272,6 +272,7 @@ function buildSlide(
   const built: BuiltText[] = [];
   if (planned.hideBackground !== undefined)
     course.setHideBackground(slideId, planned.hideBackground);
+  if (planned.navigation) course.setSlideNavigation(slideId, planned.navigation);
   if (planned.transition !== undefined)
     course.setSlideTransition(
       slideId,

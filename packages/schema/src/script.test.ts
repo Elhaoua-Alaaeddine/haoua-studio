@@ -130,8 +130,9 @@ describe('script segments', () => {
       'Triggers can test object states, and need any or all of their conditions',
       'Courses can have music, a seekbar setting and an expiry date',
       'Multiple response, graded slides, several result slides and quiz review',
+      'Slides can resume or reset when revisited, hide buttons and stay out of the menu',
     ]);
-    expect(readSchemaVersion(doc)).toBe(13);
+    expect(readSchemaVersion(doc)).toBe(14);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

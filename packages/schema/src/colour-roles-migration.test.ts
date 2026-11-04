@@ -49,7 +49,7 @@ describe('schema 2: colours become roles', () => {
   it('turns the templates’ colours into roles, keeps the rest, and changes nothing on screen', () => {
     const { doc, course, slideId, layerId, panel, warning, text } = schemaOneCourse();
     const before = toCourseJson(doc);
-    expect(migrateDoc(doc)).toMatchObject({ from: 1, to: 13 });
+    expect(migrateDoc(doc)).toMatchObject({ from: 1, to: 14 });
 
     expect(course.storedStyle({ slideId, layerId, objectId: panel })).toMatchObject({
       fill: 'role:background',
@@ -99,7 +99,7 @@ describe('schema 2: colours become roles', () => {
     Y.applyUpdate(second, Y.encodeStateAsUpdate(first));
 
     expect(first.toJSON()).toEqual(second.toJSON());
-    expect(readSchemaVersion(first)).toBe(13);
+    expect(readSchemaVersion(first)).toBe(14);
     const body = toCourseJson(first)
       .slides.find((s) => s.id === slideId)
       ?.base.objects.find((o) => o.id === text);

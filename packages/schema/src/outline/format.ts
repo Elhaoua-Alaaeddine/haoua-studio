@@ -77,6 +77,11 @@ export interface OutlineSlide {
    * by Next. The same conditions as "next".
    */
   graded?: { match?: 'all' | 'any'; when: OutlineCondition[] };
+  /**
+   * Stage W. When the learner comes back ("resume" or "reset"; left out, the timeline starts
+   * again), the bar's buttons the slide hides, and "menu": false to leave it out of the menu.
+   */
+  navigation?: OutlineNavigation;
   /** Read only (stage V): a question slide's kind of question. */
   question?: { type: 'multipleChoice' | 'trueFalse' | 'multipleResponse' | 'graded' };
   /**
@@ -105,6 +110,14 @@ export type OutlinePathPart = (typeof PATH_PARTS)[number];
 export const PATH_TOWARDS = ['start', 'end', 'top', 'bottom'] as const;
 /** How far each distance goes, in px of a 1280 × 720 slide. */
 export const PATH_DISTANCE = { short: 160, long: 400 } as const;
+
+export interface OutlineNavigation {
+  revisit?: 'resume' | 'reset';
+  hide?: Array<'previous' | 'next' | 'submit'>;
+  menu?: boolean;
+}
+
+export const NAVIGATION_BUTTONS = ['previous', 'next', 'submit'] as const;
 
 /** A condition by name (stage T): a reveal layer opened, or a variable's value. */
 export type OutlineCondition =

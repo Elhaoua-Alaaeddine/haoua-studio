@@ -24,6 +24,7 @@ import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
+import { NavigationFields } from './NavigationFields';
 import { PathFields } from './PathFields';
 import { StateFields } from './StateFields';
 
@@ -112,6 +113,7 @@ function SlideProperties({ slideId }: { slideId: string }) {
         onChange={(hide) => commit(() => course.setHideBackground(slideId, hide))}
       />
       <TransitionField slideId={slideId} />
+      <NavigationFields slide={slide} />
       {slide.kind === 'content' && (
         <div className="grid gap-1 border-t pt-3">
           <Button

@@ -37,6 +37,7 @@ import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './d
 import { readDetails, resolveDetails } from './details';
 import { readLocalized } from './localized';
 import { readDate, readMusic } from './media';
+import { readNavigation } from './navigation';
 import { orderedIds } from './order';
 import { readPalette } from './palette';
 import { readPaths, readTransition } from './paths';
@@ -326,6 +327,7 @@ function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
       ? { question: readQuestion(question, [base, ...layers]) }
       : {}),
     ...(slide.get('hideBackground') === true ? { hideBackground: true } : {}),
+    ...readNavigation(slide),
     ...(readTransition(slide.get('transition'))
       ? { transition: readTransition(slide.get('transition')) as SlideTransition }
       : {}),

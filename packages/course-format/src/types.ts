@@ -563,7 +563,19 @@ export interface Slide {
   hideBackground?: boolean;
   /** Stage R. How the slide comes in after the one before it. */
   transition?: SlideTransition;
+  /**
+   * Stage W: when the learner comes back to the slide, it resumes as they left it or starts
+   * afresh, its objects' states included (Storyline's "When revisiting"). Without it, the
+   * timeline starts again with its layers closed, and objects keep their states.
+   */
+  revisit?: SlideRevisit;
+  /** Stage W: player buttons this slide doesn't show. */
+  hideButtons?: PlayerButton[];
+  /** Stage W: the slide isn't listed in the player's menu. */
+  hideFromMenu?: boolean;
 }
+
+export type SlideRevisit = 'resume' | 'reset';
 
 /** A slide transition (stage R): the slide fades in over the one before. */
 export interface SlideTransition {

@@ -149,6 +149,8 @@ export class Player {
   private unwatch: Array<() => void> = [];
   /** Where the slide's timeline stopped while a layer that pauses it shows (stage Q). */
   private pausedAt: number | null = null;
+  /** Stage W: where each resuming slide's timelines were when the learner left it, by layer. */
+  private readonly timelineMemory = new Map<string, Map<string, number>>();
   private readonly listeners = new Set<PlayerListener>();
   /**
    * The course's music (stage U): one track for the whole course, looping across slides, which
@@ -298,11 +300,18 @@ export class Player {
 
   /** True when the slide offers this button at all (Submit shows only on question slides). */
   hasButton(button: PlayerButton): boolean {
+    if (this.buttonHidden(button)) return false;
     if (inReview(this.course, this.state)) return button !== 'submit';
     return button === 'previous' || handlesPlayerButton(this.course, this.state, button);
   }
 
+  /** Stage W: the slide hides this button of the bar. */
+  buttonHidden(button: PlayerButton): boolean {
+    return !!this.course.slides[this.state.slideIndex]?.hideButtons?.includes(button);
+  }
+
   canPress(button: PlayerButton): boolean {
+    if (this.buttonHidden(button)) return false;
     if (inReview(this.course, this.state)) {
       if (button === 'submit') return false;
       return reviewStep(this.course, this.state, button === 'previous' ? -1 : 1) !== null;
@@ -388,8 +397,12 @@ export class Player {
 
   private goTo(next: PlayerState): void {
     if (next.slideIndex === this.state.slideIndex) return;
+    // A slide that resumes as it was left (stage W) doesn't start again: no timeline-start
+    // triggers.
+    const slide = this.course.slides[next.slideIndex];
+    const resumed = !!slide && this.timelineMemory.has(slide.id) && slide.revisit === 'resume';
     this.update(next);
-    this.dispatch({ type: 'slideStart' });
+    if (!resumed) this.dispatch({ type: 'slideStart' });
   }
 
   /** The current question's choices get their order before the slide is drawn. */
@@ -403,9 +416,13 @@ export class Player {
     const previous = this.state;
     const next = this.withOrder(proposed);
     if (next === previous) return;
+    if (next.slideIndex !== previous.slideIndex) this.rememberTimelines();
     this.state = next;
     if (next.slideIndex !== previous.slideIndex) {
-      this.render(new Map(), true);
+      // A slide that resumes (stage W) carries on where its timelines were.
+      const slide = this.course.slides[next.slideIndex];
+      const from = slide?.revisit === 'resume' ? this.timelineMemory.get(slide.id) : undefined;
+      this.render(from ?? new Map(), true);
     } else if (next.language !== previous.language) {
       // The same slide in the other language carries on from the segment being heard.
       const from = this.positionsInFor(previous, next.language);
@@ -517,6 +534,25 @@ export class Player {
         document.createTextNode(words),
       );
     }
+  }
+
+  /**
+   * Before leaving a slide that resumes (stage W): where its timelines are. One played to its
+   * end comes back past it, so its end triggers don't run again.
+   */
+  private rememberTimelines(): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    if (slide?.revisit !== 'resume' || !this.started) return;
+    const positions = new Map<string, number>();
+    for (const layer of [slide.base, ...slide.layers]) {
+      const started = this.startedAt.get(layer.id);
+      if (started === undefined) continue;
+      const base = layer === slide.base;
+      const at = base && this.pausedAt !== null ? this.pausedAt : Date.now() - started;
+      const duration = base ? slide.durationMs : (layer.durationMs ?? 5000);
+      positions.set(layer.id, at >= duration ? duration + 1 : Math.max(0, at));
+    }
+    this.timelineMemory.set(slide.id, positions);
   }
 
   private render(from: ReadonlyMap<string, number> = new Map(), entering = false): void {

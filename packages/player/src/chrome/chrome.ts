@@ -252,6 +252,9 @@ export class Chrome {
     this.previous.replaceChildren(chevron('start', dir), text(t('previous')));
     this.next.replaceChildren(text(t('next')), chevron('end', dir));
     this.submit.textContent = t('submit');
+    // A slide can hide them (stage W); the bar keeps its layout, mirrored in Arabic.
+    this.previous.hidden = this.player.buttonHidden('previous');
+    this.next.hidden = this.player.buttonHidden('next');
     this.previous.disabled = !this.player.canPress('previous');
     this.next.disabled = !this.player.canPress('next');
     // Submit shows on slides that use it and waits for an answer.
@@ -296,7 +299,9 @@ export class Chrome {
     const { course } = this.player;
     const state = this.player.snapshot;
     const restricted = course.settings.player.restrictedNavigation;
-    const items = course.slides.map((slide, index) => {
+    // A slide can stay out of the menu (stage W); the others keep their numbers.
+    const items = course.slides.flatMap((slide, index) => {
+      if (slide.hideFromMenu) return [];
       const item = document.createElement('li');
       const link = button('haoua-menu-item');
       const count = document.createElement('span');
@@ -317,7 +322,7 @@ export class Chrome {
         this.menu.close();
       });
       item.append(link);
-      return item;
+      return [item];
     });
     this.menuList.replaceChildren(...items);
   }

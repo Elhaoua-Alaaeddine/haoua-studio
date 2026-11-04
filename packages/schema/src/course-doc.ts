@@ -57,6 +57,7 @@ import { type Detail, isDetailName, readDetails } from './details';
 import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { readDate, readMusic } from './media';
+import { type SlideNavigation, writeNavigation } from './navigation';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
 import { readPalette } from './palette';
@@ -1144,6 +1145,14 @@ export class CourseDoc {
       for (const [key, value] of Object.entries(settings)) {
         if (typeof value === 'boolean') layer.set(key, value);
       }
+    });
+  }
+
+  /** A slide's navigation settings (stage W): revisit, hidden buttons, the menu. */
+  setSlideNavigation(slideId: string, patch: Partial<SlideNavigation>): void {
+    this.transact(() => {
+      if (slideId === BACKGROUND_ID) return;
+      writeNavigation(this.slide(slideId), patch);
     });
   }
 

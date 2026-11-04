@@ -140,6 +140,7 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     ),
     objectStates: readObjectStates(course, Array.isArray(saved.v) ? saved.v : [], saved.os),
     review: null,
+    slideMemory: {},
   };
 }
 

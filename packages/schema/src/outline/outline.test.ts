@@ -590,6 +590,58 @@ describe('building from an outline', () => {
     });
   });
 
+  it('sets a slide’s navigation, exports it, and keeps it when an outline leaves it out', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      navigation: { revisit: 'resume', hide: ['previous'], menu: false },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = () => toCourseJson(doc).slides.find((s) => s.id === slideId);
+    expect(slide()).toMatchObject({
+      revisit: 'resume',
+      hideButtons: ['previous'],
+      hideFromMenu: true,
+    });
+    const back = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(back?.navigation).toEqual({ revisit: 'resume', hide: ['previous'], menu: false });
+    const without = JSON.parse(JSON.stringify(value));
+    delete without.slides[0].navigation;
+    applyOutline(course, planOutline(without, context), assets);
+    expect(slide()?.revisit).toBe('resume');
+    // Given again without "revisit": the default.
+    applyOutline(
+      course,
+      planOutline(outline({ ...value.slides[0], navigation: {} }), context),
+      assets,
+    );
+    expect(slide()?.revisit).toBeUndefined();
+    expect(slide()?.hideFromMenu).toBeUndefined();
+  });
+
+  it('says what is wrong with "navigation"', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        navigation: { revisit: 'always', hide: ['menu'], menu: 'no' } as never,
+      }),
+      context,
+    );
+    expect(plan.problems.map((m) => m.text)).toEqual(
+      expect.arrayContaining([
+        'Slide 1: "revisit" must be "resume" or "reset".',
+        'Slide 1: "hide" must be a list of: "previous", "next", "submit".',
+        'Slide 1: "menu" must be true or false.',
+      ]),
+    );
+  });
+
   it('tells the assistant about the music, the seekbar and the last day, read only', () => {
     const { doc, course } = scripted();
     course.setExpiresOn('2027-06-30');
