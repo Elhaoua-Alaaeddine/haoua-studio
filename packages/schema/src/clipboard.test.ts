@@ -22,7 +22,7 @@ describe('copy and paste', () => {
     const slide = slideAt(doc, 1);
     const [title, body] = slide.base.objects;
     const clip = copyObjects(course, slide.id, slide.base.id, [body?.id ?? '', title?.id ?? '']);
-    const pasted = pasteObjects(course, clip, slide.id, slide.base.id, 24);
+    const pasted = pasteObjects(course, clip, slide.id, slide.base.id, 24).ids;
 
     const after = slideAt(doc, 1).base.objects;
     expect(after.slice(-2).map((o) => o.id)).toEqual(pasted);
@@ -44,8 +44,8 @@ describe('copy and paste', () => {
     const clip = copyObjects(course, slide.id, slide.base.id, [button?.id ?? '']);
     course.removeObject({ slideId: slide.id, layerId: slide.base.id, objectId: button?.id ?? '' });
     const target = slideAt(doc, 2);
-    const first = pasteObjects(course, clip, target.id, target.base.id, 0);
-    const second = pasteObjects(course, clip, target.id, target.base.id, 0);
+    const first = pasteObjects(course, clip, target.id, target.base.id, 0).ids;
+    const second = pasteObjects(course, clip, target.id, target.base.id, 0).ids;
     expect(first[0]).not.toBe(second[0]);
     expect(
       slideAt(doc, 2)
@@ -58,7 +58,7 @@ describe('copy and paste', () => {
     const { doc, course } = sample();
     const question = slideAt(doc, 3);
     const clip = copySlides(course, [question.id]);
-    const [pasted] = pasteSlides(course, clip, slideAt(doc, 4).id);
+    const [pasted] = pasteSlides(course, clip, slideAt(doc, 4).id).ids;
     const copy = slideAt(doc, 5);
     expect(copy.id).toBe(pasted);
     expect(copy.question?.reportingId).toBe('Q02');

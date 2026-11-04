@@ -120,6 +120,10 @@ export class TauriPlatform implements Platform {
     });
   }
 
+  async readAssetBytes(key: string): Promise<Uint8Array> {
+    return new Uint8Array(await invoke<ArrayBuffer>('read_asset', { key }));
+  }
+
   async pickProjectFile(): Promise<string | null> {
     const picked = await open({
       title: t('home.openTitle'),

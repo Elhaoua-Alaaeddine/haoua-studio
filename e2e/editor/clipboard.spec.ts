@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { closeProject, openEditor } from './helpers';
 
 // Copy and paste, keyboard shortcuts and right-click menus (stage F15), on the sample course.
 // Slide 2: Title (80, 60, 1120×90), Body (80, 170, 720×220), "Why it matters" button
@@ -214,4 +214,36 @@ test('the keyboard shortcuts screen lists the keys by area', async ({ page }) =>
   await expect(dialog.getByRole('region', { name: 'Stage' })).toContainText('Ctrl+Shift+]');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+});
+
+test('a slide copied in one project pastes into another with its picture and variable', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  // Slide 3, Three warning signs: a picture, and a trigger that sets a variable.
+  await slides(page).nth(2).click();
+  await page.keyboard.press('Control+C');
+
+  // Another project, opened after the copy.
+  await closeProject(page);
+  await page.getByRole('button', { name: 'New project…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
+  await dialog.getByLabel('Project name').fill('Second course');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('heading', { name: 'Second course' })).toBeVisible();
+  const before = await slides(page).count();
+  await slides(page).last().click();
+  await page.keyboard.press('Control+V');
+
+  await expect(slides(page)).toHaveCount(before + 1);
+  const report = page.locator('[data-paste-report]');
+  await expect(report).toContainText('From another project');
+  await expect(report).toContainText('Variables added: SawSenderTip');
+  await report.getByRole('button', { name: 'Close' }).first().click();
+  // The picture came with it: its file is in this project now.
+  const picture = page.locator('.haoua-editor-stage img').first();
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() => picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))
+    .toBeGreaterThan(0);
 });

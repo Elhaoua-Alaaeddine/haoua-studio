@@ -527,3 +527,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - A shown layer no longer blocks clicks on the base layer below it (only a modal layer does): the result slide's buttons under its message needed it.
   - The script importer reads several right answers and "Review Quiz"; the outline format has "graded", and question and result information read only; the AI guide has both.
   - Manual checks are in "Before team rollout": quizzes by hand with NVDA and in the real LMS, and a native speaker's check of the new Arabic.
+- **4 Nov 2026 (stage V signed off, stage W):**
+  - ADR 0026 and decision 51 are Decided; all five choices kept.
+  - Per-slide navigation (resume or reset when revisited, hidden bar buttons, left out of the menu) and copy and paste between projects are done (ADR 0027, decision 52 Proposed). Schema 14.
+  - Copying objects now brings their triggers, and copying slides their script and recordings, within a project too. Layers can be copied.
+  - The outline format and the AI guide have "navigation".
+  - Phase 2 is complete.

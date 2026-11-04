@@ -11,7 +11,7 @@ use haoua_store::{
     copy_project as store_copy, create_project as store_create, ensure_device_id,
     export_package as store_export, find_manifest, import_asset as store_import,
     import_asset_bytes as store_import_bytes, import_package as store_import_package,
-    open_project as store_open, read_project as store_read,
+    open_project as store_open, read_asset as store_read_asset, read_project as store_read,
     set_schema_version as store_set_schema_version,
 };
 use serde::{Deserialize, Serialize};
@@ -247,6 +247,15 @@ pub fn import_asset_bytes(
     let project = state.project.lock().map_err(message)?;
     let project = project.as_ref().ok_or(NO_PROJECT)?;
     store_import_bytes(&project.root, bytes, &name).map_err(message)
+}
+
+/// One of the open project's assets, as raw bytes (stage W: copied to another project).
+#[tauri::command]
+pub fn read_asset(state: State<'_, AppState>, key: String) -> CommandResult<Response> {
+    let project = state.project.lock().map_err(message)?;
+    let project = project.as_ref().ok_or(NO_PROJECT)?;
+    let bytes = store_read_asset(&project.root, &key).map_err(message)?;
+    Ok(Response::new(bytes))
 }
 
 /// Decodes `encodeURIComponent` output. None for malformed input or invalid UTF-8.

@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "set_schema_version",
     "import_asset",
     "import_asset_bytes",
+    "read_asset",
     "export_package",
     "import_package",
     "close_project",

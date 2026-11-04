@@ -42,6 +42,7 @@ pub fn run() {
             project::set_schema_version,
             project::import_asset,
             project::import_asset_bytes,
+            project::read_asset,
             project::export_package,
             project::import_package,
             project::copy_project,

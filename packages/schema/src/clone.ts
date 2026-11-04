@@ -24,7 +24,31 @@ export function collectEntityIds(value: unknown, into: string[] = []): string[] 
  * any document; insert it to use it.
  */
 export function cloneWithIds(value: unknown, ids: ReadonlyMap<string, string>): unknown {
-  if (value instanceof Y.XmlFragment || value instanceof Y.XmlText) return value.clone();
+  // Rich text: its words as they are, and the IDs in its attributes too, such as a variable
+  // or company detail it shows (stage W: they can change when pasted into another course).
+  if (value instanceof Y.XmlText) return value.clone();
+  if (value instanceof Y.XmlElement) {
+    const copy = new Y.XmlElement(value.nodeName);
+    for (const [key, attribute] of Object.entries(value.getAttributes())) {
+      copy.setAttribute(
+        key,
+        typeof attribute === 'string' ? (ids.get(attribute) ?? attribute) : attribute,
+      );
+    }
+    copy.insert(
+      0,
+      value.toArray().map((child) => cloneWithIds(child, ids) as Y.XmlElement),
+    );
+    return copy;
+  }
+  if (value instanceof Y.XmlFragment) {
+    const copy = new Y.XmlFragment();
+    copy.insert(
+      0,
+      value.toArray().map((child) => cloneWithIds(child, ids) as Y.XmlElement),
+    );
+    return copy;
+  }
   if (value instanceof Y.Map) {
     const copy = new Y.Map<unknown>();
     for (const [key, child] of value.entries()) {

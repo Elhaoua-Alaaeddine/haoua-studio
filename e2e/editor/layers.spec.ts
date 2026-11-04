@@ -131,3 +131,21 @@ test('right-click on a layer offers what the buttons and keys do', async ({ page
   // While the menu closes, the page behind it is still hidden from the accessibility tree.
   await expect.poll(() => rowNames(page)).toEqual(['Base layer, 3 objects']);
 });
+
+test('a layer copies to another slide with its objects (stage W)', async ({ page }) => {
+  await openSlide2(page);
+  await layers(page)
+    .getByRole('option', { name: /^Why it matters/ })
+    .click();
+  await page.keyboard.press('Control+C');
+  await page.getByRole('option', { name: /^Slide 1:/ }).click();
+  await layers(page)
+    .getByRole('option', { name: /^Base layer/ })
+    .click();
+  await page.keyboard.press('Control+V');
+  await expect(
+    layers(page).getByRole('option', { name: 'Why it matters, 3 objects' }),
+  ).toBeVisible();
+  // Its Close button's trigger came with it; nothing pointed elsewhere, so no report.
+  await expect(page.locator('[data-paste-report]')).toHaveCount(0);
+});

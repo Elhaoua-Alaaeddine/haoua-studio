@@ -65,6 +65,23 @@ pub fn import_asset_bytes(root: &Path, bytes: &[u8], name: &str) -> Result<Impor
     store(root, bytes, Path::new(&name), &name, ext, mime)
 }
 
+/// The bytes of one of the project's assets, by its key (stage W: copied into another
+/// project). Only a key as Haoua makes them is read: a SHA-256 in hex, a dot and an extension
+/// it stores, so nothing outside `assets/` can be named.
+pub fn read_asset(root: &Path, key: &str) -> Result<Vec<u8>> {
+    let (hash, ext) = key.split_once('.').unwrap_or((key, ""));
+    let valid = hash.len() == 64
+        && hash
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        && TYPES.iter().any(|(_, stored, _)| *stored == ext);
+    if !valid {
+        return Err(StoreError::InvalidName(key.to_owned()));
+    }
+    let path = root.join(ASSETS_DIR).join(key);
+    fs::read(&path).map_err(|error| StoreError::io("read", &path, error))
+}
+
 /// The stored extension and MIME type for a file name, or a plain refusal.
 fn accepted_type(name: &str) -> Result<(&'static str, &'static str)> {
     let original_ext = Path::new(name)

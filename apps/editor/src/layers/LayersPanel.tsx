@@ -8,7 +8,16 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import type { Layer } from '@haoua/course-format';
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ClipboardPasteIcon,
+  CopyIcon,
+  PencilIcon,
+  PlusIcon,
+  ScissorsIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -20,6 +29,7 @@ import {
   ContextMenuTrigger,
 } from '../components/ui/context-menu';
 import { Input } from '../components/ui/input';
+import { copyLayer, hasClip, paste } from '../editor/commands';
 import { useEditor } from '../editor/editor-context';
 import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
@@ -34,7 +44,8 @@ import { cn } from '../lib/utils';
 const RENAME_KEY = 'F2';
 
 export function LayersPanel() {
-  const { current, course, slideId, layerId, selectLayer, commit } = useEditor();
+  const editor = useEditor();
+  const { current, course, slideId, layerId, selectLayer, commit } = editor;
   const slide = current.slides.find((s) => s.id === slideId);
   const [renaming, setRenaming] = useState<string | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -72,6 +83,10 @@ export function LayersPanel() {
     selectLayer(next && next.layer.id !== id ? next.layer.id : null);
   };
 
+  const cut = (id: string) => {
+    if (copyLayer(editor, id)) remove(id);
+  };
+
   /** Up the stack is later in the layer order. */
   const moveBy = (id: string, up: boolean) => {
     const order = slide.layers.map((layer) => layer.id);
@@ -94,6 +109,10 @@ export function LayersPanel() {
     else if (command === 'moveUp' && !picked.base) moveBy(id, true);
     else if (command === 'moveDown' && !picked.base) moveBy(id, false);
     else if (command === 'delete' && !picked.base) remove(id);
+    // Stage W: layers copy and paste, also into another slide or project.
+    else if (command === 'copy' && !picked.base) copyLayer(editor, id);
+    else if (command === 'cut' && !picked.base) cut(id);
+    else if (command === 'paste' && hasClip('layers')) void paste(editor);
     else handled = false;
     if (handled) {
       event.preventDefault();
@@ -220,6 +239,28 @@ export function LayersPanel() {
                 <ArrowDownIcon aria-hidden="true" />
                 {t('menu.moveLayerDown')}
                 <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuSeparator />
+              <ContextMenuItem
+                disabled={!picked || picked.base}
+                onSelect={() => picked && cut(picked.layer.id)}
+              >
+                <ScissorsIcon aria-hidden="true" />
+                {t('layers.cut')}
+                <ContextMenuShortcut>{KEY_NAMES.cut}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuItem
+                disabled={!picked || picked.base}
+                onSelect={() => picked && copyLayer(editor, picked.layer.id)}
+              >
+                <CopyIcon aria-hidden="true" />
+                {t('layers.copy')}
+                <ContextMenuShortcut>{KEY_NAMES.copy}</ContextMenuShortcut>
+              </ContextMenuItem>
+              <ContextMenuItem disabled={!hasClip('layers')} onSelect={() => void paste(editor)}>
+                <ClipboardPasteIcon aria-hidden="true" />
+                {t('layers.paste')}
+                <ContextMenuShortcut>{KEY_NAMES.paste}</ContextMenuShortcut>
               </ContextMenuItem>
               <ContextMenuSeparator />
               <ContextMenuItem

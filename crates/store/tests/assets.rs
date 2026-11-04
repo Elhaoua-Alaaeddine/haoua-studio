@@ -1,6 +1,6 @@
 use std::fs;
 
-use haoua_store::assets::{import_asset, import_asset_bytes};
+use haoua_store::assets::{import_asset, import_asset_bytes, read_asset};
 use haoua_store::read::sha256_hex;
 use haoua_store::{ProjectManifest, StoreError, create_project};
 
@@ -30,6 +30,31 @@ fn stores_a_picture_under_its_content_hash() {
         fs::read(root.join("assets").join(&asset.key)).unwrap(),
         SAMPLE
     );
+}
+
+#[test]
+fn reads_an_asset_back_by_its_key_and_nothing_else() {
+    let (dir, root) = project();
+    let source = dir.path().join("logo.png");
+    fs::write(&source, SAMPLE).unwrap();
+    let asset = import_asset(&root, &source).unwrap();
+    assert_eq!(read_asset(&root, &asset.key).unwrap(), SAMPLE);
+    for bad in [
+        "../manifest.haoua",
+        "abc.png",
+        &format!("{}.exe", sha256_hex(SAMPLE)),
+        &format!("{}.png/../x", sha256_hex(SAMPLE)),
+    ] {
+        assert!(
+            matches!(read_asset(&root, bad), Err(StoreError::InvalidName(_))),
+            "{bad}"
+        );
+    }
+    // A valid key whose file isn't there: a plain read error.
+    assert!(matches!(
+        read_asset(&root, &format!("{}.png", "0".repeat(64))),
+        Err(StoreError::Io { .. })
+    ));
 }
 
 #[test]

@@ -44,10 +44,10 @@ import { ComparePanel } from '../translation/ComparePanel';
 import { LanguageToggle } from '../translation/LanguageToggle';
 import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
-import { clearClipboard } from './commands';
 import { CourseView, useCourse } from './course-view';
 import { editedSlide } from './edited-slide';
 import { type Editor, EditorProvider, type SideTab, type StatePreview } from './editor-context';
+import { PasteReportDialog } from './PasteReportDialog';
 import { ProjectMenu } from './ProjectMenu';
 import { SaveStatus } from './SaveStatus';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -152,8 +152,7 @@ export function EditorScreen({
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
 
   useEffect(() => session.onStatus((status) => setFailing(status === 'failed')), [session]);
-  // What was copied belongs to this project: its pictures and variables are not in another.
-  useEffect(() => clearClipboard, []);
+  // What was copied stays for the next project (stage W): see PasteReportDialog.
 
   // The selected slide may disappear (deleted, undone, removed on another computer). The
   // course background (stage Q) is always there.
@@ -308,6 +307,7 @@ export function EditorScreen({
             <VariablesDialog />
             <CourseSettingsDialog />
             <ShortcutsDialog />
+            <PasteReportDialog />
             <ProjectMenu
               platform={platform}
               session={session}

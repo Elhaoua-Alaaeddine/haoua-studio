@@ -82,6 +82,8 @@ export interface Platform {
   importAsset(source: string): Promise<ImportedAsset>;
   /** Stores picture bytes in the open project's assets, as a file called `name` would be. */
   importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset>;
+  /** An asset of the open project, by key, as bytes (stage W: copied into another project). */
+  readAssetBytes(key: string): Promise<Uint8Array>;
   /** Asks for a .haoua or .haouapkg file. Null when the author cancels. */
   pickProjectFile(): Promise<string | null>;
   /** Asks for one or more pictures. Empty when the author cancels. */

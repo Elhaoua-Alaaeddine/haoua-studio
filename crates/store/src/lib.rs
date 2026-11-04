@@ -17,7 +17,7 @@ pub mod paths;
 pub mod read;
 pub mod recordings;
 
-pub use assets::{ImportedAsset, import_asset, import_asset_bytes};
+pub use assets::{ImportedAsset, import_asset, import_asset_bytes, read_asset};
 pub use compaction::{CompactionReport, RETENTION, compact};
 pub use device::ensure_device_id;
 pub use error::{Result, StoreError};

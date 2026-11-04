@@ -164,6 +164,12 @@ export class MemoryPlatform implements Platform {
     return files;
   }
 
+  async readAssetBytes(key: string): Promise<Uint8Array> {
+    const bytes = this.open?.assets.get(key);
+    if (!bytes) throw new Error('That file is not in the project.');
+    return bytes.slice();
+  }
+
   async importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset> {
     const project = this.open;
     if (!project) throw new Error('No project is open. Open or create one first.');
