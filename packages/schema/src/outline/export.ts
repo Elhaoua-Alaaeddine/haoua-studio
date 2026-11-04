@@ -1,10 +1,13 @@
 import {
   type AnimationSpec,
+  type Condition,
   type Course,
   type CourseObject,
   type Layer,
   plainText,
   type RichText,
+  reportedResultId,
+  resultQuestionIds,
   type Slide,
 } from '@haoua/course-format';
 import { textPartsOf } from '../clips';
@@ -54,14 +57,19 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         en: plainText(segment.text.en),
         ar: plainText(segment.text.ar),
       }));
+      // A slide an outline graded (stage V) is still a content slide to the outline.
+      const gradedByOutline = course.slide(slide.id).get('outlineGraded') === true;
       const base: OutlineSlide = {
         id: slide.id,
-        kind: slide.kind,
+        kind: gradedByOutline ? 'content' : slide.kind,
         layout: 'custom',
         ...(slide.hideBackground ? { hideBackground: true } : {}),
         ...(slide.transition ? { transition: 'fade' as const } : {}),
       };
-      if (slide.kind !== 'content') return { ...base, script };
+      if (slide.kind !== 'content' && !gradedByOutline) {
+        return { ...base, ...quizOf(slide, current), script };
+      }
+      const graded = gradedOf(slide, current, gradedByOutline);
       const role = (layerId: string, objectId: string) =>
         String(course.object(slide.id, layerId, objectId).get('outline') ?? '');
       const layoutId = readSlideLayout(course.slide(slide.id))?.id as LayoutId | undefined;
@@ -79,7 +87,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
               ]
             : [],
         );
-        return { ...base, ...(points.length ? { points } : {}), script };
+        return { ...base, ...(points.length ? { points } : {}), ...graded, script };
       }
       const byRole = (layer: Layer, wanted: string) =>
         layer.objects.filter((object) => role(layer.id, object.id) === wanted);
@@ -166,10 +174,74 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(paths.length ? { paths } : {}),
         ...scrolling,
         ...rulesOf(slide, course, current, layers),
+        ...graded,
         script,
       };
     }),
   };
+}
+
+/** Stage V, read only: a question's kind, or what a result slide scores and reports. */
+function quizOf(slide: Slide, current: Course): Pick<OutlineSlide, 'question' | 'result'> {
+  if (slide.question) return { question: { type: slide.question.type } };
+  if (!slide.result) return {};
+  return {
+    result: {
+      questions: resultQuestionIds(current, slide.id),
+      reported: reportedResultId(current) === slide.id,
+      review: slide.base.triggers.some((t) => t.actions.some((a) => a.type === 'reviewQuiz')),
+    },
+  };
+}
+
+/** Stage V: the right answer of a slide an outline graded, as the outline's conditions. */
+function gradedOf(slide: Slide, current: Course, byOutline: boolean): Pick<OutlineSlide, 'graded'> {
+  const right = slide.question?.correctWhen;
+  if (!byOutline || !right) return {};
+  const when = outlineConditions(right.conditions, slide, current);
+  return when.length
+    ? { graded: { ...(right.match === 'any' ? { match: 'any' as const } : {}), when } }
+    : {};
+}
+
+/**
+ * Conditions by name: a reveal layer opened (its button visited) or a variable's value. Others
+ * have no words in an outline and are left out.
+ */
+function outlineConditions(
+  conditions: readonly Condition[],
+  slide: Slide,
+  current: Course,
+): OutlineCondition[] {
+  const layerName = (id: string) => slide.layers.find((l) => l.id === id)?.name;
+  const opener = (buttonId: string) =>
+    slide.base.triggers
+      .filter(
+        (t) =>
+          t.event.type === 'click' &&
+          t.event.target.kind === 'object' &&
+          t.event.target.objectId === buttonId,
+      )
+      .flatMap((t) => t.actions)
+      .find((action) => action.type === 'showLayer');
+  return conditions.flatMap((condition): OutlineCondition[] => {
+    if (condition.kind === 'state') {
+      if (condition.state !== 'visited' || !condition.is) return [];
+      const show = opener(condition.objectId);
+      const name = show?.type === 'showLayer' ? layerName(show.layerId) : undefined;
+      return name ? [{ opened: name }] : [];
+    }
+    const name = current.variables.find((v) => v.id === condition.variableId)?.name;
+    return name
+      ? [
+          {
+            variable: name,
+            ...(condition.operator === 'equals' ? {} : { operator: condition.operator }),
+            value: condition.value,
+          },
+        ]
+      : [];
+  });
 }
 
 /** Stage T: the slide's conditions on Next and the layers a variable change opens, by name. */

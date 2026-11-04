@@ -1,6 +1,6 @@
 import type { Language, LocalizedText, RichText } from '@haoua/course-format';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
-import { planMarked, usesMarkers } from './markers';
+import { planMarked, REVIEW_QUIZ, usesMarkers } from './markers';
 import { type Pairing, pairLines, type SegmentDraft } from './pair';
 import { linesToRich, type Placeholders } from './rich';
 import {
@@ -37,6 +37,8 @@ export interface PlannedSlide {
   pairing: Pairing;
   question?: PlannedQuestion;
   scenario?: PlannedScenario;
+  /** Stage V: a result slide whose script shows "Review Quiz" keeps its Review quiz button. */
+  review?: boolean;
   /** `[SCREEN]` blocks of a marked script: on-screen text, one text box each. */
   screen?: Array<Record<Language, RichText>>;
 }
@@ -46,6 +48,11 @@ export interface PlannedQuestion {
   choices: LocalizedText[];
   /** Index of the right answer, or null when the script doesn't say. */
   correct: number | null;
+  /**
+   * Stage V: every right answer, when the script names more than one ("Correct answers: A,
+   * C", or several green Arabic choices): a multiple response question.
+   */
+  correctAll?: number[];
   trueFalse: boolean;
 }
 
@@ -236,7 +243,9 @@ function title(header: { en: WordBlock[]; ar: WordBlock[] }): LocalizedText {
 
 // Slides ---------------------------------------------------------------------------------------
 
-const CORRECT_EN = /correct\s+answer\s*[:\-–]?\s*\(?([A-F])\b/i;
+// "Correct answer: B", or for multiple response (stage V) "Correct answers: A, C" or "A and C".
+const CORRECT_EN =
+  /correct\s+answers?\s*[:\-–]?\s*\(?([A-F](?:\s*(?:,|and|&)\s*\(?[A-F](?![a-z]))*)(?![a-z])/i;
 const CHOICE_EN = /^\s*\(?([A-F])[.)]\s+/;
 const CHOICE_AR = /^\s*\(?([أبجدهو])\s*[-.)–]\s*/;
 const OPTION_EN = /^\s*option\s+([A-F])\b/i;
@@ -254,13 +263,14 @@ function planSlide(
 ): PlannedSlide {
   const all = (lines: ScriptLine[]) => lines.map((line) => line.text).join('\n');
   const base = { number, title };
-  if (CORRECT_EN.test(all(en)) || (choiceLines(en, 'en').length > 1 && greenChoice(ar) !== null)) {
+  if (CORRECT_EN.test(all(en)) || (choiceLines(en, 'en').length > 1 && greenChoices(ar).length)) {
     return planQuestion(base, en, ar, placeholders, issues);
   }
   if (PASS_EN.test(all(en)) || PASS_AR.test(all(ar))) {
     return {
       ...base,
       kind: 'result',
+      review: REVIEW_QUIZ.test(all(en)) || REVIEW_QUIZ.test(all(ar)),
       pairing: 'full',
       segments: [whole(en, ar, placeholders, true)],
     };
@@ -309,15 +319,29 @@ function splitInlineChoices(line: ScriptLine): ScriptLine[] {
   return parts.map((text) => ({ ...line, text, runs: [{ text }] }));
 }
 
-/** The Arabic choice written in green: how our Arabic scripts mark the right answer. */
-function greenChoice(lines: readonly ScriptLine[]): number | null {
+/**
+ * The Arabic choices written in green: how our Arabic scripts mark the right answer; several
+ * for multiple response (stage V).
+ */
+function greenChoices(lines: readonly ScriptLine[]): number[] {
   const choices = choiceLines(lines, 'ar');
-  const green = choices
+  return choices
     .map((line, index) =>
       line.runs.some((run) => run.text.trim() && isGreen(run.color)) ? index : -1,
     )
     .filter((index) => index >= 0);
-  return green.length === 1 ? (green[0] ?? null) : null;
+}
+
+/** The letters a "correct answer" line names, as places: A is 0. */
+function letters(text: string | undefined): number[] {
+  return [...(text ?? '').toUpperCase().matchAll(/\b([A-F])\b/g)].map(
+    (match) => (match[1] as string).charCodeAt(0) - 65,
+  );
+}
+
+/** Two answers agree when they name the same choices. */
+function sameAnswer(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((index) => b.includes(index));
 }
 
 function isGreen(color: string | undefined): boolean {
@@ -357,16 +381,15 @@ function planQuestion(
     );
   };
   const prompt = { en: promptOf(en, 'en'), ar: promptOf(ar, 'ar') };
-  const letter = all(en).match(CORRECT_EN)?.[1]?.toUpperCase();
-  const fromEn = letter ? letter.charCodeAt(0) - 65 : null;
-  const fromAr = greenChoice(ar);
-  if (en.length && fromEn === null)
+  const fromEn = letters(all(en).match(CORRECT_EN)?.[1]);
+  const fromAr = greenChoices(ar);
+  if (en.length && !fromEn.length)
     issues.push({ kind: 'answerMissing', slide: number, language: 'en' });
-  if (ar.length && fromAr === null)
+  if (ar.length && !fromAr.length)
     issues.push({ kind: 'answerMissing', slide: number, language: 'ar' });
-  if (fromEn !== null && fromAr !== null && fromEn !== fromAr) {
-    issues.push({ kind: 'answerDisagrees', slide: number });
-  }
+  const disagree = fromEn.length > 0 && fromAr.length > 0 && !sameAnswer(fromEn, fromAr);
+  if (disagree) issues.push({ kind: 'answerDisagrees', slide: number });
+  const right = disagree ? [] : fromEn.length ? fromEn : fromAr;
   if (en.length && ar.length && choices.en.length !== choices.ar.length) {
     issues.push({ kind: 'choicesDiffer', slide: number });
   }
@@ -379,7 +402,8 @@ function planQuestion(
       en: text(choices.en[index], 'en'),
       ar: text(choices.ar[index], 'ar'),
     })),
-    correct: fromEn !== null && fromAr !== null && fromEn !== fromAr ? null : (fromEn ?? fromAr),
+    correct: right[0] ?? null,
+    ...(right.length > 1 ? { correctAll: [...right].sort((a, b) => a - b) } : {}),
     trueFalse:
       count === 2 &&
       /^true$/i.test(text(choices.en[0], 'en')) &&

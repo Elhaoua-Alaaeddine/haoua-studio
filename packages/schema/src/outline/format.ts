@@ -72,6 +72,18 @@ export interface OutlineSlide {
   next?: { match?: 'all' | 'any'; when: OutlineCondition[] };
   /** Stage T. A reveal layer opens when a course variable changes. */
   onVariableChange?: Array<{ variable: string; show: string }>;
+  /**
+   * Stage V. The slide is scored as a question: right when all (or any) of these hold, graded
+   * by Next. The same conditions as "next".
+   */
+  graded?: { match?: 'all' | 'any'; when: OutlineCondition[] };
+  /** Read only (stage V): a question slide's kind of question. */
+  question?: { type: 'multipleChoice' | 'trueFalse' | 'multipleResponse' | 'graded' };
+  /**
+   * Read only (stage V): a result slide's questions (by slide "id"), whether its result goes
+   * to the LMS, and whether it has a Review quiz button.
+   */
+  result?: { questions: string[]; reported: boolean; review: boolean };
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
 }

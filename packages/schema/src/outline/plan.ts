@@ -13,6 +13,7 @@ import {
   OUTLINE_OPERATORS,
   OUTLINE_VERSION,
   type Outline,
+  type OutlineCondition,
   type OutlineLayer,
   type OutlineOperator,
   type OutlinePath,
@@ -100,6 +101,8 @@ export interface PlannedRules {
     | { variableId: string; operator: OutlineOperator; value: boolean | number | string }
   >;
   onChange: Array<{ variableId: string; show: string }>;
+  /** Stage V: the slide's right answer, when the outline grades it. */
+  graded?: { match: 'all' | 'any'; when: PlannedRules['next'] };
 }
 
 export interface OutlinePlan {
@@ -214,7 +217,9 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     }
     seen.add(slideId);
     const kind = course.slide(slideId).get('kind');
-    if (kind === 'question' || kind === 'result') {
+    // A slide an outline graded (stage V) is still the outline's to change.
+    const gradedByOutline = course.slide(slideId).get('outlineGraded') === true;
+    if ((kind === 'question' && !gradedByOutline) || kind === 'result') {
       // Questions and results keep what the script import made of them.
       plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
       return;
@@ -323,21 +328,33 @@ function variableNamed(course: CourseDoc, name: unknown): string | undefined {
 
 /** Stage T: the slide's "next" and "onVariableChange" with variable IDs, when it has any. */
 function rulesOf(slide: OutlineSlide, course: CourseDoc): PlannedRules | null {
-  if (!slide.next && !slide.onVariableChange) return null;
-  const next: PlannedRules['next'] = [];
-  for (const condition of slide.next?.when ?? []) {
-    if ('opened' in condition) next.push({ opened: condition.opened });
-    else {
+  if (!slide.next && !slide.onVariableChange && !slide.graded) return null;
+  const conditions = (when: readonly OutlineCondition[]) =>
+    when.flatMap((condition): PlannedRules['next'] => {
+      if ('opened' in condition) return [{ opened: condition.opened }];
       const variableId = variableNamed(course, condition.variable);
-      if (variableId)
-        next.push({ variableId, operator: condition.operator ?? 'equals', value: condition.value });
-    }
-  }
+      return variableId
+        ? [{ variableId, operator: condition.operator ?? 'equals', value: condition.value }]
+        : [];
+    });
+  const next = conditions(slide.next?.when ?? []);
   const onChange = (slide.onVariableChange ?? []).flatMap((rule) => {
     const variableId = variableNamed(course, rule.variable);
     return variableId ? [{ variableId, show: rule.show }] : [];
   });
-  return { match: slide.next?.match === 'any' ? 'any' : 'all', next, onChange };
+  return {
+    match: slide.next?.match === 'any' ? 'any' : 'all',
+    next,
+    onChange,
+    ...(slide.graded
+      ? {
+          graded: {
+            match: slide.graded.match === 'any' ? ('any' as const) : ('all' as const),
+            when: conditions(slide.graded.when ?? []),
+          },
+        }
+      : {}),
+  };
 }
 
 /** Stage T: conditions on Next and layers opened by a variable, by names the slide has. */
@@ -364,21 +381,23 @@ function checkRules(
       problem(`${label}: ${quote(String(name))} isn't one of this slide's "layers".`, place);
     }
   };
-  if (slide.next !== undefined) {
-    if (slide.scrolling)
-      problem(
-        `${at}: "next" and "scrolling" can't go together; "scrolling" already decides when Next works.`,
-        place,
-      );
-    const next = slide.next as { match?: unknown; when?: unknown };
-    if (next.match !== undefined && next.match !== 'all' && next.match !== 'any') {
+  if (slide.next !== undefined && slide.scrolling)
+    problem(
+      `${at}: "next" and "scrolling" can't go together; "scrolling" already decides when Next works.`,
+      place,
+    );
+  // "next" (stage T) and "graded" (stage V) take the same conditions.
+  for (const key of ['next', 'graded'] as const) {
+    if (slide[key] === undefined) continue;
+    const rule = slide[key] as { match?: unknown; when?: unknown };
+    if (rule.match !== undefined && rule.match !== 'all' && rule.match !== 'any') {
       problem(`${at}: "match" must be "all" or "any".`, place);
     }
-    if (!Array.isArray(next.when) || next.when.length === 0) {
-      problem(`${at}: "next" needs "when", a list of conditions.`, place);
+    if (!Array.isArray(rule.when) || rule.when.length === 0) {
+      problem(`${at}: "${key}" needs "when", a list of conditions.`, place);
     } else {
-      next.when.forEach((raw: unknown, index: number) => {
-        const label = `${at}, next condition ${index + 1}`;
+      rule.when.forEach((raw: unknown, index: number) => {
+        const label = `${at}, ${key} condition ${index + 1}`;
         const condition = (raw ?? {}) as Record<string, unknown>;
         if ('opened' in condition) checkLayer(label, condition.opened);
         else if ('variable' in condition) {

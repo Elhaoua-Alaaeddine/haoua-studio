@@ -22,11 +22,11 @@ Start each line with a marker. Use **the same marker in both columns, in the sam
 | `[VO]` | Narration. Start a new `[VO]` for each part that will be recorded on its own | التعليق الصوتي. ابدأ `[VO]` جديداً لكل جزء يُسجَّل وحده |
 | `[Q]` | A question | سؤال |
 | `[A]`, `[B]`, `[C]`… | Its answers, one per line | إجاباته، كل إجابة في سطر |
-| `[CORRECT] B` | The right answer: the same letter in both columns, even in Arabic | الإجابة الصحيحة: الحرف نفسه في العمودين، حتى في العربية |
+| `[CORRECT] B` | The right answer: the same letter in both columns, even in Arabic. Several letters, `[CORRECT] A, C`, make a question with several right answers | الإجابة الصحيحة: الحرف نفسه في العمودين، حتى في العربية. أكثر من حرف، `[CORRECT] A, C`، يجعل للسؤال أكثر من إجابة صحيحة |
 | `[SCENARIO]` | A situation the learner must decide on | موقف على المتعلّم أن يتخذ فيه قراراً |
 | `[OPTION A]`, `[OPTION B]`… | What the learner can choose | ما يمكن للمتعلّم أن يختاره |
 | `[OUTCOME A]`, `[OUTCOME B]`… | What happens after each option | ما يحدث بعد كل خيار |
-| `[PASS] 80%` | The pass mark, on the results slide | درجة النجاح، في شريحة النتائج |
+| `[PASS] 80%` | The pass mark, on the results slide. Write Review Quiz there too to give learners a Review quiz button | درجة النجاح، في شريحة النتائج. اكتب «مراجعة الاختبار» فيها أيضاً ليظهر للمتعلّم زر مراجعة الاختبار |
 
 A marker's text can be on its line or on the lines after it. Everything up to the next marker belongs to it.
 

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCourse } from '../check';
 import { toCourseJson } from '../export';
 import { readContent } from '../read';
+import { addQuestionSlide, addResultSlide } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { applyOutline, type OutlineAssets } from './build';
@@ -515,6 +516,78 @@ describe('building from an outline', () => {
     applyOutline(course, planOutline(without, context), assets);
     expect(next()?.conditions).toEqual([]);
     expect(slide()?.base.triggers.some((t) => t.event.type === 'variableChange')).toBe(false);
+  });
+
+  it('grades a slide by its reveal layers, exports it, and stops when the outline does', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      layers: [
+        {
+          name: 'Why it matters',
+          button: { en: 'Why it matters', ar: 'لماذا يهم ذلك', source: codes[3] },
+          points: [
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تدخل المهاجمين.',
+              source: codes[4],
+            },
+          ],
+        },
+      ],
+      graded: { when: [{ opened: 'Why it matters' }] },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = () => toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const opener = slide()?.base.objects.find((o) => o.name === 'Why it matters button');
+    expect(slide()?.question?.type).toBe('graded');
+    expect(slide()?.question?.correctWhen).toEqual({
+      match: 'all',
+      conditions: [{ kind: 'state', objectId: opener?.id, is: true, state: 'visited' }],
+    });
+    // Exported as a content slide the outline can change again.
+    const back = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(back?.kind).toBe('content');
+    expect(back?.graded).toEqual({ when: [{ opened: 'Why it matters' }] });
+    // Built again the same, still graded; without "graded", a plain slide again.
+    applyOutline(course, planOutline(value, context), assets);
+    expect(slide()?.question?.type).toBe('graded');
+    const without = JSON.parse(JSON.stringify(value));
+    delete without.slides[0].graded;
+    applyOutline(course, planOutline(without, context), assets);
+    expect(slide()?.kind).toBe('content');
+    expect(slide()?.question).toBeUndefined();
+  });
+
+  it('says what is wrong with "graded"', () => {
+    const { slideId, context } = scripted();
+    const plan = planOutline(
+      outline({ id: slideId, layout: 'titleAndBody', graded: { when: [] } }),
+      context,
+    );
+    expect(plan.problems.map((m) => m.text)).toContain(
+      'Slide 1: "graded" needs "when", a list of conditions.',
+    );
+  });
+
+  it('tells the assistant what each quiz slide is, read only', () => {
+    const { doc, course } = scripted();
+    const question = addQuestionSlide(course, null, 'multipleResponse');
+    const result = addResultSlide(course, question);
+    const exported = exportOutline(course, toCourseJson(doc));
+    expect(exported.slides.find((s) => s.id === question)).toMatchObject({
+      kind: 'question',
+      question: { type: 'multipleResponse' },
+    });
+    expect(exported.slides.find((s) => s.id === result)?.result).toEqual({
+      questions: [question],
+      reported: true,
+      review: true,
+    });
   });
 
   it('tells the assistant about the music, the seekbar and the last day, read only', () => {

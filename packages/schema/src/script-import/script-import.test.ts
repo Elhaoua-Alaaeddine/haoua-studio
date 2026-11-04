@@ -1,5 +1,6 @@
 import { plainText, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import { toCourseJson } from '../export';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { applyScriptPlan } from './apply';
@@ -556,5 +557,99 @@ describe('the writers’ guide', () => {
       ],
     });
     expect(result.slides.map((s) => s.title.en)).toEqual(['Real']);
+  });
+});
+
+describe('stage V in scripts', () => {
+  it('reads several right answers as multiple response, in both kinds of script', () => {
+    const { doc, course } = newTestCourse();
+    const planned = plan([
+      [
+        'Q1',
+        'س 1',
+        [
+          p('Which are warning signs?'),
+          p('A. Urgency\nB. Your name\nC. A strange sender'),
+          p('Correct answers: A, C'),
+        ],
+        [p('ما علامات التحذير؟'), green('أ- الاستعجال'), p('ب- اسمك'), green('ج- مرسل غريب')],
+      ],
+      [
+        'Slide 2: Results',
+        'الشريحة 2: النتائج',
+        [p('Passing Score: 80%'), p('Review Quiz')],
+        [p('درجة النجاح: 80%'), p('مراجعة الاختبار')],
+      ],
+      [
+        'Slide 3: Results',
+        'الشريحة 3: النتائج',
+        [p('Passing Score: 80%')],
+        [p('درجة النجاح: 80%')],
+      ],
+    ]);
+    expect(planned.issues).toEqual([]);
+    const [question, reviewed, plainResult] = planned.slides;
+    expect(question?.question).toMatchObject({ correct: 0, correctAll: [0, 2] });
+    expect(reviewed?.review).toBe(true);
+    expect(plainResult?.review).toBe(false);
+
+    const [questionId, reviewedId, plainId] = applyScriptPlan(course, planned);
+    const json = toCourseJson(doc);
+    const slide = (id: string | undefined) => json.slides.find((s) => s.id === id);
+    const made = slide(questionId)?.question;
+    expect(made?.type).toBe('multipleResponse');
+    expect(made?.correctChoiceIds).toEqual([made?.choices[0]?.id, made?.choices[2]?.id]);
+    const hasReview = (id: string | undefined) =>
+      slide(id)?.base.triggers.some((t) => t.actions.some((a) => a.type === 'reviewQuiz'));
+    expect(hasReview(reviewedId)).toBe(true);
+    expect(hasReview(plainId)).toBe(false);
+    expect(slide(plainId)?.base.objects.some((o) => o.name === 'Review button')).toBe(false);
+
+    const markedScript = planScriptImport({
+      blocks: [
+        {
+          type: 'table',
+          rows: [
+            [
+              [
+                p('[SLIDE] Check'),
+                p('[Q] Which?'),
+                p('[A] One'),
+                p('[B] Two'),
+                p('[C] Three'),
+                p('[CORRECT] A, C'),
+              ],
+              [
+                p('[SLIDE] تحقق'),
+                p('[Q] أيها؟'),
+                p('[A] واحد'),
+                p('[B] اثنان'),
+                p('[C] ثلاثة'),
+                p('[CORRECT] A, C'),
+              ],
+            ],
+            [
+              [p('[SLIDE] Results'), p('[PASS] 80%'), p('Review Quiz')],
+              [p('[SLIDE] النتائج'), p('[PASS] 80%'), p('مراجعة الاختبار')],
+            ],
+          ],
+        },
+      ],
+    });
+    expect(markedScript.slides[0]?.question).toMatchObject({ correct: 0, correctAll: [0, 2] });
+    expect(markedScript.slides[1]?.review).toBe(true);
+  });
+
+  it('keeps one right answer as multiple choice, as before', () => {
+    const planned = plan([
+      [
+        'Q1',
+        'س 1',
+        [p('Safe?'), p('A. Yes\nB. No'), p('Correct answer: B')],
+        [p('آمن؟'), p('أ- نعم'), green('ب- لا')],
+      ],
+    ]);
+    expect(planned.slides[0]?.question?.correct).toBe(1);
+    expect(planned.slides[0]?.question?.correctAll).toBeUndefined();
   });
 });

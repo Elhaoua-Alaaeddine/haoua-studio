@@ -154,6 +154,28 @@ export function addQuestionSlide(
   });
 }
 
+/** Takes the result template's Review quiz button, and what it does, off a result slide. */
+export function removeReviewButton(course: CourseDoc, slideId: string): void {
+  course.transact(() => {
+    const base = course.baseLayerId(slideId);
+    for (const objectId of course.objectIds(slideId, base)) {
+      if (course.object(slideId, base, objectId).get('name') !== 'Review button') continue;
+      course.removeObject({ slideId, layerId: base, objectId });
+      for (const triggerId of course.triggerIds(slideId, base)) {
+        const trigger = getEntity(course.layer(slideId, base), 'triggers')?.get(triggerId) as
+          | YEntity
+          | undefined;
+        const event = trigger?.get('event') as
+          | { type?: string; target?: { objectId?: string } }
+          | undefined;
+        if (event?.type === 'click' && event.target?.objectId === objectId) {
+          course.removeTrigger(slideId, base, triggerId);
+        }
+      }
+    }
+  });
+}
+
 /** A title box across the top of the slide. */
 export function addTitle(course: CourseDoc, slideId: string, en: string, ar: string): void {
   const at = scaler(course);

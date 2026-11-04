@@ -4,6 +4,8 @@ import type { SegmentDraft } from './pair';
 import type { PlannedSlide, ScriptIssue } from './plan';
 import { linesToRich, type Placeholders } from './rich';
 import type { WordTable } from './word';
+/** "Review Quiz" on a result slide (stage V), in either language. */
+export const REVIEW_QUIZ = /review\s+(?:the\s+)?quiz|مراجعة\s+(?:الاختبار|الإجابات)/i;
 
 /**
  * The writing convention (stage K, user 21 Oct): a marker starts a line, the same ASCII
@@ -210,25 +212,29 @@ export function planMarked(
     }
     const base = { number, title, pairing: 'full' as const, segments, screen };
     if (prompt) {
-      const letter = (value: string | undefined) => {
-        const found = value?.match(/[A-F]/)?.[0];
-        return found ? found.charCodeAt(0) - 65 : null;
-      };
-      const fromEn = letter(correct?.en);
-      const fromAr = letter(correct?.ar);
-      if (fromEn !== null && fromAr !== null && fromEn !== fromAr)
-        issues.push({ kind: 'answerDisagrees', slide: number });
-      else if (fromEn === null && fromAr === null)
+      // One letter, or several for multiple response (stage V): "[CORRECT] A, C".
+      const letters = (value: string | undefined) =>
+        [...(value ?? '').matchAll(/\b([A-F])\b/g)]
+          .map((match) => (match[1] as string).charCodeAt(0) - 65)
+          .filter((index) => index < choices.length);
+      const fromEn = letters(correct?.en);
+      const fromAr = letters(correct?.ar);
+      const disagree =
+        fromEn.length > 0 &&
+        fromAr.length > 0 &&
+        (fromEn.length !== fromAr.length || fromEn.some((index) => !fromAr.includes(index)));
+      if (disagree) issues.push({ kind: 'answerDisagrees', slide: number });
+      else if (!fromEn.length && !fromAr.length)
         issues.push({ kind: 'answerMissing', slide: number, language: 'en' });
-      const chosen =
-        fromEn !== null && fromAr !== null && fromEn !== fromAr ? null : (fromEn ?? fromAr);
+      const right = disagree ? [] : fromEn.length ? fromEn : fromAr;
       slides.push({
         ...base,
         kind: 'question',
         question: {
           prompt,
           choices,
-          correct: chosen !== null && chosen < choices.length ? chosen : null,
+          correct: right[0] ?? null,
+          ...(right.length > 1 ? { correctAll: [...right].sort((a, b) => a - b) } : {}),
           trueFalse:
             choices.length === 2 &&
             /^true$/i.test(choices[0]?.en ?? '') &&
@@ -242,7 +248,10 @@ export function planMarked(
         scenario: { prompt: situation ?? { en: '', ar: '' }, options },
       });
     } else if (sections.some((section) => section.marker === 'PASS')) {
-      slides.push({ ...base, kind: 'result' });
+      const review = sections.some(
+        (section) => REVIEW_QUIZ.test(text(section.en)) || REVIEW_QUIZ.test(text(section.ar)),
+      );
+      slides.push({ ...base, kind: 'result', review });
     } else {
       slides.push({ ...base, kind: 'content' });
     }

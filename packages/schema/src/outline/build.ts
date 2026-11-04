@@ -1,4 +1,5 @@
 import {
+  type Action,
   type AnimationSpec,
   type Condition,
   type IconGlyph,
@@ -10,6 +11,7 @@ import {
   type Rect,
   type RichText,
   roleColour,
+  type TriggerEvent,
 } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
 import { LAYOUTS, type LayoutId } from '../layouts';
@@ -279,6 +281,7 @@ function buildSlide(
     built.push({ text, slideId, layerId, objectId });
 
   if (planned.layout === 'custom') {
+    applyGraded(course, slideId, planned.rules?.graded);
     // The words of a custom slide's boxes can change; its arrangement stays.
     for (const text of planned.texts) {
       if (!text.object || !usable(text)) {
@@ -571,6 +574,8 @@ function buildSlide(
     });
   });
   if (planned.rules) applyRules(course, slideId, base, planned.rules, opened);
+  // After the layers, so their buttons can be the right answer (stage V).
+  applyGraded(course, slideId, planned.rules?.graded);
   return built;
 }
 
@@ -612,6 +617,59 @@ function applyRules(
       }),
     );
   }
+}
+
+/**
+ * Stage V: the outline's "graded", which makes the slide a graded question with these
+ * conditions as its right answer; the slide remembers, so an outline without "graded" stops
+ * grading it again. Graded slides made in Haoua are never planned here.
+ */
+function applyGraded(
+  course: CourseDoc,
+  slideId: string,
+  graded: NonNullable<PlannedRules['graded']> | undefined,
+) {
+  const slide = course.slide(slideId);
+  const byOutline = slide.get('outlineGraded') === true;
+  if (!graded) {
+    if (byOutline) {
+      course.stopGrading(slideId);
+      slide.delete('outlineGraded');
+    }
+    return;
+  }
+  const openers = layerOpeners(course, slideId);
+  const conditions = graded.when.flatMap((rule): Condition[] => {
+    if ('variableId' in rule) {
+      return [{ variableId: rule.variableId, operator: rule.operator, value: rule.value }];
+    }
+    const button = openers.get(rule.opened);
+    return button ? [{ kind: 'state', objectId: button, is: true, state: 'visited' }] : [];
+  });
+  if (!byOutline) course.makeGraded(slideId);
+  course.updateQuestion(slideId, { correctWhen: { conditions, match: graded.match } });
+  slide.set('outlineGraded', true);
+}
+
+/** Each layer's name and the base layer button that shows it. */
+function layerOpeners(course: CourseDoc, slideId: string): Map<string, string> {
+  const base = course.baseLayerId(slideId);
+  const names = new Map(
+    course.layerIds(slideId).map((id) => [id, String(course.layer(slideId, id).get('name') ?? '')]),
+  );
+  const triggers = getEntity(course.layer(slideId, base), 'triggers');
+  const openers = new Map<string, string>();
+  for (const triggerId of course.triggerIds(slideId, base)) {
+    const trigger = triggers?.get(triggerId) as YEntity | undefined;
+    const event = trigger?.get('event') as TriggerEvent | undefined;
+    const actions = (trigger?.get('actions') as Action[] | undefined) ?? [];
+    if (event?.type !== 'click' || event.target.kind !== 'object') continue;
+    for (const action of actions) {
+      const name = action.type === 'showLayer' ? names.get(action.layerId) : undefined;
+      if (name && !openers.has(name)) openers.set(name, event.target.objectId);
+    }
+  }
+  return openers;
 }
 
 /** The slide's "When the learner clicks Next" triggers. */

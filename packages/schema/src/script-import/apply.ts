@@ -5,6 +5,7 @@ import {
   addResultSlide,
   addScenarioSlide,
   addTitle,
+  removeReviewButton,
   type ScenarioContent,
 } from '../templates';
 import type { PlannedSlide, ScriptPlan } from './plan';
@@ -21,7 +22,8 @@ function paragraph(text: string): RichText {
  * - scenario: the scenario template with the situation and one button per option, whose
  *   outcome layers ask the author to write what happens (the script's outcome is in the
  *   Script tab);
- * - result: the result template, and the pass mark in the quiz settings.
+ * - result: the result template, its Review quiz button only if the script shows one, and the
+ *   pass mark in the quiz settings.
  *
  * Returns each planned slide's new slide ID, in order.
  */
@@ -82,7 +84,11 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       const id = addQuestionSlide(
         course,
         afterId,
-        question?.trueFalse ? 'trueFalse' : 'multipleChoice',
+        question?.trueFalse
+          ? 'trueFalse'
+          : question?.correctAll
+            ? 'multipleResponse'
+            : 'multipleChoice',
       );
       setTitle(course, id, slide.title);
       if (!question) return id;
@@ -112,9 +118,16 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
           }
         });
       }
-      const correct =
-        question.correct === null ? undefined : course.choiceIds(id)[question.correct];
-      if (correct) course.updateQuestion(id, { correctChoiceId: correct });
+      const choiceIds = course.choiceIds(id);
+      if (question.correctAll) {
+        // Several right answers (stage V): multiple response.
+        course.updateQuestion(id, {
+          correctChoiceIds: question.correctAll.flatMap((index) => choiceIds[index] ?? []),
+        });
+      } else {
+        const correct = question.correct === null ? undefined : choiceIds[question.correct];
+        if (correct) course.updateQuestion(id, { correctChoiceId: correct });
+      }
       return id;
     }
     case 'scenario': {
@@ -128,6 +141,8 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
     case 'result': {
       const id = addResultSlide(course, afterId);
       setTitle(course, id, slide.title);
+      // Review quiz stays where the script shows it (stage V).
+      if (slide.review === false) removeReviewButton(course, id);
       return id;
     }
     case 'content': {

@@ -18,7 +18,7 @@ Paste only what your company allows into AI services it has approved. Scripts us
 1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out.
 2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03".
 3. **Use only the names in this guide**: layouts, presets, colour roles, icons and illustrations. Never give positions, sizes, fonts or colour codes: the layout and the client's colours decide them.
-4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result" as they are: Haoua keeps what the script made of them.
+4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result" as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below).
 5. **Leave "script" as it is.** It is there to read; Haoua ignores it.
 6. Send the whole outline as one JSON code block.
 
@@ -94,6 +94,15 @@ A content slide can have:
 - "scrolling": for a policy or other long text, with the layout "titleAndBody": its "points" become paragraphs in a scrolling panel, as many as the text has, and the learner must reach the end before going on. Add "confirm" (words from the script, with "source", such as "I have read the policy") for a button that works once they have; without it, Next waits for the end.
 - "next": Next works only when the conditions in "when" hold, "all" of them (the default) or "any" ("match"). A condition is { "opened": a layer's name } (its button has been clicked) or { "variable": a name from the outline's "variables", "operator": "equals" (the default), "notEquals", "greaterThan", "greaterOrEqual", "lessThan" or "lessOrEqual", "value": … }. Use { "opened": … } for each layer to make learners open every reveal layer before going on. Not with "scrolling".
 - "onVariableChange": [{ "variable": a name from "variables", "show": a layer's name }] opens that layer whenever the variable changes.
+- "graded": scores the slide as a question, with the same "match" and "when" as "next": the learner's answer is right when the conditions hold, and Next grades it before going on. Use it for a slide where learners show what they know by what they open or choose, such as "open the two layers about the real warning signs". The slide's first text box is the question the LMS sees. Leave out "graded" to stop grading a slide an outline graded.
+
+## Quizzes
+
+Quiz slides come from the script, and the author edits them in Haoua. In the exported outline they tell you what the quiz is:
+- A question slide's "question" has its "type": "multipleChoice" (one right answer), "multipleResponse" (several right answers, all needed), "trueFalse", or "graded" (a slide of any design the author graded in Haoua).
+- A result slide's "result" lists the "questions" it scores (slide "id"s), whether its result goes to the LMS ("reported"; only one result slide's does) and whether it has a Review quiz button ("review") that takes learners back through their answers.
+
+Don't change them. If a quiz needs something different, tell the author in a sentence after the JSON.
 
 ## Course settings you can't change
 
