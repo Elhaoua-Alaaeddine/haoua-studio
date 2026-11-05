@@ -6,9 +6,12 @@ import {
   PaletteIcon,
   XIcon,
 } from 'lucide-react';
+
+import { HelpMenu } from '../app/HelpMenu';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
+import type { Platform } from '../platform/platform';
 import { NewProjectDialog, type ProjectStart } from './NewProjectDialog';
 import type { RecentProject } from './recent';
 
@@ -37,6 +40,8 @@ interface HomeScreenProps {
   onOpenSample(): void;
   /** The Client profiles dialog (stage J2). */
   onOpenProfiles(): void;
+  /** For the Help menu: updates and diagnostics (ADR 0028). */
+  platform: Platform;
 }
 
 /** First screen: start a project, open one, or pick up a recent one. */
@@ -45,9 +50,12 @@ export function HomeScreen(props: HomeScreenProps) {
   const slow = useSlowBusy(busy);
   return (
     <main className="mx-auto flex h-full max-w-3xl flex-col gap-8 px-8 py-12" aria-busy={busy}>
-      <header className="flex flex-col gap-1">
-        <h1 className="font-semibold text-3xl">{t('app.name')}</h1>
-        <p className="text-muted-foreground">{t('home.tagline')}</p>
+      <header className="flex items-start gap-4">
+        <div className="flex flex-1 flex-col gap-1">
+          <h1 className="font-semibold text-3xl">{t('app.name')}</h1>
+          <p className="text-muted-foreground">{t('home.tagline')}</p>
+        </div>
+        <HelpMenu platform={props.platform} />
       </header>
 
       {/* Opening or creating takes a moment on a big project or a busy machine. */}

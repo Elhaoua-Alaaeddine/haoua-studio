@@ -17,6 +17,8 @@ haoua-packager = { version = "0.0.0", path = "../../../crates/packager" }
 haoua-sheet = { version = "0.0.0", path = "../../../crates/sheet" }
 haoua-docx = { version = "0.0.0", path = "../../../crates/docx" }
 tauri-plugin-dialog = "2.8"
+# Approved 5 Nov 2026. Windows' own TLS (schannel), and the system proxy for office networks.
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["native-tls", "system-proxy"] }
 
 [dev-dependencies]
 tempfile = "3"

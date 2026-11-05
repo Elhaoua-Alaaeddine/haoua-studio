@@ -51,3 +51,10 @@ export function DropdownMenuSeparator({
     />
   );
 }
+
+export function DropdownMenuLabel({
+  className,
+  ...props
+}: ComponentProps<typeof DropdownMenuPrimitive.Label>) {
+  return <DropdownMenuPrimitive.Label className={cn('px-2 py-1.5', className)} {...props} />;
+}

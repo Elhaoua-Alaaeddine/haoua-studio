@@ -57,6 +57,16 @@ export interface Published {
  * What the editor needs from the machine it runs on. On the desktop: the Tauri commands and
  * the Windows file dialogs. In a plain browser: everything in memory, for end-to-end tests.
  */
+export interface UpdateStatus {
+  enabled: boolean;
+  version: string;
+}
+
+export interface AvailableUpdate {
+  version: string;
+  notes: string | null;
+}
+
 export interface Platform {
   /** Reads and writes the open project. */
   readonly backend: ProjectBackend;
@@ -84,6 +94,16 @@ export interface Platform {
   importAssetBytes(bytes: Uint8Array, name: string): Promise<ImportedAsset>;
   /** An asset of the open project, by key, as bytes (stage W: copied into another project). */
   readAssetBytes(key: string): Promise<Uint8Array>;
+  /** This build's version, and whether it checks for updates (ADR 0028). */
+  updateStatus(): Promise<UpdateStatus>;
+  /** A newer version, if there is one. Rejects, saying so, when updates are off. */
+  checkForUpdate(): Promise<AvailableUpdate | null>;
+  /** Downloads and installs the newer version; Haoua Studio closes and opens it. */
+  installUpdate(): Promise<void>;
+  /** Writes a problem to the local error log (ADR 0028). Never throws. */
+  logProblem(source: string, message: string, detail?: string): void;
+  /** Version, Windows, WebView2 and the latest problems, for a bug report. */
+  diagnostics(): Promise<string>;
   /** Asks for a .haoua or .haouapkg file. Null when the author cancels. */
   pickProjectFile(): Promise<string | null>;
   /** Asks for one or more pictures. Empty when the author cancels. */

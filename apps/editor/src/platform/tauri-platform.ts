@@ -1,5 +1,5 @@
 import { newId, type SheetTable, type WordDocument } from '@haoua/schema';
-import { convertFileSrc, invoke } from '@tauri-apps/api/core';
+import { convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -17,8 +17,10 @@ import {
   openProject,
   TauriBackend,
 } from '../project/tauri-backend';
+import { invoke } from './invoke';
 import { joinPath, singleFileName } from './paths';
 import type {
+  AvailableUpdate,
   CopyProjectRequest,
   Platform,
   ProfileListing,
@@ -26,6 +28,7 @@ import type {
   Published,
   PublishRequest,
   SaveProfileRequest,
+  UpdateStatus,
 } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
@@ -118,6 +121,26 @@ export class TauriPlatform implements Platform {
     return invoke<ImportedAsset>('import_asset_bytes', bytes, {
       headers: { 'x-file-name': encodeURIComponent(name) },
     });
+  }
+
+  updateStatus(): Promise<UpdateStatus> {
+    return invoke('update_status');
+  }
+
+  checkForUpdate(): Promise<AvailableUpdate | null> {
+    return invoke('check_for_update');
+  }
+
+  installUpdate(): Promise<void> {
+    return invoke('install_update');
+  }
+
+  logProblem(source: string, message: string, detail?: string): void {
+    void invoke('log_problem', { source, message, detail: detail ?? null }).catch(() => {});
+  }
+
+  diagnostics(): Promise<string> {
+    return invoke('diagnostics');
   }
 
   async readAssetBytes(key: string): Promise<Uint8Array> {

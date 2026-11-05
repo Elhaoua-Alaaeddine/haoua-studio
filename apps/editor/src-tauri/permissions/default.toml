@@ -32,4 +32,9 @@ permissions = [
   "allow-import-client-profile-logos",
   "allow-list-recordings",
   "allow-save-text-file",
+  "allow-update-status",
+  "allow-check-for-update",
+  "allow-install-update",
+  "allow-log-problem",
+  "allow-diagnostics",
 ]

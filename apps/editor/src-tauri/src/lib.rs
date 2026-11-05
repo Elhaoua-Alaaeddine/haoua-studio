@@ -1,6 +1,7 @@
 //! Haoua Studio desktop shell. Keeps to command wiring; project IO lives in `haoua-store`
 //! and packaging in `haoua-packager`.
 
+mod diagnostics;
 mod frames;
 mod launch;
 mod outline;
@@ -11,8 +12,9 @@ mod publish;
 mod recordings;
 mod script;
 mod translation;
+mod updates;
 
-use tauri::{Runtime, Url, plugin::TauriPlugin};
+use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
     tauri::Builder::default()
@@ -32,6 +34,17 @@ pub fn run() {
             },
         )
         .manage(project::AppState::default())
+        .setup(|app| {
+            diagnostics::start(app.handle());
+            // Updates are on only when the config names where they come from (ADR 0028).
+            let enabled = updates::configured(app.config().plugins.0.get("updater"));
+            if enabled {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
+            app.manage(updates::Updates { enabled });
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             project::device_id,
             project::create_project,
@@ -60,6 +73,11 @@ pub fn run() {
             profiles::import_client_profile_logos,
             recordings::list_recordings,
             outline::save_text_file,
+            updates::update_status,
+            updates::check_for_update,
+            updates::install_update,
+            diagnostics::log_problem,
+            diagnostics::diagnostics,
         ])
         .run(tauri::generate_context!())
         .expect("Haoua Studio could not start its window");

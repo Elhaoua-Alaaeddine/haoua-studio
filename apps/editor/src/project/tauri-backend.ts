@@ -1,6 +1,6 @@
 import { newId } from '@haoua/schema';
-import { invoke } from '@tauri-apps/api/core';
 import * as Y from 'yjs';
+import { invoke } from '../platform/invoke';
 import type { ProjectBackend, ProjectContents } from './backend';
 import { decodeProjectContents } from './frames';
 import type { ProjectSession } from './session';

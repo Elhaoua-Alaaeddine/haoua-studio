@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { ErrorBoundary } from './app/ErrorBoundary';
 import { MemoryPlatform } from './platform/memory-platform';
 import type { Platform } from './platform/platform';
+import { sendProblemsTo, watchPageErrors } from './platform/problems';
 import { TauriPlatform } from './platform/tauri-platform';
 // The player's fonts and object styles: the stage draws slides exactly as courses show them.
 import '@haoua/player/fonts.css';
@@ -26,10 +27,15 @@ function choosePlatform(): Platform {
   return memory;
 }
 
+const platform = choosePlatform();
+// Problems go to the local error log, for "Copy diagnostics" (ADR 0028).
+sendProblemsTo((source, message, detail) => platform.logProblem(source, message, detail));
+watchPageErrors(window);
+
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
-      <App platform={choosePlatform()} storage={window.localStorage} />
+      <App platform={platform} storage={window.localStorage} />
     </ErrorBoundary>
   </StrictMode>,
 );

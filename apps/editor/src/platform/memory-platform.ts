@@ -5,6 +5,7 @@ import { MemoryProjectFolder } from '../project/memory-backend';
 import type { ProjectSession } from '../project/session';
 import { extension, fileName, joinPath, parentFolder, samePath, singleFileName } from './paths';
 import type {
+  AvailableUpdate,
   CopyProjectRequest,
   ImportedAsset,
   Platform,
@@ -13,6 +14,7 @@ import type {
   Published,
   PublishRequest,
   SaveProfileRequest,
+  UpdateStatus,
 } from './platform';
 
 interface MemoryProject {
@@ -162,6 +164,39 @@ export class MemoryPlatform implements Platform {
       if (bytes) files[key] = new Blob([bytes as Uint8Array<ArrayBuffer>], { type });
     }
     return files;
+  }
+
+  /** The local error log's lines, as the app would write them (ADR 0028). */
+  readonly problems: string[] = [];
+  /** Tests switch updates on and offer a version. */
+  updates: { enabled: boolean; available: AvailableUpdate | null } = {
+    enabled: false,
+    available: null,
+  };
+
+  async updateStatus(): Promise<UpdateStatus> {
+    return { enabled: this.updates.enabled, version: '0.1.0' };
+  }
+
+  async checkForUpdate(): Promise<AvailableUpdate | null> {
+    if (!this.updates.enabled) {
+      throw new Error(
+        'Updates are off in this version of Haoua Studio. Ask whoever gave you Haoua Studio for the newest installer.',
+      );
+    }
+    return this.updates.available;
+  }
+
+  async installUpdate(): Promise<void> {
+    this.problems.push('[test] install update');
+  }
+
+  logProblem(source: string, message: string, detail?: string): void {
+    this.problems.push(`[${source}] ${message}${detail ? `\n    ${detail.split('\n')[0]}` : ''}`);
+  }
+
+  async diagnostics(): Promise<string> {
+    return `Haoua Studio 0.1.0\nWindows: test\n\nRecent problems:\n${this.problems.join('\n') || 'none'}\n`;
   }
 
   async readAssetBytes(key: string): Promise<Uint8Array> {

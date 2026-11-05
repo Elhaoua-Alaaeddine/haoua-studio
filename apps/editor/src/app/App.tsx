@@ -161,6 +161,7 @@ export function App({ platform, storage }: AppProps) {
   return (
     <>
       <HomeScreen
+        platform={platform}
         recent={recent}
         busy={busy}
         error={error}

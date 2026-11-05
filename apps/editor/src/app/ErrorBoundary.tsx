@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
+import { reportProblem } from '../platform/problems';
 
 interface ErrorBoundaryState {
   error: Error | null;
@@ -21,6 +22,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, ErrorBound
 
   override componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Haoua Studio stopped drawing the editor:', error, info.componentStack);
+    reportProblem(
+      'editor stopped',
+      error.message,
+      `${error.stack ?? ''}\n${info.componentStack ?? ''}`,
+    );
   }
 
   override render(): ReactNode {

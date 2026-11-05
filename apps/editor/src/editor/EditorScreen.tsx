@@ -10,6 +10,7 @@ import {
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { HelpMenu } from '../app/HelpMenu';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
 import {
@@ -308,6 +309,7 @@ export function EditorScreen({
             <CourseSettingsDialog />
             <ShortcutsDialog />
             <PasteReportDialog />
+            <HelpMenu platform={platform} />
             <ProjectMenu
               platform={platform}
               session={session}
