@@ -143,6 +143,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Expiry on the real LMS (stage U): a learner with progress opens an expired course; the message shows in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards; note what the LMS shows for a course that never called Initialize (Moodle 4.5 and 5.3 show nothing and change only their own launch time, ADR 0025)
 - [ ] A native speaker checks the new Arabic player labels: كتم الموسيقى (Mute music), مستوى الصوت (Volume), الموضع في الشريحة (Position in the slide) and the expiry message, هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.
 - [ ] Quizzes by hand (stage V): a multiple response question and a graded checkbox slide built in the editor (each box with a Selected state), two result slides with the second reporting; review in English and Arabic with NVDA, then the Interactions report in the real LMS and SCORM Cloud for both standards
+- [ ] Install 0.1.0 on a clean Windows 11 machine and on a colleague's PC: the browser and SmartScreen warnings as `docs/guides/installing.md` describes them, a .haoua file opening by double-click, Help › Copy diagnostics, and uninstalling leaving the projects (release checklist step 7)
+- [ ] Order a code signing certificate (`docs/guides/code-signing.md`), then sign the next release
+- [ ] Decide where updates are hosted, make the update signing key, and switch updates on (`docs/guides/updates.md`); colleagues install that version by hand once
+- [ ] A colleague reviews the user guide
 - [ ] Navigation and paste by hand (stage W): a slide set to resume and one set to reset, left and revisited in a published course in both languages; Next hidden on a slide with its own button; a slide left out of the menu; then copy a slide with a recording and a picture from one real project into another, closing the first, and read the paste report; check pictures and recordings in the target's published course
 - [ ] A native speaker checks stage V's Arabic: the review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's new sentences about several right answers and Review Quiz
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
@@ -281,8 +285,8 @@ The full .story importer is dropped (user, 3 Nov): courses are rebuilt from thei
 - [ ] Performance budget: 100-slide course loads in the editor in under 3 s; player bundle size tracked in CI
 - [ ] Large assets: import of a 500 MB video does not freeze the UI
 - [ ] AI authoring guide regenerated and tested on every release (regenerated and checked against the code on every build since stage O; testing it with assistants each release is manual)
-- [ ] Installer and auto-update for the team; registers `.haoua` and `.haouapkg` (the "Open with" entry for `.story` goes with the salvage tool, in the backlog)
-- [ ] Code signing for Windows
-- [ ] Third-party notices file generated from the dependency tree (Rust and JavaScript, with the MPL-2.0 source notice), shipped with the installer
-- [ ] Crash and error logging kept local (no telemetry without consent)
-- [ ] User guide for the team, in English (Arabic later)
+- [x] Installer and auto-update for the team; registers `.haoua` and `.haouapkg` (the "Open with" entry for `.story` goes with the salvage tool, in the backlog) (rollout preparation, ADR 0028: a per-user installer; the updater is built in and off until hosting is decided, `docs/guides/updates.md`)
+- [ ] Code signing for Windows (waiting for a certificate: options and timing in `docs/guides/code-signing.md`; 0.1.0 is unsigned, with `docs/guides/installing.md` for the warnings)
+- [x] Third-party notices file generated from the dependency tree (Rust and JavaScript, with the MPL-2.0 source notice), shipped with the installer (`scripts/third-party-notices.mjs`, fonts included)
+- [x] Crash and error logging kept local (no telemetry without consent) (Help › Copy diagnostics; the log in `%LOCALAPPDATA%\com.elhaoua.studio\logs`)
+- [x] User guide for the team, in English (Arabic later) (`docs/guides/user-guide.md`, a page in each release)

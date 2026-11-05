@@ -326,7 +326,9 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 **W. Smaller items** (about 5): copy and paste between projects; per-slide navigation settings.
 
-**Phase 2 is built** (4 Nov 2026), stages Q to W. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-2-usability.md`. What comes next is proposed in `docs/proposals/after-phase-2.md` (rollout preparation, Phase 3 or stage P); **waiting for the user's review**.
+**Phase 2 is built** (4 Nov 2026), stages Q to W. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-2-usability.md`. What comes next is proposed in `docs/proposals/after-phase-2.md`; the user chose rollout preparation (5 Nov), then Phase 3 and stage P later.
+
+**Rollout preparation** (about 12 to 15, option 1 of the proposal; ADR 0028): a per-user installer that registers `.haoua` and `.haouapkg`; the updater built in and off until hosting is decided; a local error log and Copy diagnostics; generated third-party notices; the English user guide and the installing guide; unsigned until a certificate exists (`docs/guides/code-signing.md`); a first release from `pnpm release`.
 
 Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
@@ -536,3 +538,8 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The outline format and the AI guide have "navigation".
   - CI: the first Firefox test on each worker failed once more: a freshly launched Firefox took 24 s to make its first page, inside that test's 30 s. Each worker now makes and closes one page when it gets its browser (e2e/test.ts), outside any test; the first Firefox tests went from 31 s and 49 s to 6 s and 5 s. No retries.
   - Phase 2 is complete. Its usability test is `docs/verification/phase-2-usability.md`; the proposal for what comes next is `docs/proposals/after-phase-2.md` (rollout preparation recommended first).
+- **5 Nov 2026 (rollout preparation):**
+  - ADR 0027 and decision 52 are Decided. Rollout preparation is done (ADR 0028, decision 53 Proposed). The installer, the switchable updater, the error log and Help menu, the notices, the guides and `pnpm release` are in; 0.1.0 is built unsigned, with updates off.
+  - `tauri-plugin-updater` approved (user, 5 Nov); used with Windows' own TLS, so no other licence enters.
+  - CI failed on 4 Nov in three tests no code change explained. A timeline test spent its time on 55 key presses (now 15), and a headed Firefox drew its first page in over 5 s (that wait now 15 s). A blank editor page had nothing in the log, so CI now keeps a trace for any failing test.
+  - Manual steps in "Before team rollout": install 0.1.0 on a clean machine and a colleague's PC, order a certificate, decide update hosting, and a colleague's review of the user guide.

@@ -1,0 +1,171 @@
+# Haoua Studio user guide
+
+Haoua Studio builds our security-awareness courses in English and Arabic, and publishes them for the LMS as SCORM packages. If you know Storyline, most of it will feel familiar: slides, layers, triggers, states, a timeline and a player, with Arabic built in rather than added on.
+
+This guide is for version 0.1.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
+
+## 1. Projects
+
+A project is a folder with your course in it, in `Documents\Haoua Studio` unless you choose another. It saves as you work: there is no Save button to remember. Ctrl+S saves at once and shows "All changes saved".
+
+The home screen offers:
+- **New project…**, started from:
+  - the **Security-awareness starter**, with six slides in both languages;
+  - a **Blank course**;
+  - **A Word script**, a two-column English | Arabic script that Haoua turns into slides.
+- **Open…**, for a project's `.haoua` file or a single-file export (`.haouapkg`). You can also double-click either in File Explorer.
+- **Open the sample course**, to look around safely.
+- **Client profiles**, for each client's colours, logos and details (section 11).
+
+**Sharing a project.** A project folder can live in a OneDrive or SharePoint folder that syncs. Two people can work on it, one after the other or at the same time, and their changes join up. To send a project by email or keep a backup, use **Project › Export as single file…**. Opening that file makes a new project from it.
+
+## 2. The editor at a glance
+
+- **Left:** the slides, in course order. The **Course background** sits at the top (section 10).
+- **Middle:** the **stage**, the slide as learners see it, with the **Insert** bar above it.
+- **Right:**
+  - **Properties** for the selected object, or for the slide when nothing is selected;
+  - **Triggers**;
+  - **Question** or **Result** on quiz slides;
+  - **Script**, the slide's narration and on-screen text from the script.
+- **Bottom:** the slide's **Layers**, and its **Timeline**.
+- **Header:** Undo and Redo, **Preview**, **Publish**, the language switch (**EN | ع**), **Compare**, **Translations**, **Variables**, **Course settings**, Keyboard shortcuts, **Project** and **Help**.
+
+Right-click the stage, a slide or a layer for its commands. The usual Windows keys work: Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Ctrl+Z, Ctrl+Y and Delete.
+
+## 3. Two languages
+
+Every text has an English and an Arabic version.
+- **EN | ع**, or F8, switches the language you are editing and previewing. Arabic slides mirror: what is on the left in English is on the right in Arabic.
+- **Compare** shows the other language beside the stage, so you can check one against the other.
+- **Missing translations** are marked on the slide and in the slide list until both languages have the text.
+- **Translations** opens the translation table: every text of the course in two columns. Export it to Excel for a translator, then import it back.
+- **Text direction:** a paragraph can be right-to-left or left-to-right (Right or Left Ctrl+Shift), for example an English email address inside Arabic text.
+- **Numerals:** Course settings › Text chooses Western or Arabic-Indic digits for numbers the player shows, such as the score.
+
+## 4. Slides and objects
+
+**New slide** adds a blank slide after the current one (Ctrl+M). **More kinds of slide** adds a ready-made one:
+- Click to reveal, with or without "Next after every point";
+- Scrolling policy;
+- Multiple choice, Multiple response and True/false questions;
+- a Result slide.
+
+**Insert** adds:
+- a Text box, a Shape, a Button or a Hotspot;
+- a Picture…, also by dragging files in from File Explorer;
+- an Icon… or an Illustration… from the libraries;
+- a Logo, which shows the client's logo from their profile;
+- a Scrolling panel.
+
+**Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
+
+**Colours** come from the course's colour roles (Primary, Secondary, Accent…), set in Course settings › Colours or by a client profile. Change a role and everything using it changes.
+
+**States.** Buttons and shapes have states: Normal, Hover, Pressed, Selected, Visited and Disabled. Hover and pressed looks are automatic. A button that opens a layer shows a tick once it is visited.
+
+## 5. Layers and triggers
+
+**Layers** are parts of a slide shown on top of it, such as feedback, a pop-up or a reveal. **New layer** adds one. A layer can:
+- hide the others when it opens (on by default);
+- be the only part of the slide the learner can use while it shows (modal);
+- pause the slide's timeline.
+
+**Triggers** say what happens. Each reads as a sentence built from menus, for example "When the learner clicks Why button, show layer Why it matters".
+- Triggers can jump to a slide, show or hide layers and objects, change states, set variables, move objects along a path, open a web page and run the quiz.
+- **Conditions.** "Only if" adds conditions on variables or objects' states, all or any of them, such as "Next works only when every point is Visited".
+- **Variables** (header › Variables) hold values that triggers set and test, and text can show them.
+
+## 6. Timeline and animation
+
+The **Timeline** shows when each object appears and disappears. Drag the bars, or use the arrow keys, to change timing. Play the timeline on the stage with the playhead. Cue points let triggers wait for a moment in the slide.
+
+In Properties:
+- **Animations:** entrances and exits (fade, fly, float, zoom, grow, wipe, split, bounce, swivel), and motion while an object shows.
+- **Motion paths:** a line or an arc an object moves along, started on the timeline, at a cue point or by a trigger.
+- **Slide transitions:** a fade into the slide.
+
+All of them mirror for Arabic where it matters. Learners who have asked Windows for less motion see everything without movement.
+
+## 7. Scripts, recordings and captions
+
+- **Importing a script.** Import a Word script with **Project › Import script…**, or start a project from one. **Project › Save the Word template for scripts…** gives writers the template, with its markers explained on the first page. Each slide's script shows in the **Script** tab, split into segments with codes such as S04_02, and **Put on slide** places a segment's words on the slide.
+- **Recordings.** **Project › Export recording list…** gives the voice studio an Excel list with a file name for every segment. When the recordings come back, **Project › Import recordings…** places each on its slide or layer. Points tied to a segment appear as it is heard, in each language.
+- **Captions** are made from the script's own words. Learners turn them on with CC.
+
+## 8. Quizzes
+
+- **Questions:**
+  - **Multiple choice** and **True/false**: one right answer.
+  - **Multiple response**: learners tick boxes. The answer is right only with every right box ticked and no other.
+  - **Graded slides**: any slide, such as one with checkboxes or buttons, becomes a question with **Properties › Grade this slide as a question**. Its right answer is a set of conditions, and Next grades it.
+
+  The **Question** tab sets the right answer, the feedback layers, points and the reporting IDs the LMS sees.
+- **Result slides** score the questions since the result slide before them, or the ones you tick in the **Result** tab. A course can have several. Only one sends the score to the LMS: the last, unless Course settings › Quiz chooses another. Learners who fail can **Try again**, if the course allows it.
+- **Review quiz** on a result slide takes learners back through their answers. Course settings › Quiz › "Show the right answers in review" also marks the right answers they missed.
+
+## 9. Navigation and the player
+
+Players show a bar under the slide with the menu, the language switch, progress, a seekbar, volume, captions and Previous and Next. **Course settings › Player** sets the bar's options.
+- **Restricted navigation** lets learners go only to slides they have seen.
+- **The resume question** asks returning learners whether to continue.
+- **The seekbar** is read-only until a slide has played through once, unless you make it free.
+
+**Per slide.** Under **Properties › Navigation**, with nothing selected, a slide can:
+- resume as the learner left it, or reset, when they come back to it;
+- hide Previous, Next or Submit;
+- stay out of the menu.
+
+## 10. The whole course
+
+- **Course background.** Its objects show behind every slide, such as a logo and a brand bar. A slide can hide it.
+- **Course settings:**
+  - **General:** titles, default language, slide size, and the course's **last day**. After that day the course says it is no longer available, in both languages, and leaves the LMS's records alone.
+  - **Text:** fonts, text direction for each language, and numerals.
+  - **Colours:** the colour roles.
+  - **Quiz:** pass mark, retries, review, and the reported result.
+  - **Player:** the bar's options and accent colour.
+  - **Music and seekbar:** background music, which goes quieter while narration plays, and how the seekbar works.
+  - **Labels:** the player's own words, in each language.
+
+## 11. Clients
+
+- **Client profiles** hold a client's colours, logos, fonts, LMS standard and company details. To use one:
+  - **Project › Apply client profile…** rebrands the course, with a preview first and a report after;
+  - **Project › Make a copy for a client…** makes a new project for that client and leaves the original as it is.
+- **Company details** (header › Variables › Company details) are values like the client's name or the IT support email. Insert one into text like a variable, or write `{ClientName}` in a title or an answer, and each client's copy fills it in.
+
+## 12. Working with an AI assistant
+
+1. **Project › AI authoring guide…** gives the rules an assistant needs.
+2. **Project › Export as outline…** gives the course as an outline, with every slide's script.
+3. The assistant designs slides from the script's own words.
+4. **Project › Import outline…** checks its reply, builds the slides, and shows each text next to the script it came from.
+
+Paste only what your company allows into AI services it has approved.
+
+## 13. Copy and paste, also between projects
+
+Copy objects, slides or layers, open another project, and paste:
+- Pictures, recordings, the script and triggers come along.
+- Colours take the new course's colour roles.
+- Variables and company details join those of the same name.
+- A question's reporting ID changes only if the course already uses it.
+
+After the paste, a report lists anything that couldn't come along, such as a trigger that jumped to a slide the new course doesn't have.
+
+## 14. Preview and publish
+
+- **Preview** (F5 from the first slide, Shift+F5 from this one) plays the course as learners see it, in either language. Its **LMS log** shows what an LMS would receive, and **As a returning learner** tests resume.
+- **Publish…** first runs the pre-publish check, which lists missing Arabic text, missing alt text, broken triggers and more, each with a Fix link. It then makes the SCORM package:
+  - **SCORM 2004** is recommended, and reports each answer with its question text in the learner's language;
+  - **SCORM 1.2** suits LMSs that report it better.
+
+Upload the zip to the LMS as usual.
+
+## 15. When something goes wrong
+
+- **Help › Copy diagnostics** copies the version, your Windows and the latest problems Haoua met. Paste them into your message to whoever supports Haoua Studio. Nothing is sent anywhere by itself.
+- **The log** is in `%LOCALAPPDATA%\com.elhaoua.studio\logs`.
+- **Your work** is saved as you go. If Haoua closes unexpectedly, opening the project again brings back everything except, at most, the last second of typing.
+- **Help › Check for updates…** says whether a newer version is available. In this first version, updates are off: ask whoever gave you Haoua Studio for new installers.
