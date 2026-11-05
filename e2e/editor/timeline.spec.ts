@@ -52,10 +52,10 @@ test('the playhead plays the slide on the stage, and Back to editing shows every
   await timeline(page).getByRole('slider', { name: 'When “Title” shows' }).focus();
   await page.keyboard.press('Shift+ArrowRight');
   await page.keyboard.press('Shift+ArrowRight');
-  // A long timeline, so a busy machine can't reach its end, which stops playing, before the
-  // test pauses it.
+  // A 20-second timeline, so a busy machine can't reach its end, which stops playing, before
+  // the test pauses it. Each press is an edit: 55 of them once used up the test's time in CI.
   await timeline(page).getByRole('slider', { name: 'End of the timeline' }).focus();
-  for (let second = 0; second < 55; second++) await page.keyboard.press('Shift+ArrowRight');
+  for (let second = 0; second < 15; second++) await page.keyboard.press('Shift+ArrowRight');
   const stageTitle = page.locator('.haoua-editor-stage [data-object-id]').first();
   await timeline(page).getByRole('button', { name: 'Play the timeline on the stage' }).click();
   await expect(timeline(page).getByRole('status')).not.toHaveText(/^0\.0 s of/);

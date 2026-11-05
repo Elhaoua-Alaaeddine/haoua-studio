@@ -18,7 +18,9 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   // Builds the player bundle and packages the sample course for the LMS tests.
   globalSetup: './scripts/e2e-global-setup.mjs',
-  use: { baseURL: PLAYER_DEV },
+  // In CI, a failing test keeps its trace, so a failure that doesn't happen here can still be
+  // explained (a blank editor page, once, 4 Nov).
+  use: { baseURL: PLAYER_DEV, ...(process.env.CI ? { trace: 'retain-on-failure' as const } : {}) },
   webServer: [
     {
       // The player's dev page plays the golden sample course (packages/player/dev).

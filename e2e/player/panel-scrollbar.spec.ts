@@ -36,8 +36,11 @@ test('the scroll bar is on the right in English and on the left in Arabic', asyn
   }
   const measure = async (language: 'en' | 'ar') => {
     await page.goto(`/dev/index.html?slide=2&lang=${language}`);
-    // The panel has something to scroll once its text shows, a timer tick after the slide.
-    await expect(page.locator(`[data-object-id="${PANEL}"] .haoua-text`)).toBeVisible();
+    // The panel has something to scroll once its text shows, a timer tick after the slide. A
+    // headed Firefox of its own draws its first page slowly in CI (over 5 s, 4 Nov).
+    await expect(page.locator(`[data-object-id="${PANEL}"] .haoua-text`)).toBeVisible({
+      timeout: 15_000,
+    });
     return page.locator(`[data-object-id="${PANEL}"]`).evaluate((node) => {
       const element = node as HTMLElement;
       const style = getComputedStyle(element);
