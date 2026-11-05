@@ -1,7 +1,7 @@
 # 0027. Per-slide navigation, and copy and paste between projects
 
 Date: 2026-11-04
-Status: Proposed
+Status: Decided (user, 5 Nov 2026)
 
 ## Context
 
