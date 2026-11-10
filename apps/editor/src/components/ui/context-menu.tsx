@@ -4,9 +4,12 @@ import { cn } from '../../lib/utils';
 
 /**
  * shadcn/ui context menu: opens on right-click, Shift+F10 or the Menu key; arrow keys move,
- * Enter picks, Escape closes and focus goes back.
+ * Enter picks, Escape closes and focus goes back. Not modal (stage X), as the dropdown menu
+ * isn't: a modal menu hides the rest of the window with aria-hidden while leaving it focusable.
  */
-export const ContextMenu = ContextMenuPrimitive.Root;
+export function ContextMenu(props: ComponentProps<typeof ContextMenuPrimitive.Root>) {
+  return <ContextMenuPrimitive.Root modal={false} {...props} />;
+}
 export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 
 export function ContextMenuContent({

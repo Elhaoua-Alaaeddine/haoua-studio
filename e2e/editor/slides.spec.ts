@@ -23,7 +23,8 @@ async function openSample(page: Page) {
 
 const names = (page: Page) =>
   slideOptions(page).evaluateAll((options) =>
-    options.map((option) => option.getAttribute('aria-label')),
+    // Their names: the content screen readers read, number and title (WCAG 2.5.3).
+    options.map((option) => option.querySelector('.sr-only')?.textContent ?? null),
   );
 
 test('shows every slide with its number, title and a picture of it', async ({ page }) => {

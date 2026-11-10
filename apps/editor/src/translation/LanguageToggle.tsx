@@ -25,7 +25,10 @@ export function LanguageToggle({ language, onChange }: LanguageToggleProps) {
           type="button"
           lang={option}
           aria-pressed={language === option}
-          aria-label={t('language.edit', { language: t(LANGUAGE_NAMES[option]) })}
+          aria-label={t('language.editNamed', {
+            short: OWN_NAME[option],
+            language: t(LANGUAGE_NAMES[option]),
+          })}
           title={t('language.editHint', { language: t(LANGUAGE_NAMES[option]) })}
           onClick={() => onChange(option)}
           className={cn(

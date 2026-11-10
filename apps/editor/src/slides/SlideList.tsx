@@ -431,7 +431,6 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
       {...listeners}
       role="option"
       aria-selected={selected}
-      aria-label={name}
       tabIndex={selected ? 0 : -1}
       onClick={onSelect}
       onFocus={onSelect}
@@ -446,7 +445,12 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
         isDragging && 'z-10 opacity-80 shadow-lg',
       )}
     >
-      <span className="w-5 shrink-0 pt-0.5 text-end text-muted-foreground text-xs tabular-nums">
+      {/* Named by its content, which holds the visible number and title (WCAG 2.5.3). */}
+      <span className="sr-only">{name}</span>
+      <span
+        aria-hidden="true"
+        className="w-5 shrink-0 pt-0.5 text-end text-muted-foreground text-xs tabular-nums"
+      >
         {index + 1}
       </span>
       <div className="flex min-w-0 flex-col gap-1">
@@ -458,12 +462,13 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
           assetUrl={assetUrl}
         />
         <span className="flex items-center gap-1">
-          <span dir="auto" className="truncate text-xs">
+          <span aria-hidden="true" dir="auto" className="truncate text-xs">
             {title || t('slides.untitled')}
           </span>
           {needs.map((missing) => (
             <span
               key={missing}
+              aria-hidden="true"
               title={needsText}
               data-needs={missing}
               className="shrink-0 rounded-sm bg-warning/15 px-1 font-semibold text-[10px] text-warning"

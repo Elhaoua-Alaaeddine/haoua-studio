@@ -17,6 +17,7 @@ const log = (page: Page) => page.getByRole('complementary', { name: 'LMS log' })
 async function newSlide(page: Page, kind: string) {
   await page.getByRole('button', { name: 'More kinds of slide' }).click();
   await page.getByRole('menuitem', { name: kind }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
 }
 
 /** Types into a field and leaves it, which is when the editor saves it. */

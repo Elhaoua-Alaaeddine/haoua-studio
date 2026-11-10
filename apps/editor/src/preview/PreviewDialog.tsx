@@ -195,7 +195,8 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                       type="button"
                       lang={option}
                       aria-pressed={language === option}
-                      aria-label={t('preview.startInLanguage', {
+                      aria-label={t('preview.startInNamed', {
+                        short: OWN_NAME[option],
                         language: t(LANGUAGE_NAMES[option]),
                       })}
                       title={t('preview.startInLanguage', { language: t(LANGUAGE_NAMES[option]) })}

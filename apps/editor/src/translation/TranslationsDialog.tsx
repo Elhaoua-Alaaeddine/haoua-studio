@@ -279,10 +279,13 @@ function TableRow({
             <button
               type="button"
               className="w-full rounded-md px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
-              aria-label={`${t('translations.editOnSlide', { language: t(LANGUAGE_NAMES[language]) })}: ${where}`}
               onClick={() => onShow(row, language)}
             >
               <RichPreview rich={row.value[language]} language={language} />
+              {/* After the text it shows (WCAG 2.5.3), what the button does. */}
+              <span className="sr-only">
+                {`: ${t('translations.editOnSlide', { language: t(LANGUAGE_NAMES[language]) })}: ${where}`}
+              </span>
             </button>
           ) : (
             <PlainCell row={row} language={language} label={where} />

@@ -351,7 +351,8 @@ function LayerRow({ layer, base, picked, renaming, onPick, onRename }: LayerRowP
       <span dir="auto" className="truncate">
         {name}
       </span>
-      <span className="shrink-0 text-muted-foreground text-xs tabular-nums">{count}</span>
+      {/* The space keeps the count a word of its own, as the label has it (WCAG 2.5.3). */}
+      <span className="shrink-0 text-muted-foreground text-xs tabular-nums">{` ${count}`}</span>
     </div>
   );
 }

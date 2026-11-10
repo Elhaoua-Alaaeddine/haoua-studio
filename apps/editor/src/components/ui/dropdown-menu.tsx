@@ -2,8 +2,14 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/utils';
 
-/** shadcn/ui dropdown menu: arrow keys move, Enter picks, Escape closes, focus comes back. */
-export const DropdownMenu = DropdownMenuPrimitive.Root;
+/**
+ * shadcn/ui dropdown menu: arrow keys move, Enter picks, Escape closes, focus comes back.
+ * Not modal (stage X): a modal menu hides the rest of the window with aria-hidden while
+ * leaving it focusable (WCAG 4.1.2), and a menu needs neither, as focus is already in it.
+ */
+export function DropdownMenu(props: ComponentProps<typeof DropdownMenuPrimitive.Root>) {
+  return <DropdownMenuPrimitive.Root modal={false} {...props} />;
+}
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
 export function DropdownMenuContent({

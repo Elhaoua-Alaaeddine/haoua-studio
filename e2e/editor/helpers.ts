@@ -76,6 +76,8 @@ export async function addPicture(
 
 /** Closes the open project from the header's Project menu, back to the home screen. */
 export async function closeProject(page: Page): Promise<void> {
+  // Menus aren't modal (stage X): a menu still closing would swallow the click.
+  await expect(page.getByRole('menu')).toHaveCount(0);
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Close project' }).click();
 }

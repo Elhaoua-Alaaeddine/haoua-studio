@@ -65,7 +65,7 @@ test('text typed in one language is flagged until the other has it too', async (
   await page.keyboard.press('Escape');
 
   const slide = page.getByRole('option', { name: /^Slide 2:/ });
-  await expect(slide).toHaveAttribute('aria-label', /needs Arabic$/);
+  await expect(slide).toHaveAccessibleName(/needs Arabic$/);
   await expect(slide.locator('[data-needs="ar"]')).toHaveText('AR');
   // Editing English, nothing is missing in English.
   await expect(page.locator('[data-gap]')).toHaveCount(0);

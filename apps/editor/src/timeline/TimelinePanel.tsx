@@ -606,40 +606,41 @@ export function TimelinePanel() {
                         style={{ width: Math.min(px(exit.durationMs), px(end - startMs)) }}
                       />
                     )}
-                    {(['start', 'end'] as const).map((edge) => (
-                      <span
-                        key={edge}
-                        role="slider"
-                        tabIndex={0}
-                        aria-label={t(
-                          edge === 'start' ? 'timeline.appears' : 'timeline.disappears',
-                          { name: object.name },
-                        )}
-                        aria-valuemin={0}
-                        aria-valuemax={durationMs}
-                        aria-valuenow={edge === 'start' ? startMs : end}
-                        aria-valuetext={edge === 'start' ? seconds(startMs) : until}
-                        className={cn(
-                          'absolute inset-y-0 w-1.5 cursor-ew-resize bg-primary outline-none focus-visible:ring-2',
-                          edge === 'start' ? 'start-0' : 'end-0',
-                        )}
-                        onKeyDown={(event) => {
-                          event.stopPropagation();
-                          keyBar(object, edge)(event);
-                        }}
-                        onPointerDown={(event) =>
-                          begin(event, {
-                            kind: edge,
-                            objectId: object.id,
-                            x: event.clientX,
-                            startMs,
-                            endMs: end,
-                            open: endMs === null,
-                          })
-                        }
-                      />
-                    ))}
                   </div>
+                  {/* The bar's ends, beside it rather than inside: each its own 24 px target. */}
+                  {(['start', 'end'] as const).map((edge) => (
+                    <span
+                      key={edge}
+                      role="slider"
+                      tabIndex={0}
+                      aria-label={t(edge === 'start' ? 'timeline.appears' : 'timeline.disappears', {
+                        name: object.name,
+                      })}
+                      aria-valuemin={0}
+                      aria-valuemax={durationMs}
+                      aria-valuenow={edge === 'start' ? startMs : end}
+                      aria-valuetext={edge === 'start' ? seconds(startMs) : until}
+                      className="absolute top-0.5 bottom-0.5 flex w-6 cursor-ew-resize justify-center rounded-sm outline-none ring-primary focus-visible:ring-2"
+                      // Within the row, so no part hides under the names beside it.
+                      style={{ left: Math.max(0, px(edge === 'start' ? startMs : end) - 12) }}
+                      onKeyDown={(event) => {
+                        event.stopPropagation();
+                        keyBar(object, edge)(event);
+                      }}
+                      onPointerDown={(event) =>
+                        begin(event, {
+                          kind: edge,
+                          objectId: object.id,
+                          x: event.clientX,
+                          startMs,
+                          endMs: end,
+                          open: endMs === null,
+                        })
+                      }
+                    >
+                      <span aria-hidden="true" className="h-full w-1.5 rounded-sm bg-primary" />
+                    </span>
+                  ))}
                   {moves.map(({ path, atMs }) => (
                     <span
                       key={`${path.id}-${atMs}`}

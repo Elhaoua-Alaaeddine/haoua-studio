@@ -16,7 +16,7 @@ async function openSlide(page: Page, title: string) {
   await openEditor(page, { firstLaunch: true });
   // By the slide's name: thumbnails show slide text too.
   await slides(page)
-    .and(page.locator(`[aria-label*=": ${title}"]`))
+    .filter({ has: page.locator('.sr-only', { hasText: `: ${title}` }) })
     .click();
 }
 
