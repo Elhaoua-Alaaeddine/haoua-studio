@@ -17,7 +17,7 @@ import {
 import { type LmsAdapter, matchLanguage } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { icon } from './chrome/icons';
-import { label } from './chrome/labels';
+import { chromeNumber, label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { fitStage } from './render/fit';
 import { clearMotion, playMotion } from './render/motion';
@@ -144,6 +144,10 @@ export class Player {
   private captionLines: string[] | null = null;
   private captionLayer: string | null = null;
   private readonly captionBox = document.createElement('div');
+  /** Says the slide's number and title when the slide changes (stage X): a polite live region. */
+  private readonly announcer = document.createElement('div');
+  /** What had focus when each layer was shown: focus goes back there when it closes (stage X). */
+  private readonly openers = new Map<string, HTMLElement>();
   /** Hover and pressed, by object, from the learner's pointer and keys (stage Q). */
   private readonly passing = new Map<string, PassingState>();
   private unwatch: Array<() => void> = [];
@@ -216,6 +220,8 @@ export class Player {
     this.captionBox.className = 'haoua-captions';
     this.captionBox.setAttribute('aria-hidden', 'true');
     this.captionBox.hidden = !this.state.captions;
+    this.announcer.className = 'haoua-visually-hidden haoua-announcer';
+    this.announcer.setAttribute('role', 'status');
     this.stage.addEventListener('click', this.onStageClick);
     this.stage.addEventListener('keydown', this.onStageKey);
     root.addEventListener('keydown', this.onFeedbackTab);
@@ -234,6 +240,8 @@ export class Player {
     window.addEventListener('resize', this.onResize);
     this.render();
     if (options.chrome ?? true) this.chrome = new Chrome(this, root);
+    // Last, after the bar: it is heard, never seen.
+    root.append(this.announcer);
 
     const saved = launch?.saved;
     if (saved && this.chrome && course.settings.player.resumePrompt) {
@@ -418,7 +426,9 @@ export class Player {
     if (next === previous) return;
     if (next.slideIndex !== previous.slideIndex) this.rememberTimelines();
     this.state = next;
+    const closed: string[] = [];
     if (next.slideIndex !== previous.slideIndex) {
+      this.openers.clear();
       // A slide that resumes (stage W) carries on where its timelines were.
       const slide = this.course.slides[next.slideIndex];
       const from = slide?.revisit === 'resume' ? this.timelineMemory.get(slide.id) : undefined;
@@ -429,11 +439,16 @@ export class Player {
       this.render(from);
     } else {
       // A layer shown starts its own timeline; a layer hidden stops it.
+      const active = focusedElement();
       for (const id of next.visibleLayers) {
-        if (!previous.visibleLayers.includes(id)) this.startTimeline(id);
+        if (previous.visibleLayers.includes(id)) continue;
+        this.startTimeline(id);
+        if (active) this.openers.set(id, active);
       }
       for (const id of previous.visibleLayers) {
-        if (!next.visibleLayers.includes(id)) this.stopTimeline(id);
+        if (next.visibleLayers.includes(id)) continue;
+        this.stopTimeline(id);
+        closed.push(id);
       }
       this.syncPause();
       this.syncVisibility();
@@ -443,6 +458,53 @@ export class Player {
     }
     if (this.started) this.lms?.save(next, previous);
     for (const listener of this.listeners) listener(next);
+    // Focus last, once the bar has caught up: a button it hid or disabled has lost focus.
+    if (!this.started) return;
+    if (next.slideIndex !== previous.slideIndex) {
+      this.announceSlide();
+      if (focusLost()) this.focusSlide();
+    }
+    for (const id of closed) this.returnFocus(id);
+  }
+
+  /** "Slide 3 of 5: Title", in the learner's language, for screen readers (stage X). */
+  private announceSlide(): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    if (!slide) return;
+    const { language } = this.state;
+    const number = (value: number) => chromeNumber(this.course, language, value);
+    const position = label(this.course, language, 'slideOf', {
+      current: number(this.state.slideIndex + 1),
+      total: number(this.course.slides.length),
+    });
+    const title = (slide.title[language] || slide.title.en).trim();
+    this.announcer.textContent = title ? `${position}: ${title}` : position;
+  }
+
+  /**
+   * Focus goes to the slide itself when the control that had it is gone, so the next Tab starts
+   * at the slide's first control rather than at the top of the page (stage X).
+   */
+  private focusSlide(): void {
+    const slide = this.view?.element;
+    if (!slide || !document.hasFocus()) return;
+    slide.tabIndex = -1;
+    slide.focus({ preventScroll: true });
+  }
+
+  /**
+   * A layer that closed with focus inside it hands focus back to the control that opened it,
+   * or to the slide when that control is gone, hidden or disabled (stage X).
+   */
+  private returnFocus(layerId: string): void {
+    const opener = this.openers.get(layerId);
+    this.openers.delete(layerId);
+    const layer = this.view?.layers.get(layerId);
+    const active = document.activeElement;
+    const inside = !!layer && !!active && layer.contains(active);
+    if (!inside && !focusLost()) return;
+    if (opener && usable(opener) && document.hasFocus()) opener.focus({ preventScroll: true });
+    else this.focusSlide();
   }
 
   private apply(effect: Effect): void {
@@ -1245,4 +1307,25 @@ export class Player {
       target.click();
     }
   };
+}
+
+/** The element with focus, when it is an element of the page rather than the page itself. */
+function focusedElement(): HTMLElement | null {
+  const active = document.activeElement;
+  return active instanceof HTMLElement && active !== document.body ? active : null;
+}
+
+/** A control focus can go to: still on the page, shown, enabled and not inert. */
+function usable(element: HTMLElement): boolean {
+  return (
+    element.isConnected &&
+    !element.closest('[hidden], [inert]') &&
+    !(element as HTMLButtonElement).disabled
+  );
+}
+
+/** Focus is on nothing useful: the page itself, or a control that went away or was disabled. */
+function focusLost(): boolean {
+  const active = focusedElement();
+  return !active || !usable(active);
 }

@@ -39,10 +39,13 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
         ? new Scorm12Adapter(findScorm12Api(window))
         : undefined;
   const player = new Player(root, course, lms ? { lms } : {});
-  // Keep <html lang dir> in step, for screen readers and form controls.
+  // Keep <html lang dir> and the page title in step, for screen readers and form controls.
   const syncDocument = () => {
-    document.documentElement.lang = player.currentLanguage;
-    document.documentElement.dir = course.settings.textDirection[player.currentLanguage];
+    const language = player.currentLanguage;
+    document.documentElement.lang = language;
+    document.documentElement.dir = course.settings.textDirection[language];
+    const title = course.title[language]?.trim() || course.title.en.trim();
+    if (title) document.title = title;
   };
   syncDocument();
   player.subscribe(syncDocument);

@@ -131,11 +131,14 @@ ol.haoua-list {
   --haoua-slide-from: 100%;
 }
 
+/* One row at normal widths; in a narrow window (or zoomed in) the bar wraps onto more rows
+   rather than scrolling sideways (WCAG 1.4.10, stage X). */
 .haoua-bar {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   min-block-size: 56px;
   padding-block: 8px;
   padding-inline: 16px;
@@ -206,6 +209,7 @@ ol.haoua-list {
 /* Reserved for the seekbar, captions, volume and music-mute controls. */
 .haoua-bar-media {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -489,6 +493,12 @@ fieldset.haoua-object {
   block-size: 22px;
   margin: 0;
   accent-color: var(--haoua-accent);
+}
+
+/* Focus moved to the slide (stage X) is for screen readers and the next Tab, not a ring around
+   the whole slide; its controls keep their own rings. */
+.haoua-slide:focus {
+  outline: none;
 }
 
 .haoua-visually-hidden {

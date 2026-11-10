@@ -78,3 +78,18 @@ test('without reduced motion the menu slides in', async ({ page }) => {
     .evaluate((menu) => getComputedStyle(menu).transitionDuration);
   expect(duration.split(',').some((part) => Number.parseFloat(part) > 0)).toBe(true);
 });
+
+test('at 320 px wide, as at 400% zoom, nothing scrolls sideways (WCAG 1.4.10)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  for (const language of ['en', 'ar']) {
+    await ready(page, `/dev/index.html?slide=2&lang=${language}`);
+    const widths = await page.evaluate(() => ({
+      page: document.documentElement.scrollWidth,
+      bar: (document.querySelector('.haoua-bar') as HTMLElement).scrollWidth,
+    }));
+    expect(widths.page).toBeLessThanOrEqual(320);
+    expect(widths.bar).toBeLessThanOrEqual(320);
+  }
+});
