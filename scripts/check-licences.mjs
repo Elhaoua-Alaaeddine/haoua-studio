@@ -22,11 +22,37 @@ const run = (command, args) =>
 
 const rust = process.argv.includes('--rust');
 
-// JavaScript: every installed package of every workspace project.
+// JavaScript: every installed package of every workspace project, test tools included.
 const listing = rust ? {} : JSON.parse(run('pnpm', ['licenses', 'list', '--json', '-r']) || '{}');
 for (const [licence, packages] of Object.entries(listing)) {
   for (const { name } of packages) {
-    if (!editorAllows(name, licence)) problems.push(`npm package ${name} is ${licence}`);
+    if (!editorAllows(name, licence, { tests: true })) {
+      problems.push(`npm package ${name} is ${licence}`);
+    }
+  }
+}
+
+// What the editor and the player ship: their run-time dependencies, where the test-only
+// exceptions (axe-core) don't apply (user, 10 Nov 2026).
+const shipped = rust
+  ? {}
+  : JSON.parse(
+      run('pnpm', [
+        'licenses',
+        'list',
+        '--json',
+        '--prod',
+        '--filter',
+        '@haoua/editor...',
+        '--filter',
+        '@haoua/player...',
+      ]) || '{}',
+    );
+for (const [licence, packages] of Object.entries(shipped)) {
+  for (const { name } of packages) {
+    if (!editorAllows(name, licence)) {
+      problems.push(`npm package ${name} is ${licence}, and the editor or the player ships it`);
+    }
   }
 }
 

@@ -29,6 +29,13 @@ export const NAMED_EXCEPTIONS = [
 ];
 
 /**
+ * Licences approved for test tools only (user, 10 Nov 2026): axe-core checks pages for
+ * accessibility problems in the end-to-end tests. Never in the editor's or the player's
+ * shipped code; check-licences.mjs checks their run-time dependencies without these.
+ */
+export const TEST_ONLY_EXCEPTIONS = [{ licence: 'MPL-2.0', packages: /^axe-core$/ }];
+
+/**
  * Whether an SPDX expression can be used under licences `isAllowed` accepts: one side of an
  * OR, both sides of an AND. "A/B" is the old way of writing "A OR B"; an exception (WITH)
  * keeps the licence it adds to.
@@ -66,12 +73,16 @@ export function allowedBy(expression, isAllowed) {
   return tokens.length > 0 && either() && at === tokens.length;
 }
 
-/** Whether a package outside the player may be used under `expression`. */
-export function editorAllows(name, expression) {
+/**
+ * Whether a package outside the player may be used under `expression`; with `tests`, in
+ * test tools, where the test-only exceptions apply too.
+ */
+export function editorAllows(name, expression, { tests = false } = {}) {
+  const exceptions = tests ? [...NAMED_EXCEPTIONS, ...TEST_ONLY_EXCEPTIONS] : NAMED_EXCEPTIONS;
   return allowedBy(
     expression,
     (licence) =>
       EDITOR_LICENCES.has(licence) ||
-      NAMED_EXCEPTIONS.some((e) => e.licence === licence && e.packages.test(name)),
+      exceptions.some((e) => e.licence === licence && e.packages.test(name)),
   );
 }

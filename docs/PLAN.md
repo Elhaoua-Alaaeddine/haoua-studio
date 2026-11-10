@@ -332,6 +332,16 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
+**Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
+
+**X. Accessibility: audit, fixes, focus and names** (about 9): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing.
+
+**Y. Video with captions** (about 8): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
+
+**Z. The FFmpeg sidecar** (about 6): a pinned LGPL FFmpeg beside the app; probing, converting to H.264/AAC with Windows' own encoder, loudness normalisation; progress; licence and source in the notices.
+
+**AA. Emphasis animations** (about 3): emphasis on an object, started on the timeline, at a cue point or by a trigger; still under reduced motion.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -543,3 +553,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - `tauri-plugin-updater` approved (user, 5 Nov); used with Windows' own TLS, so no other licence enters.
   - CI failed on 4 Nov in three tests no code change explained. A timeline test spent its time on 55 key presses (now 15), and a headed Firefox drew its first page in over 5 s (that wait now 15 s). A blank editor page had nothing in the log, so CI now keeps a trace for any failing test.
   - Manual steps in "Before team rollout": install 0.1.0 on a clean machine and a colleague's PC, order a certificate, decide update hosting, and a colleague's review of the user guide.
+- **10 Nov 2026 (Phase 3 proposed):**
+  - ADR 0028 and decision 53 are Decided; "Haoua Studio" stays publisher and copyright holder. The certificate and Cloudflare R2 for updates stay in "Before team rollout".
+  - Phase 3 proposed in `docs/proposals/phase-3.md`: X accessibility, Y video with captions, Z FFmpeg, AA emphasis. FFmpeg (LGPL sidecar) and axe-core (test-only, MPL-2.0) approved.
