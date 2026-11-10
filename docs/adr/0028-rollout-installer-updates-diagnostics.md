@@ -1,7 +1,7 @@
 # 0028. Rollout: installer, updates, error log, notices and releases
 
 Date: 2026-11-05
-Status: Proposed
+Status: Decided (user, 10 Nov 2026: "Haoua Studio" stays publisher and copyright holder)
 
 ## Context
 
