@@ -334,7 +334,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
-**X. Accessibility: audit, fixes, focus and names** (about 9): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing.
+**X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Two review findings (no pause, zoom) wait for the user's choice.
 
 **Y. Video with captions** (about 8): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
 
@@ -556,3 +556,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **10 Nov 2026 (Phase 3 proposed):**
   - ADR 0028 and decision 53 are Decided; "Haoua Studio" stays publisher and copyright holder. The certificate and Cloudflare R2 for updates stay in "Before team rollout".
   - Phase 3 proposed in `docs/proposals/phase-3.md`: X accessibility, Y video with captions, Z FFmpeg, AA emphasis. FFmpeg (LGPL sidecar) and axe-core (test-only, MPL-2.0) approved.
+- **10 Nov 2026 (stage X):**
+  - axe-core checks the player (the sample in both languages, three browsers, layers, feedback, results, panels) and the editor's screens on every push. The player had nothing to fix; the editor's label-in-name, nested-interactive, target-size and hidden-but-focusable problems are fixed. Menus are no longer modal.
+  - The player announces each new slide, keeps or moves focus on slide change, returns it when a layer closes, titles the page in the learner's language, and wraps its bar in narrow windows (it scrolled sideways at 320 px).
+  - Properties warns about low contrast while editing, with the pre-publish check's measure.
+  - `docs/verification/wcag-2.2.md` reviews every A and AA criterion. Open, for the user: no pause control (2.2.1, 2.2.2) and zoom not enlarging the slide (1.4.4). ADR 0029, decision 54 Proposed.
+  - Manual steps in "Before team rollout": screen-reader passes with NVDA and VoiceOver in both languages, and a review of the WCAG document with 200% and 400% zoom.
