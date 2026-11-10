@@ -186,3 +186,18 @@ test('a slide’s navigation: revisit, hidden buttons and the menu, seen in the 
     player.locator('.haoua-menu-item', { hasText: 'Three warning signs' }),
   ).toBeVisible();
 });
+
+test('text too pale for what is behind it is said while editing, and goes once fixed', async ({
+  page,
+}) => {
+  await openSlide(page, /^Slide 2:/);
+  await selectAt(page, 300, 250);
+  const warning = panel(page).locator('[data-contrast-warning]');
+  await expect(warning).toHaveCount(0);
+  await panel(page).getByLabel('Text colour: another colour').fill('#cccccc');
+  // The same measure as the pre-publish check: #CCCCCC on the white slide is 1.6:1.
+  await expect(warning).toContainText('1.6:1');
+  await expect(warning).toContainText('4.5:1');
+  await panel(page).getByLabel('Text colour: another colour').fill('#333333');
+  await expect(warning).toHaveCount(0);
+});

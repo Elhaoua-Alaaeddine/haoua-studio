@@ -238,6 +238,7 @@
   "props.opacity": "Opacity",
   "props.textSize": "Text size",
   "props.textColor": "Text colour",
+  "props.lowContrast": "Hard to read: this text has {ratio} contrast with what is behind it. Text needs at least {minimum}. Change its colour or its background.",
   "props.none": "None",
   "colours.primary": "Primary",
   "colours.secondary": "Secondary",

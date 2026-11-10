@@ -3,8 +3,10 @@ import {
   type CourseObject,
   LANGUAGES,
   type Language,
+  MIN_CONTRAST,
   type Rect,
   resolveGeometry,
+  type Slide,
 } from '@haoua/course-format';
 import {
   applyLayout,
@@ -12,7 +14,9 @@ import {
   LAYOUTS,
   type ObjectAddress,
   readSlideLayout,
+  textContrasts,
 } from '@haoua/schema';
+import { TriangleAlertIcon } from 'lucide-react';
 import { useId } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
@@ -81,6 +85,7 @@ export function PropertiesPanel() {
       {selected.length === 1 && selected[0] && (
         <ObjectProperties
           key={selected[0].id}
+          slide={slide}
           object={selected[0]}
           address={{ slideId: slide.id, layerId: layer.id, objectId: selected[0].id }}
         />
@@ -243,7 +248,13 @@ function SlideLayoutField({ slideId }: { slideId: string }) {
   );
 }
 
-function ObjectProperties({ object, address }: { object: CourseObject; address: ObjectAddress }) {
+interface ObjectPropertiesProps {
+  slide: Slide;
+  object: CourseObject;
+  address: ObjectAddress;
+}
+
+function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
   const { course, language, commit } = useEditor();
   const decorativeHelp = useId();
   const tabHelp = useId();
@@ -410,6 +421,7 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
                     onCommit={(color) => setStyle({ text: { color: color ?? style.text.color } })}
                   />
                 </div>
+                <ContrastWarning slide={slide} objectId={object.id} />
               </>
             )}
           </div>
@@ -491,6 +503,29 @@ function ObjectProperties({ object, address }: { object: CourseObject; address: 
  * Which scrolling panel on the layer the object sits in (stage S), when the layer has any. Its
  * place on the slide stays where it is; the panel then clips and scrolls it.
  */
+/**
+ * Low contrast said while editing (stage X), not only at publishing: the same measure as the
+ * pre-publish check, so the two always agree. Text over a picture can't be measured.
+ */
+function ContrastWarning({ slide, objectId }: { slide: Slide; objectId: string }) {
+  const found = textContrasts(slide).get(objectId);
+  if (!found || found.ratio >= MIN_CONTRAST) return null;
+  return (
+    <p
+      data-contrast-warning
+      className="col-span-2 flex gap-1.5 rounded-md border border-amber-600/40 bg-amber-50 p-2 text-amber-950 text-xs dark:bg-amber-950/40 dark:text-amber-100"
+    >
+      <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+      <span>
+        {t('props.lowContrast', {
+          ratio: `${found.ratio.toFixed(1)}:1`,
+          minimum: `${MIN_CONTRAST}:1`,
+        })}
+      </span>
+    </p>
+  );
+}
+
 function PanelField({ object, address }: { object: CourseObject; address: ObjectAddress }) {
   const { current, course, commit } = useEditor();
   const id = useId();

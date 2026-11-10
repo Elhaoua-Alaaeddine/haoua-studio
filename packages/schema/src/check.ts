@@ -404,15 +404,24 @@ function textColours(object: CourseObject): string[] {
   return [...colours];
 }
 
+/** A text box's lowest contrast: its least readable text colour against what it sits on. */
+export interface TextContrast {
+  layerId: string;
+  /** The ratio, 1 to 21. */
+  ratio: number;
+  text: string;
+  background: string;
+}
+
 /**
- * Text with less than 4.5:1 contrast against what it sits on (user, 22 Oct 2026): its own
- * fill, else the topmost filled object under its centre on its layer or the base layer, else
- * the white slide. A picture underneath can't be measured, so that text is passed over. A
- * warning with a Fix link, never a block, and colours are never changed automatically.
+ * Each text box's contrast against what it sits on: its own fill, else the topmost filled
+ * object under its centre on its layer or the base layer, else the white slide. A picture
+ * underneath can't be measured, so that text is left out. Keyed by object ID. The pre-publish
+ * check and the Properties panel (stage X) both use it.
  */
-function contrastIssues(slide: Slide): Issue[] {
-  const issues: Issue[] = [];
-  const check = (layer: Layer, below: CourseObject[]) => {
+export function textContrasts(slide: Slide): Map<string, TextContrast> {
+  const found = new Map<string, TextContrast>();
+  const measure = (layer: Layer, below: CourseObject[]) => {
     layer.objects.forEach((object, index) => {
       const colours = textColours(object);
       if (!colours.length) return;
@@ -436,20 +445,37 @@ function contrastIssues(slide: Slide): Issue[] {
       const worst = colours.reduce((low, colour) =>
         contrastRatio(colour, behind) < contrastRatio(low, behind) ? colour : low,
       );
-      if (contrastRatio(worst, behind) < MIN_CONTRAST) {
-        issues.push({
-          severity: 'warning',
-          code: 'lowContrast',
-          slideId: slide.id,
-          layerId: layer.id,
-          objectId: object.id,
-          detail: ratio(worst, behind),
-        });
-      }
+      found.set(object.id, {
+        layerId: layer.id,
+        ratio: contrastRatio(worst, behind),
+        text: worst,
+        background: behind,
+      });
     });
   };
-  check(slide.base, []);
-  for (const layer of slide.layers) check(layer, slide.base.objects);
+  measure(slide.base, []);
+  for (const layer of slide.layers) measure(layer, slide.base.objects);
+  return found;
+}
+
+/**
+ * Text with less than 4.5:1 contrast against what it sits on (user, 22 Oct 2026). A warning
+ * with a Fix link, never a block, and colours are never changed automatically.
+ */
+function contrastIssues(slide: Slide): Issue[] {
+  const issues: Issue[] = [];
+  for (const [objectId, found] of textContrasts(slide)) {
+    if (found.ratio < MIN_CONTRAST) {
+      issues.push({
+        severity: 'warning',
+        code: 'lowContrast',
+        slideId: slide.id,
+        layerId: found.layerId,
+        objectId,
+        detail: ratio(found.text, found.background),
+      });
+    }
+  }
   for (const layer of [slide.base, ...slide.layers]) {
     for (const object of layer.objects) {
       if (

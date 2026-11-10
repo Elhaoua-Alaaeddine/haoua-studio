@@ -231,7 +231,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Screen reader testing: NVDA + Chrome/Edge, VoiceOver + Safari, in en and ar
 - [x] Focus management on slide change and layer open/close (stage X: the new slide announced by number and title; focus kept when it can be, else on the new slide; back to the opener when a layer closes; never moved while the course's page lacks focus)
 - [ ] Accessible names for all controls, per language
-- [ ] Color contrast checker in the editor
+- [x] Color contrast checker in the editor (stage X: Properties warns while a text box is selected, with the pre-publish check's own measure; the pre-publish check since stage J)
 - [ ] Captions (WebVTT) for video, per language (audio captions come from the script in Phase 1.5; today only 1 of 60 caption files is Arabic)
 - [ ] FFmpeg/ffprobe as LGPL sidecar; probe, transcode, normalize audio
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)

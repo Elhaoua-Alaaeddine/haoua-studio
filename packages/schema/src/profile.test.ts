@@ -1,7 +1,7 @@
 import { DEFAULT_PALETTE, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { fixedColourIssues } from './brand-check';
-import { checkCourse } from './check';
+import { checkCourse, textContrasts } from './check';
 import { toCourseJson } from './export';
 import {
   applyProfile,
@@ -159,6 +159,35 @@ describe('client profiles', () => {
     expect(checkCourse(toCourseJson(doc)).some((issue) => issue.code === 'lowContrastPlayer')).toBe(
       true,
     );
+  });
+
+  it('measure each text box once, for the check and for Properties while editing (stage X)', () => {
+    const { doc, course } = newTestCourse();
+    const slide = course.addSlide();
+    const base = course.baseLayerId(slide);
+    const text = course.addObject(slide, base, {
+      type: 'text',
+      name: 'Pale',
+      rect: { x: 100, y: 100, width: 300, height: 60 },
+      content: { en: para('Hello') },
+    });
+    course.setStyle(
+      { slideId: slide, layerId: base, objectId: text },
+      { text: { color: '#CCCCCC' } },
+    );
+    const json = toCourseJson(doc);
+    const first = json.slides[0];
+    if (!first) throw new Error('no slide');
+    const measured = textContrasts(first).get(text);
+    // On the white slide.
+    expect(measured).toEqual({
+      layerId: base,
+      ratio: expect.closeTo(1.61, 2),
+      text: '#CCCCCC',
+      background: '#FFFFFF',
+    });
+    const issue = checkCourse(json).find((found) => found.objectId === text);
+    expect(issue?.detail).toBe(`${measured?.ratio.toFixed(1)}:1`);
   });
 
   it('warn about fixed colours once a profile is applied, white and black aside', () => {
