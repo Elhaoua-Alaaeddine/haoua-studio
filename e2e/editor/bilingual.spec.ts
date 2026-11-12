@@ -80,6 +80,8 @@ test('text typed in one language is flagged until the other has it too', async (
   if (!marker) throw new Error('no marker');
   await page.mouse.dblclick(marker.x - 40, marker.y + 40);
   await expect(editor(page)).toHaveAttribute('data-placeholder', 'Type the Arabic text');
+  // Typing goes to whatever has focus: wait for the box, or the text is lost (CI, 10 Nov).
+  await expect(editor(page)).toBeFocused();
   await page.keyboard.type('تحقق من المرسل.');
   await page.keyboard.press('Escape');
   await expect(page.locator('[data-gap]')).toHaveCount(0);

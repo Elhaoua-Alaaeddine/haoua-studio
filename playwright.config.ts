@@ -21,11 +21,21 @@ export default defineConfig({
   // In CI, a failing test keeps its trace, so a failure that doesn't happen here can still be
   // explained (a blank editor page, once, 4 Nov).
   use: { baseURL: PLAYER_DEV, ...(process.env.CI ? { trace: 'retain-on-failure' as const } : {}) },
+  // Both pages are built first and served as files, not from Vite's dev server (12 Nov). The
+  // dev server sends one request per source module: on the CI runner one failed with
+  // ERR_NO_BUFFER_SPACE and the player never loaded. And the editor's development build is
+  // about three times slower per key typed than the build people install (66 ms against
+  // 24 ms here), which took a test that types a sentence past its 30 s in CI. Built, the tests
+  // exercise the code as it ships.
   webServer: [
     {
       // The player's dev page plays the golden sample course (packages/player/dev).
-      command: 'pnpm --filter @haoua/player exec vite --host 127.0.0.1 --port 5174 --strictPort',
+      command: [
+        'pnpm --filter @haoua/player exec vite build -c vite.dev-page.config.ts',
+        'pnpm --filter @haoua/player exec vite preview -c vite.dev-page.config.ts --host 127.0.0.1 --port 5174 --strictPort',
+      ].join(' && '),
       url: `${PLAYER_DEV}/dev/index.html`,
+      timeout: 180_000,
       // In the log, so a server that stops or restarts mid-run shows why.
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
@@ -45,9 +55,13 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'pnpm --filter @haoua/editor exec vite --host 127.0.0.1 --port 5176 --strictPort',
+      command: [
+        'pnpm --filter @haoua/editor exec vite build --outDir ../../e2e/.output/editor --emptyOutDir',
+        'pnpm --filter @haoua/editor exec vite preview --outDir ../../e2e/.output/editor --host 127.0.0.1 --port 5176 --strictPort',
+      ].join(' && '),
       env: { VITE_HAOUA_PREVIEW_URL: `${TEST_LMS}/preview/index.html` },
       url: EDITOR,
+      timeout: 180_000,
       stdout: 'pipe',
       reuseExistingServer: !process.env.CI,
     },
