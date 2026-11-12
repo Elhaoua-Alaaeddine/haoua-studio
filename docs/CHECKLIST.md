@@ -151,7 +151,9 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] A native speaker checks stage V's Arabic: the review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's new sentences about several right answers and Review Quiz
 - [ ] The nine course fonts in Safari on a real Apple device, Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic (left to the user in I4)
 - [ ] Screen readers by hand (stage X): NVDA with Chrome and Edge, and VoiceOver with Safari on a real Apple device, in English and Arabic, through the sample and a quiz with review: each slide announced by number and title, focus after Next, after a slide's own button and after closing a layer and a feedback layer; the bar, menu, choices, seekbar and volume read with their names and states
-- [ ] Read `docs/verification/wcag-2.2.md` with someone who knows WCAG, and test a published course with the browser zoomed to 200% and 400% (stage X)
+- [ ] Read `docs/verification/wcag-2.2.md` with someone who knows WCAG, and test a published course with the browser zoomed to 200% and 400% (stage X), on the real LMS in Chrome, Edge and Firefox; in Safari on a real Mac, note what zooming does (the slide is expected to keep fitting the window there), and pinch zoom on an iPad
+- [ ] Pausing by hand (stage X): pause and play a slide with a real voiceover, music and a looping icon, in Chrome, Edge, Firefox and Safari; Space with focus on the slide and on a button; a slide that moves on by itself waits; in a published course on the real LMS
+- [ ] A native speaker checks the new Arabic player labels: إيقاف مؤقت (Pause) and تشغيل (Play)
 - [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
@@ -229,7 +231,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 
 ## Phase 3: accessibility, media, timeline
 
-- [x] WCAG 2.2 AA audit of the player in both languages (stage X, ADR 0029: axe-core on every push over the sample in English and Arabic in three browsers, layers, quiz feedback, results and panels, and the editor's screens; every A and AA criterion reviewed in `docs/verification/wcag-2.2.md`. Two findings wait for the user's choice: no pause, and zoom not enlarging the slide)
+- [x] WCAG 2.2 AA audit of the player in both languages (stage X, ADR 0029: axe-core on every push over the sample in English and Arabic in three browsers, layers, quiz feedback, results and panels, and the editor's screens; every A and AA criterion reviewed in `docs/verification/wcag-2.2.md`. Its two findings are fixed, 12 Nov: a play/pause button with Space, and zoom that enlarges the slide with scrolling, checked in Moodle 4.5 and 5.3)
 - [ ] Screen reader testing: NVDA + Chrome/Edge, VoiceOver + Safari, in en and ar (a manual step: in Before team rollout, stage X)
 - [x] Focus management on slide change and layer open/close (stage X: the new slide announced by number and title; focus kept when it can be, else on the new slide; back to the opener when a layer closes; never moved while the course's page lacks focus)
 - [x] Accessible names for all controls, per language (stage X: axe checks names in both languages in the player and in the editor; editor rows and language buttons now start with what they show)

@@ -1,7 +1,7 @@
 # 0029. Accessibility: automatic checks, focus, names and contrast while editing
 
 Date: 2026-11-10
-Status: Proposed
+Status: Decided (user, 12 Nov 2026, with option A for pausing and for zoom)
 
 ## Context
 
@@ -53,12 +53,34 @@ The pre-publish check's contrast measure (each text box's least readable colour 
 
 ### The manual review
 
-`docs/verification/wcag-2.2.md` goes through every WCAG 2.2 A and AA criterion for the player: pass, author's responsibility, not applicable or open. Two findings are open, and each needs the user's choice between two fixes:
-
-- **No pause** (2.2.1, 2.2.2).
-- **Zoom doesn't enlarge the slide** (1.4.4).
+`docs/verification/wcag-2.2.md` goes through every WCAG 2.2 A and AA criterion for the player: pass, author's responsibility or not applicable. It found two failures, no pause (2.2.1, 2.2.2) and zoom not enlarging the slide (1.4.4). The user chose option A for each (12 Nov), and both are built, below.
 
 Screen-reader passes with NVDA and VoiceOver in both languages are in Before team rollout.
+
+### Pausing (added 12 Nov)
+
+- **A play/pause button** is first in the bar's media slot. It is named by what a press does, "Pause" or "Play", from two new player labels that courses can reword like the others (Arabic: إيقاف مؤقت and تشغيل).
+- **Pause holds everything that runs by itself:**
+  - the slide's timeline and each open layer's, so nothing appears, no cue point or timeline-end trigger fires, and a slide that moves on at its end waits;
+  - voiceovers, with the caption being read left up;
+  - the music;
+  - animations and looping motion, stopped where they are.
+- **Play carries on exactly from there:** each timeline from its position, the voiceover from the same moment, animations from the same frame.
+- **The learner stays free while paused:** clicking, answering, opening layers and moving the seekbar all work. A layer opened while paused shows what it has at its start and waits. The seekbar moves the held position.
+- **A pause is for the slide it was pressed on.** A new slide plays. A language switch stays paused, at the segment being heard.
+- **Layers that pause the slide** (stage Q) work with it: when such a layer closes while the learner has paused, the slide waits for Play.
+- **Space** pauses and plays only when focus is on no control. On a button, link, field, choice, slider, scrolling panel, dialog or clickable object, Space is theirs.
+- **Nothing is saved:** a course resumed later from the LMS plays.
+- **Video** (stage Y) will use the same button.
+
+### Zoom (added 12 Nov)
+
+- **At the zoom the course opened at,** the slide fits its window, as before.
+- **Zoomed in,** the slide keeps the scale it had when it last fitted. A CSS pixel is then larger by the zoom, so the slide is exactly that much larger on screen. It scrolls inside the player, and the scrolling area takes keyboard focus.
+- **Telling zoom from a smaller window:** zoom changes the pixel ratio and, with it, the width in CSS pixels of the window or frame. A ratio change with the same width (another screen, a fixed-size frame) adds nothing.
+- **Scrolling in Arabic:** the scrolling area runs left to right in both languages, since the stage is placed from the top left; the stage carries the language's direction itself.
+- **In Moodle's frame** (4.5 and 5.3) the slide is twice the size at 200%, checked by `e2e/moodle/zoom.spec.ts`.
+- **Two limits:** a course opened while already zoomed fits at that zoom, and desktop Safari doesn't change the pixel ratio when it zooms, so it still fits there.
 
 ## Consequences
 

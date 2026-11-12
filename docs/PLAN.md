@@ -334,7 +334,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
-**X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Two review findings (no pause, zoom) wait for the user's choice.
+**X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Its two review findings were fixed on 12 Nov (option A for both): a play/pause button with Space, and zoom that enlarges the slide.
 
 **Y. Video with captions** (about 8): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
 
@@ -562,3 +562,11 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Properties warns about low contrast while editing, with the pre-publish check's measure.
   - `docs/verification/wcag-2.2.md` reviews every A and AA criterion. Open, for the user: no pause control (2.2.1, 2.2.2) and zoom not enlarging the slide (1.4.4). ADR 0029, decision 54 Proposed.
   - Manual steps in "Before team rollout": screen-reader passes with NVDA and VoiceOver in both languages, and a review of the WCAG document with 200% and 400% zoom.
+- **12 Nov 2026 (stage X, pausing and zoom; CI):**
+  - ADR 0029 and decision 54 are Decided, with option A for both findings (user, 12 Nov). The player has a play/pause button and Space, and zooming the browser in enlarges the slide with scrolling, checked in Moodle 4.5 and 5.3. The WCAG review has nothing open.
+  - CI was red on both stage X pushes of 10 Nov, for three unrelated reasons, none of them in the changes pushed:
+    - A test that types a sentence ran out of its 30 s. The tests ran the editor's development build, which takes about three times as long per key typed as the build people install (66 ms against 24 ms here).
+    - The dev server dropped one of its many module requests on the runner (ERR_NO_BUFFER_SPACE), so a player page never loaded.
+    - A test typed Arabic 20 ms after a double-click, before the text box had focus.
+  - The end-to-end tests now build the editor and the player's test page first and serve them as files, so they exercise what ships, and the editor suite takes 3.5 minutes instead of 6. The one test waits for focus.
+  - Manual steps in "Before team rollout": zoom on the real LMS and in Safari, pausing with real media, and a native speaker's check of the two new Arabic labels.

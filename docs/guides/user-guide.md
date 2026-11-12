@@ -106,9 +106,11 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 
 ## 9. Navigation and the player
 
-Players show a bar under the slide with the menu, the language switch, progress, a seekbar, volume, captions and Previous and Next. **Course settings › Player** sets the bar's options.
+Players show a bar under the slide with the menu, the language switch, progress, play/pause, a seekbar, volume, captions and Previous and Next. **Course settings › Player** sets the bar's options.
 - **Restricted navigation** lets learners go only to slides they have seen.
 - **The resume question** asks returning learners whether to continue.
+- **Play/pause** holds the slide, its narration, the music and anything moving, and carries on from the same place. Learners can also press Space. A slide that moves on by itself waits while paused.
+- **Zoom:** when a learner zooms the browser in, the slide gets larger than the window and scrolls.
 - **The seekbar** is read-only until a slide has played through once, unless you make it free.
 
 **Per slide.** Under **Properties › Navigation**, with nothing selected, a slide can:

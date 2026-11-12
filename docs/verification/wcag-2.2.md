@@ -1,6 +1,6 @@
 # WCAG 2.2 AA review
 
-Stage X, 10 Nov 2026 (ADR 0029). This covers the **player**, which learners use, in English and Arabic. The editor's main screens get the same automatic checks, and its own notes are at the end.
+Stage X, 10 Nov 2026 (ADR 0029); updated 12 Nov, when the two open findings were fixed. This covers the **player**, which learners use, in English and Arabic. The editor's main screens get the same automatic checks, and its own notes are at the end.
 
 ## How it was checked
 
@@ -14,7 +14,7 @@ Stage X, 10 Nov 2026 (ADR 0029). This covers the **player**, which learners use,
     - the main screen with each side tab, an object's properties, the Question and Result tabs, and the Help menu;
     - the dialogs: Course settings with each tab, Publish, Translations, Variables, Keyboard shortcuts and Preview;
     - the home screen, New project and Client profiles.
-- **Behaviour tests.** These cover keyboard order, visible focus, reduced motion, focus on slide change and on layers (`e2e/player/focus.spec.ts`), and the slide announcement.
+- **Behaviour tests.** These cover keyboard order, visible focus, reduced motion, focus on slide change and on layers (`e2e/player/focus.spec.ts`), the slide announcement, pausing (`e2e/player/pause.spec.ts`) and zoom (`e2e/player/zoom.spec.ts`, and `e2e/moodle/zoom.spec.ts` inside Moodle's frame).
 - **By reading the code and trying it,** for the criteria below that no tool can judge.
 - **Still to do by people** (Before team rollout): screen-reader passes with NVDA (Chrome and Edge) and VoiceOver (Safari), in both languages.
 
@@ -22,7 +22,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 
 ## Results, player
 
-**Pass** means it meets the criterion as built. **Author** means Haoua gives authors the means and a check, but the course's content decides. **Open** means it doesn't meet the criterion yet.
+**Pass** means it meets the criterion as built. **Author** means Haoua gives authors the means and a check, but the course's content decides. Nothing is open: the two findings of 10 Nov are fixed (see the end).
 
 | Criterion | Result | How |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 1.4.1 Use of colour | Pass | Right and wrong answers show a tick or cross and say so in words. Visited buttons show a tick and say "Visited" |
 | 1.4.2 Audio control | Pass | Music has a mute button, and music and voiceovers share a volume slider |
 | 1.4.3 Contrast (minimum) | Author | Checked three ways: axe on the sample; the pre-publish check on every text box against its fill or what it sits on; and, from stage X, a warning in Properties while editing. Text over a picture can't be measured, and stays the author's call. The player's accent colour is checked against white |
-| 1.4.4 Resize text | **Open** | The stage scales to fit the window, so browser zoom doesn't make slide text bigger: at 200% the slide shrinks back to the same size. The bar and captions do grow. See finding 2 |
+| 1.4.4 Resize text | Pass | Zooming the browser in makes the slide larger than its window, with scrolling: at 200% it is twice the size on screen, text and all, in a window and in Moodle's frame (tested in both). The bar and captions grow too. Two limits are in "Zoom, in detail" below |
 | 1.4.5 Images of text | Author | Text is real text; authors are told to avoid pictures of text |
 | 1.4.10 Reflow | Pass with the 2D-layout exception | A slide is a fixed two-dimensional layout, which the criterion exempts. The bar wraps at 320 px without scrolling sideways |
 | 1.4.11 Non-text contrast | Pass | The focus ring is 3 px in the accent colour, which the pre-publish check holds to 4.5:1 against white. Radio and checkbox controls are the browser's own |
@@ -45,9 +45,9 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 1.4.13 Content on hover or focus | Pass | No custom tooltips; only the browser's own titles |
 | 2.1.1 Keyboard | Pass | Every control, including click-to-reveal objects that aren't buttons, works with Enter and Space; the seekbar and volume with arrow keys |
 | 2.1.2 No keyboard trap | Pass | A feedback layer keeps Tab inside it until its button closes it, as a dialog should; the menu closes with Escape |
-| 2.1.4 Character key shortcuts | Pass | The player has no single-key shortcuts |
-| 2.2.1 Timing adjustable | **Open** | A slide can move on by itself when its timeline ends, and there is no way to pause it. Previous goes back, but that isn't enough. See finding 1 |
-| 2.2.2 Pause, stop, hide | **Open** | Looping icon and illustration motion (sway, pulse, float) runs as long as the slide shows. Reduced motion stops it, but that's a system setting, not a control in the course. See finding 1 |
+| 2.1.4 Character key shortcuts | Pass | Space is the only one. It pauses and plays only while focus is on no control, so it never takes the key from a button, choice, field, slider or scrolling panel |
+| 2.2.1 Timing adjustable | Pass | The bar's play/pause button, and Space, hold the slide's timeline for as long as the learner wants, so a slide that moves on by itself waits |
+| 2.2.2 Pause, stop, hide | Pass | The same pause stops looping icon and illustration motion, animations mid-flight, voiceovers and music. Reduced motion still stops motion altogether |
 | 2.3.1 Three flashes | Pass | No effect flashes. Stage AA's colour pulse will stay under three a second |
 | 2.4.1 Bypass blocks | Pass | The slide comes first in the Tab order and the bar is a landmark |
 | 2.4.2 Page titled | Pass | The page is titled by the course, in the learner's language (from stage X) |
@@ -75,14 +75,23 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 4.1.2 Name, role, value | Pass | axe checks it. The bar, menu, choices, layers, seekbar, volume and toggles have names, roles and states in the learner's language |
 | 4.1.3 Status messages | Pass | The slide's number and title are announced on each change (from stage X). The Start overlay is a status message |
 
-## Findings that need a decision
+## The two findings of 10 Nov, fixed on 12 Nov
 
-1. **No way to pause** (2.2.1, 2.2.2). The bar has no play/pause control. Slides that move on by themselves, and looping motion, can't be paused by the learner. Two ways to fix it:
-   - **A. A play/pause button in the bar's media slot,** as Storyline has. It pauses the slide's timeline, voiceover and looping motion, and Space works it when focus isn't on another control. This fixes both criteria and also helps learners who read slowly.
-   - **B. Loops stop after 5 seconds** and nothing else changes. This fixes only 2.2.2; slides that move on by themselves stay a failure.
-2. **Zoom doesn't enlarge the slide** (1.4.4). Two ways to fix it:
-   - **A. Zooming in makes the slide larger than the window,** with scrolling. The player keeps the scale it had at 100% zoom and multiplies it by the zoom level.
-   - **B. A zoom control in the bar** that enlarges the slide with scrolling, independent of the browser.
+The user chose option A for both.
+
+1. **No way to pause** (2.2.1, 2.2.2). The bar now has a play/pause button, first in its media controls, named "Pause" or "Play" in the learner's language.
+   - **What it pauses:** the slide's and its layers' timelines (so nothing appears, no trigger fires and the slide doesn't move on), voiceovers with the caption being read left up, the music, and animations and looping motion where they are.
+   - **Play** carries on exactly where everything was.
+   - **While paused,** the learner can still click, answer, open layers and move the seekbar. A layer opened while paused waits at its start. A new slide plays.
+   - **Space** does the same, but only when focus is on no control.
+2. **Zoom didn't enlarge the slide** (1.4.4). At the zoom the course opened at, the slide fits its window as before. Zoomed in, it keeps its scale, so it is larger than the window by the zoom, and scrolls, by mouse, touch and keyboard, in both languages.
+
+### Zoom, in detail
+
+- **How zoom is told from a smaller window.** Zoom changes the browser's pixel ratio. A smaller window doesn't, and neither changes the slide's size on screen.
+- **Another screen, or a frame of fixed size.** There the pixel ratio changes while the width in CSS pixels stays, and nothing is added. A fixed-size frame is magnified by the browser itself.
+- **Limit 1: a course opened while already zoomed** fits its window at that zoom, because a page can't read the zoom it was opened at. Zooming in further enlarges it from there.
+- **Limit 2: Safari** doesn't change the pixel ratio when it zooms, so desktop Safari still fits the slide to the window. Pinch zoom on iPad and iPhone magnifies the slide as it does any page. Checking this on a real Apple device is in Before team rollout.
 
 ## The editor
 
