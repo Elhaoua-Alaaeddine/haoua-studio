@@ -52,6 +52,8 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   muteMusic: 'labels.muteMusic',
   volume: 'labels.volume',
   seekbar: 'labels.seekbar',
+  pause: 'labels.pause',
+  play: 'labels.play',
   expired: 'labels.expired',
   reviewCorrect: 'labels.reviewCorrect',
   reviewIncorrect: 'labels.reviewIncorrect',

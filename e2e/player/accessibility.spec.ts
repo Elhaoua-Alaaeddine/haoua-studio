@@ -25,11 +25,13 @@ async function tabSequence(page: Page, steps: number): Promise<string[]> {
 
 test('Tab goes through the slide first, then the bar, in reading order', async ({ page }) => {
   await ready(page, '/dev/index.html?slide=2');
-  // The bar's media slot (stage U) comes before Previous and Next: the seekbar, then the volume.
-  expect(await tabSequence(page, 7)).toEqual([
+  // The bar's media slot (stage U) comes before Previous and Next: play/pause (stage X), the
+  // seekbar, then the volume.
+  expect(await tabSequence(page, 8)).toEqual([
     'Why it matters',
     'Menu',
     'العربية',
+    'Pause',
     'Position in the slide',
     'Volume',
     'Previous',

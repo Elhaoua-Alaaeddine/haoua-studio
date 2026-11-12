@@ -1275,6 +1275,8 @@
   "labels.muteMusic": "The music button, which mutes and unmutes the music",
   "labels.volume": "The volume slider",
   "labels.seekbar": "The seekbar, which moves through the slide",
+  "labels.pause": "The pause button, while the course plays",
+  "labels.play": "The play button, while the course is paused",
   "labels.expired": "What an expired course says",
   "labels.reviewCorrect": "Over a question the learner got right, in review",
   "labels.reviewIncorrect": "Over a question the learner got wrong, in review",

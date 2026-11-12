@@ -98,6 +98,32 @@ describe('voiceovers', () => {
     player.destroy();
   });
 
+  it('stop with the learner’s pause, the caption staying up, and carry on from there (stage X)', () => {
+    vi.useFakeTimers();
+    const root = document.createElement('div');
+    const player = new Player(root, voicedCourse(), { assetUrl: (key) => `media/${key}` });
+    root.querySelector<HTMLButtonElement>('.haoua-cc')?.click();
+    vi.advanceTimersByTime(1500);
+    expect(captions(root)?.textContent).toBe('en one');
+    player.pause();
+    expect(FakeAudio.made.map((sound) => sound.paused)).toEqual([true]);
+    vi.advanceTimersByTime(60_000);
+    expect(captions(root)?.textContent).toBe('en one');
+    expect(FakeAudio.made).toHaveLength(1);
+    // Play: the clip from half a second in, and the second caption when its time comes.
+    player.play();
+    vi.advanceTimersByTime(1);
+    expect(FakeAudio.made.map((sound) => [sound.src, sound.paused])).toEqual([
+      ['media/en.mp3', true],
+      ['media/en.mp3#t=0.500', false],
+    ]);
+    vi.advanceTimersByTime(1498);
+    expect(captions(root)?.textContent).toBe('en one');
+    vi.advanceTimersByTime(2);
+    expect(captions(root)?.textContent).toBe('en two');
+    player.destroy();
+  });
+
   it('wait behind the Start overlay until the learner clicks, then play from the start', () => {
     vi.useFakeTimers();
     setActivation(false);

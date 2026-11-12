@@ -153,6 +153,19 @@ export class Player {
   private unwatch: Array<() => void> = [];
   /** Where the slide's timeline stopped while a layer that pauses it shows (stage Q). */
   private pausedAt: number | null = null;
+  /** The learner paused the course, with the bar's button or Space (stage X, ADR 0029). */
+  private userPaused = false;
+  /** Where each timeline stood when the learner paused, by layer: it carries on from there. */
+  private readonly held = new Map<string, number>();
+  /** Animations the pause stopped mid-flight, to carry on with. */
+  private frozen: Animation[] = [];
+  /** Browser zoom since the course opened (stage X): the slide grows by it, and scrolls. */
+  private zoom = 1;
+  private zoomSinceOpened = 1;
+  /** The stage's scale last time the slide fitted its window. */
+  private scaleAtFit: number | undefined;
+  private lastPixelRatio = pixelRatio();
+  private lastWidth = window.innerWidth;
   /** Stage W: where each resuming slide's timelines were when the learner left it, by layer. */
   private readonly timelineMemory = new Map<string, Map<string, number>>();
   private readonly listeners = new Set<PlayerListener>();
@@ -173,7 +186,10 @@ export class Player {
   private readonly viewport: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly resizeObserver: ResizeObserver | undefined;
-  private readonly onResize = () => this.fit();
+  private readonly onResize = () => {
+    this.trackZoom();
+    this.fit();
+  };
 
   constructor(
     readonly root: HTMLElement,
@@ -225,6 +241,7 @@ export class Player {
     this.stage.addEventListener('click', this.onStageClick);
     this.stage.addEventListener('keydown', this.onStageKey);
     root.addEventListener('keydown', this.onFeedbackTab);
+    document.addEventListener('keydown', this.onPauseKey);
     this.viewport.append(this.stage);
     root.replaceChildren(this.viewport, this.captionBox);
     this.music = this.expired ? undefined : this.createMusic();
@@ -375,6 +392,7 @@ export class Player {
     this.lms?.terminate();
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
+    document.removeEventListener('keydown', this.onPauseKey);
     this.stopTimelines();
     this.music?.pause();
     this.root.removeEventListener('pointerdown', this.onFirstGesture, true);
@@ -401,6 +419,8 @@ export class Player {
     this.dispatch({ type: 'slideStart' });
     // Save once at the start too, so the LMS has a bookmark before the first change.
     this.lms?.save(this.state, this.state);
+    // The bar's play/pause button works from now on.
+    for (const listener of this.listeners) listener(this.state);
   }
 
   private goTo(next: PlayerState): void {
@@ -424,7 +444,15 @@ export class Player {
     const previous = this.state;
     const next = this.withOrder(proposed);
     if (next === previous) return;
-    if (next.slideIndex !== previous.slideIndex) this.rememberTimelines();
+    if (next.slideIndex !== previous.slideIndex) {
+      this.rememberTimelines();
+      // A pause is for the slide it was pressed on: the next slide plays.
+      if (this.userPaused) {
+        this.userPaused = false;
+        this.frozen = [];
+        this.startMusic();
+      }
+    }
     this.state = next;
     const closed: string[] = [];
     if (next.slideIndex !== previous.slideIndex) {
@@ -608,9 +636,13 @@ export class Player {
     const positions = new Map<string, number>();
     for (const layer of [slide.base, ...slide.layers]) {
       const started = this.startedAt.get(layer.id);
-      if (started === undefined) continue;
+      const heldAt = this.held.get(layer.id);
+      if (started === undefined && heldAt === undefined) continue;
       const base = layer === slide.base;
-      const at = base && this.pausedAt !== null ? this.pausedAt : Date.now() - started;
+      const at =
+        base && this.pausedAt !== null
+          ? this.pausedAt
+          : (heldAt ?? Date.now() - (started ?? Date.now()));
       const duration = base ? slide.durationMs : (layer.durationMs ?? 5000);
       positions.set(layer.id, at >= duration ? duration + 1 : Math.max(0, at));
     }
@@ -620,6 +652,8 @@ export class Player {
   private render(from: ReadonlyMap<string, number> = new Map(), entering = false): void {
     this.root.lang = this.state.language;
     this.root.dir = this.course.settings.textDirection[this.state.language];
+    // The viewport scrolls left to right in both languages (zoom, stage X); the slide doesn't.
+    this.stage.dir = this.root.dir;
     const slide = this.course.slides[this.state.slideIndex];
     const before = entering ? this.view?.element : undefined;
     this.view = slide ? renderSlide(slide, this.context(), this.course.background) : undefined;
@@ -663,12 +697,14 @@ export class Player {
   private stopTimelines(): void {
     for (const id of [...this.timelines.keys()]) this.stopTimeline(id);
     this.onTimeline.clear();
+    this.held.clear();
   }
 
   private stopTimeline(layerId: string): void {
     for (const timer of this.timelines.get(layerId) ?? []) clearTimeout(timer);
     this.timelines.delete(layerId);
     this.startedAt.delete(layerId);
+    this.held.delete(layerId);
     for (const sound of this.sounds.get(layerId) ?? []) sound.pause();
     this.sounds.delete(layerId);
     if (this.captionLayer === layerId) this.showCaption(null, null);
@@ -697,6 +733,18 @@ export class Player {
     const layer = slide && [slide.base, ...slide.layers].find((l) => l.id === layerId);
     if (!slide || !layer || !this.started || this.overlay) return;
     this.stopTimeline(layerId);
+    if (this.userPaused) {
+      // Paused by the learner: the timeline waits at `fromMs`, showing what is there then,
+      // and plays from it when the learner presses Play.
+      this.held.set(layerId, fromMs);
+      for (const object of layer.objects) {
+        const { startMs, endMs } = object.timeline;
+        if (startMs <= fromMs && (endMs === null || endMs > fromMs)) {
+          this.onTimeline.add(object.id);
+        } else this.onTimeline.delete(object.id);
+      }
+      return;
+    }
     this.startedAt.set(layerId, Date.now() - fromMs);
     const visit = this.state.slideIndex;
     const timers: Array<ReturnType<typeof setTimeout>> = [];
@@ -858,7 +906,8 @@ export class Player {
     const slide = this.timedSlide();
     if (!slide) return { atMs: 0, durationMs: 0, canSeek: false };
     const started = this.startedAt.get(slide.base.id);
-    const running = started === undefined ? 0 : Date.now() - started;
+    const running =
+      this.held.get(slide.base.id) ?? (started === undefined ? 0 : Date.now() - started);
     const atMs = Math.min(slide.durationMs, Math.max(0, this.pausedAt ?? running));
     const free = (this.course.settings.player.seekbar ?? 'afterPlayed') === 'free';
     return {
@@ -1056,6 +1105,8 @@ export class Player {
    */
   private showStart(): void {
     if (this.overlay) return;
+    this.userPaused = false;
+    this.frozen = [];
     const overlay = document.createElement('div');
     overlay.className = 'haoua-start';
     const button = document.createElement('button');
@@ -1070,11 +1121,13 @@ export class Player {
       overlay.remove();
       this.overlay = null;
       this.scheduleTimeline();
+      for (const listener of this.listeners) listener(this.state);
       this.stage.focus?.();
     });
     overlay.append(button);
     this.viewport.append(overlay);
     this.overlay = overlay;
+    for (const listener of this.listeners) listener(this.state);
     button.focus();
   }
 
@@ -1134,11 +1187,12 @@ export class Player {
     if (!raw) return positions;
     const now = resolveSlideTiming(raw, previous.language);
     const then = resolveSlideTiming(raw, next);
-    for (const [layerId, began] of this.startedAt) {
+    const running = [...this.startedAt].map(([id, began]) => [id, Date.now() - began] as const);
+    for (const [layerId, position] of [...running, ...this.held]) {
       const layer = [now.base, ...now.layers].find((l) => l.id === layerId);
       const target = [then.base, ...then.layers].find((l) => l.id === layerId);
       if (!layer || !target) continue;
-      const code = segmentAt(layer, Date.now() - began, previous.language);
+      const code = segmentAt(layer, position, previous.language);
       const at = code ? segmentStartMs(target, code, next) : null;
       if (at !== null) positions.set(layerId, at);
     }
@@ -1176,6 +1230,7 @@ export class Player {
     const onSwitch =
       !!this.chrome?.languageSwitch && document.activeElement === this.chrome.languageSwitch;
     if (feedback && this.started && !onSwitch) focusInside(feedback);
+    if (this.userPaused) this.freeze();
   }
 
   /**
@@ -1237,8 +1292,8 @@ export class Player {
       (layer) => layer.pauseSlide && this.state.visibleLayers.includes(layer.id),
     );
     const base = slide.base.id;
-    if (pausing && this.pausedAt === null && this.startedAt.has(base)) {
-      this.pausedAt = Date.now() - (this.startedAt.get(base) ?? Date.now());
+    if (pausing && this.pausedAt === null && (this.startedAt.has(base) || this.held.has(base))) {
+      this.pausedAt = this.held.get(base) ?? Date.now() - (this.startedAt.get(base) ?? Date.now());
       this.stopTimeline(base);
     } else if (!pausing && this.pausedAt !== null) {
       const from = this.pausedAt;
@@ -1273,9 +1328,123 @@ export class Player {
 
   private fit(): void {
     const { width, height } = this.viewport.getBoundingClientRect();
-    const fit = fitStage({ width, height }, this.course.settings.stage);
+    const zoomed = this.zoom > 1;
+    // Zoomed in, the slide keeps the scale it had when it last fitted. A CSS pixel is now the
+    // zoom times larger, so on screen the slide is exactly the zoom times larger, whatever
+    // the LMS's page around it does.
+    const keep = zoomed ? this.scaleAtFit : undefined;
+    const fit = fitStage({ width, height }, this.course.settings.stage, keep);
+    if (!zoomed) this.scaleAtFit = fit.scale;
     this.stage.style.transform = `translate(${fit.x}px, ${fit.y}px) scale(${fit.scale})`;
+    // Larger than its window, it scrolls, by keyboard too.
+    this.viewport.classList.toggle('haoua-zoomed', zoomed);
+    if (zoomed) this.viewport.tabIndex = 0;
+    else this.viewport.removeAttribute('tabindex');
   }
+
+  /**
+   * Browser zoom (stage X, WCAG 1.4.4). The slide fits its window, so zooming in used to leave
+   * it the same size on screen: the window got smaller in CSS pixels and the slide shrank to
+   * fit. Zoom changes the pixel ratio and, with it, the width in CSS pixels of the window or of
+   * the LMS's frame the course is in; then the slide grows by the change in the ratio. When
+   * the ratio changes and that width stays (the window moved to another screen, or the frame
+   * has a fixed size, which the browser magnifies by itself), nothing is added. Zooming out
+   * below where the course opened fits the window, as before.
+   */
+  private trackZoom(): void {
+    const ratio = pixelRatio();
+    const width = window.innerWidth;
+    if (ratio !== this.lastPixelRatio && this.lastWidth > 0 && width > 0) {
+      // A zoom step is 10% or more; a width within 3% is the same width.
+      const sameWidth = Math.abs(width - this.lastWidth) <= Math.max(2, this.lastWidth * 0.03);
+      if (!sameWidth) this.zoomSinceOpened *= ratio / this.lastPixelRatio;
+      this.zoom = this.zoomSinceOpened > 1.04 ? this.zoomSinceOpened : 1;
+    }
+    this.lastPixelRatio = ratio;
+    this.lastWidth = width;
+  }
+
+  /** True while the learner has paused the course. */
+  get paused(): boolean {
+    return this.userPaused;
+  }
+
+  /** There is something to pause: the course has started and isn't waiting on its Start overlay. */
+  get canPause(): boolean {
+    return this.started && !this.overlay && !this.expired;
+  }
+
+  /** The bar's play/pause button, and Space when focus isn't on a control (stage X). */
+  togglePause(): void {
+    if (this.userPaused) this.play();
+    else this.pause();
+  }
+
+  /**
+   * Pauses everything that runs by itself (WCAG 2.2.1 and 2.2.2): the slide's and its layers'
+   * timelines, so nothing appears, no trigger fires and the slide doesn't move on; voiceovers
+   * and their captions; the music; and animations and looping motion, mid-flight. The learner
+   * can still click, answer and move between slides; a new slide plays.
+   */
+  pause(): void {
+    if (this.userPaused || !this.canPause) return;
+    this.userPaused = true;
+    const caption = { layerId: this.captionLayer, lines: this.captionLines };
+    for (const [layerId, began] of [...this.startedAt]) {
+      const at = Date.now() - began;
+      this.stopTimeline(layerId);
+      this.held.set(layerId, at);
+    }
+    // The caption being read stays up.
+    if (caption.lines) this.showCaption(caption.layerId, caption.lines);
+    this.music?.pause();
+    this.musicPlaying = false;
+    this.freeze();
+    for (const listener of this.listeners) listener(this.state);
+  }
+
+  /** Carries on exactly where the pause left everything. */
+  play(): void {
+    if (!this.userPaused) return;
+    this.userPaused = false;
+    const held = [...this.held];
+    this.held.clear();
+    for (const [layerId, at] of held) this.startTimeline(layerId, at);
+    for (const animation of this.frozen) {
+      if (animation.playState === 'paused') animation.play();
+    }
+    this.frozen = [];
+    this.startMusic();
+    this.syncVisibility();
+    for (const listener of this.listeners) listener(this.state);
+  }
+
+  /** Stops the stage's running animations where they are, until Play. */
+  private freeze(): void {
+    if (typeof this.stage.getAnimations !== 'function') return;
+    for (const animation of this.stage.getAnimations({ subtree: true })) {
+      if (animation.playState !== 'running') continue;
+      animation.pause();
+      this.frozen.push(animation);
+    }
+  }
+
+  /**
+   * Space pauses and plays, but only when it means nothing else: with focus on a button, a
+   * choice, a field, a slider, a scrolling panel or anything else that uses Space, the key is
+   * theirs.
+   */
+  private readonly onPauseKey = (event: KeyboardEvent) => {
+    if (event.key !== ' ' || event.defaultPrevented || event.repeat) return;
+    if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target || !this.canPause) return;
+    const ours = target === document.body || this.root.contains(target);
+    if (!ours || target.closest(USES_SPACE)) return;
+    // Not the page's own Space, which scrolls.
+    event.preventDefault();
+    this.togglePause();
+  };
 
   private readonly onStageClick = (event: MouseEvent) => {
     const target = (event.target as Element | null)?.closest<HTMLElement>('.haoua-clickable');
@@ -1328,4 +1497,32 @@ function usable(element: HTMLElement): boolean {
 function focusLost(): boolean {
   const active = focusedElement();
   return !active || !usable(active);
+}
+
+/** What Space already means something to: the pause key leaves these alone. */
+const USES_SPACE = [
+  'button',
+  'a[href]',
+  'input',
+  'select',
+  'textarea',
+  'summary',
+  'audio',
+  'video',
+  'dialog',
+  '[contenteditable]',
+  '[tabindex="0"]',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="slider"]',
+  '[role="option"]',
+  '[role="menuitem"]',
+  '[role="tab"]',
+  '.haoua-clickable',
+].join(', ');
+
+function pixelRatio(): number {
+  return window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
 }

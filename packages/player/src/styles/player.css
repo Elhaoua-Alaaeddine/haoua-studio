@@ -18,6 +18,21 @@
   position: relative;
   flex: 1 1 auto;
   overflow: hidden;
+  /* The stage is placed from the top left in both languages, so the viewport scrolls from
+     there in both (stage X): in a right-to-left box, what overflows to the right can't be
+     reached. The stage carries the language's direction itself. */
+  direction: ltr;
+}
+
+/* The learner zoomed the browser in (stage X, WCAG 1.4.4): the slide is larger than its
+   window, and scrolls. */
+.haoua-viewport.haoua-zoomed {
+  overflow: auto;
+}
+
+.haoua-viewport:focus-visible {
+  outline: 3px solid var(--haoua-focus);
+  outline-offset: -3px;
 }
 
 .haoua-stage {

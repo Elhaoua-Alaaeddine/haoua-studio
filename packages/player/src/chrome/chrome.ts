@@ -23,6 +23,7 @@ export class Chrome {
   private readonly submit = button('haoua-submit');
   private readonly next = button('haoua-next');
   private readonly captions = button('haoua-cc');
+  private readonly playButton = button('haoua-play');
   private readonly musicButton = button('haoua-music');
   private readonly volume = range('haoua-volume-range');
   private readonly volumeBox = document.createElement('span');
@@ -59,7 +60,8 @@ export class Chrome {
     this.volumeBox.append(icon('volume'), this.volume);
     this.seekbar.min = '0';
     this.seekbar.step = '100';
-    media.append(this.seekbar, this.volumeBox, this.musicButton, this.captions);
+    // Play and pause first (stage X), as media players have it; video will use it too.
+    media.append(this.playButton, this.seekbar, this.volumeBox, this.musicButton, this.captions);
 
     const navigation = document.createElement('div');
     navigation.className = 'haoua-nav';
@@ -105,6 +107,7 @@ export class Chrome {
     this.submit.addEventListener('click', () => this.player.press('submit'));
     this.next.addEventListener('click', () => this.player.press('next'));
     this.captions.addEventListener('click', () => this.player.toggleCaptions());
+    this.playButton.addEventListener('click', () => this.player.togglePause());
     this.musicButton.addEventListener('click', () => this.player.toggleMusic());
     this.volume.addEventListener('input', () =>
       this.player.setVolume(Number(this.volume.value) / 100),
@@ -260,6 +263,15 @@ export class Chrome {
     // Submit shows on slides that use it and waits for an answer.
     this.submit.hidden = !this.player.hasButton('submit');
     this.submit.disabled = !this.player.canPress('submit');
+
+    // Pause while it plays, Play while it is paused: named by what a press does (stage X).
+    const playLabel = t(this.player.paused ? 'play' : 'pause');
+    if (this.playButton.getAttribute('aria-label') !== playLabel) {
+      this.playButton.replaceChildren(icon(this.player.paused ? 'play' : 'pause'));
+      this.playButton.setAttribute('aria-label', playLabel);
+      this.playButton.title = playLabel;
+    }
+    this.playButton.disabled = !this.player.canPause;
 
     // The seekbar and the volume run with the reading direction, as the bar does.
     this.seekbar.dir = dir;
