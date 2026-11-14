@@ -54,11 +54,18 @@ Every text has an English and an Arabic version.
 **Insert** adds:
 - a Text box, a Shape, a Button or a Hotspot;
 - a Picture…, also by dragging files in from File Explorer;
+- a Video… (MP4), the same way;
 - an Icon… or an Illustration… from the libraries;
 - a Logo, which shows the client's logo from their profile;
 - a Scrolling panel.
 
-**Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
+**Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
+
+**Video.** Haoua plays MP4 video (H.264 with AAC sound); it tells you when you add a file it can't play. In Properties:
+- **The file:** one video for both languages, or a version for the language you are editing.
+- **Plays:** with the slide, from its place on the timeline, or when a trigger plays it (the trigger actions "Play a video" and "Stop a video").
+- **Play without sound** for silent video.
+- **Captions:** import a WebVTT (.vtt) or SubRip (.srt) file for each language. Publishing warns you when a video with sound has no captions in a language.
 
 **Colours** come from the course's colour roles (Primary, Secondary, Accent…), set in Course settings › Colours or by a client profile. Change a role and everything using it changes.
 
@@ -109,6 +116,7 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 Players show a bar under the slide with the menu, the language switch, progress, play/pause, a seekbar, volume, captions and Previous and Next. **Course settings › Player** sets the bar's options.
 - **Restricted navigation** lets learners go only to slides they have seen.
 - **The resume question** asks returning learners whether to continue.
+- **Video** on a slide has no controls of its own: play/pause, the seekbar, the volume and CC work it.
 - **Play/pause** holds the slide, its narration, the music and anything moving, and carries on from the same place. Learners can also press Space. A slide that moves on by itself waits while paused.
 - **Zoom:** when a learner zooms the browser in, the slide gets larger than the window and scrolls.
 - **The seekbar** is read-only until a slide has played through once, unless you make it free.

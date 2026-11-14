@@ -336,7 +336,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Its two review findings were fixed on 12 Nov (option A for both): a play/pause button with Space, and zoom that enlarges the slide.
 
-**Y. Video with captions** (about 8): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
+**Y. Video with captions** (about 8; done 14 Nov, ADR 0030; the bar is its controls): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
 
 **Z. The FFmpeg sidecar** (about 6): a pinned LGPL FFmpeg beside the app; probing, converting to H.264/AAC with Windows' own encoder, loudness normalisation; progress; licence and source in the notices.
 
@@ -570,3 +570,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
     - A test typed Arabic 20 ms after a double-click, before the text box had focus.
   - The end-to-end tests now build the editor and the player's test page first and serve them as files, so they exercise what ships, and the editor suite takes 3.5 minutes instead of 6. The one test waits for focus.
   - Manual steps in "Before team rollout": zoom on the real LMS and in Safari, pausing with real media, and a native speaker's check of the two new Arabic labels.
+- **14 Nov 2026 (stage Y):**
+  - Video is in: MP4 with a version per language and a poster frame, on the timeline or started by a trigger ("play a video", "stop a video"), with the bar as its controls; captions per language from WebVTT or SubRip files; the check before publishing asks for missing captions, for video and voiceovers; "video" in the outline format and the AI guide. ADR 0030, decision 55 Proposed. Schema 15.
+  - Changed from the proposal: no control strip on the video itself, since the user asked for video to use the bar's play/pause (12 Nov). ADR 0030 records it as left out.
+  - The preview serves project files in byte ranges, and MP4 is stored uncompressed in the package. The packager still holds every file in memory: stage Z should stream large ones.
+  - Found on the way: the CC button was named "Captions" while showing "CC" (now "CC, Captions"); a paused video jumped on Play because it was moved to the timeline's clock (it now carries on from its own frame); and a real-app test depended on start-up timing (it now opens the sample itself).
+  - Test limits, in "Before team rollout": Playwright's WebKit on Windows can't decode MP4, and Firefox can't move through the generated test clip.

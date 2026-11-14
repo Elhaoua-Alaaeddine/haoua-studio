@@ -1,6 +1,6 @@
 # WCAG 2.2 AA review
 
-Stage X, 10 Nov 2026 (ADR 0029); updated 12 Nov, when the two open findings were fixed. This covers the **player**, which learners use, in English and Arabic. The editor's main screens get the same automatic checks, and its own notes are at the end.
+Stage X, 10 Nov 2026 (ADR 0029); updated 12 Nov, when the two open findings were fixed, and 14 Nov for video (stage Y, ADR 0030). This covers the **player**, which learners use, in English and Arabic. The editor's main screens get the same automatic checks, and its own notes are at the end.
 
 ## How it was checked
 
@@ -28,7 +28,8 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | --- | --- | --- |
 | 1.1.1 Non-text content | Author | Alt text per language and a Decorative switch on every picture, icon and illustration; the pre-publish check warns when both languages lack alt text |
 | 1.2.1 Audio only | Author | Narration comes with captions from the script (stage N), and the slide's text is on screen |
-| 1.2.2 Captions, 1.2.5 Audio description | Stage Y | Video arrives in stage Y with captions per language, and the pre-publish check will flag missing ones |
+| 1.2.2 Captions | Author | A video takes captions per language from a WebVTT or SubRip file, shown in the caption strip with CC. The check before publishing warns about a video with sound, or a voiceover, that has no captions in a language |
+| 1.2.3 and 1.2.5 Audio description | Author | Haoua has no separate description track. A video that shows something its sound doesn't say needs it said in the narration or on the slide; the alt text names the video |
 | 1.3.1 Info and relationships | Pass | Lists and paragraphs are real lists and paragraphs. Choices are a radio or checkbox group named by the question. Layers that need an answer are dialogs. The bar is a named navigation landmark |
 | 1.3.2 Meaningful sequence | Pass | Reading and Tab order follow the slide's tab order (Properties › Tab order), then the bar |
 | 1.3.3 Sensory characteristics | Author | Nothing in the player depends on shape or position alone |
@@ -59,7 +60,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 2.4.11 Focus not obscured (minimum) | Pass | The bar and the caption strip sit beside the slide, never over it. The menu is a modal dialog |
 | 2.5.1 Pointer gestures | Pass | Single clicks and taps only |
 | 2.5.2 Pointer cancellation | Pass | Actions happen on click, so the pointer can slide off to cancel. The pressed look on pointer-down is only a look |
-| 2.5.3 Label in name | Pass | axe checks it; the bar's buttons are named by the words they show |
+| 2.5.3 Label in name | Pass | axe checks it; the bar's buttons are named by the words they show. The CC button is named "CC, Captions" (it was "Captions" until 14 Nov, which the check caught once a test course had captions) |
 | 2.5.4 Motion actuation | Not applicable | Nothing reacts to shaking or tilting |
 | 2.5.7 Dragging movements | Pass | The seekbar and volume can be clicked and moved by keys. Learners never drag anything |
 | 2.5.8 Target size (minimum) | Pass for the bar; Author for the slide | axe checks the bar. Objects on the slide are scaled with the stage, so a small hotspot in a small window can fall under 24 px |
