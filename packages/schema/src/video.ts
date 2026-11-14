@@ -75,8 +75,8 @@ const ENTITIES: Record<string, string> = {
   '&lt;': '<',
   '&gt;': '>',
   '&nbsp;': ' ',
-  '&lrm;': '‎',
-  '&rlm;': '‏',
+  '&lrm;': '\u200E',
+  '&rlm;': '\u200F',
 };
 
 /** A cue's text without WebVTT or SRT markup: `<i>`, `<v Speaker>`, `{\an8}` and entities. */
@@ -96,7 +96,7 @@ function plainText(line: string): string {
  */
 export function parseCaptionFile(text: string): ParsedCaptions {
   const blocks = text
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
     .split(/\n{2,}/);
   const captions: Caption[] = [];

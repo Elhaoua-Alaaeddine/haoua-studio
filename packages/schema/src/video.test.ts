@@ -160,7 +160,7 @@ describe('caption files', () => {
   it('reads WebVTT: header, notes, cue names, settings and markup aside', () => {
     const { captions, skipped } = parseCaptionFile(
       [
-        '﻿WEBVTT - Phishing intro',
+        '\uFEFFWEBVTT - Phishing intro',
         '',
         'NOTE made by the studio',
         '',
