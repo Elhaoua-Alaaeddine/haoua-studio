@@ -108,6 +108,15 @@ test('the preview frame cannot call any app command; the editor window can', asy
   // A fresh WebView2 profile opens the sample on first launch; otherwise open it from home.
   const sample = editor.getByRole('button', { name: 'Open the sample course' });
   const slide3 = editor.getByRole('option', { name: /^Slide 3:/ });
+  // Earlier tests create projects through app commands, which makes the last of them the
+  // project the app has open, whatever the window shows. So the sample is opened here, from
+  // home: then the window and the app agree, however the start-up went (14 Nov).
+  await expect(slide3.or(sample)).toBeVisible({ timeout: 60_000 });
+  if (await slide3.isVisible()) {
+    await editor.getByRole('button', { name: 'Project', exact: true }).click();
+    await editor.getByRole('menuitem', { name: 'Close project' }).click();
+    await expect(slide3).toBeHidden();
+  }
   await expect(async () => {
     if (await slide3.isVisible()) return;
     // Only when home is waiting: on first launch the button is disabled while the app opens
