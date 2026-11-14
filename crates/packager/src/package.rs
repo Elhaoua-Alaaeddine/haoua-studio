@@ -141,6 +141,12 @@ pub fn write_zip(files: &PackageFiles, output: &Path) -> Result<(), PackageError
         .compression_method(CompressionMethod::Deflated)
         .last_modified_time(DateTime::default());
     for (path, bytes) in files {
+        // Video is compressed already (stage Y): deflating it again costs time and saves nothing.
+        let options = if path.to_ascii_lowercase().ends_with(".mp4") {
+            options.compression_method(CompressionMethod::Stored)
+        } else {
+            options
+        };
         zip.start_file(path.as_str(), options)
             .map_err(|e| fail(&e))?;
         zip.write_all(bytes).map_err(|e| fail(&e))?;

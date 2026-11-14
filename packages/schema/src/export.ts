@@ -56,6 +56,7 @@ import type { Segment } from './script';
 import { effectiveStates, layerOpeners, readStoredStates, type StoredStates } from './states';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
 import { readDrawing, readGlyph, readMotion, readParts } from './vectors';
+import { readVideoCaptions } from './video';
 
 /**
  * The plain, versioned course the player reads (ADR 0004). Read-only: the document is not
@@ -488,6 +489,19 @@ function readObject(object: YEntity): CourseObject[] {
     }
     case 'hotspot':
       return [{ ...common, type: 'hotspot', shape }];
+    case 'video':
+      return [
+        {
+          ...common,
+          type: 'video',
+          media: readMedia(object),
+          poster: readMedia(object, 'poster'),
+          fit: getString(object, 'fit', 'contain') === 'cover' ? 'cover' : 'contain',
+          start: getString(object, 'start', 'timeline') === 'trigger' ? 'trigger' : 'timeline',
+          muted: getBoolean(object, 'muted', false),
+          captions: readVideoCaptions(object),
+        },
+      ];
     case 'icon': {
       const glyph = readGlyph(object.get('glyph'));
       if (!glyph) return [];
@@ -640,7 +654,10 @@ function referencedAssets(
   if (music) keys.add(music.asset);
   for (const slide of slides) {
     for (const layer of [slide.base, ...slide.layers]) {
-      for (const object of layer.objects) if (object.type === 'image') collect(object.media);
+      for (const object of layer.objects) {
+        if (object.type === 'image' || object.type === 'video') collect(object.media);
+        if (object.type === 'video') collect(object.poster);
+      }
       for (const clip of layer.audio ?? []) keys.add(clip.asset);
     }
   }

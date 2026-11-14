@@ -15,6 +15,7 @@ import { SCRIPTS_MIGRATION } from './script';
 import { TIMELINE_MIGRATION } from './timeline';
 import { VECTORS_MIGRATION } from './vectors';
 import { SCHEMA_VERSION } from './version';
+import { VIDEO_MIGRATION } from './video';
 
 export interface Migration {
   /** The schema version this migration produces. It runs on documents at `to - 1`. */
@@ -43,6 +44,7 @@ export const MIGRATIONS: readonly Migration[] = [
   MEDIA_MIGRATION,
   QUIZ_MIGRATION,
   NAVIGATION_MIGRATION,
+  VIDEO_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

@@ -110,6 +110,12 @@ export interface Platform {
   pickPictures(): Promise<string[]>;
   /** Asks for one audio file (MP3, M4A or WAV), for the course's music. Null when cancelled. */
   pickAudioFile(): Promise<string | null>;
+  /** Asks for one video (MP4), stage Y. Null when the author cancels. */
+  pickVideoFile(): Promise<string | null>;
+  /** Asks for a caption file (.vtt or .srt). Null when the author cancels. */
+  pickCaptionFile(): Promise<string | null>;
+  /** A caption file as text. Refuses other files, and text that isn't Unicode, in words. */
+  readCaptionFile(path: string): Promise<string>;
   /** Asks for a folder, starting in `start`. Null when the author cancels. */
   pickFolder(start: string): Promise<string | null>;
   /** Asks where to save a SCORM package, suggesting `suggested`. Null when the author cancels. */

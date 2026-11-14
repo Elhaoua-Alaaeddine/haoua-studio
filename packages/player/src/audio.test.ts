@@ -214,7 +214,7 @@ describe('captions', () => {
     const player = new Player(root, voicedCourse());
     const cc = root.querySelector<HTMLButtonElement>('.haoua-cc');
     expect(cc?.hidden).toBe(false);
-    expect(cc?.getAttribute('aria-label')).toBe('Captions');
+    expect(cc?.getAttribute('aria-label')).toBe('CC, Captions');
     expect(cc?.getAttribute('aria-pressed')).toBe('false');
     vi.advanceTimersByTime(1500);
     expect(captions(root)?.hidden).toBe(true);

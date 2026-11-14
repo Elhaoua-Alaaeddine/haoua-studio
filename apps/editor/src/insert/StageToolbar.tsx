@@ -4,6 +4,7 @@ import {
   ChevronDownIcon,
   CircleIcon,
   CropIcon,
+  FilmIcon,
   FlipHorizontal2Icon,
   ImageIcon,
   ImageUpIcon,
@@ -44,6 +45,7 @@ import {
   uniqueName,
 } from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
+import { insertVideo } from './insert-video';
 
 interface StageToolbarProps {
   /** The image being cropped on the stage, if any. */
@@ -183,6 +185,23 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     if (problems.length) notify(problems.join(' '), 'problem');
   };
 
+  const addVideo = async () => {
+    const path = await platform.pickVideoFile();
+    if (!path) return;
+    const { added, problem } = await withProgress(
+      notify,
+      t('video.adding'),
+      () =>
+        insertVideo(
+          { course, platform, slideId: slide.id, layerId, stage: current.settings.stage },
+          path,
+        ),
+      () => t('video.added'),
+    );
+    if (added) select([added]);
+    if (problem) notify(problem, 'problem');
+  };
+
   const replace = async () => {
     if (!image) return;
     const [path] = await platform.pickPictures();
@@ -212,6 +231,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       <Button size="sm" variant="ghost" onClick={addPictures} title={t('insert.pictureHint')}>
         <ImageIcon aria-hidden="true" />
         {t('insert.picture')}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={addVideo} title={t('insert.videoHint')}>
+        <FilmIcon aria-hidden="true" />
+        {t('insert.video')}
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

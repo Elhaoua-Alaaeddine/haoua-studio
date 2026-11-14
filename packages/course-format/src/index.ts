@@ -13,3 +13,4 @@ export * from './rich-text';
 export * from './timing';
 export * from './types';
 export * from './vector';
+export * from './video';

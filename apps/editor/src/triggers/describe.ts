@@ -140,6 +140,10 @@ export function describeAction(action: Action, names: TriggerNames): string {
         object: names.object(action.objectId),
         path: names.path(action.objectId, action.pathId),
       });
+    case 'playMedia':
+      return t('triggers.playMedia', { object: names.object(action.objectId) });
+    case 'stopMedia':
+      return t('triggers.stopMedia', { object: names.object(action.objectId) });
     case 'changeState':
       return t('triggers.changeState', {
         object: names.object(action.objectId),

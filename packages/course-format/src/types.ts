@@ -1,4 +1,4 @@
-import type { AudioClip } from './audio';
+import type { AudioClip, Caption } from './audio';
 import type { RichText } from './rich-text';
 import type { VectorDrawing } from './vector';
 
@@ -265,6 +265,28 @@ export interface ImageObject extends ObjectBase {
   crop: CropRect | null;
 }
 
+/**
+ * A video (stage Y, ADR 0030): an MP4 the learner's browser plays, with the bar's play/pause,
+ * seekbar, volume and CC as its controls.
+ */
+export interface VideoObject extends ObjectBase {
+  type: 'video';
+  /** The MP4 file, with a version per language where the course has one. */
+  media: MediaRef;
+  /** The picture shown until it plays. */
+  poster: MediaRef;
+  fit: 'contain' | 'cover';
+  /**
+   * `timeline`: it plays from its start on the layer's timeline, and follows the seekbar.
+   * `trigger`: it waits for a "play media" action.
+   */
+  start: 'timeline' | 'trigger';
+  /** Played without its sound. */
+  muted: boolean;
+  /** Timed from the start of the video, in each language. */
+  captions: Record<Language, Caption[]>;
+}
+
 export interface HotspotObject extends ObjectBase {
   type: 'hotspot';
   shape: ShapeKind;
@@ -354,7 +376,8 @@ export type CourseObject =
   | ChoiceListObject
   | IconObject
   | IllustrationObject
-  | PanelObject;
+  | PanelObject
+  | VideoObject;
 
 export type ObjectType = CourseObject['type'];
 
@@ -409,7 +432,10 @@ export type Action =
   /** Stage Q: normal, selected, visited or disabled. */
   | { type: 'changeState'; objectId: string; state: LastingState }
   /** Stage R: moves the object along one of its motion paths. */
-  | { type: 'movePath'; objectId: string; pathId: string };
+  | { type: 'movePath'; objectId: string; pathId: string }
+  /** Stage Y: plays a video from its start, or stops it and goes back to its start. */
+  | { type: 'playMedia'; objectId: string }
+  | { type: 'stopMedia'; objectId: string };
 
 export type ComparisonOperator =
   | 'equals'

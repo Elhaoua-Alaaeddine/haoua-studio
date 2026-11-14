@@ -252,6 +252,30 @@ export class TauriPlatform implements Platform {
     return typeof picked === 'string' ? picked : null;
   }
 
+  async pickVideoFile(): Promise<string | null> {
+    const picked = await open({
+      title: t('video.pickTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('video.files'), extensions: ['mp4', 'm4v'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  async pickCaptionFile(): Promise<string | null> {
+    const picked = await open({
+      title: t('video.pickCaptionsTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('video.captionFiles'), extensions: ['vtt', 'srt'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  readCaptionFile(path: string): Promise<string> {
+    return invoke<string>('read_caption_file', { path });
+  }
+
   async pickScriptFile(): Promise<string | null> {
     const picked = await open({
       title: t('script.openTitle'),

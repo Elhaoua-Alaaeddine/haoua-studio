@@ -4,6 +4,7 @@
 //! it can't send any request.
 
 use std::fs;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use haoua_packager::preview::{
@@ -11,7 +12,10 @@ use haoua_packager::preview::{
 };
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::paths::resolve_in_project;
-use tauri::http::{Method, Request, Response, StatusCode, header::CONTENT_TYPE};
+use tauri::http::{
+    Method, Request, Response, StatusCode,
+    header::{ACCEPT_RANGES, CONTENT_RANGE, CONTENT_TYPE, RANGE},
+};
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::project::AppState;
@@ -48,18 +52,70 @@ impl PreviewDirs {
 /// Answers a request from the preview frame.
 pub fn handle<R: Runtime>(app: &AppHandle<R>, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let root = app.state::<AppState>().project_root();
+    let range = request
+        .headers()
+        .get(RANGE)
+        .and_then(|value| value.to_str().ok());
     serve(
         request.method(),
         request.uri().path(),
+        range,
         &PreviewDirs::for_app(app),
         root.as_deref(),
     )
+}
+
+/// The most one ranged answer carries. A video player asks for "the rest of the file"; it
+/// gets this much and asks again, so a long video is never read into memory whole.
+const RANGE_CHUNK: u64 = 4 * 1024 * 1024;
+
+/// `bytes=start-end` or `bytes=start-`, as browsers ask for media. Anything else (several
+/// ranges, a suffix range) is answered with the whole file, which is always allowed.
+fn parse_range(header: &str, length: u64) -> Option<(u64, u64)> {
+    let (start, end) = header.strip_prefix("bytes=")?.split_once('-')?;
+    let start: u64 = start.trim().parse().ok()?;
+    if start >= length {
+        return None;
+    }
+    let last = length - 1;
+    let end = match end.trim() {
+        "" => last,
+        end => end.parse::<u64>().ok()?.min(last),
+    };
+    (end >= start).then(|| (start, end.min(start + RANGE_CHUNK - 1)))
+}
+
+/// Part of one of the project's files (stage Y): what a video element asks for as it plays
+/// and seeks.
+fn read_range(file: &Path, start: u64, end: u64) -> Option<Vec<u8>> {
+    let mut source = fs::File::open(file).ok()?;
+    source.seek(SeekFrom::Start(start)).ok()?;
+    let mut bytes = vec![0; usize::try_from(end - start + 1).ok()?];
+    source.read_exact(&mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// Part of a project file, as 206 Partial Content; none when the range or the file is no good.
+fn partial(root: &Path, key: &str, range: &str) -> Option<Response<Vec<u8>>> {
+    let file = resolve_in_project(root, &format!("{ASSETS_DIR}/{key}")).ok()?;
+    let length = fs::metadata(&file).ok()?.len();
+    let (start, end) = parse_range(range, length)?;
+    let bytes = read_range(&file, start, end)?;
+    let mut response = reply(StatusCode::PARTIAL_CONTENT, bytes, content_type(key), false);
+    let headers = response.headers_mut();
+    headers.insert(
+        CONTENT_RANGE,
+        format!("bytes {start}-{end}/{length}").parse().ok()?,
+    );
+    headers.insert(ACCEPT_RANGES, "bytes".parse().ok()?);
+    Some(response)
 }
 
 /// Answers one request. Every answer, errors included, carries the sandboxing headers.
 pub fn serve(
     method: &Method,
     path: &str,
+    range: Option<&str>,
     dirs: &PreviewDirs,
     project_root: Option<&Path>,
 ) -> Response<Vec<u8>> {
@@ -70,6 +126,13 @@ pub fn serve(
             "text/plain",
             false,
         );
+    }
+    // A project file asked for in part: that part only, as 206 Partial Content.
+    if let (Some(PreviewFile::Asset(key)), Some(range), Some(root)) =
+        (route(path), range, project_root)
+        && let Some(response) = partial(root, &key, range)
+    {
+        return response;
     }
     let found = match route(path) {
         Some(PreviewFile::Page) => Some((preview_page().into_bytes(), "index.html".into(), false)),
@@ -140,7 +203,7 @@ mod tests {
     #[test]
     fn serves_the_page_player_fonts_and_pictures_with_the_sandbox() {
         let (_temp, dirs, project) = setup();
-        let get = |path: &str| serve(&Method::GET, path, &dirs, Some(&project));
+        let get = |path: &str| serve(&Method::GET, path, None, &dirs, Some(&project));
 
         let page = get("/index.html");
         assert_eq!(page.status(), StatusCode::OK);
@@ -169,16 +232,80 @@ mod tests {
             "/assets/../Course.haoua",
             "/fonts/../../Course/x",
         ] {
-            let response = serve(&Method::GET, path, &dirs, Some(&project));
+            let response = serve(&Method::GET, path, None, &dirs, Some(&project));
             assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
             // The sandbox holds on errors too.
             assert_eq!(csp(&response), PREVIEW_CSP);
         }
-        let post = serve(&Method::POST, "/index.html", &dirs, Some(&project));
+        let post = serve(&Method::POST, "/index.html", None, &dirs, Some(&project));
         assert_eq!(post.status(), StatusCode::METHOD_NOT_ALLOWED);
-        let closed = serve(&Method::GET, &format!("/assets/{KEY}"), &dirs, None);
+        let closed = serve(&Method::GET, &format!("/assets/{KEY}"), None, &dirs, None);
         assert_eq!(closed.status(), StatusCode::NOT_FOUND);
-        let missing = serve(&Method::GET, "/haoua-player.css", &dirs, Some(&project));
+        let missing = serve(
+            &Method::GET,
+            "/haoua-player.css",
+            None,
+            &dirs,
+            Some(&project),
+        );
         assert_eq!(missing.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn serves_parts_of_a_project_file_for_video_and_keeps_the_sandbox() {
+        let (_temp, dirs, project) = setup();
+        let path = format!("/assets/{KEY}");
+        let part = |range: &str| serve(&Method::GET, &path, Some(range), &dirs, Some(&project));
+
+        // The file holds "picture": 7 bytes.
+        let middle = part("bytes=2-4");
+        assert_eq!(middle.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(middle.body(), b"ctu");
+        assert_eq!(middle.headers()[CONTENT_RANGE], "bytes 2-4/7");
+        assert_eq!(middle.headers()[ACCEPT_RANGES], "bytes");
+        assert_eq!(csp(&middle), PREVIEW_CSP);
+
+        let rest = part("bytes=3-");
+        assert_eq!(rest.body(), b"ture");
+        assert_eq!(rest.headers()[CONTENT_RANGE], "bytes 3-6/7");
+        // Past the end is cut to the end.
+        assert_eq!(part("bytes=5-99").body(), b"re");
+
+        // A range that makes no sense gets the whole file, never an error page.
+        for range in ["bytes=9-", "bytes=-3", "bytes=4-2", "lines=1-2"] {
+            let whole = part(range);
+            assert_eq!(whole.status(), StatusCode::OK, "{range}");
+            assert_eq!(whole.body(), b"picture");
+        }
+        // Ranges are for project files only, and never reach outside them.
+        let page = serve(
+            &Method::GET,
+            "/index.html",
+            Some("bytes=0-3"),
+            &dirs,
+            Some(&project),
+        );
+        assert_eq!(page.status(), StatusCode::OK);
+        let outside = serve(
+            &Method::GET,
+            "/assets/../Course.haoua",
+            Some("bytes=0-3"),
+            &dirs,
+            Some(&project),
+        );
+        assert_eq!(outside.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn a_long_file_comes_in_chunks() {
+        assert_eq!(
+            parse_range("bytes=0-", 10 * RANGE_CHUNK),
+            Some((0, RANGE_CHUNK - 1))
+        );
+        assert_eq!(
+            parse_range("bytes=100-", 10 * RANGE_CHUNK),
+            Some((100, 100 + RANGE_CHUNK - 1))
+        );
+        assert_eq!(parse_range("bytes=0-9", 4), Some((0, 3)));
     }
 }

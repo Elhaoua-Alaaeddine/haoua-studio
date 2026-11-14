@@ -13,6 +13,8 @@ import {
   tintHex,
   type VariableType,
   type VariableValue,
+  type VideoObject,
+  videoDurationMs,
 } from '@haoua/course-format';
 import { type LmsAdapter, matchLanguage } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
@@ -159,6 +161,15 @@ export class Player {
   private readonly held = new Map<string, number>();
   /** Animations the pause stopped mid-flight, to carry on with. */
   private frozen: Animation[] = [];
+  /** Videos a trigger started that the pause stopped, to carry on with (stage Y). */
+  private heldVideos: string[] = [];
+  /**
+   * Videos on a timeline that the learner's pause stopped: on Play each carries on from its own
+   * frame. Moving it to the timeline's clock, a moment ahead, would make it jump.
+   */
+  private readonly inPlace = new Set<string>();
+  /** Videos with sound that are playing: the music goes down under them, as under voiceovers. */
+  private readonly soundingVideos = new Set<string>();
   /** Browser zoom since the course opened (stage X): the slide grows by it, and scrolls. */
   private zoom = 1;
   private zoomSinceOpened = 1;
@@ -464,7 +475,9 @@ export class Player {
     } else if (next.language !== previous.language) {
       // The same slide in the other language carries on from the segment being heard.
       const from = this.positionsInFor(previous, next.language);
+      const playing = this.triggeredVideosPlaying();
       this.render(from);
+      for (const [objectId, atMs] of playing) this.playVideo(objectId, atMs);
     } else {
       // A layer shown starts its own timeline; a layer hidden stops it.
       const active = focusedElement();
@@ -541,6 +554,12 @@ export class Player {
       open(effect.url);
     } else if (effect.type === 'movePath') {
       this.movePath(effect.objectId, effect.pathId);
+    } else if (effect.type === 'playMedia') {
+      // Asked to play: the learner's pause, if any, is over.
+      this.play();
+      this.playVideo(effect.objectId, 0);
+    } else if (effect.type === 'stopMedia') {
+      this.stopVideo(effect.objectId);
     } else {
       this.lms?.report(effect, this.state);
     }
@@ -659,6 +678,9 @@ export class Player {
     this.view = slide ? renderSlide(slide, this.context(), this.course.background) : undefined;
     this.watchStates(slide);
     this.watchPanels();
+    this.soundingVideos.clear();
+    this.inPlace.clear();
+    this.watchVideos();
     this.pausedAt = null;
     for (const animation of this.pathAnimations.values()) animation.cancel();
     this.pathAnimations.clear();
@@ -707,6 +729,9 @@ export class Player {
     this.held.delete(layerId);
     for (const sound of this.sounds.get(layerId) ?? []) sound.pause();
     this.sounds.delete(layerId);
+    for (const { object } of this.videosOn(layerId)) {
+      if (object.start === 'timeline') this.videoElement(object.id)?.pause();
+    }
     if (this.captionLayer === layerId) this.showCaption(null, null);
   }
 
@@ -742,6 +767,9 @@ export class Player {
         if (startMs <= fromMs && (endMs === null || endMs > fromMs)) {
           this.onTimeline.add(object.id);
         } else this.onTimeline.delete(object.id);
+        if (object.type === 'video' && object.start === 'timeline') {
+          this.showVideoAt(object.id, Math.max(0, fromMs - startMs));
+        }
       }
       return;
     }
@@ -809,6 +837,18 @@ export class Player {
           if (this.captionLines === caption.lines) this.showCaption(layerId, null);
         });
       }
+    }
+    // Videos that play with the timeline (stage Y): from their start, or part-way in after a
+    // seek, a pause or a language switch; one already over shows its last frame.
+    for (const { object } of this.videosOn(layerId)) {
+      if (object.start !== 'timeline') continue;
+      const { startMs, endMs } = object.timeline;
+      const length = videoDurationMs(this.course.assets, object, this.state.language);
+      if (startMs >= fromMs) at(startMs, () => this.playVideo(object.id, 0));
+      else if (length === 0 || fromMs < startMs + length) {
+        timers.push(setTimeout(() => this.playVideo(object.id, fromMs - startMs), 0));
+      } else this.showVideoAt(object.id, length);
+      if (endMs !== null) at(endMs, () => this.videoElement(object.id)?.pause());
     }
     for (const cue of layer.cuePoints ?? []) {
       at(cue.atMs, () => this.dispatch({ type: 'cuePoint', layerId, cuePointId: cue.id }));
@@ -891,9 +931,11 @@ export class Player {
     for (const sounds of this.sounds.values()) {
       for (const sound of sounds) sound.volume = this.volumeLevel;
     }
+    for (const element of this.stage.querySelectorAll('video')) element.volume = this.volumeLevel;
     const music = this.course.settings.music;
     if (this.music && music) {
-      const duck = music.duck && this.narrating.size > 0 ? DUCKED : 1;
+      const sounding = this.narrating.size > 0 || this.soundingVideos.size > 0;
+      const duck = music.duck && sounding ? DUCKED : 1;
       this.music.volume = Math.min(1, Math.max(0, music.volume * this.volumeLevel * duck));
     }
   }
@@ -1060,8 +1102,12 @@ export class Player {
     const layers = slide
       ? [slide.base, ...slide.layers.filter((l) => this.state.visibleLayers.includes(l.id))]
       : [];
-    const hasSound = layers.some((layer) =>
-      (layer.audio ?? []).some((clip) => clip.language === this.state.language),
+    const hasSound = layers.some(
+      (layer) =>
+        (layer.audio ?? []).some((clip) => clip.language === this.state.language) ||
+        layer.objects.some(
+          (object) => object.type === 'video' && object.start === 'timeline' && !object.muted,
+        ),
     );
     if (!hasSound) return false;
     const blocked = soundBlocked();
@@ -1139,8 +1185,14 @@ export class Player {
   /** True when some slide has captions, so the bar offers its CC button. */
   get hasCaptions(): boolean {
     return this.course.slides.some((slide) =>
-      [slide.base, ...slide.layers].some((layer) =>
-        (layer.audio ?? []).some((clip) => clip.captions.length > 0),
+      [slide.base, ...slide.layers].some(
+        (layer) =>
+          (layer.audio ?? []).some((clip) => clip.captions.length > 0) ||
+          layer.objects.some(
+            (object) =>
+              object.type === 'video' &&
+              LANGUAGES.some((language) => object.captions[language].length > 0),
+          ),
       ),
     );
   }
@@ -1193,7 +1245,11 @@ export class Player {
       const target = [then.base, ...then.layers].find((l) => l.id === layerId);
       if (!layer || !target) continue;
       const code = segmentAt(layer, position, previous.language);
-      const at = code ? segmentStartMs(target, code, next) : null;
+      // No narration to follow, but a video on the timeline: the same moment of it.
+      const timedVideo = layer.objects.some(
+        (object) => object.type === 'video' && object.start === 'timeline',
+      );
+      const at = code ? segmentStartMs(target, code, next) : timedVideo ? position : null;
       if (at !== null) positions.set(layerId, at);
     }
     return positions;
@@ -1214,6 +1270,9 @@ export class Player {
         setObjectVisible(this.view, object.id, visible);
         const layerShown = layer === slide.base || this.state.visibleLayers.includes(layer.id);
         this.syncMotion(object, this.started && visible && layerShown);
+        if (object.type === 'video' && !(visible && layerShown)) {
+          this.videoElement(object.id)?.pause();
+        }
       }
     }
     const reviewing = inReview(this.course, this.state);
@@ -1364,6 +1423,113 @@ export class Player {
     this.lastWidth = width;
   }
 
+  // Video (stage Y, ADR 0030) ----------------------------------------------------------------
+
+  /** The videos on a layer of the current slide, as it plays in the current language. */
+  private videosOn(layerId: string): Array<{ object: VideoObject; layerId: string }> {
+    const slide = this.timedSlide();
+    const layer = slide && [slide.base, ...slide.layers].find((l) => l.id === layerId);
+    return (layer?.objects ?? []).flatMap((object) =>
+      object.type === 'video' ? [{ object, layerId }] : [],
+    );
+  }
+
+  private videoElement(objectId: string): HTMLVideoElement | null {
+    const element = this.view?.objects.get(objectId);
+    return element instanceof HTMLVideoElement ? element : null;
+  }
+
+  /** Each video tells the player when it sounds, for the music, and where it is, for captions. */
+  private watchVideos(): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    for (const layer of slide ? [slide.base, ...slide.layers] : []) {
+      for (const object of layer.objects) {
+        const element = object.type === 'video' ? this.videoElement(object.id) : null;
+        if (!element || object.type !== 'video') continue;
+        element.volume = this.volumeLevel;
+        const sounding = (on: boolean) => {
+          if (on && !object.muted) this.soundingVideos.add(object.id);
+          else this.soundingVideos.delete(object.id);
+          this.applyVolumes();
+        };
+        element.addEventListener('playing', () => sounding(true));
+        const captions = object.captions[this.state.language];
+        const caption = () => {
+          const at = element.currentTime * 1000;
+          const now = captions.find((cue) => at >= cue.atMs && at < cue.endMs);
+          if (now) {
+            if (this.captionLines !== now.lines) this.showCaption(layer.id, now.lines);
+          } else if (captions.some((cue) => cue.lines === this.captionLines)) {
+            this.showCaption(layer.id, null);
+          }
+        };
+        element.addEventListener('timeupdate', caption);
+        element.addEventListener('seeked', caption);
+        element.addEventListener('pause', () => sounding(false));
+        element.addEventListener('ended', () => {
+          sounding(false);
+          if (captions.some((cue) => cue.lines === this.captionLines)) {
+            this.showCaption(layer.id, null);
+          }
+        });
+      }
+    }
+  }
+
+  /** Plays a video from `offsetMs`, with the learner's volume. */
+  private playVideo(objectId: string, offsetMs: number): void {
+    const element = this.videoElement(objectId);
+    if (!element || !this.started || this.overlay) return;
+    // After the learner's pause it carries on from its own frame.
+    if (!this.inPlace.delete(objectId)) setVideoTime(element, offsetMs);
+    this.resumeVideo(objectId);
+  }
+
+  private resumeVideo(objectId: string): void {
+    const element = this.videoElement(objectId);
+    if (!element || typeof element.play !== 'function') return;
+    element.volume = this.volumeLevel;
+    const playing = element.play();
+    void playing?.catch?.((error: unknown) => {
+      // The browser blocked its sound: wait for the learner, as for a voiceover.
+      if ((error as { name?: string } | null)?.name === 'NotAllowedError' && !element.muted) {
+        this.soundAllowed = false;
+        this.stopTimelines();
+        this.showStart();
+      }
+    });
+  }
+
+  /** Stops a video and goes back to its start, where its poster or first frame shows. */
+  private stopVideo(objectId: string): void {
+    const element = this.videoElement(objectId);
+    if (!element) return;
+    element.pause();
+    setVideoTime(element, 0);
+    this.heldVideos = this.heldVideos.filter((id) => id !== objectId);
+  }
+
+  /** Shows the frame at `atMs` without playing: where a paused or finished video stands. */
+  private showVideoAt(objectId: string, atMs: number): void {
+    const element = this.videoElement(objectId);
+    if (!element) return;
+    this.inPlace.delete(objectId);
+    element.pause();
+    setVideoTime(element, atMs);
+  }
+
+  /** Videos a trigger started that are playing now, with where they are. */
+  private triggeredVideosPlaying(): Array<[string, number]> {
+    const slide = this.course.slides[this.state.slideIndex];
+    return (slide ? [slide.base, ...slide.layers] : []).flatMap((layer) =>
+      layer.objects.flatMap((object): Array<[string, number]> => {
+        const element = object.type === 'video' ? this.videoElement(object.id) : null;
+        if (!element || object.type !== 'video' || object.start !== 'trigger') return [];
+        return element.paused || element.ended ? [] : [[object.id, element.currentTime * 1000]];
+      }),
+    );
+  }
+
   /** True while the learner has paused the course. */
   get paused(): boolean {
     return this.userPaused;
@@ -1390,6 +1556,10 @@ export class Player {
     if (this.userPaused || !this.canPause) return;
     this.userPaused = true;
     const caption = { layerId: this.captionLayer, lines: this.captionLines };
+    const playing = [...this.stage.querySelectorAll('video')].flatMap((element) => {
+      const id = element.closest<HTMLElement>('[data-object-id]')?.dataset.objectId;
+      return id && !element.paused && !element.ended ? [{ id, element }] : [];
+    });
     for (const [layerId, began] of [...this.startedAt]) {
       const at = Date.now() - began;
       this.stopTimeline(layerId);
@@ -1399,6 +1569,16 @@ export class Player {
     if (caption.lines) this.showCaption(caption.layerId, caption.lines);
     this.music?.pause();
     this.musicPlaying = false;
+    // Videos stop where they are: the timelines' own stopped above, and carry on in place;
+    // those a trigger started stop here.
+    this.heldVideos = [];
+    for (const { id, element } of playing) {
+      if (element.paused) this.inPlace.add(id);
+      else {
+        element.pause();
+        this.heldVideos.push(id);
+      }
+    }
     this.freeze();
     for (const listener of this.listeners) listener(this.state);
   }
@@ -1410,6 +1590,8 @@ export class Player {
     const held = [...this.held];
     this.held.clear();
     for (const [layerId, at] of held) this.startTimeline(layerId, at);
+    for (const id of this.heldVideos) this.resumeVideo(id);
+    this.heldVideos = [];
     for (const animation of this.frozen) {
       if (animation.playState === 'paused') animation.play();
     }
@@ -1525,4 +1707,10 @@ const USES_SPACE = [
 
 function pixelRatio(): number {
   return window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+}
+
+/** Moves a video to `ms`; before its file's details have loaded, the browser keeps the request. */
+function setVideoTime(element: HTMLVideoElement, ms: number): void {
+  const seconds = Math.max(0, ms) / 1000;
+  if (Math.abs(element.currentTime - seconds) > 0.05) element.currentTime = seconds;
 }

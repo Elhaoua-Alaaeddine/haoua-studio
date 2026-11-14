@@ -154,6 +154,9 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Read `docs/verification/wcag-2.2.md` with someone who knows WCAG, and test a published course with the browser zoomed to 200% and 400% (stage X), on the real LMS in Chrome, Edge and Firefox; in Safari on a real Mac, note what zooming does (the slide is expected to keep fitting the window there), and pinch zoom on an iPad
 - [ ] Pausing by hand (stage X): pause and play a slide with a real voiceover, music and a looping icon, in Chrome, Edge, Firefox and Safari; Space with focus on the slide and on a button; a slide that moves on by itself waits; in a published course on the real LMS
 - [ ] A native speaker checks the new Arabic player labels: إيقاف مؤقت (Pause) and تشغيل (Play)
+- [ ] Video by hand (stage Y): add a real video from one of our courses (MP4), with an Arabic version and caption files in both languages, one of them a .srt; play, pause, move the seekbar and switch language in the preview; a video started by a button; then in a published course on the real LMS and SCORM Cloud in Chrome, Edge and Firefox, and in Safari on a real Mac and an iPhone or iPad (our tests can't play MP4 in WebKit, and move through a video in Chromium only)
+- [ ] Publish a course with the largest videos we have and note the time and memory it takes (stage Y: the packager holds every file in memory until stage Z)
+- [ ] Ask the video team which formats our source videos are in, to know how many need converting before stage Z brings FFmpeg
 - [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
@@ -236,11 +239,11 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Focus management on slide change and layer open/close (stage X: the new slide announced by number and title; focus kept when it can be, else on the new slide; back to the opener when a layer closes; never moved while the course's page lacks focus)
 - [x] Accessible names for all controls, per language (stage X: axe checks names in both languages in the player and in the editor; editor rows and language buttons now start with what they show)
 - [x] Color contrast checker in the editor (stage X: Properties warns while a text box is selected, with the pre-publish check's own measure; the pre-publish check since stage J)
-- [ ] Captions (WebVTT) for video, per language (audio captions come from the script in Phase 1.5; today only 1 of 60 caption files is Arabic)
+- [x] Captions (WebVTT) for video, per language (stage Y, ADR 0030: imported from WebVTT or SubRip files for each language, kept in the course, shown in the caption strip with CC, written as WebVTT in the package; the check before publishing warns about a video with sound, or a voiceover, that has no captions in a language. Today only 1 of 60 caption files is Arabic)
 - [ ] FFmpeg/ffprobe as LGPL sidecar; probe, transcode, normalize audio
 - [ ] H.264/AAC encoding path that respects licensing (e.g. OpenH264 or OS encoders)
 - [x] Cue-point trigger events (moved into stage L at the user's request, 29 Oct)
-- [ ] Video object with controls and captions
+- [x] Video object with controls and captions (stage Y, ADR 0030: MP4 with a version per language and a poster frame; plays with the timeline or when a trigger plays it, with "play a video" and "stop a video" actions; the bar's play/pause, seekbar, volume and CC are its controls; in the outline format and the AI guide by file name. Playback tested in Chromium and Firefox, and in the real app; other formats wait for FFmpeg)
 - [x] Seekbar in player chrome (moved to Phase 2 and built in stage U, ADR 0025)
 - [ ] Emphasis animations (1 of 5 courses)
 

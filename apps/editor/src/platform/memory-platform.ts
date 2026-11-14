@@ -33,6 +33,8 @@ const MIME: Record<string, string> = {
   mp3: 'audio/mpeg',
   m4a: 'audio/mp4',
   wav: 'audio/wav',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
 };
 
 /**
@@ -239,6 +241,24 @@ export class MemoryPlatform implements Platform {
 
   async pickAudioFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickVideoFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickCaptionFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async readCaptionFile(path: string): Promise<string> {
+    const bytes = [...this.files].find(([name]) => samePath(name, path))?.[1];
+    if (!bytes || !/\.(vtt|srt)$/i.test(path)) {
+      throw new Error(
+        `Haoua Studio can’t read ${fileName(path)} as captions. Use a WebVTT (.vtt) or SubRip (.srt) file.`,
+      );
+    }
+    return new TextDecoder('utf-8').decode(bytes);
   }
 
   async pickProjectFile(): Promise<string | null> {

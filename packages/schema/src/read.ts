@@ -28,8 +28,9 @@ export function readGeometry(object: YEntity): Geometry {
   return result;
 }
 
-export function readMedia(object: YEntity): MediaRef {
-  const media = getEntity(object, 'media');
+/** An object's media reference: its file, or with `key` another one, such as a video's poster. */
+export function readMedia(object: YEntity, key = 'media'): MediaRef {
+  const media = getEntity(object, key);
   const base = media?.get('base');
   const result: MediaRef = { base: typeof base === 'string' ? base : null };
   for (const language of LANGUAGES) {

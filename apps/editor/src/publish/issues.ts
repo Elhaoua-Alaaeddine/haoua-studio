@@ -112,6 +112,12 @@ export function describeIssue(
       return { text: t('check.lowContrastPlayer', { ratio: issue.detail ?? '' }), fix: null };
     case 'emptyLogoSlot':
       return { text: t('check.emptyLogoSlot', values), fix: at() };
+    case 'videoMissing':
+      return { text: t('check.videoMissing', values), fix: at() };
+    case 'missingCaptions':
+      return { text: t('check.missingCaptions', values), fix: at() };
+    case 'missingNarrationCaptions':
+      return { text: t('check.missingNarrationCaptions', values), fix: at() };
     case 'fixedColour':
       return { text: t('check.fixedColour', { ...values, colour: issue.detail ?? '' }), fix: at() };
     case 'placeholderIllustration':

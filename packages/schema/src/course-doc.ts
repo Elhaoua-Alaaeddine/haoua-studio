@@ -3,6 +3,7 @@ import {
   type AnimationSpec,
   type Asset,
   type BoxStyle,
+  type Caption,
   type ColourRole,
   type Condition,
   type CourseMusic,
@@ -170,6 +171,15 @@ export type ObjectInit = ObjectInitBase &
       }
     | { type: 'hotspot'; shape?: ShapeKind }
     | {
+        type: 'video';
+        media: MediaRef;
+        poster?: MediaRef;
+        fit?: 'contain' | 'cover';
+        start?: 'timeline' | 'trigger';
+        muted?: boolean;
+        captions?: Partial<Record<Language, Caption[]>>;
+      }
+    | {
         type: 'icon';
         glyph: IconGlyph;
         /** A colour role or `#RRGGBB`; the course's primary colour by default. */
@@ -199,6 +209,9 @@ export interface ObjectFields {
   motion?: Motion | null;
   swapTo?: IconGlyph | null;
   parts?: IllustrationPart[];
+  /** A video: with its timeline, or when a trigger plays it. */
+  start?: 'timeline' | 'trigger';
+  muted?: boolean;
 }
 
 const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
@@ -208,8 +221,10 @@ const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
   hiddenAtStart: 'all',
   timeline: 'all',
   shape: ['shape', 'hotspot'],
-  fit: ['image'],
+  fit: ['image', 'video'],
   crop: ['image'],
+  start: ['video'],
+  muted: ['video'],
   glyph: ['icon'],
   colour: ['icon'],
   motion: ['icon'],
@@ -1389,6 +1404,17 @@ export class CourseDoc {
         case 'hotspot':
           object.set('shape', init.shape ?? 'rectangle');
           break;
+        case 'video':
+          object.set('media', new Y.Map<unknown>(Object.entries(plain(init.media))));
+          object.set(
+            'poster',
+            new Y.Map<unknown>(Object.entries(plain(init.poster ?? { base: null }))),
+          );
+          object.set('fit', init.fit ?? 'contain');
+          object.set('start', init.start ?? 'timeline');
+          object.set('muted', init.muted ?? false);
+          object.set('captions', new Y.Map<unknown>(Object.entries(plain(init.captions ?? {}))));
+          break;
         case 'icon':
           object.set('glyph', plain(init.glyph));
           object.set('colour', init.colour ?? roleColour('primary'));
@@ -1562,6 +1588,39 @@ export class CourseDoc {
       if (variant === 'base') media.set('base', assetKey);
       else if (assetKey === null) media.delete(variant);
       else media.set(variant, assetKey);
+    });
+  }
+
+  /** A video's poster: the shared picture (`base`) or a language's own; null clears it. */
+  setPoster(address: ObjectAddress, variant: 'base' | Language, assetKey: string | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      let poster = getEntity(object, 'poster');
+      if (!poster) {
+        poster = new Y.Map<unknown>([['base', null]]) as YEntity;
+        object.set('poster', poster);
+      }
+      if (variant === 'base') poster.set('base', assetKey);
+      else if (assetKey === null) poster.delete(variant);
+      else poster.set(variant, assetKey);
+    });
+  }
+
+  /**
+   * A video's captions in one language, as read from a caption file: the whole list is
+   * replaced. Null or an empty list removes them.
+   */
+  setVideoCaptions(address: ObjectAddress, language: Language, captions: Caption[] | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      if (getString(object, 'type') !== 'video') throw new Error('Only videos have caption files.');
+      let stored = getEntity(object, 'captions');
+      if (!stored) {
+        stored = new Y.Map<unknown>() as YEntity;
+        object.set('captions', stored);
+      }
+      if (captions?.length) stored.set(language, plain(captions));
+      else stored.delete(language);
     });
   }
 

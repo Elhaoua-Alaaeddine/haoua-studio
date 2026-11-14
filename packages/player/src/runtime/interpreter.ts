@@ -58,7 +58,10 @@ export type Effect =
    */
   | { type: 'resultsSubmitted'; score: number; passed: boolean; reported: boolean }
   /** An object moves along one of its motion paths (stage R). */
-  | { type: 'movePath'; objectId: string; pathId: string };
+  | { type: 'movePath'; objectId: string; pathId: string }
+  /** A video plays from its start, or stops and goes back to it (stage Y). */
+  | { type: 'playMedia'; objectId: string }
+  | { type: 'stopMedia'; objectId: string };
 
 export interface DispatchResult {
   state: PlayerState;
@@ -298,6 +301,9 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
         state,
         effects: [{ type: 'movePath', objectId: action.objectId, pathId: action.pathId }],
       };
+    case 'playMedia':
+    case 'stopMedia':
+      return { state, effects: [{ type: action.type, objectId: action.objectId }] };
     case 'submitAnswer': {
       const slide = currentSlide(course, state);
       const question = slide?.question;

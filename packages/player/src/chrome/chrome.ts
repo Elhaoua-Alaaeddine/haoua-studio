@@ -291,8 +291,9 @@ export class Chrome {
 
     // CC: shown when the course has captions; pressed while they show.
     this.captions.hidden = !this.player.hasCaptions;
+    // Named by what it shows, then what that means: "CC, Captions" (WCAG 2.5.3, stage Y).
     this.captions.textContent = 'CC';
-    this.captions.setAttribute('aria-label', t('captions'));
+    this.captions.setAttribute('aria-label', `CC, ${t('captions')}`);
     this.captions.title = t('captions');
     this.captions.setAttribute('aria-pressed', String(this.player.captionsShown));
 

@@ -95,6 +95,7 @@ pub fn content_type(name: &str) -> &'static str {
         Some("mp3") => "audio/mpeg",
         Some("m4a") => "audio/mp4",
         Some("wav") => "audio/wav",
+        Some("mp4") => "video/mp4",
         Some("vtt") => "text/vtt; charset=utf-8",
         _ => "application/octet-stream",
     }
@@ -267,6 +268,7 @@ mod tests {
         assert_eq!(content_type("Tajawal.woff2"), "font/woff2");
         assert_eq!(content_type(KEY), "image/png");
         assert_eq!(content_type("x.JPG"), "image/jpeg");
+        assert_eq!(content_type("clip.mp4"), "video/mp4");
         assert_eq!(content_type("noext"), "application/octet-stream");
     }
 }

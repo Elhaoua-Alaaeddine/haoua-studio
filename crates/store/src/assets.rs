@@ -14,7 +14,7 @@ use crate::error::{Result, StoreError};
 use crate::manifest::ASSETS_DIR;
 
 /// File types Haoua accepts, with the extension they are stored under and their MIME type:
-/// pictures, and voiceover recordings since stage N.
+/// pictures, voiceover recordings since stage N, and MP4 video since stage Y.
 const TYPES: &[(&str, &str, &str)] = &[
     ("png", "png", "image/png"),
     ("jpg", "jpg", "image/jpeg"),
@@ -25,6 +25,8 @@ const TYPES: &[(&str, &str, &str)] = &[
     ("mp3", "mp3", "audio/mpeg"),
     ("m4a", "m4a", "audio/mp4"),
     ("wav", "wav", "audio/wav"),
+    ("mp4", "mp4", "video/mp4"),
+    ("m4v", "mp4", "video/mp4"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

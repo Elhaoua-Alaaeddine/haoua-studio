@@ -1,6 +1,7 @@
 //! Captions as WebVTT (stage N, ADR 0020): the player shows captions itself, from
 //! course.json, and the package also carries each voiceover's captions at
-//! `captions/<clip id>_<language>.vtt`, for LMSs and tools that read them.
+//! `captions/<clip id>_<language>.vtt`, for LMSs and tools that read them. A video's
+//! captions (stage Y, ADR 0030) go the same way, under the video object's ID.
 
 use std::fmt::Write as _;
 
@@ -20,7 +21,12 @@ fn timestamp(ms: u64) -> String {
 
 /// One clip's captions as a WebVTT file, or none when it has no captions.
 pub fn clip_vtt(clip: &Value) -> Option<String> {
-    let captions = clip["captions"].as_array()?;
+    captions_vtt(&clip["captions"])
+}
+
+/// A list of captions as a WebVTT file, or none when the list is empty or missing.
+pub fn captions_vtt(captions: &Value) -> Option<String> {
+    let captions = captions.as_array()?;
     if captions.is_empty() {
         return None;
     }
@@ -75,6 +81,22 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
                 files.insert(format!("captions/{id}_{language}.vtt"), vtt.into_bytes());
             }
         }
+        // Videos (stage Y): each language's captions, by the video object's ID.
+        let layers =
+            std::iter::once(&slide["base"]).chain(slide["layers"].as_array().into_iter().flatten());
+        for object in layers.flat_map(|layer| layer["objects"].as_array().into_iter().flatten()) {
+            let (Some("video"), Some(id)) = (object["type"].as_str(), object["id"].as_str()) else {
+                continue;
+            };
+            if !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+                continue;
+            }
+            for language in ["en", "ar"] {
+                if let Some(vtt) = captions_vtt(&object["captions"][language]) {
+                    files.insert(format!("captions/{id}_{language}.vtt"), vtt.into_bytes());
+                }
+            }
+        }
     }
 }
 
@@ -94,6 +116,35 @@ mod tests {
             vtt,
             "WEBVTT\n\n00:00:00.000 --> 00:00:01.800\nرسائل التصيّد\nتنتحل صفة جهة\n\n\
              00:00:01.800 --> 01:02:03.500\na -> b\n"
+        );
+    }
+
+    #[test]
+    fn writes_each_videos_captions_per_language() {
+        let course = r#"{"slides":[{"base":{"objects":[
+            {"type":"video","id":"video0000001","captions":{
+              "en":[{"atMs":500,"endMs":2000,"lines":["Check the sender."]}],
+              "ar":[]}},
+            {"type":"image","id":"image0000001"}]},
+            "layers":[{"objects":[{"type":"video","id":"video0000002","captions":{
+              "en":[],"ar":[{"atMs":0,"endMs":1000,"lines":["تحقّق من المرسل."]}]}}]}]}]}"#;
+        let mut files = PackageFiles::new();
+        add_captions(course, &mut files);
+        let names: Vec<&str> = files.keys().map(String::as_str).collect();
+        assert_eq!(
+            names,
+            [
+                "captions/video0000001_en.vtt",
+                "captions/video0000002_ar.vtt"
+            ]
+        );
+        assert_eq!(
+            String::from_utf8(files["captions/video0000001_en.vtt"].clone()).unwrap(),
+            "WEBVTT
+
+00:00:00.500 --> 00:00:02.000
+Check the sender.
+"
         );
     }
 

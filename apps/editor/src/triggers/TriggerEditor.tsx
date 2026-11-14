@@ -33,6 +33,8 @@ const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
   ['hideObject', 'triggerEditor.hideObject'],
   ['changeState', 'triggerEditor.changeState'],
   ['movePath', 'triggerEditor.movePath'],
+  ['playMedia', 'triggerEditor.playMedia'],
+  ['stopMedia', 'triggerEditor.stopMedia'],
   ['setVariable', 'triggerEditor.setVariable'],
   ['submitAnswer', 'triggerEditor.submitAnswer'],
   ['submitResults', 'triggerEditor.submitResults'],
@@ -136,6 +138,12 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
       case 'showObject':
       case 'hideObject':
         return { type, objectId: objects[0]?.object.id ?? '' };
+      case 'playMedia':
+      case 'stopMedia':
+        return {
+          type,
+          objectId: objects.find(({ object }) => object.type === 'video')?.object.id ?? '',
+        };
       case 'changeState':
         return { type, objectId: objects[0]?.object.id ?? '', state: 'disabled' };
       case 'movePath': {
@@ -363,7 +371,7 @@ interface ActionRowProps {
   action: Action;
   slide: Slide;
   course: Course;
-  objects: Array<Pick<CourseObject, 'id' | 'name' | 'paths'>>;
+  objects: Array<Pick<CourseObject, 'id' | 'name' | 'paths' | 'type'>>;
   onType(type: ActionType): void;
   onChange(action: Action): void;
   onRemove(): void;
@@ -647,6 +655,26 @@ function ActionDetails({
           ))}
         </NativeSelect>
       );
+    case 'playMedia':
+    case 'stopMedia': {
+      const videos = objects.filter((object) => object.type === 'video');
+      if (videos.length === 0)
+        return <p className="text-muted-foreground text-xs">{t('triggerEditor.noVideos')}</p>;
+      return (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichVideo', { number })}
+          value={action.objectId}
+          onChange={(e) => onChange({ ...action, objectId: e.target.value })}
+        >
+          {videos.map((object) => (
+            <option key={object.id} value={object.id}>
+              {object.name}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    }
     case 'movePath': {
       const movers = objects.filter((object) => object.paths?.length);
       if (movers.length === 0)

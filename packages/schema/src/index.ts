@@ -38,3 +38,4 @@ export * from './translation-table';
 export * from './undo';
 export * from './vectors';
 export * from './version';
+export * from './video';

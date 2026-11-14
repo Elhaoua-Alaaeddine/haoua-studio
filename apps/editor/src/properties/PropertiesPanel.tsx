@@ -31,6 +31,7 @@ import { IconFields, IllustrationFields } from './DrawingFields';
 import { NavigationFields } from './NavigationFields';
 import { PathFields } from './PathFields';
 import { StateFields } from './StateFields';
+import { VideoFields } from './VideoFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   text: 'props.typeText',
@@ -42,6 +43,7 @@ const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   icon: 'props.typeIcon',
   illustration: 'props.typeIllustration',
   panel: 'props.typePanel',
+  video: 'props.typeVideo',
 };
 
 const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
@@ -438,6 +440,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       {/* The background can't be clicked: its objects have no states. */}
       {(object.type === 'button' || object.type === 'shape' || object.type === 'text') &&
         address.slideId !== BACKGROUND_ID && <StateFields object={object} address={address} />}
+      {object.type === 'video' && <VideoFields object={object} address={address} />}
       {object.type === 'icon' && <IconFields object={object} address={address} />}
       {object.type === 'illustration' && <IllustrationFields object={object} address={address} />}
       {object.type === 'hotspot' && !style && (

@@ -38,7 +38,7 @@ function importBytes(editor: Page, bytes: number[], name: string) {
 async function newProject(editor: Page, projects: string, name: string, id: string) {
   const created = await command(editor, 'create_project', {
     parent: projects,
-    project: { name, projectId: id, schemaVersion: 14, createdAt: '2026-11-04T00:00:00Z' },
+    project: { name, projectId: id, schemaVersion: 15, createdAt: '2026-11-04T00:00:00Z' },
     sessionId: `${id}Sess`,
   });
   expect(created.ok).toBe(true);

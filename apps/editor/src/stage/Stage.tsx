@@ -50,7 +50,7 @@ import { editorRenderContext } from '../editor/render-context';
 import { commandFor } from '../editor/shortcuts';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
-import { insertPictures } from '../insert/insert-pictures';
+import { insertFiles } from '../insert/insert-files';
 import { StageToolbar } from '../insert/StageToolbar';
 import { withProgress } from '../lib/progress';
 import { putSegmentOnSlide } from '../script/put-on-slide';
@@ -351,8 +351,7 @@ export function Stage() {
         const { added, problems } = await withProgress(
           notify,
           t('pictures.adding'),
-          () =>
-            insertPictures({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
+          () => insertFiles({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
           () => t('pictures.added'),
         );
         if (added.length) select(added);

@@ -1,6 +1,7 @@
 //! Haoua Studio desktop shell. Keeps to command wiring; project IO lives in `haoua-store`
 //! and packaging in `haoua-packager`.
 
+mod captions;
 mod diagnostics;
 mod frames;
 mod launch;
@@ -73,6 +74,7 @@ pub fn run() {
             profiles::import_client_profile_logos,
             recordings::list_recordings,
             outline::save_text_file,
+            captions::read_caption_file,
             updates::update_status,
             updates::check_for_update,
             updates::install_update,

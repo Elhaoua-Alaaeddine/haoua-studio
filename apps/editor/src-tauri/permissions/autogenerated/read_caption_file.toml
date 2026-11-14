@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-caption-file"
+description = "Enables the read_caption_file command without any pre-configured scope."
+commands.allow = ["read_caption_file"]
+
+[[permission]]
+identifier = "deny-read-caption-file"
+description = "Denies the read_caption_file command without any pre-configured scope."
+commands.deny = ["read_caption_file"]

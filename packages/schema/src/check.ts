@@ -10,6 +10,7 @@ import {
   plainText,
   type RichText,
   resolveGeometry,
+  resolveMedia,
   resultQuestionIds,
   rightChoiceIds,
   type Slide,
@@ -46,7 +47,10 @@ export type IssueCode =
   | 'emptyLogoSlot'
   | 'fixedColour'
   | 'placeholderIllustration'
-  | 'duplicateReportingId';
+  | 'duplicateReportingId'
+  | 'videoMissing'
+  | 'missingCaptions'
+  | 'missingNarrationCaptions';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -147,7 +151,7 @@ export function checkCourse(course: Course): Issue[] {
 
 /** Pictures, hotspots, icons and illustrations speak to screen readers unless decorative. */
 function needsAltText(object: CourseObject): boolean {
-  const visual = ['image', 'hotspot', 'icon', 'illustration'].includes(object.type);
+  const visual = ['image', 'hotspot', 'icon', 'illustration', 'video'].includes(object.type);
   return visual && !object.decorative;
 }
 
@@ -244,6 +248,12 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
           action.type === 'changeState'
         ) {
           if (!objects.has(action.objectId)) missing.push('object');
+        } else if (action.type === 'playMedia' || action.type === 'stopMedia') {
+          // Stage Y: a video on this slide.
+          const video = [slide.base, ...slide.layers]
+            .flatMap((l) => l.objects)
+            .find((candidate) => candidate.id === action.objectId);
+          if (video?.type !== 'video') missing.push('object');
         } else if (action.type === 'setVariable') {
           if (!variables.has(action.variableId)) missing.push('variable');
         } else if (action.type === 'movePath') {
@@ -306,11 +316,34 @@ function hotspotIssues(slide: Slide): Issue[] {
 
 /** Alt text and placeholder drawings, for each object on a layer. */
 function objectIssues(slideId: string, layer: Layer): Issue[] {
-  return layer.objects.flatMap((object): Issue[] => {
+  // Stage Y: a voiceover with no captions, once per language on the layer.
+  const uncaptioned = LANGUAGES.filter((language) =>
+    (layer.audio ?? []).some((clip) => clip.language === language && clip.captions.length === 0),
+  ).map(
+    (language): Issue => ({
+      severity: 'warning',
+      code: 'missingNarrationCaptions',
+      language,
+      slideId,
+      layerId: layer.id,
+    }),
+  );
+  const objects = layer.objects.flatMap((object): Issue[] => {
     const at = { slideId, layerId: layer.id, objectId: object.id };
     const issues: Issue[] = [];
     if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
       issues.push({ severity: 'warning', code: 'missingAltText', ...at });
+    }
+    if (object.type === 'video') {
+      for (const language of LANGUAGES) {
+        // Stage Y: a language with no file can't play; one with sound and no captions leaves
+        // deaf and hard-of-hearing learners out (WCAG 1.2.2).
+        if (!resolveMedia(object.media, language)) {
+          issues.push({ severity: 'error', code: 'videoMissing', language, ...at });
+        } else if (!object.muted && object.captions[language].length === 0) {
+          issues.push({ severity: 'warning', code: 'missingCaptions', language, ...at });
+        }
+      }
     }
     // Our stand-in drawings are never finished artwork (stage M).
     if (object.type === 'illustration' && object.illustration.placeholder) {
@@ -318,6 +351,7 @@ function objectIssues(slideId: string, layer: Layer): Issue[] {
     }
     return issues;
   });
+  return [...objects, ...uncaptioned];
 }
 
 function layerOf(course: Course, slideId: string | undefined, objectId: string) {

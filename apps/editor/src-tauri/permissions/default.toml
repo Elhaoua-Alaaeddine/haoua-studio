@@ -32,6 +32,7 @@ permissions = [
   "allow-import-client-profile-logos",
   "allow-list-recordings",
   "allow-save-text-file",
+  "allow-read-caption-file",
   "allow-update-status",
   "allow-check-for-update",
   "allow-install-update",

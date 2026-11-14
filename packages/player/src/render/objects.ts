@@ -11,6 +11,7 @@ import {
   type ShapeObject,
   type TextDirection,
   type TextObject,
+  type VideoObject,
 } from '@haoua/course-format';
 import { icon } from '../chrome/icons';
 import { renderRichText, type TextContext } from './rich-text';
@@ -107,6 +108,8 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
     }
     case 'image':
       return image(object, context);
+    case 'video':
+      return video(object, context);
     case 'hotspot': {
       const hotspot = document.createElement('button');
       hotspot.type = 'button';
@@ -230,6 +233,28 @@ function resultMark(correct: boolean, choices: NonNullable<RenderContext['choice
 
 export function fontStack(font: string): string {
   return `"${font}", "Segoe UI", Tahoma, sans-serif`;
+}
+
+/**
+ * A video (stage Y, ADR 0030): the browser's own element without its controls. The bar's
+ * play/pause, seekbar, volume and CC work it, and the player shows its captions in the caption
+ * strip, so it has no caption track of its own.
+ */
+function video(object: VideoObject, context: RenderContext): HTMLElement {
+  const element = document.createElement('video');
+  element.playsInline = true;
+  element.preload = 'metadata';
+  element.muted = object.muted;
+  element.disablePictureInPicture = true;
+  element.style.objectFit = object.fit;
+  element.style.backgroundColor = '#000000';
+  const key = resolveMedia(object.media, context.language);
+  if (key) element.src = context.assetUrl(key);
+  const poster = resolveMedia(object.poster, context.language);
+  if (poster) element.setAttribute('poster', context.assetUrl(poster));
+  const label = object.altText[context.language];
+  if (label) element.setAttribute('aria-label', label);
+  return element;
 }
 
 function image(object: ImageObject, context: RenderContext): HTMLElement {
