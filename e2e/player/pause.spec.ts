@@ -5,13 +5,19 @@ import { expect, type Page, test } from '../test';
 // motion; Space is left to whatever control has focus.
 
 interface Course {
+  settings: { player: { seekbar?: string } };
   slides: Array<{
     durationMs: number;
     base: { objects: Array<Record<string, unknown>>; triggers: unknown[] };
   }>;
 }
 
-/** The sample, its second slide 2.5 s long, moving on at its end, with an icon that sways. */
+/**
+ * The sample, its second slide moving on at its end, with an icon that sways. The slide is
+ * 30 s long with a free seekbar: the test moves to just before its end itself, so nothing
+ * depends on how long the page took to load (a 2.5 s slide had moved on before a slow CI
+ * runner looked, 14 Nov).
+ */
 async function movingOn(page: Page) {
   await page.route('**/sample/course.json', async (route) => {
     const response = await route.fetch();
@@ -19,7 +25,8 @@ async function movingOn(page: Page) {
     const slide = course.slides[1];
     const model = slide?.base.objects[0];
     if (!slide || !model) throw new Error('the sample changed');
-    slide.durationMs = 2500;
+    slide.durationMs = 30_000;
+    course.settings.player.seekbar = 'free';
     slide.base.triggers.push({
       id: 'trigger0next',
       enabled: true,
@@ -86,15 +93,17 @@ test('Pause holds the slide: it does not move on and nothing sways, until Play',
   await bar(page).getByRole('button', { name: 'Pause' }).click();
   const play = bar(page).getByRole('button', { name: 'Play' });
   await expect(play).toBeVisible();
-  const held = { at: await position(page), motion: await motion(page) };
-  expect(held.motion.running).toBe(0);
-  expect(held.motion.paused).toBeGreaterThan(0);
+  const held = await motion(page);
+  expect(held.running).toBe(0);
+  expect(held.paused).toBeGreaterThan(0);
 
-  // Well past the slide's 2.5 s.
-  await page.waitForTimeout(3500);
+  // Moved to half a second before the slide's end, it waits there: two seconds later it
+  // hasn't moved on, the seekbar hasn't moved and the icon is where it was.
+  await page.getByRole('slider', { name: 'Position in the slide' }).fill('29500');
+  await page.waitForTimeout(2000);
   await expect(page.locator('.haoua-stage')).toContainText('Spot the phishing email');
-  expect(await position(page)).toBe(held.at);
-  expect((await motion(page)).at).toBe(held.motion.at);
+  expect(await position(page)).toBe(29_500);
+  expect((await motion(page)).at).toBe(held.at);
 
   await play.click();
   await expect(bar(page).getByRole('button', { name: 'Pause' })).toBeVisible();
