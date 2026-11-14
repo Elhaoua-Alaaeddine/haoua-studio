@@ -19,6 +19,7 @@ import { addMotionPath } from '../paths';
 import { getEntity, getString, type YEntity } from '../roots';
 import { newBooleanVariable } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
+import { projectVideos } from '../video';
 import { PATH_DISTANCE } from './format';
 import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText, PlannedRules } from './plan';
 
@@ -433,6 +434,25 @@ function buildSlide(
       mark(course, slideId, base, id, 'illustration');
       animate(base, id, outline.animation?.illustration);
       slots[pictureSlot] = id;
+    }
+  }
+  // Stage Y: or a video the project has, by its file name. It plays with the slide, whose
+  // timeline is made long enough to hold it.
+  const video = outline.video
+    ? projectVideos(course.roots.assets).find((candidate) => candidate.name === outline.video)
+    : undefined;
+  if (video && pictureRect && !outline.illustration) {
+    const id = course.addObject(slideId, base, {
+      type: 'video',
+      name: video.name.replace(/\.[^.]+$/, ''),
+      rect: pictureRect,
+      geometryOverrides: mirrored(course, pictureRect),
+      media: { base: video.key },
+    });
+    mark(course, slideId, base, id, 'video');
+    slots[pictureSlot] = id;
+    if (video.durationMs > course.timelineDuration(slideId, base)) {
+      course.setTimelineDuration(slideId, base, video.durationMs);
     }
   }
   course.slide(slideId).set('layout', { id: layout, slots });

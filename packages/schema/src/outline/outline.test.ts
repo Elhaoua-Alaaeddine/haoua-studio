@@ -623,6 +623,63 @@ describe('building from an outline', () => {
     expect(slide()?.hideFromMenu).toBeUndefined();
   });
 
+  it('puts a video the project has in the picture’s place, by file name, and exports it', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'pictureAndText',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      video: 'Welcome.mp4',
+    });
+    // Not in the project yet: said in words, with what to do.
+    expect(planOutline(value, context).problems.map((p) => p.text)).toEqual([
+      expect.stringMatching(
+        /^Slide 1: the project has no videos yet. Add the video in Haoua Studio/,
+      ),
+    ]);
+    course.registerAsset({
+      key: `${'b'.repeat(64)}.mp4`,
+      sha256: 'b'.repeat(64),
+      ext: 'mp4',
+      mime: 'video/mp4',
+      bytes: 1000,
+      name: 'Welcome.mp4',
+      durationMs: 42_000,
+    });
+    expect(
+      planOutline(outline({ ...value.slides[0], video: 'Intro.mp4' }), context).problems[0]?.text,
+    ).toBe(
+      'Slide 1: the project has no video called "Intro.mp4". Use one of: "Welcome.mp4", or leave it out.',
+    );
+    expect(
+      planOutline(outline({ ...value.slides[0], layout: 'titleAndBody' }), context).problems[0]
+        ?.text,
+    ).toMatch(/the layout "titleAndBody" has no place for a video/);
+    expect(
+      planOutline(outline({ ...value.slides[0], illustration: 'placeholder-idea' }), context)
+        .problems[0]?.text,
+    ).toBe('Slide 1: a slide has room for a "video" or an "illustration", not both.');
+
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const video = slide?.base.objects.find((object) => object.type === 'video');
+    expect(video).toMatchObject({ name: 'Welcome', start: 'timeline', muted: false });
+    // The slide is long enough to hold it.
+    expect(slide?.durationMs).toBe(42_000);
+    const back = exportOutline(course, toCourseJson(doc));
+    expect(back.videos).toEqual(['Welcome.mp4']);
+    expect(back.slides.find((s) => s.id === slideId)?.video).toBe('Welcome.mp4');
+    // Built again, there is still one video.
+    applyOutline(course, planOutline(value, context), assets);
+    expect(
+      toCourseJson(doc)
+        .slides.find((s) => s.id === slideId)
+        ?.base.objects.filter((object) => object.type === 'video'),
+    ).toHaveLength(1);
+  });
+
   it('says what is wrong with "navigation"', () => {
     const { slideId, context } = scripted();
     const plan = planOutline(

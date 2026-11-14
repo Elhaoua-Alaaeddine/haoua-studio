@@ -15,6 +15,7 @@ import type { CourseDoc } from '../course-doc';
 import { LAYOUTS, type LayoutId, readSlideLayout } from '../layouts';
 import type { Segment } from '../script';
 import { ANIMATION_PRESETS, type AnimationPreset } from '../timeline';
+import { projectVideos } from '../video';
 import {
   OUTLINE_FORMAT,
   OUTLINE_VERSION,
@@ -38,6 +39,7 @@ import { findSpan } from './verbatim';
  * their text boxes, so the words can change but not the arrangement.
  */
 export function exportOutline(course: CourseDoc, current: Course): Outline {
+  const videos = projectVideos(course.roots.assets);
   return {
     format: OUTLINE_FORMAT,
     version: OUTLINE_VERSION,
@@ -51,6 +53,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
     ...(current.variables.length
       ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
       : {}),
+    ...(videos.length ? { videos: videos.map((video) => video.name) } : {}),
     slides: current.slides.map((slide) => {
       const segments = course.segments(slide.id);
       const script = segments.map((segment) => ({
@@ -102,6 +105,12 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       const subtitle = textOf(one('subtitle'));
       const points = pointsOf(slide.base, (object) => role(slide.base.id, object.id), segments);
       const illustration = one('illustration');
+      // Stage Y: the video in the picture's place, by its file's name.
+      const placed = one('video');
+      const videoName =
+        placed?.type === 'video'
+          ? videos.find((video) => video.key === placed.media.base)?.name
+          : undefined;
       const animation = Object.fromEntries(
         (
           [
@@ -170,6 +179,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(illustration?.type === 'illustration'
           ? { illustration: illustration.illustration.id }
           : {}),
+        ...(videoName ? { video: videoName } : {}),
         ...(Object.keys(animation).length ? { animation } : {}),
         ...(narration ? { narration: true } : {}),
         ...(layers.length ? { layers } : {}),

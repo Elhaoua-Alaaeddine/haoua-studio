@@ -225,6 +225,7 @@ A content slide can have:
 - "title" and, for "sectionTitle", "subtitle": each with "en", "ar" and "source".
 - "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn".
 - "illustration": an illustration's name, in layouts with a picture place.
+- "video": instead of an illustration, a video the project already has, by its file name from the outline's "videos" list. It plays with the slide. Never invent a name; without a "videos" list, leave it out.
 - "animation": a preset for "title", "points" and "illustration".
 - "narration": true makes the title and points appear as their segments are heard in the recordings, in each language.
 - "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers. Opening one layer closes the others, and each button gets its hover look and, once opened, a tick by itself: don't describe them.

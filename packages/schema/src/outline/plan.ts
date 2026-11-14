@@ -7,6 +7,7 @@ import { readContent } from '../read';
 import { getEntity } from '../roots';
 import type { Segment } from '../script';
 import type { AnimationPreset } from '../timeline';
+import { projectVideos } from '../video';
 import {
   LAYOUT_IDS,
   LAYOUT_ROOM,
@@ -590,6 +591,26 @@ function checkSlide(
     }
     if (slide.subtitle !== undefined && !room.subtitle) {
       problem(`${at}: only the layout "sectionTitle" has a "subtitle".`, place);
+    }
+  }
+  // Stage Y: a video the project already has, in the picture's place.
+  if (slide.video !== undefined) {
+    const videos = projectVideos(context.course.roots.assets).map((video) => video.name);
+    const layout = slide.layout;
+    if (slide.illustration !== undefined) {
+      problem(`${at}: a slide has room for a "video" or an "illustration", not both.`, place);
+    } else if (layout === 'custom' || !LAYOUT_ROOM[layout]?.picture) {
+      problem(
+        `${at}: the layout "${layout}" has no place for a video. Use "titlePointsIllustration", "titleIllustrationPoints" or "pictureAndText", or leave "video" out.`,
+        place,
+      );
+    } else if (!videos.includes(String(slide.video))) {
+      problem(
+        videos.length
+          ? `${at}: the project has no video called ${quote(String(slide.video))}. Use one of: ${list(videos)}, or leave it out.`
+          : `${at}: the project has no videos yet. Add the video in Haoua Studio first (Video… above a slide), export the outline again, then use its name; or leave "video" out.`,
+        place,
+      );
     }
   }
   if (slide.illustration !== undefined && !context.illustrations.has(slide.illustration)) {

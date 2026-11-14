@@ -49,6 +49,11 @@ export interface OutlineSlide {
   secondColumn?: OutlinePoint[];
   /** An illustration from the library, by ID, in the layout's picture slot. */
   illustration?: string;
+  /**
+   * Stage Y. A video already in the project, by its file name (the outline's "videos"), in the
+   * layout's picture slot instead of an illustration. It plays with the slide.
+   */
+  video?: string;
   animation?: { title?: AnimationPreset; points?: AnimationPreset; illustration?: AnimationPreset };
   /** Time the title and points to the slide's recordings: each appears as it is heard. */
   narration?: boolean;
@@ -149,6 +154,8 @@ export interface Outline {
   };
   /** Read only (stage T): the course's variables, for "next" and "onVariableChange". */
   variables?: Array<{ name: string; type: 'boolean' | 'number' | 'text' }>;
+  /** Read only (stage Y): the videos in the project, by file name, for a slide's "video". */
+  videos?: string[];
   slides: OutlineSlide[];
 }
 
