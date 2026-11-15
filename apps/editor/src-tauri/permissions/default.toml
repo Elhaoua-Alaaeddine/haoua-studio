@@ -33,6 +33,8 @@ permissions = [
   "allow-list-recordings",
   "allow-save-text-file",
   "allow-read-caption-file",
+  "allow-convert-media",
+  "allow-cancel-media",
   "allow-update-status",
   "allow-check-for-update",
   "allow-install-update",

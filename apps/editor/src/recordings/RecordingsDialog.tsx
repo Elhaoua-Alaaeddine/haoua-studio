@@ -12,6 +12,7 @@ import {
 import { CheckboxField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { MediaProgress } from '../media/MediaProgress';
 import { type ImportResult, importRecordings, LANGUAGE_WORD, NAMING } from './recordings';
 
 type Step =
@@ -33,7 +34,7 @@ const REASONS = {
  * segments still without a recording in a language.
  */
 export function RecordingsDialog({ onClose }: { onClose(): void }) {
-  const { platform, course, current, commit, notify, selectSlide, project } = useEditor();
+  const { platform, course, current, commit, selectSlide, project } = useEditor();
   const [step, setStep] = useState<Step>({ kind: 'choosing' });
   const [timeText, setTimeText] = useState(true);
   const started = useRef(false);
@@ -70,14 +71,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
 
   const run = async (match: RecordingMatch) => {
     setStep({ kind: 'working' });
-    const result = await importRecordings(
-      platform,
-      course,
-      match.matched,
-      { timeText },
-      commit,
-      notify,
-    );
+    const result = await importRecordings(platform, course, match.matched, { timeText }, commit);
     setStep({ kind: 'report', result });
   };
 
@@ -94,7 +88,12 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
           {step.kind === 'choosing' && (
             <p className="text-muted-foreground">{t('recordings.choosing')}</p>
           )}
-          {step.kind === 'working' && <p role="status">{t('recordings.importing')}</p>}
+          {step.kind === 'working' && (
+            <div className="grid gap-3">
+              <p role="status">{t('recordings.importing')}</p>
+              <MediaProgress place="dialog" />
+            </div>
+          )}
           {step.kind === 'problem' && (
             <p role="alert" className="text-destructive">
               {step.message}
@@ -152,6 +151,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
             <div className="grid gap-4">
               <p role="status">
                 {t('recordings.done', { count: step.result.placed, timed: step.result.timed })}
+                {step.result.cancelled && ` ${t('recordings.cancelled')}`}
               </p>
               {step.result.problems.length > 0 && (
                 <ul className="grid gap-0.5 text-destructive">

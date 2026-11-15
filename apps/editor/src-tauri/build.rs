@@ -30,6 +30,8 @@ const COMMANDS: &[&str] = &[
     "list_recordings",
     "save_text_file",
     "read_caption_file",
+    "convert_media",
+    "cancel_media",
     "update_status",
     "check_for_update",
     "install_update",

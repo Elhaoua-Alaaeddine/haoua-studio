@@ -229,3 +229,29 @@ test('a revealed layer has its own narration, which plays on its timeline', asyn
     timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' }),
   ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 2.0 s');
 });
+
+test('Cancel during the import stops it; the recordings converted by then are placed', async ({
+  page,
+}) => {
+  await scriptedSlide(page);
+  await addRecordings(page, {
+    'S02_01_en.wav': testClip(2, 'tone'),
+    'S02_02_en.wav': testClip(1.5),
+  });
+  // Each pretend conversion (stage Z) takes long enough to press Cancel during the second.
+  await page.evaluate(() => {
+    (window as unknown as { haouaTest: { conversionMs: number } }).haouaTest.conversionMs = 1500;
+  });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FOLDER);
+  await page.getByRole('menuitem', { name: 'Import recordings…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import recordings' });
+  await dialog.getByRole('button', { name: 'Import 2' }).click();
+  await expect(dialog.locator('[data-media-progress]')).toContainText('(1 of 2)');
+  await expect(dialog.locator('[data-media-progress]')).toContainText('(2 of 2)');
+  await dialog.getByRole('button', { name: 'Cancel converting S02_02_en.wav' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Imported 1 recording');
+  await expect(dialog.getByRole('status')).toContainText(
+    'Cancelled. The recordings converted by then were placed.',
+  );
+});

@@ -1,5 +1,5 @@
 import { newId, type SheetTable, type WordDocument } from '@haoua/schema';
-import { convertFileSrc } from '@tauri-apps/api/core';
+import { Channel, convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -19,16 +19,19 @@ import {
 } from '../project/tauri-backend';
 import { invoke } from './invoke';
 import { joinPath, singleFileName } from './paths';
-import type {
-  AvailableUpdate,
-  CopyProjectRequest,
-  Platform,
-  ProfileListing,
-  ProjectInfo,
-  Published,
-  PublishRequest,
-  SaveProfileRequest,
-  UpdateStatus,
+import {
+  type AvailableUpdate,
+  type ConvertedMedia,
+  type CopyProjectRequest,
+  MediaCancelled,
+  type MediaRequest,
+  type Platform,
+  type ProfileListing,
+  type ProjectInfo,
+  type Published,
+  type PublishRequest,
+  type SaveProfileRequest,
+  type UpdateStatus,
 } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
@@ -257,7 +260,7 @@ export class TauriPlatform implements Platform {
       title: t('video.pickTitle'),
       multiple: false,
       directory: false,
-      filters: [{ name: t('video.files'), extensions: ['mp4', 'm4v'] }],
+      filters: [{ name: t('video.files'), extensions: ['mp4', 'm4v', 'mov', 'avi', 'wmv', 'mkv'] }],
     });
     return typeof picked === 'string' ? picked : null;
   }
@@ -270,6 +273,27 @@ export class TauriPlatform implements Platform {
       filters: [{ name: t('video.captionFiles'), extensions: ['vtt', 'srt'] }],
     });
     return typeof picked === 'string' ? picked : null;
+  }
+
+  convertMedia(
+    request: MediaRequest,
+    onProgress: (fraction: number) => void,
+  ): { job: string; done: Promise<ConvertedMedia> } {
+    const job = newId();
+    const channel = new Channel<number>();
+    channel.onmessage = onProgress;
+    const done = invoke<ConvertedMedia>('convert_media', {
+      request: { job, ...request },
+      onProgress: channel,
+    }).catch((error: unknown) => {
+      if (String(error) === 'cancelled') throw new MediaCancelled();
+      throw error instanceof Error ? error : new Error(String(error));
+    });
+    return { job, done };
+  }
+
+  async cancelMedia(job: string): Promise<void> {
+    await invoke('cancel_media', { job });
   }
 
   readCaptionFile(path: string): Promise<string> {

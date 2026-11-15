@@ -19,6 +19,34 @@ export function readDate(value: unknown): string | null {
     : null;
 }
 
+/**
+ * How imported sound is converted (stage Z, ADR 0031): its bitrate, 48 kbit/s as our courses
+ * publish, and whether loudness is evened out across recordings. Kept with the project's
+ * settings for the editor; the published course never needs it.
+ */
+export interface AudioImport {
+  kbps: number;
+  evenLoudness: boolean;
+}
+
+export const DEFAULT_AUDIO_IMPORT: AudioImport = { kbps: 48, evenLoudness: true };
+
+/** The bitrates offered, in kbit/s. */
+export const AUDIO_BITRATES = [32, 48, 64, 96, 128] as const;
+
+export function readAudioImport(value: unknown): AudioImport {
+  const stored = (value ?? {}) as Partial<AudioImport>;
+  return {
+    kbps: AUDIO_BITRATES.includes(stored.kbps as (typeof AUDIO_BITRATES)[number])
+      ? (stored.kbps as number)
+      : DEFAULT_AUDIO_IMPORT.kbps,
+    evenLoudness:
+      typeof stored.evenLoudness === 'boolean'
+        ? stored.evenLoudness
+        : DEFAULT_AUDIO_IMPORT.evenLoudness,
+  };
+}
+
 export function readMusic(value: unknown): CourseMusic | null {
   if (!value || typeof value !== 'object') return null;
   const { asset, volume, duck } = value as Record<string, unknown>;

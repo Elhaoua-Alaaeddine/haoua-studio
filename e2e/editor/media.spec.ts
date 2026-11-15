@@ -23,7 +23,8 @@ test('the course gets one music track, a seekbar setting and a last day', async 
   const media = await openSettings(page, 'Music and seekbar');
   await answerDialogs(page, MUSIC);
   await media.getByRole('button', { name: 'Choose music…' }).click();
-  await expect(media.locator('[data-music-file]')).toHaveText('Theme.wav');
+  // Converted on the way in (stage Z): AAC in an M4A, its loudness evened out.
+  await expect(media.locator('[data-music-file]')).toHaveText('Theme.m4a');
   await expect(media.getByLabel('Lower the music while a voiceover plays')).toBeChecked();
   await expect(media.getByLabel('Music volume')).toHaveValue('40');
 

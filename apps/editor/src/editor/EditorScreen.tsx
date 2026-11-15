@@ -23,6 +23,7 @@ import {
 } from '../components/ui/dialog';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
+import { MediaProgress } from '../media/MediaProgress';
 import { OutlineImportDialog } from '../outline/OutlineImportDialog';
 import { guideFor } from '../outline/outline';
 import { TextExportDialog } from '../outline/TextExportDialog';
@@ -309,6 +310,7 @@ export function EditorScreen({
             <CourseSettingsDialog />
             <ShortcutsDialog />
             <PasteReportDialog />
+            <MediaProgress />
             <HelpMenu platform={platform} />
             <ProjectMenu
               platform={platform}

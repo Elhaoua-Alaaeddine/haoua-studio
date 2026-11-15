@@ -8,9 +8,10 @@ import {
   timeTextToRecordings,
 } from '@haoua/schema';
 import { t } from '../i18n';
-import { withProgress } from '../lib/progress';
+import { convertWithProgress } from '../media/media-jobs';
 import { fileName, joinPath } from '../platform/paths';
 import type { Platform } from '../platform/platform';
+import { MediaCancelled } from '../platform/platform';
 
 /**
  * How long a recording plays, from the browser's own decoder (there is no FFmpeg in Phase
@@ -84,11 +85,15 @@ export interface ImportResult {
   problems: string[];
   /** Text boxes timed to their recordings. */
   timed: number;
+  /** The author pressed Cancel: the recordings converted by then are placed. */
+  cancelled: boolean;
 }
 
 /**
- * Copies the matched recordings into the project, measures them and puts them on their
- * slides, then, when asked, times the slides' text to them: one undo step for the course.
+ * Converts the matched recordings into the project (MP3 at the course's bitrate, loudness
+ * evened out: stage Z), measures them and puts them on their slides, then, when asked, times the
+ * slides' text to them: one undo step for the course. Cancel stops after the file being
+ * converted; those done by then are placed.
  */
 export async function importRecordings(
   platform: Platform,
@@ -96,23 +101,32 @@ export async function importRecordings(
   matched: readonly MatchedRecording[],
   options: { timeText: boolean },
   commit: <T>(change: () => T) => T,
-  notify: (text: string, kind?: 'info' | 'problem') => void,
 ): Promise<ImportResult> {
   const problems: string[] = [];
   const ready: Array<MatchedRecording & { asset: string; durationMs: number }> = [];
-  await withProgress(notify, t('recordings.importing'), async () => {
-    for (const recording of matched) {
-      try {
-        const asset = await platform.importAsset(recording.path);
-        const durationMs = await measureAudio(platform.assetUrl(asset.key));
-        course.registerAsset({ ...asset, durationMs });
-        ready.push({ ...recording, asset: asset.key, durationMs });
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
-        problems.push(t('recordings.failed', { name: fileName(recording.path), reason }));
+  let cancelled = false;
+  const settings = course.audioImport();
+  for (const [index, recording] of matched.entries()) {
+    try {
+      const converted = await convertWithProgress(
+        platform,
+        { source: recording.path, kind: 'voice', ...settings },
+        fileName(recording.path),
+        { position: { index: index + 1, count: matched.length }, place: 'dialog' },
+      );
+      const { durationMs: _measured, width: _w, height: _h, converted: _c, ...asset } = converted;
+      const durationMs = await measureAudio(platform.assetUrl(asset.key));
+      course.registerAsset({ ...asset, durationMs });
+      ready.push({ ...recording, asset: asset.key, durationMs });
+    } catch (error) {
+      if (error instanceof MediaCancelled) {
+        cancelled = true;
+        break;
       }
+      const reason = error instanceof Error ? error.message : String(error);
+      problems.push(t('recordings.failed', { name: fileName(recording.path), reason }));
     }
-  });
+  }
   let timed = 0;
   commit(() =>
     course.transact(() => {
@@ -124,7 +138,7 @@ export async function importRecordings(
       }
     }),
   );
-  return { placed: ready.length, problems, timed };
+  return { placed: ready.length, problems, timed, cancelled };
 }
 
 export const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {

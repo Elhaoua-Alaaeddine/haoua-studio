@@ -8,7 +8,11 @@
       "../../../packages/player/dist/haoua-player.js": "player/haoua-player.js",
       "../../../packages/player/dist/haoua-player.css": "player/haoua-player.css",
       "../../../packages/player/fonts/": "fonts/",
-      "../../../out/notices/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt"
+      "../../../out/notices/THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt",
+      "../../../vendor/ffmpeg/ffmpeg.exe": "ffmpeg/ffmpeg.exe",
+      "../../../vendor/ffmpeg/ffprobe.exe": "ffmpeg/ffprobe.exe",
+      "../../../vendor/ffmpeg/COPYING.LGPLv2.1": "ffmpeg/COPYING.LGPLv2.1",
+      "../../../vendor/ffmpeg/BUILD.txt": "ffmpeg/BUILD.txt"
     }
   }
 }

@@ -1,15 +1,17 @@
 import type { Asset, Language } from '@haoua/course-format';
 import { type CourseDoc, type ObjectAddress, parseCaptionFile } from '@haoua/schema';
 import { t } from '../i18n';
+import { convertWithProgress } from '../media/media-jobs';
 import { fileName } from '../platform/paths';
-import type { ImportedAsset, Platform } from '../platform/platform';
+import { type ImportedAsset, MediaCancelled, type Platform } from '../platform/platform';
 import type { Point } from '../stage/geometry';
 import { placePicture, type Size } from '../stage/pictures';
 
 // Video (stage Y, ADR 0030): an MP4 copied into the project, measured by the webview that will
-// play it, with a frame of it kept as its poster. Haoua doesn't convert video yet (stage Z).
+// play it, with a frame of it kept as its poster. Other formats are converted to MP4 on the way
+// in by Haoua's FFmpeg build (stage Z, ADR 0031), with progress and Cancel.
 
-const VIDEO_TYPES = new Set(['mp4', 'm4v']);
+const VIDEO_TYPES = new Set(['mp4', 'm4v', 'mov', 'avi', 'wmv', 'mkv']);
 
 export function isVideo(path: string): boolean {
   const match = /\.([^.\\/]+)$/.exec(path);
@@ -103,7 +105,11 @@ async function importVideo(
   path: string,
 ): Promise<ImportedVideo> {
   if (!isVideo(path)) throw new Error(t('video.unsupported'));
-  const asset = await platform.importAsset(path);
+  const asset = await convertWithProgress(
+    platform,
+    { source: path, kind: 'video', ...course.audioImport() },
+    fileName(path),
+  );
   const probe = await probeVideo(platform.assetUrl(asset.key));
   const registered: Asset = { ...asset, ...probe.size, durationMs: probe.durationMs };
   let poster: ImportedAsset | null = null;
@@ -117,7 +123,9 @@ async function importVideo(
   return { asset, poster, probe };
 }
 
-function problemWith(path: string, error: unknown): string {
+/** In words for the author; nothing for a conversion the author cancelled. */
+function problemWith(path: string, error: unknown): string | null {
+  if (error instanceof MediaCancelled) return null;
   const reason = error instanceof Error ? error.message : String(error);
   return t('video.failed', { name: fileName(path), reason });
 }

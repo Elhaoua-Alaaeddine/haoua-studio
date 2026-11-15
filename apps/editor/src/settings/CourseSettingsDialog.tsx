@@ -9,6 +9,7 @@ import {
   roleColour,
   type TextDirection,
 } from '@haoua/course-format';
+import { AUDIO_BITRATES } from '@haoua/schema';
 import { SettingsIcon } from 'lucide-react';
 import { useId } from 'react';
 import { ColourRoleField, ROLE_NAMES } from '../components/ColourRoleField';
@@ -26,6 +27,9 @@ import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { MediaProgress } from '../media/MediaProgress';
+import { convertWithProgress } from '../media/media-jobs';
+import { MediaCancelled } from '../platform/platform';
 import { SelectField } from '../quiz/quiz-fields';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { ExpiryField } from './ExpiryField';
@@ -192,7 +196,14 @@ function MediaSettings() {
     const path = await platform.pickAudioFile();
     if (!path) return;
     try {
-      const asset = await platform.importAsset(path);
+      // AAC in stereo at twice the course's bitrate, loudness evened out (stage Z).
+      const converted = await convertWithProgress(
+        platform,
+        { source: path, kind: 'music', ...course.audioImport() },
+        path.split(/[\\/]/).pop() ?? path,
+        { place: 'dialog' },
+      );
+      const { durationMs: _d, width: _w, height: _h, converted: _c, ...asset } = converted;
       commit(() =>
         course.transact(() => {
           course.registerAsset(asset);
@@ -204,6 +215,7 @@ function MediaSettings() {
         }),
       );
     } catch (error) {
+      if (error instanceof MediaCancelled) return;
       notify(
         t('music.failed', {
           name: path,
@@ -253,6 +265,8 @@ function MediaSettings() {
           </>
         )}
       </section>
+      <MediaProgress place="dialog" />
+      <AudioImportSettings />
       <section className="grid gap-2 border-t pt-3">
         <label htmlFor={seekbarId} className="font-medium text-sm">
           {t('seekbar.title')}
@@ -274,6 +288,43 @@ function MediaSettings() {
         <p className="text-muted-foreground text-xs">{t('seekbar.help')}</p>
       </section>
     </div>
+  );
+}
+
+/**
+ * How sound is converted as it comes in (stage Z, ADR 0031): recordings at the course's bitrate
+ * in mono, music at twice it in stereo, and loudness evened out across recordings. Files already
+ * in the project stay as they are.
+ */
+function AudioImportSettings() {
+  const { course, commit } = useEditor();
+  const bitrateId = useId();
+  const settings = course.audioImport();
+  return (
+    <section className="grid gap-2 border-t pt-3" data-audio-import>
+      <label htmlFor={bitrateId} className="font-medium text-sm">
+        {t('audioImport.bitrate')}
+      </label>
+      <NativeSelect
+        id={bitrateId}
+        value={String(settings.kbps)}
+        onChange={(event) =>
+          commit(() => course.setAudioImport({ kbps: Number(event.target.value) }))
+        }
+      >
+        {AUDIO_BITRATES.map((kbps) => (
+          <option key={kbps} value={kbps}>
+            {t(kbps === 48 ? 'audioImport.kbpsUsual' : 'audioImport.kbps', { kbps })}
+          </option>
+        ))}
+      </NativeSelect>
+      <CheckboxField
+        label={t('audioImport.evenLoudness')}
+        checked={settings.evenLoudness}
+        onChange={(evenLoudness) => commit(() => course.setAudioImport({ evenLoudness }))}
+      />
+      <p className="text-muted-foreground text-xs">{t('audioImport.help')}</p>
+    </section>
   );
 }
 

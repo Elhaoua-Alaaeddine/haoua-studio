@@ -12,7 +12,8 @@ export async function invoke<T>(
   try {
     return await tauriInvoke<T>(command, args, options);
   } catch (error) {
-    if (command !== 'log_problem') {
+    // A cancelled conversion (stage Z) is the author's choice, not a problem.
+    if (command !== 'log_problem' && String(error) !== 'cancelled') {
       void tauriInvoke('log_problem', {
         source: `command ${command}`,
         message: String(error),

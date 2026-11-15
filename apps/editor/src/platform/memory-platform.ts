@@ -4,17 +4,20 @@ import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
 import type { ProjectSession } from '../project/session';
 import { extension, fileName, joinPath, parentFolder, samePath, singleFileName } from './paths';
-import type {
-  AvailableUpdate,
-  CopyProjectRequest,
-  ImportedAsset,
-  Platform,
-  ProfileListing,
-  ProjectInfo,
-  Published,
-  PublishRequest,
-  SaveProfileRequest,
-  UpdateStatus,
+import {
+  type AvailableUpdate,
+  type ConvertedMedia,
+  type CopyProjectRequest,
+  type ImportedAsset,
+  MediaCancelled,
+  type MediaRequest,
+  type Platform,
+  type ProfileListing,
+  type ProjectInfo,
+  type Published,
+  type PublishRequest,
+  type SaveProfileRequest,
+  type UpdateStatus,
 } from './platform';
 
 interface MemoryProject {
@@ -55,6 +58,9 @@ export class MemoryPlatform implements Platform {
   >();
   /** Files on the pretend disk, for picture imports. */
   readonly files = new Map<string, Uint8Array>();
+  /** How long a pretend conversion takes (stage Z); tests make it longer to press Cancel. */
+  conversionMs = 300;
+  private readonly conversions = new Map<string, () => void>();
 
   constructor(readonly documents = 'C:\\Users\\Author\\Documents') {}
 
@@ -245,6 +251,68 @@ export class MemoryPlatform implements Platform {
 
   async pickVideoFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  /**
+   * A stand-in for Haoua's FFmpeg (stage Z): an MP4 video is kept; MOV, AVI, WMV and MKV
+   * "convert" to MP4 and sounds to M4A (AAC), with progress, over `conversionMs`. The bytes stay as
+   * they were (the tests' files are already playable), and a sound keeps its own type so the
+   * browser can play it; only the name changes.
+   */
+  convertMedia(
+    request: MediaRequest,
+    onProgress: (fraction: number) => void,
+  ): { job: string; done: Promise<ConvertedMedia> } {
+    const job = `job${this.conversions.size + 1}${Date.now()}`;
+    const ext = extension(request.source);
+    const stem = fileName(request.source, true);
+    const done = (async (): Promise<ConvertedMedia> => {
+      const bytes = [...this.files].find(([path]) => samePath(path, request.source))?.[1];
+      if (!bytes) throw new Error(`Haoua Studio could not open ${request.source}.`);
+      const video = request.kind === 'video';
+      if (video && (ext === 'mp4' || ext === 'm4v')) {
+        return {
+          ...(await this.importAssetBytes(bytes, request.source)),
+          durationMs: 0,
+          converted: false,
+        };
+      }
+      const accepted = video ? ['mov', 'avi', 'wmv', 'mkv'] : ['wav', 'mp3', 'm4a'];
+      if (!accepted.includes(ext)) {
+        throw new Error(
+          "Haoua Studio couldn't read this file. It may be damaged, or not a video or sound file.",
+        );
+      }
+      await new Promise<void>((resolve, reject) => {
+        const started = Date.now();
+        const timer = setInterval(() => {
+          const fraction = Math.min(1, (Date.now() - started) / this.conversionMs);
+          onProgress(fraction);
+          if (fraction >= 1) {
+            clearInterval(timer);
+            this.conversions.delete(job);
+            resolve();
+          }
+        }, 50);
+        this.conversions.set(job, () => {
+          clearInterval(timer);
+          this.conversions.delete(job);
+          reject(new MediaCancelled());
+        });
+      });
+      const stored = await this.importAssetBytes(bytes, video ? `${stem}.mp4` : request.source);
+      return {
+        ...stored,
+        name: `${stem}.${video ? 'mp4' : 'm4a'}`,
+        durationMs: 0,
+        converted: true,
+      };
+    })();
+    return { job, done };
+  }
+
+  async cancelMedia(job: string): Promise<void> {
+    this.conversions.get(job)?.();
   }
 
   async pickCaptionFile(): Promise<string | null> {

@@ -5,6 +5,7 @@ mod captions;
 mod diagnostics;
 mod frames;
 mod launch;
+mod media;
 mod outline;
 mod preview;
 mod profiles;
@@ -35,6 +36,7 @@ pub fn run() {
             },
         )
         .manage(project::AppState::default())
+        .manage(media::MediaJobs::default())
         .setup(|app| {
             diagnostics::start(app.handle());
             // Updates are on only when the config names where they come from (ADR 0028).
@@ -75,6 +77,8 @@ pub fn run() {
             recordings::list_recordings,
             outline::save_text_file,
             captions::read_caption_file,
+            media::convert_media,
+            media::cancel_media,
             updates::update_status,
             updates::check_for_update,
             updates::install_update,

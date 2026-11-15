@@ -57,7 +57,7 @@ import {
 import { type Detail, isDetailName, readDetails } from './details';
 import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
-import { readDate, readMusic } from './media';
+import { type AudioImport, readAudioImport, readDate, readMusic } from './media';
 import { type SlideNavigation, writeNavigation } from './navigation';
 import { moveId, orderedIds, removeId } from './order';
 import { LOCAL_ORIGIN } from './origins';
@@ -371,6 +371,20 @@ export class CourseDoc {
       const clean = readMusic(music);
       if (clean) this.roots.settings.set('music', plain(clean));
       else this.roots.settings.delete('music');
+    });
+  }
+
+  /** How imported sound is converted (stage Z): bitrate and loudness. */
+  audioImport(): AudioImport {
+    return readAudioImport(this.roots.settings.get('audioImport'));
+  }
+
+  setAudioImport(patch: Partial<AudioImport>): void {
+    this.transact(() => {
+      this.roots.settings.set(
+        'audioImport',
+        plain(readAudioImport({ ...this.audioImport(), ...patch })),
+      );
     });
   }
 

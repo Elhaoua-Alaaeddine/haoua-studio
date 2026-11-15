@@ -5,6 +5,32 @@ import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
 
 export type { ImportedAsset, ProjectInfo };
 
+/** A file to convert as it comes in (stage Z, ADR 0031). */
+export interface MediaRequest {
+  source: string;
+  kind: 'video' | 'voice' | 'music';
+  /** The course's audio bitrate, in kbit/s. */
+  kbps: number;
+  evenLoudness: boolean;
+}
+
+/** The file stored in the project, converted or as it was. */
+export interface ConvertedMedia extends ImportedAsset {
+  durationMs: number;
+  width?: number | null;
+  height?: number | null;
+  /** False when it was already as needed and copied in as it is. */
+  converted: boolean;
+}
+
+/** A conversion the author cancelled. */
+export class MediaCancelled extends Error {
+  constructor() {
+    super('Cancelled.');
+    this.name = 'MediaCancelled';
+  }
+}
+
 export interface PublishRequest {
   courseJson: string;
   standard: 'scorm2004' | 'scorm12';
@@ -110,8 +136,18 @@ export interface Platform {
   pickPictures(): Promise<string[]>;
   /** Asks for one audio file (MP3, M4A or WAV), for the course's music. Null when cancelled. */
   pickAudioFile(): Promise<string | null>;
-  /** Asks for one video (MP4), stage Y. Null when the author cancels. */
+  /** Asks for one video (MP4, MOV, AVI, WMV, MKV), stages Y and Z. Null when the author cancels. */
   pickVideoFile(): Promise<string | null>;
+  /**
+   * Converts a file into the open project (stage Z): a video to MP4 unless it already is one
+   * browsers play, a sound to MP3 at the course's bitrate with loudness evened out. `onProgress`
+   * hears 0 to 1. `done` rejects with MediaCancelled after `cancelMedia(job)`.
+   */
+  convertMedia(
+    request: MediaRequest,
+    onProgress: (fraction: number) => void,
+  ): { job: string; done: Promise<ConvertedMedia> };
+  cancelMedia(job: string): Promise<void>;
   /** Asks for a caption file (.vtt or .srt). Null when the author cancels. */
   pickCaptionFile(): Promise<string | null>;
   /** A caption file as text. Refuses other files, and text that isn't Unicode, in words. */
