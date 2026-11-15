@@ -70,7 +70,8 @@ test('an object appears at its time and flies in from the start side', async ({ 
   // pass before the page has drawn anything, leaving the page load inside the wait below.)
   await expect(object(page, id)).toBeAttached();
   await expect(object(page, id)).toBeHidden();
-  await expect(object(page, id)).toBeVisible();
+  // It appears at its time on the slide's timeline; a slow runner may draw it later.
+  await expect(object(page, id)).toBeVisible({ timeout: 15_000 });
   // From the left in English: a negative offset.
   await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(-\d/);
 });

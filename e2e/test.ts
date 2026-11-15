@@ -16,6 +16,9 @@ import { test as base } from '@playwright/test';
 
 export * from '@playwright/test';
 
+/** The player's dev page (playwright.config.ts), for the warm-up. */
+const PLAYER_PAGE = 'http://127.0.0.1:5174/dev/index.html';
+
 export const test = base.extend<object, { warmBrowser: undefined }>({
   warmBrowser: [
     async ({ browser }, use) => {
@@ -30,6 +33,12 @@ export const test = base.extend<object, { warmBrowser: undefined }>({
             fade.onfinish = () => requestAnimationFrame(() => setTimeout(resolve, 100));
           }),
       );
+      // And the player itself, once, with its fonts: a cold Firefox on the CI runner spent
+      // seconds on the first load of the player page, which made the first test's timings late
+      // (CI, 15 Nov: an object due 0.8 s into a slide still hidden after 5 s).
+      await page.goto(`${PLAYER_PAGE}?slide=2`);
+      await page.locator('.haoua-bar').waitFor({ timeout: 90_000 });
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       // Firefox has thrown an error of its own while closing a context ("_maybeDontRestoreTabs",
       // 15 Nov). The warm-up has done its work by then, so a failed close fails no test.
       await context.close().catch(() => {});
