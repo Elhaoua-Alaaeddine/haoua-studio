@@ -30,7 +30,9 @@ export const test = base.extend<object, { warmBrowser: undefined }>({
             fade.onfinish = () => requestAnimationFrame(() => setTimeout(resolve, 100));
           }),
       );
-      await context.close();
+      // Firefox has thrown an error of its own while closing a context ("_maybeDontRestoreTabs",
+      // 15 Nov). The warm-up has done its work by then, so a failed close fails no test.
+      await context.close().catch(() => {});
       await use(undefined);
     },
     { scope: 'worker', auto: true, timeout: 120_000 },

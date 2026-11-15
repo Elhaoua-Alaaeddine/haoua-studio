@@ -81,6 +81,17 @@ test('without reduced motion the menu slides in', async ({ page }) => {
   expect(duration.split(',').some((part) => Number.parseFloat(part) > 0)).toBe(true);
 });
 
+test('in a typical LMS frame, about 920 px wide, the bar keeps one row', async ({ page }) => {
+  await page.setViewportSize({ width: 920, height: 700 });
+  for (const language of ['en', 'ar']) {
+    await ready(page, `/dev/index.html?slide=2&lang=${language}`);
+    const height = await page
+      .locator('.haoua-bar')
+      .evaluate((bar) => bar.getBoundingClientRect().height);
+    expect(height).toBeLessThan(70);
+  }
+});
+
 test('at 320 px wide, as at 400% zoom, nothing scrolls sideways (WCAG 1.4.10)', async ({
   page,
 }) => {

@@ -27,6 +27,7 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
    - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package;
    - `expiry.spec.ts`: the three learners open each expired build; their records stay as they were apart from Moodle's own launch time, and Moodle shows no message;
    - `quiz.spec.ts`: the quiz build played through in each standard; Moodle stores the multiple response answer as `Q03_A[,]Q03_B[,]Q03_D` (2004) and `a,b,d` (1.2), and the graded slide's as `Q02_1` and `a`, with the same right patterns;
+   - `video.spec.ts`: the video build (the generated clip on slide 2, captioned in both languages, moving on when it finishes) in each standard: it plays inside Moodle's frame, its captions show in English and in Arabic, the course moves on by itself, and passes and reports as usual;
    - `zoom.spec.ts`: the browser zoomed to 200% while the course plays in Moodle's frame; the slide is twice the size on screen and scrolls, and fits again at 100% (as the admin, last, so no learner's records change).
 
    Each test logs in as each learner, presses Enter, plays the course in Moodle's player and leaves with "Exit activity".

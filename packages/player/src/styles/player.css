@@ -202,8 +202,9 @@ ol.haoua-list {
   stroke-linejoin: round;
 }
 
+/* It gives way first, so the bar keeps one row in a typical LMS frame (about 920 px). */
 .haoua-progress {
-  flex: 1 1 120px;
+  flex: 1 1 48px;
   max-inline-size: 320px;
   block-size: 8px;
   background: #e5e7eb;

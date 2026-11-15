@@ -20,10 +20,11 @@ const SCRIPTS = join(ROOT, 'scripts', 'moodle');
 const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
 const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
 /**
- * More builds of the sample, in both standards: past its expiry date (ADR 0025), and with a
- * multiple response question and a graded slide (stage V, ADR 0026).
+ * More builds of the sample, in both standards: past its expiry date (ADR 0025), with a
+ * multiple response question and a graded slide (stage V, ADR 0026), and with a video (stage Y,
+ * ADR 0030).
  */
-const EXTRA = ['expired', 'quiz'].flatMap((build) =>
+const EXTRA = ['expired', 'quiz', 'video'].flatMap((build) =>
   ['2004', '12'].map((standard) => join(ROOT, 'out', `${build}-${standard}.zip`)),
 );
 const SAMPLE_COURSE = 'packages/schema/src/__golden__/sample-course.json';
@@ -234,7 +235,7 @@ function up(name) {
 function extraPackages() {
   const out = join(ROOT, 'out');
   return existsSync(out)
-    ? readdirSync(out).filter((file) => /^(expired|quiz)-(2004|12)\.zip$/.test(file))
+    ? readdirSync(out).filter((file) => /^(expired|quiz|video)-(2004|12)\.zip$/.test(file))
     : [];
 }
 
@@ -266,10 +267,11 @@ function packageSample() {
   expired.settings.expiresOn = '2020-01-01';
   pack('expired', expired);
   pack('quiz', quizCourse(sample));
+  pack('video', videoCourse(sample), videoAssets());
 }
 
 /** Writes a build of the sample to out/ and packages it in both standards. */
-function pack(build, course) {
+function pack(build, course, assets = 'samples/assets') {
   const json = join(ROOT, 'out', `${build}-course.json`);
   writeFileSync(json, JSON.stringify(course));
   for (const [standard, name] of [
@@ -280,7 +282,7 @@ function pack(build, course) {
       'cargo',
       [
         ...['run', '-q', '-p', 'haoua-packager', '--bin', 'haoua-pack', '--'],
-        ...['--course', json, '--assets', 'samples/assets', '--player', 'packages/player/dist'],
+        ...['--course', json, '--assets', assets, '--player', 'packages/player/dist'],
         ...['--fonts', 'packages/player/fonts', '--standard', standard],
         ...['--out', join(ROOT, 'out', `${build}-${name}.zip`)],
       ],
@@ -334,6 +336,83 @@ function quizCourse(sample) {
   several.question.correctChoiceId = null;
   several.question.correctChoiceIds = [a, b, d];
   course.slides.splice(at + 1, 0, several);
+  return course;
+}
+
+/** The sample's pictures and the end-to-end tests' generated video, for the video build. */
+function videoAssets() {
+  const folder = join(ROOT, 'out', 'video-assets');
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder, { recursive: true });
+  for (const file of readdirSync(join(ROOT, 'samples', 'assets'))) {
+    writeFileSync(join(folder, file), readFileSync(join(ROOT, 'samples', 'assets', file)));
+  }
+  // e2e/test-video.ts holds the clip as base64 strings (scripts/make-test-video.mjs).
+  const source = readFileSync(join(ROOT, 'e2e', 'test-video.ts'), 'utf8');
+  const list = source.slice(source.indexOf('TEST_VIDEO_BASE64 = ['));
+  const base64 = [...list.slice(0, list.indexOf(']')).matchAll(/'([A-Za-z0-9+/=]+)'/g)]
+    .map((match) => match[1])
+    .join('');
+  writeFileSync(join(folder, 'welcome.mp4'), Buffer.from(base64, 'base64'));
+  return folder;
+}
+
+/**
+ * The sample with a video (stage Y, ADR 0030): the generated three-second clip on its second
+ * slide, playing with the slide, captioned in both languages; when it finishes, the course goes
+ * to the next slide (the user's common pattern, 15 Nov).
+ */
+function videoCourse(sample) {
+  const course = structuredClone(sample);
+  const slide = course.slides.find((candidate) => candidate.title.en === 'Spot the phishing email');
+  const model = slide.base.objects[0];
+  course.assets.push({
+    key: 'welcome.mp4',
+    sha256: 'welcome',
+    ext: 'mp4',
+    mime: 'video/mp4',
+    bytes: 42_000,
+    name: 'Welcome.mp4',
+    width: 160,
+    height: 90,
+    durationMs: 3000,
+  });
+  slide.durationMs = 20_000;
+  slide.base.objects.push({
+    ...structuredClone(model),
+    id: 'video0000001',
+    name: 'Welcome',
+    type: 'video',
+    geometry: { base: { x: 800, y: 420, width: 320, height: 180, rotation: 0 } },
+    altText: { en: 'A bar moves across the screen', ar: 'شريط يتحرك عبر الشاشة' },
+    timeline: { startMs: 0, endMs: null },
+    animations: [],
+    hiddenAtStart: false,
+    media: { base: 'welcome.mp4' },
+    poster: { base: null },
+    fit: 'contain',
+    start: 'timeline',
+    muted: false,
+    captions: {
+      en: [
+        { atMs: 0, endMs: 1400, lines: ['Welcome to the course.'] },
+        { atMs: 1400, endMs: 3000, lines: ['Let us begin.'] },
+      ],
+      ar: [
+        { atMs: 0, endMs: 1400, lines: ['مرحباً بك في الدورة.'] },
+        { atMs: 1400, endMs: 3000, lines: ['لنبدأ.'] },
+      ],
+    },
+  });
+  for (const key of ['content', 'textDirection', 'style', 'states'])
+    delete slide.base.objects.at(-1)[key];
+  slide.base.triggers.push({
+    id: 'trigger0ended',
+    enabled: true,
+    event: { type: 'mediaEnd', objectId: 'video0000001' },
+    conditions: [],
+    actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+  });
   return course;
 }
 

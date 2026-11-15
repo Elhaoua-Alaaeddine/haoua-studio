@@ -61,6 +61,8 @@ $learners = [
     'exprog' => 'en', 'exppass' => 'en', 'expnew' => 'en',
     // The quiz build (stage V), in each standard.
     'quiz04' => 'en', 'quiz12' => 'en',
+    // The video build (stage Y), in each standard.
+    'video04' => 'en', 'video12' => 'ar',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);
