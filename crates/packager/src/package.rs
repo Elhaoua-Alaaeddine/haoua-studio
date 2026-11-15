@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::io::Write;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use zip::write::SimpleFileOptions;
@@ -74,23 +74,76 @@ pub enum PackageError {
     Write { path: String, reason: String },
 }
 
-/// Bytes of every file in the package, by path inside the zip. Sorted, so the zip and its
-/// manifest come out the same every time for the same course.
-pub type PackageFiles = BTreeMap<String, Vec<u8>>;
+/// One file of the package: bytes the packager made or changed (course.json, the manifest, a
+/// recompressed photo), or a project file on disk, copied into the zip as it is written so
+/// that a course with hundreds of megabytes of video is never held in memory (stage Z).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PackageEntry {
+    Bytes(Vec<u8>),
+    File(PathBuf),
+}
+
+impl PackageEntry {
+    /// The file's contents; a file on disk is read for it. For tests and small files.
+    pub fn bytes(&self) -> io::Result<Vec<u8>> {
+        match self {
+            PackageEntry::Bytes(bytes) => Ok(bytes.clone()),
+            PackageEntry::File(path) => fs::read(path),
+        }
+    }
+
+    /// Its size in bytes.
+    pub fn len(&self) -> io::Result<u64> {
+        match self {
+            PackageEntry::Bytes(bytes) => Ok(bytes.len() as u64),
+            PackageEntry::File(path) => Ok(fs::metadata(path)?.len()),
+        }
+    }
+
+    pub fn is_empty(&self) -> io::Result<bool> {
+        Ok(self.len()? == 0)
+    }
+
+    /// Writes its contents to `out`, a file on disk in chunks.
+    pub fn copy_to(&self, out: &mut impl Write) -> io::Result<()> {
+        match self {
+            PackageEntry::Bytes(bytes) => out.write_all(bytes),
+            PackageEntry::File(path) => {
+                io::copy(&mut fs::File::open(path)?, out)?;
+                Ok(())
+            }
+        }
+    }
+}
+
+impl From<Vec<u8>> for PackageEntry {
+    fn from(bytes: Vec<u8>) -> Self {
+        PackageEntry::Bytes(bytes)
+    }
+}
+
+/// Every file in the package, by path inside the zip. Sorted, so the zip and its manifest come
+/// out the same every time for the same course.
+pub type PackageFiles = BTreeMap<String, PackageEntry>;
 
 /// Collects every file the package needs, plus the generated manifest and launch page.
 pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError> {
     let mut files = PackageFiles::new();
-    files.insert("course.json".into(), input.course_json.clone().into_bytes());
+    files.insert(
+        "course.json".into(),
+        input.course_json.clone().into_bytes().into(),
+    );
     files.insert(
         "index.html".into(),
-        index_html(&input.title, input.standard.lms_attribute()).into_bytes(),
+        index_html(&input.title, input.standard.lms_attribute())
+            .into_bytes()
+            .into(),
     );
     for name in ["haoua-player.js", "haoua-player.css"] {
         let path = input.player_dir.join(name);
         let bytes =
             fs::read(&path).map_err(|_| PackageError::MissingPlayer(path.display().to_string()))?;
-        files.insert(name.into(), bytes);
+        files.insert(name.into(), bytes.into());
     }
     // Only the fonts the course uses (user, 29 Oct).
     let families = crate::fonts::used_families(&input.course_json);
@@ -101,15 +154,20 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
     // Each voiceover's captions as WebVTT too (stage N).
     crate::captions::add_captions(&input.course_json, &mut files);
     for asset in &input.assets {
-        let bytes =
-            fs::read(&asset.source).map_err(|_| PackageError::MissingAsset(asset.name.clone()))?;
-        // Photos are smaller at JPEG quality 80, as the current courses publish them.
-        let bytes = if is_jpeg(&asset.key) {
-            compress_jpeg(&bytes)
+        let missing = || PackageError::MissingAsset(asset.name.clone());
+        // Photos are smaller at JPEG quality 80, as the current courses publish them; photos
+        // are small enough to recompress in memory. Everything else is copied from disk when
+        // the zip is written.
+        let entry = if is_jpeg(&asset.key) {
+            let bytes = fs::read(&asset.source).map_err(|_| missing())?;
+            PackageEntry::Bytes(compress_jpeg(&bytes))
         } else {
-            bytes
+            if !asset.source.is_file() {
+                return Err(missing());
+            }
+            PackageEntry::File(asset.source.clone())
         };
-        files.insert(format!("assets/{}", asset.key), bytes);
+        files.insert(format!("assets/{}", asset.key), entry);
     }
 
     let listed: Vec<String> = files.keys().cloned().collect();
@@ -118,7 +176,7 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
         Standard::Scorm2004 => scorm2004_manifest(&identifier, &input.title, &listed),
         Standard::Scorm12 => scorm12_manifest(&identifier, &input.title, &listed),
     };
-    files.insert("imsmanifest.xml".into(), manifest.into_bytes());
+    files.insert("imsmanifest.xml".into(), manifest.into_bytes().into());
     Ok(files)
 }
 
@@ -140,16 +198,25 @@ pub fn write_zip(files: &PackageFiles, output: &Path) -> Result<(), PackageError
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
         .last_modified_time(DateTime::default());
-    for (path, bytes) in files {
-        // Video is compressed already (stage Y): deflating it again costs time and saves nothing.
-        let options = if path.to_ascii_lowercase().ends_with(".mp4") {
-            options.compression_method(CompressionMethod::Stored)
-        } else {
-            options
-        };
+    for (path, entry) in files {
+        let lower = path.to_ascii_lowercase();
+        // Video and sound are compressed already (stages Y and Z): deflating them again costs
+        // time and saves nothing.
+        let stored = [".mp4", ".m4a", ".mp3"]
+            .iter()
+            .any(|ext| lower.ends_with(ext));
+        let size = entry.len().map_err(|e| fail(&e))?;
+        let options = options
+            .compression_method(if stored {
+                CompressionMethod::Stored
+            } else {
+                CompressionMethod::Deflated
+            })
+            // Past 4 GB a file needs the zip64 format.
+            .large_file(size >= u64::from(u32::MAX));
         zip.start_file(path.as_str(), options)
             .map_err(|e| fail(&e))?;
-        zip.write_all(bytes).map_err(|e| fail(&e))?;
+        entry.copy_to(&mut zip).map_err(|e| fail(&e))?;
     }
     zip.finish().map_err(|e| fail(&e))?;
     Ok(())

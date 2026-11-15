@@ -101,7 +101,7 @@ pub fn add_fonts(
         out.push('\n');
         if let Some(file) = &rule.file {
             let path = fonts_dir.join(file);
-            files.insert(format!("fonts/{file}"), fs::read(&path)?);
+            files.insert(format!("fonts/{file}"), fs::read(&path)?.into());
             if let Some((folder, _)) = file.split_once('/') {
                 folders.insert(folder.to_string());
             }
@@ -109,9 +109,9 @@ pub fn add_fonts(
     }
     for folder in folders {
         let licence = fonts_dir.join(&folder).join("OFL.txt");
-        files.insert(format!("fonts/{folder}/OFL.txt"), fs::read(licence)?);
+        files.insert(format!("fonts/{folder}/OFL.txt"), fs::read(licence)?.into());
     }
-    files.insert("fonts/fonts.css".into(), out.into_bytes());
+    files.insert("fonts/fonts.css".into(), out.into_bytes().into());
     Ok(())
 }
 
@@ -154,7 +154,7 @@ mod tests {
                 "fonts/tajawal/a.woff2"
             ]
         );
-        let css = String::from_utf8(files["fonts/fonts.css"].clone()).unwrap();
+        let css = String::from_utf8(files["fonts/fonts.css"].bytes().unwrap()).unwrap();
         assert!(css.starts_with("/* fonts */"));
         assert!(css.contains("Tajawal") && !css.contains("Lato"));
     }

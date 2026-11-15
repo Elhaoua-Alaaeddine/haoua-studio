@@ -78,7 +78,10 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
                 continue;
             }
             if let Some(vtt) = clip_vtt(clip) {
-                files.insert(format!("captions/{id}_{language}.vtt"), vtt.into_bytes());
+                files.insert(
+                    format!("captions/{id}_{language}.vtt"),
+                    vtt.into_bytes().into(),
+                );
             }
         }
         // Videos (stage Y): each language's captions, by the video object's ID.
@@ -93,7 +96,10 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
             }
             for language in ["en", "ar"] {
                 if let Some(vtt) = captions_vtt(&object["captions"][language]) {
-                    files.insert(format!("captions/{id}_{language}.vtt"), vtt.into_bytes());
+                    files.insert(
+                        format!("captions/{id}_{language}.vtt"),
+                        vtt.into_bytes().into(),
+                    );
                 }
             }
         }
@@ -111,7 +117,7 @@ mod tests {
             {"atMs":1800,"endMs":3723500,"lines":["a --> b"]}]}]},"layers":[]}]}"#;
         let mut files = PackageFiles::new();
         add_captions(course, &mut files);
-        let vtt = String::from_utf8(files["captions/clip0001_ar.vtt"].clone()).unwrap();
+        let vtt = String::from_utf8(files["captions/clip0001_ar.vtt"].bytes().unwrap()).unwrap();
         assert_eq!(
             vtt,
             "WEBVTT\n\n00:00:00.000 --> 00:00:01.800\nرسائل التصيّد\nتنتحل صفة جهة\n\n\
@@ -139,7 +145,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            String::from_utf8(files["captions/video0000001_en.vtt"].clone()).unwrap(),
+            String::from_utf8(files["captions/video0000001_en.vtt"].bytes().unwrap()).unwrap(),
             "WEBVTT
 
 00:00:00.500 --> 00:00:02.000

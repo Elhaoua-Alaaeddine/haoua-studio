@@ -10,8 +10,8 @@ pub mod package;
 pub mod preview;
 
 pub use package::{
-    AssetFile, CourseInfo, PackageError, PackageFiles, PackageInput, Standard, build_package,
-    package_files, write_zip,
+    AssetFile, CourseInfo, PackageEntry, PackageError, PackageFiles, PackageInput, Standard,
+    build_package, package_files, write_zip,
 };
 
 /// `schemaversion` written into a SCORM 2004 4th edition imsmanifest.xml.

@@ -92,14 +92,18 @@ fn run() -> Result<String, String> {
     write_zip(&files, &out).map_err(|error| error.to_string())?;
     if let Some(dir) = out_dir {
         // The same files unzipped, for tests that serve the package from a folder.
-        for (path, bytes) in &files {
+        for (path, entry) in &files {
             let target = dir.join(path);
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(|error| {
                     format!("{} could not be created: {error}", parent.display())
                 })?;
             }
-            fs::write(&target, bytes)
+            let written = match entry {
+                haoua_packager::PackageEntry::File(source) => fs::copy(source, &target).map(|_| ()),
+                haoua_packager::PackageEntry::Bytes(bytes) => fs::write(&target, bytes),
+            };
+            written
                 .map_err(|error| format!("{} could not be written: {error}", target.display()))?;
         }
     }

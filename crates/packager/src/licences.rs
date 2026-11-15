@@ -30,7 +30,10 @@ pub fn uses_icons(course_json: &str) -> bool {
 /// Adds the licences the course needs.
 pub fn add_licences(course_json: &str, files: &mut PackageFiles) {
     if uses_icons(course_json) {
-        files.insert(PHOSPHOR_PATH.into(), PHOSPHOR_LICENCE.as_bytes().to_vec());
+        files.insert(
+            PHOSPHOR_PATH.into(),
+            PHOSPHOR_LICENCE.as_bytes().to_vec().into(),
+        );
     }
 }
 
@@ -44,7 +47,7 @@ mod tests {
             "layers":[{"objects":[{"type":"icon"}]}]}]}"#;
         let mut files = PackageFiles::new();
         add_licences(on_a_layer, &mut files);
-        let notice = String::from_utf8(files[PHOSPHOR_PATH].clone()).unwrap();
+        let notice = String::from_utf8(files[PHOSPHOR_PATH].bytes().unwrap()).unwrap();
         assert!(notice.contains("Copyright (c) 2023 Phosphor Icons"));
         assert!(notice.contains("MIT License"));
     }

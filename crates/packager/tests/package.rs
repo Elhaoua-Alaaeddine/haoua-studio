@@ -67,7 +67,7 @@ fn fixture() -> (tempfile::TempDir, PackageInput) {
 }
 
 fn text(files: &haoua_packager::PackageFiles, path: &str) -> String {
-    String::from_utf8(files[path].clone()).expect("utf-8")
+    String::from_utf8(files[path].bytes().unwrap()).expect("utf-8")
 }
 
 #[test]
@@ -116,8 +116,42 @@ fn compresses_jpeg_photos_and_leaves_other_pictures_as_they_are() {
         source: photo,
     });
     let files = package_files(&input).unwrap();
-    assert!(files["assets/photo00001.jpg"].len() < bytes.len());
-    assert_eq!(files["assets/0274bddb.svg"], b"<svg/>");
+    assert!(files["assets/photo00001.jpg"].len().unwrap() < bytes.len() as u64);
+    assert_eq!(files["assets/0274bddb.svg"].bytes().unwrap(), b"<svg/>");
+}
+
+#[test]
+fn copies_large_files_from_disk_into_the_zip_without_reading_them_first() {
+    let (dir, mut input) = fixture();
+    // 24 MB of video-like bytes: not compressible, so stored as they are.
+    let video = dir.path().join("talk.mp4");
+    let mut bytes = vec![0u8; 24 * 1024 * 1024];
+    let mut seed = 7u32;
+    for byte in &mut bytes {
+        seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        *byte = (seed >> 16) as u8;
+    }
+    fs::write(&video, &bytes).unwrap();
+    input.assets.push(AssetFile {
+        key: "talk00001.mp4".into(),
+        name: "talk.mp4".into(),
+        source: video.clone(),
+    });
+    let files = package_files(&input).unwrap();
+    // Only a reference to the file, until the zip is written.
+    assert_eq!(
+        files["assets/talk00001.mp4"],
+        haoua_packager::PackageEntry::File(video)
+    );
+
+    let zip_path = dir.path().join("course.zip");
+    build_package(&input, &zip_path).unwrap();
+    let mut archive = zip::ZipArchive::new(fs::File::open(&zip_path).unwrap()).unwrap();
+    let mut entry = archive.by_name("assets/talk00001.mp4").unwrap();
+    assert_eq!(entry.compression(), zip::CompressionMethod::Stored);
+    let mut copied = Vec::new();
+    entry.read_to_end(&mut copied).unwrap();
+    assert!(copied == bytes, "the video came out changed");
 }
 
 #[test]
