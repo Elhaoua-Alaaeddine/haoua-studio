@@ -17,6 +17,7 @@
     "--disable-autodetect",
     "--enable-w32threads",
     "--enable-mediafoundation",
+    "--enable-d3d11va",
     "--disable-doc",
     "--disable-debug",
     "--disable-network",
