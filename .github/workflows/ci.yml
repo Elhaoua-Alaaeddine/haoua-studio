@@ -39,7 +39,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
+      # Haoua's FFmpeg build, each file checked against its recorded checksum (stage Z, ADR 0031);
+      # its tests in crates/media must run here, not skip.
+      - run: node scripts/fetch-ffmpeg.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: cargo test --workspace
+        env:
+          HAOUA_REQUIRE_FFMPEG: '1'
       # Every crate in Cargo.lock under an approved licence (CLAUDE.md, scripts/licences.mjs).
       - run: node scripts/check-licences.mjs --rust
 

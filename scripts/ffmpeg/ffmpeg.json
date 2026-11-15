@@ -46,5 +46,13 @@
     "pcm_u8"
   ],
   "encoders": ["aac_mf", "h264_mf", "mp3_mf", "pcm_s16le"],
-  "files": {}
+  "files": {
+    "ffmpeg.exe": "fe9012163625a922a122eb91a591f0fcca8b25d81c970491bd34f6249e38476e",
+    "ffprobe.exe": "e85b34bd3fb9e5dae8309edf2494fb5eb537b6391de4979a402f637766061791",
+    "COPYING.LGPLv2.1": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
+    "BUILD.txt": "09f613570cd25102da2c3971687468a24a641b291032c0d4aa3df17479bb0920",
+    "build.sh": "854e3bcb5d4220c018dba89fd9e750444e8621c9826e552f1f6db2c282e4fdc7",
+    "ffmpeg.json": "ebb75487dfd003d251b9c01b32a2d024b24f4399a326ed5b00dc78fb5a18e897",
+    "ffmpeg-9.0.2.tar.xz": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
+  }
 }

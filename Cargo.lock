@@ -1460,6 +1460,7 @@ name = "haoua-editor"
 version = "0.1.0"
 dependencies = [
  "haoua-docx",
+ "haoua-media",
  "haoua-packager",
  "haoua-sheet",
  "haoua-store",
@@ -1476,6 +1477,17 @@ dependencies = [
 [[package]]
 name = "haoua-errors"
 version = "0.0.0"
+
+[[package]]
+name = "haoua-media"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "thiserror 2.0.21",
+]
 
 [[package]]
 name = "haoua-packager"
