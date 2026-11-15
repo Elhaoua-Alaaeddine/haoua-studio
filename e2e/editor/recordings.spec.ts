@@ -238,9 +238,10 @@ test('Cancel during the import stops it; the recordings converted by then are pl
     'S02_01_en.wav': testClip(2, 'tone'),
     'S02_02_en.wav': testClip(1.5),
   });
-  // Each pretend conversion (stage Z) takes long enough to press Cancel during the second.
+  // The pretend conversions (stage Z) wait until the test finishes them, so nothing races a clock.
+  type Converting = { haouaTest: { conversionMs: number; finishConversions(): void } };
   await page.evaluate(() => {
-    (window as unknown as { haouaTest: { conversionMs: number } }).haouaTest.conversionMs = 1500;
+    (window as unknown as Converting).haouaTest.conversionMs = 600_000;
   });
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, FOLDER);
@@ -248,6 +249,7 @@ test('Cancel during the import stops it; the recordings converted by then are pl
   const dialog = page.getByRole('dialog', { name: 'Import recordings' });
   await dialog.getByRole('button', { name: 'Import 2' }).click();
   await expect(dialog.locator('[data-media-progress]')).toContainText('(1 of 2)');
+  await page.evaluate(() => (window as unknown as Converting).haouaTest.finishConversions());
   await expect(dialog.locator('[data-media-progress]')).toContainText('(2 of 2)');
   await dialog.getByRole('button', { name: 'Cancel converting S02_02_en.wav' }).click();
   await expect(dialog.getByRole('status')).toContainText('Imported 1 recording');

@@ -70,7 +70,14 @@ test('an object appears at its time and flies in from the start side', async ({ 
   // pass before the page has drawn anything, leaving the page load inside the wait below.)
   await expect(object(page, id)).toBeAttached();
   await expect(object(page, id)).toBeHidden();
-  // It appears at its time on the slide's timeline; a slow runner may draw it later.
+  // It appears at its time on the slide's timeline; a slow runner may draw it later. Should it
+  // not, the report says whether the browser thought the page was in the background.
+  test.info().annotations.push({
+    type: 'visibility',
+    description: await page.evaluate(
+      () => `${document.visibilityState}, focus ${document.hasFocus()}`,
+    ),
+  });
   await expect(object(page, id)).toBeVisible({ timeout: 15_000 });
   // From the left in English: a negative offset.
   await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(-\d/);

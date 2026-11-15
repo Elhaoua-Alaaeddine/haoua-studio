@@ -61,6 +61,7 @@ export class MemoryPlatform implements Platform {
   /** How long a pretend conversion takes (stage Z); tests make it longer to press Cancel. */
   conversionMs = 300;
   private readonly conversions = new Map<string, () => void>();
+  private readonly finishers = new Map<string, () => void>();
 
   constructor(readonly documents = 'C:\\Users\\Author\\Documents') {}
 
@@ -285,18 +286,23 @@ export class MemoryPlatform implements Platform {
       }
       await new Promise<void>((resolve, reject) => {
         const started = Date.now();
+        const finish = () => {
+          clearInterval(timer);
+          this.conversions.delete(job);
+          this.finishers.delete(job);
+          onProgress(1);
+          resolve();
+        };
         const timer = setInterval(() => {
           const fraction = Math.min(1, (Date.now() - started) / this.conversionMs);
           onProgress(fraction);
-          if (fraction >= 1) {
-            clearInterval(timer);
-            this.conversions.delete(job);
-            resolve();
-          }
+          if (fraction >= 1) finish();
         }, 50);
+        this.finishers.set(job, finish);
         this.conversions.set(job, () => {
           clearInterval(timer);
           this.conversions.delete(job);
+          this.finishers.delete(job);
           reject(new MediaCancelled());
         });
       });
@@ -313,6 +319,11 @@ export class MemoryPlatform implements Platform {
 
   async cancelMedia(job: string): Promise<void> {
     this.conversions.get(job)?.();
+  }
+
+  /** Tests: finishes the pretend conversions running now, whatever their clock says. */
+  finishConversions(): void {
+    for (const finish of [...this.finishers.values()]) finish();
   }
 
   async pickCaptionFile(): Promise<string | null> {

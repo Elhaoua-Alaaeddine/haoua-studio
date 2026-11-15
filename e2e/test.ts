@@ -19,7 +19,16 @@ export * from '@playwright/test';
 /** The player's dev page (playwright.config.ts), for the warm-up. */
 const PLAYER_PAGE = 'http://127.0.0.1:5174/dev/index.html';
 
-export const test = base.extend<object, { warmBrowser: undefined }>({
+export const test = base.extend<{ foreground: undefined }, { warmBrowser: undefined }>({
+  // Firefox runs no timers in a tab it thinks is in the background: on the CI runner a slide's
+  // timeline stood still at 0.5 s for 15 s (15 Nov). Each test's page comes to the front first.
+  foreground: [
+    async ({ page }, use) => {
+      await page.bringToFront();
+      await use(undefined);
+    },
+    { auto: true },
+  ],
   warmBrowser: [
     async ({ browser }, use) => {
       const context = await browser.newContext();
