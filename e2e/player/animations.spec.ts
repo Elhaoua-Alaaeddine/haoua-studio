@@ -16,8 +16,14 @@ interface Course {
   }>;
 }
 
-/** The sample, with the second slide's first object flying in after 0.8 s. */
+/**
+ * The sample, with the second slide's first object flying in after 0.8 s. The fly-in is long, so
+ * it is surely still running when a test looks at it, even on a slow runner (CI, 14 and 15 Nov:
+ * Firefox drew the object seconds late). The object's ID comes from the course as it is served,
+ * not from a second request.
+ */
 async function timedSample(page: Page, change?: (course: Course) => void) {
+  let objectId = '';
   await page.route('**/sample/course.json', async (route) => {
     const response = await route.fetch();
     const course = (await response.json()) as Course;
@@ -26,15 +32,24 @@ async function timedSample(page: Page, change?: (course: Course) => void) {
     if (!slide || !object) throw new Error('the sample changed');
     slide.durationMs = 60_000;
     object.timeline = { startMs: 800, endMs: null };
-    object.animations = [{ kind: 'entrance', effect: 'fly', direction: 'start', durationMs: 4000 }];
+    object.animations = [
+      { kind: 'entrance', effect: 'fly', direction: 'start', durationMs: 30_000 },
+    ];
     change?.(course);
+    objectId = course.slides[1]?.base.objects[0]?.id ?? '';
     await route.fulfill({ response, json: course });
   });
   return async () => {
-    const response = await page.request.get('/sample/course.json');
-    return ((await response.json()) as Course).slides[1]?.base.objects[0]?.id ?? '';
+    await expect.poll(() => objectId).not.toBe('');
+    return objectId;
   };
 }
+
+// Animations as the course asks for them, whatever the machine's own setting; the tests of
+// reduced motion ask for it themselves.
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+});
 
 /** The first keyframe of the object's running animation: where it flies in from. */
 function firstFrame(page: Page, id: string) {
