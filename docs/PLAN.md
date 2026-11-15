@@ -340,7 +340,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **Z. The FFmpeg sidecar** (about 6; done 15 Nov, ADR 0031; our own minimal build, Windows' encoders, AAC instead of MP3 for sound): a pinned LGPL FFmpeg beside the app; probing, converting to H.264/AAC with Windows' own encoder, loudness normalisation; progress; licence and source in the notices.
 
-**AA. Emphasis animations** (about 3): emphasis on an object, started on the timeline, at a cue point or by a trigger; still under reduced motion.
+**AA. Emphasis animations** (about 3; done 15 Nov, ADR 0032): emphasis on an object, started on the timeline, at a cue point or by a trigger; still under reduced motion.
 
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
@@ -588,4 +588,8 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Changed from the request: sound is AAC, not MP3. Windows' MP3 encoder makes nothing under 96 kbit/s (tried on 15 Nov), while its AAC encoder makes 48 kbit/s mono; an MP3 encoder of our own would be a library the user hasn't approved.
   - The release script fetches the build and its source, puts the source next to the installer, and the notices record FFmpeg. CI fetches the build and requires its tests.
   - Manual steps in "Before team rollout": legal advice on decoding patents, converting real files on a colleague's PC, and a Windows N edition if the company has any.
+- **15 Nov 2026 (stage AA):**
+  - Emphasis: pulse, grow and return, spin, teeter and colour pulse, a set time after an object appears or by the new "Emphasise" trigger action. Added to the object's own transform; with reduced motion only the colour pulse plays, at most twice a second. In Properties, the trigger builder, the check before publishing, and the outline format and AI guide. ADR 0032, decision 57 Proposed. Schema 15's marker covers it.
+- **15 Nov 2026 (Phase 3 wrap-up):**
+  - Phase 3 is complete: stages X, Y, Z and AA. Its usability test is `docs/verification/phase-3-usability.md`; the proposal for what comes next is `docs/proposals/after-phase-3.md` (release 0.2.0 and let the team test it, recommended first), with "Before team rollout" grouped by who does what.
 

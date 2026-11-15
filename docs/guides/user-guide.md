@@ -67,6 +67,8 @@ Every text has an English and an Arabic version.
 - **Play without sound** for silent video.
 - **Captions:** import a WebVTT (.vtt) or SubRip (.srt) file for each language.
 
+**Emphasis** draws the eye to something already on the slide: Properties › Emphasis offers pulse, grow and return, spin, teeter and colour pulse, played a set time after the object appears or when a trigger plays it ("Emphasise an object", for example at a cue point). Learners who turn off animations in Windows see only the colour pulse.
+
 **Recordings and music** are converted as you import them: recordings to AAC (M4A) in mono at the course's quality, 48 kbit/s unless you change it in Course settings › Music and seekbar, and music in stereo at twice it. Their loudness is evened out, so one recording isn't louder than the next. Publishing warns you when a video with sound has no captions in a language.
 
 **Colours** come from the course's colour roles (Primary, Secondary, Accent…), set in Course settings › Colours or by a client profile. Change a role and everything using it changes.

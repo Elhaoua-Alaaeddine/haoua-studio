@@ -48,8 +48,8 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 2.1.2 No keyboard trap | Pass | A feedback layer keeps Tab inside it until its button closes it, as a dialog should; the menu closes with Escape |
 | 2.1.4 Character key shortcuts | Pass | Space is the only one. It pauses and plays only while focus is on no control, so it never takes the key from a button, choice, field, slider or scrolling panel |
 | 2.2.1 Timing adjustable | Pass | The bar's play/pause button, and Space, hold the slide's timeline for as long as the learner wants, so a slide that moves on by itself waits |
-| 2.2.2 Pause, stop, hide | Pass | The same pause stops looping icon and illustration motion, animations mid-flight, voiceovers and music. Reduced motion still stops motion altogether |
-| 2.3.1 Three flashes | Pass | No effect flashes. Stage AA's colour pulse will stay under three a second |
+| 2.2.2 Pause, stop, hide | Pass | The same pause stops looping icon and illustration motion, animations mid-flight, emphasis (stage AA, at most 3 plays of 5 s), voiceovers and music. Reduced motion still stops motion altogether |
+| 2.3.1 Three flashes | Pass | No effect flashes. An emphasis's colour pulse (stage AA) lasts at least half a second, so it never pulses more than twice a second |
 | 2.4.1 Bypass blocks | Pass | The slide comes first in the Tab order and the bar is a landmark |
 | 2.4.2 Page titled | Pass | The page is titled by the course, in the learner's language (from stage X) |
 | 2.4.3 Focus order | Pass | From stage X, focus moves to the new slide when the control that had it is gone, and back to the opener when a layer closes |
