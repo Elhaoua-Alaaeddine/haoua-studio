@@ -576,3 +576,10 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The preview serves project files in byte ranges, and MP4 is stored uncompressed in the package. The packager still holds every file in memory: stage Z should stream large ones.
   - Found on the way: the CC button was named "Captions" while showing "CC" (now "CC, Captions"); a paused video jumped on Play because it was moved to the timeline's clock (it now carries on from its own frame); and a real-app test depended on start-up timing (it now opens the sample itself).
   - Test limits, in "Before team rollout": Playwright's WebKit on Windows can't decode MP4, and Firefox can't move through the generated test clip.
+- **15 Nov 2026 (stage Z, first part; stopped for a decision):**
+  - ADR 0030 and decision 55 are Decided. "When a video finishes" is a trigger event (the user's "when the video ends, jump to the next slide"); looping video is in the backlog.
+  - Publishing streams project files into the zip from disk: a 500 MB package took 6 MB of memory instead of 506 MB.
+  - The Moodle suite has a video build (the generated clip, captioned in both languages, moving on when it finishes), passing in Moodle 4.5 and 5.3 in both standards.
+  - The bar kept two rows in a typical LMS frame (about 920 px) since the play button came in; the progress bar now gives way first, so it keeps one row there.
+  - Stopped before the FFmpeg sidecar. The prebuilt LGPL Windows build (BtbN, FFmpeg 9.0) is LGPL v3 and bundles about 60 other libraries, several under licences not on the approved list, each with obligations of its own. A minimal build of our own, with Windows' encoders, is proposed instead; it needs build tools not yet approved, and running FFmpeg needs the user's permission in this environment. The AAC patent position is not settled either (Via LA's pool still lists AAC-LC). See the stop summary of 15 Nov.
+
