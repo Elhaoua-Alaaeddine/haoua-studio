@@ -61,11 +61,13 @@ Every text has an English and an Arabic version.
 
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
-**Video.** Haoua plays MP4 video (H.264 with AAC sound); it tells you when you add a file it can't play. In Properties:
+**Video.** Haoua plays MP4 video (H.264 with AAC sound). MOV, AVI, WMV and MKV files with H.264 inside are made MP4 as you add them, with a progress bar and Cancel; Haoua tells you when a file is in a format it can't read yet. In Properties:
 - **The file:** one video for both languages, or a version for the language you are editing.
 - **Plays:** with the slide, from its place on the timeline, or when a trigger plays it (the trigger actions "Play a video" and "Stop a video").
 - **Play without sound** for silent video.
-- **Captions:** import a WebVTT (.vtt) or SubRip (.srt) file for each language. Publishing warns you when a video with sound has no captions in a language.
+- **Captions:** import a WebVTT (.vtt) or SubRip (.srt) file for each language.
+
+**Recordings and music** are converted as you import them: recordings to AAC (M4A) in mono at the course's quality, 48 kbit/s unless you change it in Course settings › Music and seekbar, and music in stereo at twice it. Their loudness is evened out, so one recording isn't louder than the next. Publishing warns you when a video with sound has no captions in a language.
 
 **Colours** come from the course's colour roles (Primary, Secondary, Accent…), set in Course settings › Colours or by a client profile. Change a role and everything using it changes.
 

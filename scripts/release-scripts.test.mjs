@@ -1,13 +1,31 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { licenceTexts, notices } from './third-party-notices.mjs';
+import { ffmpeg, licenceTexts, notices } from './third-party-notices.mjs';
 import { manifest } from './update-manifest.mjs';
 
 // The release scripts (rollout preparation, ADR 0028).
 
 describe('third-party notices', () => {
+  it('record Haoua’s FFmpeg build: LGPL 2.1, its configuration and where its exact source is', () => {
+    const pin = JSON.parse(readFileSync('scripts/ffmpeg/ffmpeg.json', 'utf8'));
+    const text = notices([ffmpeg()]);
+    expect(text).toContain(`FFmpeg ${pin.version} (Haoua Studio's build ${pin.build})`);
+    expect(text).toContain('Licence: LGPL-2.1-or-later');
+    expect(text).toContain(`Source: ${pin.source.url} (SHA-256 ${pin.source.sha256})`);
+    expect(text).toContain(`next to each Haoua Studio installer, as ${pin.source.file}`);
+    expect(text).toContain(`in the release ${pin.release}`);
+    expect(text).toContain(`configured with: ${pin.configure.join(' ')}`);
+    expect(text).toContain('not linked into Haoua Studio');
+    expect(text).toContain('GNU LESSER GENERAL PUBLIC LICENSE');
+    expect(text).toContain('Version 2.1, February 1999');
+    // The licence check in the build itself is crates/media/tests/build.rs.
+    expect(pin.configure).not.toContain('--enable-gpl');
+    expect(pin.configure).not.toContain('--enable-nonfree');
+    expect(pin.configure).not.toContain('--enable-version3');
+  });
+
   it('read a package’s licence and notice files, and nothing else', () => {
     const folder = mkdtempSync(join(tmpdir(), 'notices-'));
     writeFileSync(join(folder, 'LICENSE-MIT'), 'MIT text\n');

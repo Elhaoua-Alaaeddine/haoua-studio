@@ -338,7 +338,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **Y. Video with captions** (about 8; done 14 Nov, ADR 0030; the bar is its controls): a video object with its own accessible controls, per-language versions and a poster, on the timeline; play and stop media actions; WebVTT and SRT captions per language; the pre-publish check for missing captions.
 
-**Z. The FFmpeg sidecar** (about 6): a pinned LGPL FFmpeg beside the app; probing, converting to H.264/AAC with Windows' own encoder, loudness normalisation; progress; licence and source in the notices.
+**Z. The FFmpeg sidecar** (about 6; done 15 Nov, ADR 0031; our own minimal build, Windows' encoders, AAC instead of MP3 for sound): a pinned LGPL FFmpeg beside the app; probing, converting to H.264/AAC with Windows' own encoder, loudness normalisation; progress; licence and source in the notices.
 
 **AA. Emphasis animations** (about 3): emphasis on an object, started on the timeline, at a cue point or by a trigger; still under reduced motion.
 
@@ -582,4 +582,10 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The Moodle suite has a video build (the generated clip, captioned in both languages, moving on when it finishes), passing in Moodle 4.5 and 5.3 in both standards.
   - The bar kept two rows in a typical LMS frame (about 920 px) since the play button came in; the progress bar now gives way first, so it keeps one row there.
   - Stopped before the FFmpeg sidecar. The prebuilt LGPL Windows build (BtbN, FFmpeg 9.0) is LGPL v3 and bundles about 60 other libraries, several under licences not on the approved list, each with obligations of its own. A minimal build of our own, with Windows' encoders, is proposed instead; it needs build tools not yet approved, and running FFmpeg needs the user's permission in this environment. The AAC patent position is not settled either (Via LA's pool still lists AAC-LC). See the stop summary of 15 Nov.
+- **15 Nov 2026 (stage Z, finished):**
+  - The user chose our own minimal FFmpeg build, Windows' AAC encoder, and decoders only for what our sources need (HEVC and VC-1 opt-in). FFmpeg 9.0.2 is built by `.github/workflows/ffmpeg.yml` with MSVC and kept with its exact source as the release `ffmpeg-9.0.2-haoua2` of our repo: 5.5 MB and 5.3 MB, no third-party library. Build 1 lacked the PCM encoder the loudness-measuring pass needs; build 2 has it.
+  - Conversion as files come in, with progress and Cancel: video to MP4 unless it is one browsers play; recordings and music to AAC in M4A at the course's bitrate (48 kbit/s by default), loudness evened out. ADR 0031, decision 56 Proposed.
+  - Changed from the request: sound is AAC, not MP3. Windows' MP3 encoder makes nothing under 96 kbit/s (tried on 15 Nov), while its AAC encoder makes 48 kbit/s mono; an MP3 encoder of our own would be a library the user hasn't approved.
+  - The release script fetches the build and its source, puts the source next to the installer, and the notices record FFmpeg. CI fetches the build and requires its tests.
+  - Manual steps in "Before team rollout": legal advice on decoding patents, converting real files on a colleague's PC, and a Windows N edition if the company has any.
 

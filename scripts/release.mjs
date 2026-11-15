@@ -35,6 +35,8 @@ const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
   encoding: 'utf8',
 }).trim();
 
+// Haoua's FFmpeg build goes into the installer, and its exact source next to it (LGPL 2.1).
+run('node', ['scripts/fetch-ffmpeg.mjs', '--source']);
 run('node', ['scripts/third-party-notices.mjs']);
 run('pnpm', ['build:app']);
 
@@ -47,6 +49,12 @@ copyFileSync(
   join(ROOT, 'out/notices/THIRD-PARTY-NOTICES.txt'),
   join(folder, 'THIRD-PARTY-NOTICES.txt'),
 );
+const ffmpegPin = JSON.parse(readFileSync(join(ROOT, 'scripts/ffmpeg/ffmpeg.json'), 'utf8'));
+const ffmpegSource = `ffmpeg-source-${ffmpegPin.version}-haoua${ffmpegPin.build}`;
+mkdirSync(join(folder, ffmpegSource), { recursive: true });
+for (const file of [ffmpegPin.source.file, 'build.sh', 'BUILD.txt', 'COPYING.LGPLv2.1']) {
+  copyFileSync(join(ROOT, 'vendor/ffmpeg', file), join(folder, ffmpegSource, file));
+}
 const hash = createHash('sha256')
   .update(readFileSync(join(folder, installer)))
   .digest('hex');
@@ -67,6 +75,7 @@ SHA256SUMS.txt          its SHA-256 code, to check the file before running it
 installing.html         installing, and getting past Windows' warning for an unsigned app
 user-guide.html         how to use Haoua Studio
 THIRD-PARTY-NOTICES.txt the open-source components inside, and their licences
+${ffmpegSource}/   the exact source of the FFmpeg inside, its build script and record (LGPL 2.1)
 
 This version is not code-signed yet, and doesn't update itself.
 `,

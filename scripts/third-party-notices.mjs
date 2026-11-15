@@ -9,7 +9,9 @@
 //   --prod`), our own @haoua packages left out;
 // - Rust crates the desktop app is built from for Windows, following its normal dependencies
 //   from haoua-editor (`cargo metadata`), build and test tools left out;
-// - the course fonts in packages/player/fonts, each with its OFL text.
+// - the course fonts in packages/player/fonts, each with its OFL text;
+// - Haoua's own FFmpeg build (stage Z, ADR 0031), a separate program under the LGPL 2.1, with
+//   its version, configuration and where its exact source is.
 // MPL-2.0 components (decision of 21 Oct, editor and build only) say where their source is, as
 // that licence asks.
 import { execFileSync } from 'node:child_process';
@@ -44,6 +46,7 @@ export function section(component, shared = new Map()) {
     `Licence: ${component.licence || 'not stated'}`,
   ];
   if (component.source) lines.push(`Source: ${component.source}`);
+  for (const note of component.notes ?? []) lines.push(note);
   if (/MPL-2\.0/.test(component.licence ?? '')) {
     lines.push(
       'This component is used unmodified under the Mozilla Public License 2.0; its source code is available at the address above.',
@@ -175,9 +178,33 @@ function fonts() {
     }));
 }
 
+/**
+ * Haoua's FFmpeg build (stage Z, ADR 0031): run as a separate program, never linked in, under the
+ * LGPL 2.1 or later. Its notice says which source it was built from, how, and where that source
+ * is: the release of Haoua Studio's repository, and next to each installer (scripts/release.mjs).
+ */
+export function ffmpeg(
+  pin = JSON.parse(readFileSync(join(ROOT, 'scripts', 'ffmpeg', 'ffmpeg.json'), 'utf8')),
+  licence = readFileSync(join(ROOT, 'scripts', 'ffmpeg', 'COPYING.LGPLv2.1'), 'utf8'),
+) {
+  return {
+    name: 'FFmpeg',
+    version: `${pin.version} (Haoua Studio's build ${pin.build})`,
+    licence: 'LGPL-2.1-or-later',
+    source: `${pin.source.url} (SHA-256 ${pin.source.sha256})`,
+    notes: [
+      `The same source, with the build script and its record, is next to each Haoua Studio installer, as ${pin.source.file}, and in the release ${pin.release} of Haoua Studio's repository.`,
+      'Haoua Studio runs FFmpeg as a separate program (ffmpeg.exe, ffprobe.exe); it is not linked into Haoua Studio and has not been modified.',
+      "Video and sound are encoded by Windows' own Media Foundation encoders; this build contains no encoder for H.264, AAC or MP3.",
+      `Built with Microsoft's C compiler, configured with: ${pin.configure.join(' ')}`,
+    ],
+    texts: [{ name: 'COPYING.LGPLv2.1', text: licence }],
+  };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = resolve(ROOT, process.argv[2] ?? 'out/notices/THIRD-PARTY-NOTICES.txt');
-  const components = [...javascript(), ...rust(), ...fonts()];
+  const components = [...javascript(), ...rust(), ...fonts(), ffmpeg()];
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, notices(components));
   console.log(`Wrote ${output}: ${components.length} components.`);
