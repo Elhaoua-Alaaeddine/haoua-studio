@@ -1,0 +1,58 @@
+name: FFmpeg build
+
+# Haoua's own FFmpeg (stage Z, ADR 0031), built only when started by hand: FFmpeg's source release,
+# checked against scripts/ffmpeg/ffmpeg.json, built with MSVC on a Windows machine, and kept with
+# its exact source as files of a release in this repo. Nothing from MSYS2 (make, nasm, diffutils,
+# approved as build tools only) ends up in the binaries.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build FFmpeg with MSVC
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the source release and check it
+        shell: pwsh
+        run: |
+          $pin = Get-Content scripts/ffmpeg/ffmpeg.json -Raw | ConvertFrom-Json
+          Invoke-WebRequest $pin.source.url -OutFile $pin.source.file
+          $hash = (Get-FileHash $pin.source.file -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $pin.source.sha256) { throw "Source checksum $hash is not $($pin.source.sha256)" }
+          "FFMPEG_SOURCE=$($pin.source.file)" | Out-File -Append $env:GITHUB_ENV
+          "FFMPEG_RELEASE=$($pin.release)" | Out-File -Append $env:GITHUB_ENV
+
+      - name: Build tools from MSYS2
+        shell: pwsh
+        run: C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed make nasm diffutils
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          # The MSVC environment, carried into MSYS2's bash.
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && set" | ForEach-Object {
+            if ($_ -match '^([^=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1], $matches[2]) }
+          }
+          $env:MSYS2_PATH_TYPE = 'inherit'
+          $env:CHERE_INVOKING = '1'
+          C:\msys64\usr\bin\bash.exe -lc "bash scripts/ffmpeg/build.sh '$env:FFMPEG_SOURCE' out/ffmpeg"
+          if ($LASTEXITCODE -ne 0) { throw "The build failed." }
+
+      - name: Keep it as a release of this repo
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $files = Get-ChildItem out/ffmpeg | ForEach-Object { $_.FullName }
+          gh release create $env:FFMPEG_RELEASE @files --prerelease --latest=false `
+            --title "FFmpeg $env:FFMPEG_RELEASE for Haoua Studio" `
+            --notes "Haoua's own FFmpeg build (ADR 0031): FFmpeg's code only, LGPL 2.1 or later, with its exact source (the .tar.xz), the build script and BUILD.txt. Checksums in SHA256SUMS."

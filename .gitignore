@@ -28,3 +28,6 @@ desktop.ini
 .idea/
 e2e/.output/
 out/
+
+# Haoua's FFmpeg build, fetched by scripts/fetch-ffmpeg.mjs (stage Z)
+vendor/ffmpeg/

@@ -1,0 +1,49 @@
+{
+  "$comment": "Haoua's own FFmpeg build (stage Z, ADR 0031): FFmpeg's code only, LGPL 2.1 or later, built by .github/workflows/ffmpeg.yml with MSVC, kept with its exact source as release files in this repo. scripts/fetch-ffmpeg.mjs downloads it and checks every file against these checksums; the app and the tests run only binaries that match.",
+  "version": "9.0.2",
+  "build": 1,
+  "source": {
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+    "file": "ffmpeg-9.0.2.tar.xz",
+    "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+    "signedBy": "FFmpeg release signing key, FCF9 86EA 15E6 E293 A564 4F10 B432 2F04 D676 58D8"
+  },
+  "release": "ffmpeg-9.0.2-haoua1",
+  "configure": [
+    "--toolchain=msvc",
+    "--arch=x86_64",
+    "--extra-version=haoua1",
+    "--disable-everything",
+    "--disable-autodetect",
+    "--enable-w32threads",
+    "--enable-mediafoundation",
+    "--disable-doc",
+    "--disable-debug",
+    "--disable-network",
+    "--disable-avdevice",
+    "--disable-ffplay",
+    "--enable-ffmpeg",
+    "--enable-ffprobe",
+    "--enable-protocol=file,pipe",
+    "--enable-demuxer=mov,mp3,wav,aac,avi,asf,matroska",
+    "--enable-parser=h264,aac,mpegaudio",
+    "--enable-bsf=aac_adtstoasc",
+    "--enable-decoder=h264,aac,mp3float,mp3,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_u8",
+    "--enable-encoder=h264_mf,aac_mf,mp3_mf",
+    "--enable-muxer=mp4,mp3,null",
+    "--enable-filter=loudnorm,aresample,aformat,scale,format,null,anull,volume"
+  ],
+  "decoders": [
+    "aac",
+    "h264",
+    "mp3",
+    "mp3float",
+    "pcm_f32le",
+    "pcm_s16le",
+    "pcm_s24le",
+    "pcm_s32le",
+    "pcm_u8"
+  ],
+  "encoders": ["aac_mf", "h264_mf", "mp3_mf"],
+  "files": {}
+}
