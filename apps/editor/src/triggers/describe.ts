@@ -85,6 +85,8 @@ export function describeEvent(event: TriggerEvent, names: TriggerNames): string 
       return t('triggers.whenCuePoint', { cue: names.cuePoint(event.cuePointId) });
     case 'panelEnd':
       return t('triggers.whenPanelEnd', { object: names.object(event.objectId) });
+    case 'mediaEnd':
+      return t('triggers.whenVideoEnds', { object: names.object(event.objectId) });
     case 'variableChange':
       return t('triggers.whenVariable', { variable: names.variable(event.variableId) });
     case 'stateChange':

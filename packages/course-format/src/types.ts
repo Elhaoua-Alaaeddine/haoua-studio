@@ -398,6 +398,8 @@ export type TriggerEvent =
   | { type: 'stateChange'; objectId: string; state: LastingState }
   /** Stage S: the learner has seen the end of a scrolling panel's content, once a visit. */
   | { type: 'panelEnd'; objectId: string }
+  /** Stage Y: a video played to its end. */
+  | { type: 'mediaEnd'; objectId: string }
   /** Stage T: a trigger changed the variable's value. */
   | { type: 'variableChange'; variableId: string }
   | { type: 'click'; target: ClickTarget };

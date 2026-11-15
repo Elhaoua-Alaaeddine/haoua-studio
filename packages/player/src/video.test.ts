@@ -258,6 +258,31 @@ describe('play media and stop media', () => {
   });
 });
 
+describe('when a video finishes', () => {
+  it('runs its triggers, such as going to the next slide; stopping it doesn’t', () => {
+    const { player, element, click } = mount('en', (built) => {
+      built.slides[0]?.base.triggers.push({
+        id: 't3',
+        enabled: true,
+        event: { type: 'mediaEnd', objectId: 'extra' },
+        conditions: [],
+        actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+      });
+    });
+    vi.advanceTimersByTime(1);
+    click('play');
+    click('stop');
+    element('extra').dispatchEvent(new Event('pause'));
+    expect(player.currentSlideIndex).toBe(0);
+    // Another video ending is not this one.
+    element('talk').dispatchEvent(new Event('ended'));
+    expect(player.currentSlideIndex).toBe(0);
+    click('play');
+    element('extra').dispatchEvent(new Event('ended'));
+    expect(player.currentSlideIndex).toBe(1);
+  });
+});
+
 describe('a browser that blocks sound', () => {
   const activation = (active: boolean | undefined) =>
     Object.defineProperty(navigator, 'userActivation', {

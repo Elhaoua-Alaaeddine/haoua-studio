@@ -1257,6 +1257,8 @@
   "panel.none": "No panel: on the slide",
   "triggers.whenPanelEnd": "When the learner reaches the end of {object}",
   "triggerEditor.panelEnds": "the learner reaches the end of a scrolling panel",
+  "triggerEditor.videoEnds": "a video finishes",
+  "triggers.whenVideoEnds": "When {object} finishes",
   "slides.newPolicy": "Scrolling policy",
   "triggers.or": " or ",
   "triggers.stateIs": "{object} is {state}",

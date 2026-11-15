@@ -186,6 +186,14 @@ test('a trigger can play and stop a video that waits for it', async ({ page }) =
   await side.getByRole('button', { name: 'Then do something else' }).click();
   await side.getByLabel('Action 2', { exact: true }).selectOption('stopMedia');
   await expect(side.locator('button[aria-expanded="true"]')).toContainText('stop Welcome');
+
+  // "When the video finishes, go to the next slide", as our courses often do.
+  const event = side.locator('select').first();
+  const ended = await event
+    .locator('optgroup[label="a video finishes"] option')
+    .getAttribute('value');
+  await event.selectOption(ended ?? '');
+  await expect(side.locator('button[aria-expanded="true"]')).toContainText('When Welcome finishes');
 });
 
 test('the preview plays it with the bar: captions, pause and the seekbar', async ({ page }) => {

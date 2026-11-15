@@ -1471,6 +1471,10 @@ export class Player {
           if (captions.some((cue) => cue.lines === this.captionLines)) {
             this.showCaption(layer.id, null);
           }
+          // "When the video finishes" (stage Y): often "go to the next slide".
+          if (this.started && !this.overlay) {
+            this.dispatch({ type: 'mediaEnd', objectId: object.id });
+          }
         });
       }
     }

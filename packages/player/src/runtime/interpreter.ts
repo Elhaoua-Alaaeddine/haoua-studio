@@ -36,6 +36,8 @@ export type PlayerEvent =
   | { type: 'stateChange'; objectId: string; state: LastingState }
   /** The learner has seen the end of a scrolling panel (stage S). */
   | { type: 'panelEnd'; objectId: string }
+  /** A video played to its end (stage Y). */
+  | { type: 'mediaEnd'; objectId: string }
   /** A trigger changed a variable's value (stage T). */
   | { type: 'variableChange'; variableId: string };
 
@@ -184,6 +186,9 @@ function eventMatches(trigger: Trigger, event: PlayerEvent): boolean {
   }
   if (event.type === 'panelEnd') {
     return expected.type === 'panelEnd' && expected.objectId === event.objectId;
+  }
+  if (event.type === 'mediaEnd') {
+    return expected.type === 'mediaEnd' && expected.objectId === event.objectId;
   }
   if (event.type !== 'click' || expected.type !== 'click') return false;
   const [a, b] = [expected.target, event.target];

@@ -1,7 +1,7 @@
 # 0030. Video with captions
 
 Date: 2026-11-14
-Status: Proposed
+Status: Decided (user, 15 Nov 2026: the bar as the video's controls; "when the video finishes" added; looping to the backlog)
 
 ## Context
 
@@ -73,8 +73,11 @@ A control strip on the video itself is an option we left out; see "What we left 
 ## What we left out
 
 - **A control strip on the video itself.** The proposal said "its own controls"; the user then said video uses the bar's play/pause. We read that as: the bar is the video's controls. If a course needs controls on the video (two videos on one slide, each worked separately), that is a later addition.
-- **"When the media completes" as a trigger event.** Storyline has it; none of the checks we could make of our courses needed it. A slide can move on at its timeline's end instead.
-- **Looping.**
+- **Looping.** In the checklist's backlog (user, 15 Nov).
+
+## Added on 15 Nov
+
+- **"When a video finishes"** is a trigger event (the user: "when the video ends, jump to the next slide" is a common pattern in our courses). It runs when the video plays to its end, whether the timeline or a trigger started it; not when it is stopped or paused, and not when the seekbar moves past it.
 
 ## Consequences
 

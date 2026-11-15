@@ -102,15 +102,18 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
           ? `state:${trigger.event.objectId}`
           : trigger.event.type === 'panelEnd'
             ? `end:${trigger.event.objectId}`
-            : trigger.event.type === 'variableChange'
-              ? `var:${trigger.event.variableId}`
-              : trigger.event.type;
+            : trigger.event.type === 'mediaEnd'
+              ? `ended:${trigger.event.objectId}`
+              : trigger.event.type === 'variableChange'
+                ? `var:${trigger.event.variableId}`
+                : trigger.event.type;
 
   const setEvent = (value: string) => {
     let event: TriggerEvent;
     if (value === 'timelineStart' || value === 'timelineEnd') event = { type: value };
     else if (value.startsWith('cue:')) event = { type: 'cuePoint', cuePointId: value.slice(4) };
     else if (value.startsWith('end:')) event = { type: 'panelEnd', objectId: value.slice(4) };
+    else if (value.startsWith('ended:')) event = { type: 'mediaEnd', objectId: value.slice(6) };
     else if (value.startsWith('var:'))
       event = { type: 'variableChange', variableId: value.slice(4) };
     else if (value.startsWith('state:')) {
@@ -223,6 +226,17 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
                   {variableLabel(course, variable.id)}
                 </option>
               ))}
+            </optgroup>
+          )}
+          {objects.some(({ object }) => object.type === 'video') && (
+            <optgroup label={t('triggerEditor.videoEnds')}>
+              {objects
+                .filter(({ object }) => object.type === 'video')
+                .map(({ object }) => (
+                  <option key={object.id} value={`ended:${object.id}`}>
+                    {object.name}
+                  </option>
+                ))}
             </optgroup>
           )}
           {objects.some(({ object }) => object.type === 'panel') && (

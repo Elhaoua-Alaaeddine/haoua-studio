@@ -148,11 +148,25 @@ describe('the pre-publish check, for video', () => {
       ],
     });
     expect(codes(doc)).toEqual([]);
+    // "When it finishes" on a video is fine; on a button it points nowhere.
+    course.addTrigger(address.slideId, address.layerId, {
+      event: { type: 'mediaEnd', objectId: address.objectId },
+      actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+    });
+    expect(codes(doc)).toEqual([]);
+    course.addTrigger(address.slideId, address.layerId, {
+      event: { type: 'mediaEnd', objectId: button },
+      actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+    });
+    expect(codes(doc)).toEqual([['error', 'brokenTrigger', null]]);
     course.addTrigger(address.slideId, address.layerId, {
       event: click,
       actions: [{ type: 'playMedia', objectId: button }],
     });
-    expect(codes(doc)).toEqual([['error', 'brokenTrigger', null]]);
+    expect(codes(doc)).toEqual([
+      ['error', 'brokenTrigger', null],
+      ['error', 'brokenTrigger', null],
+    ]);
   });
 });
 

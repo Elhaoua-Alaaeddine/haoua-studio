@@ -223,6 +223,14 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
           .find((candidate) => candidate.id === panelId);
         if (panel?.type !== 'panel') missing.push('object');
       }
+      // Stage Y: the end of a video that is gone, or of something that isn't a video.
+      if (trigger.event.type === 'mediaEnd') {
+        const videoId = trigger.event.objectId;
+        const video = [slide.base, ...slide.layers]
+          .flatMap((l) => l.objects)
+          .find((candidate) => candidate.id === videoId);
+        if (video?.type !== 'video') missing.push('object');
+      }
       // A cue point belongs to the timeline of the trigger's own layer (stage L).
       if (trigger.event.type === 'cuePoint') {
         const cueId = trigger.event.cuePointId;

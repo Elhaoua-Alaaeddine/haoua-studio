@@ -20,7 +20,11 @@ interface Course {
 test.skip(({ browserName }) => browserName === 'webkit', 'this WebKit build has no MP4 decoder');
 
 /** The sample with a silent video on its second slide; `change` adjusts it. */
-async function withVideo(page: Page, change: (video: Record<string, unknown>) => void = () => {}) {
+async function withVideo(
+  page: Page,
+  change: (video: Record<string, unknown>) => void = () => {},
+  changeCourse: (course: Course) => void = () => {},
+) {
   // Served as a web server serves video: in byte ranges, so the browser can move through it.
   await page.route('**/sample/assets/test-video.mp4', (route) => {
     const bytes = testVideo();
@@ -109,6 +113,7 @@ async function withVideo(page: Page, change: (video: Record<string, unknown>) =>
         },
       ];
     }
+    changeCourse(course);
     await route.fulfill({ response, json: course });
   });
 }
@@ -180,6 +185,25 @@ for (const language of ['en', 'ar'] as const) {
     }
   });
 }
+
+test('when it finishes, a trigger takes the learner to the next slide', async ({ page }) => {
+  await withVideo(
+    page,
+    () => {},
+    (course) => {
+      course.slides[1]?.base.triggers.push({
+        id: 'trigger0ended',
+        enabled: true,
+        event: { type: 'mediaEnd', objectId: 'video0000001' },
+        conditions: [],
+        actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
+      });
+    },
+  );
+  await open(page);
+  // The three-second video ends, and the slide moves on (the slide itself is 8 s long).
+  await expect(page.locator('.haoua-announcer')).toHaveText(/^Slide 3 of 5/, { timeout: 7000 });
+});
 
 test('a video that waits for a trigger plays when asked, and stops back at its start', async ({
   page,

@@ -176,7 +176,9 @@ export function copyObjects(
 function eventObject(event: TriggerEvent | undefined): string | null {
   if (!event) return null;
   if (event.type === 'click') return event.target.kind === 'object' ? event.target.objectId : null;
-  if (event.type === 'stateChange' || event.type === 'panelEnd') return event.objectId;
+  if (event.type === 'stateChange' || event.type === 'panelEnd' || event.type === 'mediaEnd') {
+    return event.objectId;
+  }
   return null;
 }
 

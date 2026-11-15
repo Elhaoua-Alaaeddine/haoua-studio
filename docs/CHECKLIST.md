@@ -259,6 +259,7 @@ The full .story importer is dropped (user, 3 Nov): courses are rebuilt from thei
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)
 - [ ] Question banks and random draw (unused in the current courses)
 - [ ] Lightbox slides (unused in the current courses)
+- [ ] Looping video (stage Y left it out; user, 15 Nov: to the backlog)
 
 ## Collaboration (after Phase 1, any time)
 
