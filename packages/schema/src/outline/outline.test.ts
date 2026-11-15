@@ -343,6 +343,45 @@ describe('building from an outline', () => {
     expect(course.objectIds(slideId, base)).toEqual([box]);
   });
 
+  it('emphasises parts while they show, says what is wrong, and exports it', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titlePointsIllustration',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+      illustration: 'placeholder-idea',
+      emphasis: [{ part: 'illustration', effect: 'teeter', after: 2.5 }],
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const picture = slide?.base.objects.find((o) => o.type === 'illustration');
+    expect(picture?.emphasis).toMatchObject({ effect: 'teeter', atMs: 2500 });
+    const exported = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(exported?.emphasis).toEqual([{ part: 'illustration', effect: 'teeter', after: 2.5 }]);
+    const wrong = planOutline(
+      outline({
+        ...value.slides[0],
+        emphasis: [
+          { part: 'subtitle', effect: 'pulse' },
+          { part: 'title', effect: 'wobble', after: -1 },
+        ],
+      }),
+      context,
+    );
+    expect(wrong.problems.map((p) => p.text)).toEqual([
+      expect.stringContaining(
+        'emphasis 1: "part" must be one of: "title", "points", "illustration"',
+      ),
+      expect.stringContaining(
+        'emphasis 2: "effect" must be one of: "pulse", "grow", "spin", "colourPulse", "teeter"',
+      ),
+      expect.stringContaining('emphasis 2: "after" is a number of seconds, from 0 to 600'),
+    ]);
+  });
+
   it('moves parts along paths when the timeline starts, mirrored in Arabic, and fades the slide in', () => {
     const { doc, course, slideId, codes, context } = scripted();
     const value = outline({

@@ -80,6 +80,22 @@ export const ANIMATION_EFFECTS = [
 ] as const;
 export type AnimationEffect = (typeof ANIMATION_EFFECTS)[number];
 
+/** Emphasis (stage AA, ADR 0032): played on an object while it shows, to draw the eye. */
+export const EMPHASIS_EFFECTS = ['pulse', 'grow', 'spin', 'colourPulse', 'teeter'] as const;
+export type EmphasisEffect = (typeof EMPHASIS_EFFECTS)[number];
+
+export interface Emphasis {
+  effect: EmphasisEffect;
+  /** One play, 500 to 5000 ms. */
+  durationMs: number;
+  /** 1 to 3 plays in a row. */
+  repeat: number;
+  /** This long after the object appears on its timeline; null: only when a trigger plays it. */
+  atMs: number | null;
+  /** A colour pulse's colour: a colour role, resolved to #RRGGBB in course.json. */
+  colour?: string;
+}
+
 /** The effects that come from, or go to, a side; a split opens sideways or up and down. */
 export const DIRECTED_EFFECTS: readonly AnimationEffect[] = ['fly', 'float', 'wipe', 'bounce'];
 
@@ -221,6 +237,8 @@ interface ObjectBase {
    * coordinates, so moving the panel moves it, and it scrolls with the panel's content.
    */
   panelId?: string;
+  /** Stage AA: an effect played while it shows. */
+  emphasis?: Emphasis;
 }
 
 interface TextContent {
@@ -437,7 +455,9 @@ export type Action =
   | { type: 'movePath'; objectId: string; pathId: string }
   /** Stage Y: plays a video from its start, or stops it and goes back to its start. */
   | { type: 'playMedia'; objectId: string }
-  | { type: 'stopMedia'; objectId: string };
+  | { type: 'stopMedia'; objectId: string }
+  /** Stage AA: plays an object's emphasis now. */
+  | { type: 'emphasise'; objectId: string };
 
 export type ComparisonOperator =
   | 'equals'

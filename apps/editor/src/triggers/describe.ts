@@ -142,6 +142,8 @@ export function describeAction(action: Action, names: TriggerNames): string {
         object: names.object(action.objectId),
         path: names.path(action.objectId, action.pathId),
       });
+    case 'emphasise':
+      return t('triggers.emphasise', { object: names.object(action.objectId) });
     case 'playMedia':
       return t('triggers.playMedia', { object: names.object(action.objectId) });
     case 'stopMedia':

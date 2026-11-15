@@ -1,4 +1,4 @@
-import { COLOUR_ROLES, type ColourRole } from '@haoua/course-format';
+import { COLOUR_ROLES, type ColourRole, type EmphasisEffect } from '@haoua/course-format';
 import { LAYOUTS, type LayoutId } from '../layouts';
 import { ANIMATION_PRESETS, type AnimationPreset } from '../timeline';
 
@@ -62,6 +62,11 @@ export interface OutlineSlide {
   hideBackground?: boolean;
   /** Stage R. Parts of the slide that move along a path when its timeline starts. */
   paths?: OutlinePath[];
+  /**
+   * Stage AA. Parts of the slide that are emphasised while they show: "effect" (pulse, grow,
+   * spin, colourPulse, teeter), "after" seconds after they appear (1 by default).
+   */
+  emphasis?: OutlineEmphasis[];
   /** Stage R. How the slide comes in after the one before. */
   transition?: 'fade' | 'none';
   /**
@@ -108,6 +113,13 @@ export interface OutlinePath {
   toward: 'start' | 'end' | 'top' | 'bottom';
   /** "short" by default. */
   distance?: 'short' | 'long';
+}
+
+export interface OutlineEmphasis {
+  part: OutlinePathPart;
+  effect: EmphasisEffect;
+  /** Seconds after the part appears; 1 when left out. */
+  after?: number;
 }
 
 export const PATH_PARTS = ['title', 'points', 'illustration'] as const;

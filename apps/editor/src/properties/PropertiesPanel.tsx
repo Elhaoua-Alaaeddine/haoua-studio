@@ -28,6 +28,7 @@ import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
+import { EmphasisFields } from './EmphasisFields';
 import { NavigationFields } from './NavigationFields';
 import { PathFields } from './PathFields';
 import { StateFields } from './StateFields';
@@ -488,6 +489,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       </FieldGroup>
 
       <AnimationFields object={object} address={address} />
+      <EmphasisFields object={object} address={address} />
       {/* Paths need triggers, which the course background has none of. */}
       {address.slideId !== BACKGROUND_ID && <PathFields object={object} address={address} />}
 

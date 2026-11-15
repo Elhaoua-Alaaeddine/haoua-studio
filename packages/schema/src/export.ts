@@ -6,6 +6,7 @@ import {
   type CourseMusic,
   type CourseObject,
   type CourseSettings,
+  type Emphasis,
   type GradedAnswer,
   LANGUAGES,
   type Language,
@@ -35,6 +36,7 @@ import { layerAudio, partSegments, slideSegments } from './clips';
 import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
 import { readDetails, resolveDetails } from './details';
+import { readEmphasis } from './emphasis';
 import { readLocalized } from './localized';
 import { readDate, readMusic } from './media';
 import { readNavigation } from './navigation';
@@ -190,6 +192,12 @@ function resolveSlideColours(slide: Slide, palette: Palette): Slide {
       };
     }
     if (resolved.type === 'icon') resolved.colour = resolveColour(resolved.colour, palette);
+    if (resolved.emphasis?.colour) {
+      resolved.emphasis = {
+        ...resolved.emphasis,
+        colour: resolveColour(resolved.emphasis.colour, palette) ?? resolved.emphasis.colour,
+      };
+    }
     if (resolved.type === 'illustration') {
       resolved.illustration = {
         ...resolved.illustration,
@@ -443,6 +451,9 @@ function readObject(object: YEntity): CourseObject[] {
       ),
     ),
     hiddenAtStart: getBoolean(object, 'hiddenAtStart', false),
+    ...(readEmphasis(object.get('emphasis'))
+      ? { emphasis: readEmphasis(object.get('emphasis')) as Emphasis }
+      : {}),
     // As stored for now; resolveSlideColours works out what the player gets.
     ...(object.get('states')
       ? {

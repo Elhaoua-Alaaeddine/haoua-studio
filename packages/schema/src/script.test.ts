@@ -131,7 +131,7 @@ describe('script segments', () => {
       'Courses can have music, a seekbar setting and an expiry date',
       'Multiple response, graded slides, several result slides and quiz review',
       'Slides can resume or reset when revisited, hide buttons and stay out of the menu',
-      'Slides can hold videos with captions, and triggers can play and stop them',
+      'Slides can hold videos with captions, and objects can have an emphasis',
     ]);
     expect(readSchemaVersion(doc)).toBe(15);
   });

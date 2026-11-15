@@ -256,6 +256,12 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
           action.type === 'changeState'
         ) {
           if (!objects.has(action.objectId)) missing.push('object');
+        } else if (action.type === 'emphasise') {
+          // Stage AA: an object on this slide with an emphasis to play.
+          const target = [slide.base, ...slide.layers]
+            .flatMap((l) => l.objects)
+            .find((candidate) => candidate.id === action.objectId);
+          if (!target?.emphasis) missing.push('object');
         } else if (action.type === 'playMedia' || action.type === 'stopMedia') {
           // Stage Y: a video on this slide.
           const video = [slide.base, ...slide.layers]

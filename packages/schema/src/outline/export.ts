@@ -21,6 +21,7 @@ import {
   OUTLINE_VERSION,
   type Outline,
   type OutlineCondition,
+  type OutlineEmphasis,
   type OutlineLayer,
   type OutlineNavigation,
   type OutlinePath,
@@ -170,6 +171,22 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           },
         ];
       });
+      // Stage AA: the first emphasised object of each part.
+      const emphasis = PATH_PARTS.flatMap((part): OutlineEmphasis[] => {
+        const roles = part === 'points' ? ['points', 'point'] : [part];
+        const object = slide.base.objects.find(
+          (candidate) => roles.includes(role(slide.base.id, candidate.id)) && candidate.emphasis,
+        );
+        const found = object?.emphasis;
+        if (!found || found.atMs === null) return [];
+        return [
+          {
+            part,
+            effect: found.effect,
+            ...(found.atMs === 1000 ? {} : { after: found.atMs / 1000 }),
+          },
+        ];
+      });
       return {
         ...base,
         layout: layoutId,
@@ -184,6 +201,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(narration ? { narration: true } : {}),
         ...(layers.length ? { layers } : {}),
         ...(paths.length ? { paths } : {}),
+        ...(emphasis.length ? { emphasis } : {}),
         ...scrolling,
         ...rulesOf(slide, course, current, layers),
         ...graded,

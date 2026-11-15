@@ -63,7 +63,9 @@ export type Effect =
   | { type: 'movePath'; objectId: string; pathId: string }
   /** A video plays from its start, or stops and goes back to it (stage Y). */
   | { type: 'playMedia'; objectId: string }
-  | { type: 'stopMedia'; objectId: string };
+  | { type: 'stopMedia'; objectId: string }
+  /** An object's emphasis plays now (stage AA). */
+  | { type: 'emphasise'; objectId: string };
 
 export interface DispatchResult {
   state: PlayerState;
@@ -308,6 +310,7 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       };
     case 'playMedia':
     case 'stopMedia':
+    case 'emphasise':
       return { state, effects: [{ type: action.type, objectId: action.objectId }] };
     case 'submitAnswer': {
       const slide = currentSlide(course, state);

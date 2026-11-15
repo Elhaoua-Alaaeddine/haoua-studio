@@ -419,6 +419,7 @@ function dropBroken(
       case 'changeState':
       case 'playMedia':
       case 'stopMedia':
+      case 'emphasise':
         return objects.has(action.objectId);
       case 'movePath':
         return !!paths.get(action.objectId)?.has(action.pathId);

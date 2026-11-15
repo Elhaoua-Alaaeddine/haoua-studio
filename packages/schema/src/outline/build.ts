@@ -14,6 +14,7 @@ import {
   type TriggerEvent,
 } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
+import { defaultEmphasis } from '../emphasis';
 import { LAYOUTS, type LayoutId } from '../layouts';
 import { addMotionPath } from '../paths';
 import { getEntity, getString, type YEntity } from '../roots';
@@ -480,6 +481,24 @@ function buildSlide(
       (getEntity(course.layer(slideId, base), 'triggers')?.get(moves) as YEntity | undefined)?.set(
         'outline',
         true,
+      );
+    }
+  }
+
+  // Emphasis (stage AA): on each object of the part, this long after it appears.
+  for (const item of outline.emphasis ?? []) {
+    const roles = item.part === 'points' ? ['points', 'point'] : [item.part];
+    for (const objectId of course.objectIds(slideId, base)) {
+      const role = String(course.object(slideId, base, objectId).get('outline') ?? '');
+      if (!roles.includes(role)) continue;
+      course.setObjectFields(
+        { slideId, layerId: base, objectId },
+        {
+          emphasis: {
+            ...defaultEmphasis(item.effect),
+            atMs: Math.round((item.after ?? 1) * 1000),
+          },
+        },
       );
     }
   }

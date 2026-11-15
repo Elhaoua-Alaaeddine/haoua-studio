@@ -1,4 +1,11 @@
-import { LANGUAGES, type Language, plainText, type RichText } from '@haoua/course-format';
+import {
+  EMPHASIS_EFFECTS,
+  type EmphasisEffect,
+  LANGUAGES,
+  type Language,
+  plainText,
+  type RichText,
+} from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
 import type { LayoutId } from '../layouts';
 import { readLocalized } from '../localized';
@@ -17,6 +24,7 @@ import {
   OUTLINE_VERSION,
   type Outline,
   type OutlineCondition,
+  type OutlineEmphasis,
   type OutlineLayer,
   type OutlineNavigation,
   type OutlineOperator,
@@ -481,6 +489,55 @@ function checkRules(
   }
 }
 
+/** Stage AA: which part is emphasised, how, and when. */
+function checkEmphasis(
+  slide: OutlineSlide,
+  at: string,
+  place: number,
+  problem: (text: string, slide?: number) => void,
+): void {
+  if (slide.emphasis === undefined) return;
+  if (!Array.isArray(slide.emphasis)) {
+    problem(`${at}: "emphasis" must be a list.`, place);
+    return;
+  }
+  if (slide.layout === 'custom' && slide.emphasis.length > 0) {
+    problem(
+      `${at}: "emphasis" works with a layout, not "custom". Choose a layout, or leave "emphasis" out.`,
+      place,
+    );
+    return;
+  }
+  slide.emphasis.forEach((raw, index) => {
+    const label = `${at}, emphasis ${index + 1}`;
+    const item = (raw ?? {}) as Partial<OutlineEmphasis>;
+    if (!PATH_PARTS.includes(item.part as OutlinePathPart)) {
+      problem(`${label}: "part" must be one of: ${list(PATH_PARTS)}.`, place);
+    } else {
+      const has =
+        item.part === 'title'
+          ? !!slide.title
+          : item.part === 'points'
+            ? !!slide.points?.length
+            : !!slide.illustration;
+      if (!has)
+        problem(`${label}: the slide has no ${quote(item.part as string)} to emphasise.`, place);
+    }
+    if (!EMPHASIS_EFFECTS.includes(item.effect as EmphasisEffect)) {
+      problem(`${label}: "effect" must be one of: ${list(EMPHASIS_EFFECTS)}.`, place);
+    }
+    if (
+      item.after !== undefined &&
+      (typeof item.after !== 'number' ||
+        !Number.isFinite(item.after) ||
+        item.after < 0 ||
+        item.after > 600)
+    ) {
+      problem(`${label}: "after" is a number of seconds, from 0 to 600.`, place);
+    }
+  });
+}
+
 /** Stage R: what moves, along what, towards which side, and how far. */
 function checkPaths(
   slide: OutlineSlide,
@@ -648,6 +705,7 @@ function checkSlide(
     problem(`${at}: "transition" must be "fade" or "none".`, place);
   }
   checkPaths(slide, at, place, problem);
+  checkEmphasis(slide, at, place, problem);
   checkRules(slide, at, place, context, problem);
   checkNavigation(slide, at, place, problem);
   if (slide.scrolling !== undefined) {

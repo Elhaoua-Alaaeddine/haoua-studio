@@ -10,12 +10,12 @@ import { getEntity, type YEntity } from './roots';
  */
 
 /**
- * Schema 15 (stage Y): slides can hold videos, and triggers can play and stop them. A marker:
- * an older app would open such a course without its videos.
+ * Schema 15 (stages Y and AA): slides can hold videos, triggers can play and stop them, and
+ * objects can have an emphasis. A marker: an older app would open such a course without them.
  */
 export const VIDEO_MIGRATION: Migration = {
   to: 15,
-  description: 'Slides can hold videos with captions, and triggers can play and stop them',
+  description: 'Slides can hold videos with captions, and objects can have an emphasis',
   migrate() {},
 };
 

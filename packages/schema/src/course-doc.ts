@@ -11,6 +11,7 @@ import {
   type CropRect,
   type CuePoint,
   type DirectionOverride,
+  type Emphasis,
   type GradedAnswer,
   type IconGlyph,
   type IllustrationObject,
@@ -55,6 +56,7 @@ import {
   TRUE_FALSE_CHOICES,
 } from './defaults';
 import { type Detail, isDetailName, readDetails } from './details';
+import { readEmphasis } from './emphasis';
 import { type IdGenerator, newId } from './ids';
 import { localizedMap } from './localized';
 import { type AudioImport, readAudioImport, readDate, readMusic } from './media';
@@ -209,6 +211,8 @@ export interface ObjectFields {
   motion?: Motion | null;
   swapTo?: IconGlyph | null;
   parts?: IllustrationPart[];
+  /** Stage AA: an effect played while it shows, or null for none. */
+  emphasis?: Emphasis | null;
   /** A video: with its timeline, or when a trigger plays it. */
   start?: 'timeline' | 'trigger';
   muted?: boolean;
@@ -225,6 +229,7 @@ const OBJECT_FIELDS: Record<keyof ObjectFields, 'all' | readonly string[]> = {
   crop: ['image'],
   start: ['video'],
   muted: ['video'],
+  emphasis: 'all',
   glyph: ['icon'],
   colour: ['icon'],
   motion: ['icon'],
@@ -437,6 +442,11 @@ export class CourseDoc {
   }
 
   /** An icon's colour as stored, a role where it uses one (stage M); null for other objects. */
+  /** An object's emphasis as stored (stage AA), a colour pulse's colour role included. */
+  storedEmphasis(address: ObjectAddress): Emphasis | null {
+    return readEmphasis(this.objectAt(address).get('emphasis'));
+  }
+
   storedColour(address: ObjectAddress): string | null {
     const colour = this.objectAt(address).get('colour');
     return typeof colour === 'string' ? colour : null;

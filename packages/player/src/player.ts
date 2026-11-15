@@ -21,6 +21,7 @@ import { Chrome } from './chrome/chrome';
 import { icon } from './chrome/icons';
 import { chromeNumber, label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
+import { playEmphasis } from './render/emphasis';
 import { fitStage } from './render/fit';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
@@ -560,6 +561,8 @@ export class Player {
       this.playVideo(effect.objectId, 0);
     } else if (effect.type === 'stopMedia') {
       this.stopVideo(effect.objectId);
+    } else if (effect.type === 'emphasise') {
+      this.emphasise(effect.objectId);
     } else {
       this.lms?.report(effect, this.state);
     }
@@ -836,6 +839,13 @@ export class Player {
         at(hiddenAt, () => {
           if (this.captionLines === caption.lines) this.showCaption(layerId, null);
         });
+      }
+    }
+    // Emphasis (stage AA): this long after the object appears.
+    for (const object of layer.objects) {
+      const atMs = object.emphasis?.atMs;
+      if (atMs !== null && atMs !== undefined) {
+        at(object.timeline.startMs + atMs, () => this.emphasise(object.id));
       }
     }
     // Videos that play with the timeline (stage Y): from their start, or part-way in after a
@@ -1421,6 +1431,14 @@ export class Player {
     }
     this.lastPixelRatio = ratio;
     this.lastWidth = width;
+  }
+
+  /** Plays an object's emphasis (stage AA), if it has one and shows. */
+  private emphasise(objectId: string): void {
+    const object = this.objectOnSlide(objectId);
+    const element = this.view?.objects.get(objectId);
+    if (!object?.emphasis || !element) return;
+    playEmphasis(element, object.emphasis, this.poseContext().reducedMotion);
   }
 
   // Video (stage Y, ADR 0030) ----------------------------------------------------------------

@@ -8,6 +8,7 @@ export * from './conditions';
 export * from './course-doc';
 export * from './defaults';
 export * from './details';
+export * from './emphasis';
 export * from './export';
 export * from './ids';
 export * from './layouts';

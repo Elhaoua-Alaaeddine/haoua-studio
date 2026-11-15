@@ -73,9 +73,11 @@ const position = (page: Page) =>
 
 /** How the stage's animations are doing, and where the swaying icon is. */
 const motion = (page: Page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
     const stage = document.querySelector('.haoua-stage') as HTMLElement;
     const mover = stage.querySelector('[data-object-id="iconSway0001"] .haoua-motion');
+    // A pause takes effect at the next frame; under load a read before then still moves.
+    await Promise.all(stage.getAnimations({ subtree: true }).map((animation) => animation.ready));
     const states = stage.getAnimations({ subtree: true }).map((animation) => animation.playState);
     return {
       running: states.filter((state) => state === 'running').length,

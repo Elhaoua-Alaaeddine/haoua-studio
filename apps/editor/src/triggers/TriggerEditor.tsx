@@ -33,6 +33,7 @@ const ACTION_TYPES: Array<[ActionType, Parameters<typeof t>[0]]> = [
   ['hideObject', 'triggerEditor.hideObject'],
   ['changeState', 'triggerEditor.changeState'],
   ['movePath', 'triggerEditor.movePath'],
+  ['emphasise', 'triggerEditor.emphasise'],
   ['playMedia', 'triggerEditor.playMedia'],
   ['stopMedia', 'triggerEditor.stopMedia'],
   ['setVariable', 'triggerEditor.setVariable'],
@@ -147,6 +148,8 @@ export function TriggerEditor({ course, slide, layerId, trigger, onChange }: Tri
           type,
           objectId: objects.find(({ object }) => object.type === 'video')?.object.id ?? '',
         };
+      case 'emphasise':
+        return { type, objectId: objects.find(({ object }) => object.emphasis)?.object.id ?? '' };
       case 'changeState':
         return { type, objectId: objects[0]?.object.id ?? '', state: 'disabled' };
       case 'movePath': {
@@ -385,7 +388,7 @@ interface ActionRowProps {
   action: Action;
   slide: Slide;
   course: Course;
-  objects: Array<Pick<CourseObject, 'id' | 'name' | 'paths' | 'type'>>;
+  objects: Array<Pick<CourseObject, 'id' | 'name' | 'paths' | 'type' | 'emphasis'>>;
   onType(type: ActionType): void;
   onChange(action: Action): void;
   onRemove(): void;
@@ -669,6 +672,25 @@ function ActionDetails({
           ))}
         </NativeSelect>
       );
+    case 'emphasise': {
+      const emphasised = objects.filter((object) => object.emphasis);
+      if (emphasised.length === 0)
+        return <p className="text-muted-foreground text-xs">{t('triggerEditor.noEmphasis')}</p>;
+      return (
+        <NativeSelect
+          className="w-full min-w-0"
+          aria-label={t('triggerEditor.whichObject', { number })}
+          value={action.objectId}
+          onChange={(e) => onChange({ ...action, objectId: e.target.value })}
+        >
+          {emphasised.map((object) => (
+            <option key={object.id} value={object.id}>
+              {object.name}
+            </option>
+          ))}
+        </NativeSelect>
+      );
+    }
     case 'playMedia':
     case 'stopMedia': {
       const videos = objects.filter((object) => object.type === 'video');
