@@ -35,7 +35,7 @@ test('updates are off; a problem is logged and comes back in the diagnostics', a
     await command(editor, 'log_problem', { source: 'app test', message: marker, detail: 'at x' }),
   ).toEqual({ ok: true, value: null });
   const report = String((await command(editor, 'diagnostics')).value);
-  expect(report).toMatch(/^Haoua Studio 0\.1\.0\nWindows: /);
+  expect(report.startsWith(`Haoua Studio ${VERSION}\nWindows: `)).toBe(true);
   expect(report).toContain('WebView2: ');
   expect(report).toContain(`[app test] ${marker}`);
   expect(report).toContain('Updates on: no');
