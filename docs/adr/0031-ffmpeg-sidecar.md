@@ -1,7 +1,7 @@
 # 0031. Our own FFmpeg build, converting video and sound as they come in
 
 Date: 2026-11-15
-Status: Proposed
+Status: Decided (user, 19 Nov 2026: AAC in M4A approved for recordings and music, no LAME; recording import keeps accepting the studio's MP3, WAV and M4A, matched by name whatever the extension)
 
 ## Context
 

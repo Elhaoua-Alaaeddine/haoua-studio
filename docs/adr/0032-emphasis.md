@@ -1,7 +1,7 @@
 # 0032. Emphasis animations
 
 Date: 2026-11-15
-Status: Proposed
+Status: Decided (user, 19 Nov 2026)
 
 ## Context
 

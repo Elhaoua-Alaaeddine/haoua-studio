@@ -592,4 +592,8 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Emphasis: pulse, grow and return, spin, teeter and colour pulse, a set time after an object appears or by the new "Emphasise" trigger action. Added to the object's own transform; with reduced motion only the colour pulse plays, at most twice a second. In Properties, the trigger builder, the check before publishing, and the outline format and AI guide. ADR 0032, decision 57 Proposed. Schema 15's marker covers it.
 - **15 Nov 2026 (Phase 3 wrap-up):**
   - Phase 3 is complete: stages X, Y, Z and AA. Its usability test is `docs/verification/phase-3-usability.md`; the proposal for what comes next is `docs/proposals/after-phase-3.md` (release 0.2.0 and let the team test it, recommended first), with "Before team rollout" grouped by who does what.
+- **19 Nov 2026 (decisions):**
+  - ADR 0031 and decision 56 (FFmpeg), and ADR 0032 and decision 57 (emphasis), are Decided. AAC in M4A is approved for recordings and music; no LAME. Recording import keeps accepting the studio's MP3, WAV and M4A files, matched by name whatever the extension; only the published copies are M4A.
+  - The colleagues' usability tests and the user's own rollout items come at the end; stages aren't planned around them. Stage P and Phase 4 stay on hold.
+  - Next: release 0.2.0 (A), then stage AB, a dry run with real material, which ends with a proposed fix-up stage.
 
