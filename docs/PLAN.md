@@ -600,4 +600,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Windows N without the Media Feature Pack: the app now checks for Windows' media encoders before converting and says what to install; sound goes in as it came and an MP4 browsers play still goes in. ADR 0033, decision 58 Proposed.
   - Built and tagged v0.2.0 (from 8c3ad60). First launch took 2.98 s, just under the 3 s limit; later launches 1.54 s. The installer grew from 5.9 to 7.9 MB with FFmpeg.
   - Release notes live in `docs/releases/<version>.md`; `pnpm release` refuses to build without them and adds them, the script-writing guide and the AI authoring guide to the release folder.
-
+- **19 Nov 2026 (stage AB, the dry run):**
+  - Three courses built through the 0.2.0 build from the real scripts (two by the script importer and design by hand, one by the AI path), published as SCORM 2004 and 1.2 and taken as a learner 72 times on Moodle 4.5 and 5.3 in Chromium, Firefox and WebKit: every run completed and passed. Compared with the Storyline courses by reading their files.
+  - 18 gaps in `docs/verification/dry-run.md` (no course content). Three let a wrong course through: an unreachable slide after the results, scenario outcomes left as template notes with their narration on the base timeline, and untranslated slides publishing in English.
+  - Proposed next: stage AC, a fix-up stage in eight items, most serious first (about 11 days). Waiting for the user.
