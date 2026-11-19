@@ -257,3 +257,28 @@ test('Cancel during the import stops it; the recordings converted by then are pl
     'Cancelled. The recordings converted by then were placed.',
   );
 });
+
+test('without Windows’ media encoders the recordings still go in, and the author is told what to install', async ({
+  page,
+}) => {
+  await scriptedSlide(page);
+  await addRecordings(page, {
+    'S02_01_en.wav': testClip(2, 'tone'),
+    'S02_02_en.mp3': testClip(1.5),
+  });
+  // Windows N without the Media Feature Pack.
+  await page.evaluate(() => {
+    (window as unknown as { haouaTest: { encodersMissing: boolean } }).haouaTest.encodersMissing =
+      true;
+  });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FOLDER);
+  await page.getByRole('menuitem', { name: 'Import recordings…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import recordings' });
+  await dialog.getByRole('button', { name: 'Import 2' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Imported 2 recordings');
+  await expect(dialog.getByRole('alert')).toContainText('Media Feature Pack');
+  await expect(dialog.getByRole('alert')).toContainText('Settings › System › Optional features');
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+  await expect(timeline(page).getByText('S02_01_en.wav')).toBeVisible();
+});

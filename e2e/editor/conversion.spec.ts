@@ -91,3 +91,40 @@ test('the quality of recordings is the course’s, 48 kbit/s unless changed', as
   await expect(quality).toHaveValue('64');
   await expect(dialog.getByLabel('Even out loudness across recordings')).not.toBeChecked();
 });
+
+test.describe('without Windows’ media encoders (Windows N without the Media Feature Pack)', () => {
+  test.beforeEach(async ({ page }) => {
+    await setUp(page);
+    await page.evaluate(() => {
+      (window as unknown as { haouaTest: { encodersMissing: boolean } }).haouaTest.encodersMissing =
+        true;
+    });
+  });
+
+  test('a video that needs converting says what to install, and an MP4 still goes in', async ({
+    page,
+  }) => {
+    await answerDialogs(page, 'C:\\Videos\\Welcome.mov');
+    await page.getByRole('button', { name: 'Video…' }).click();
+    await expect(page.getByRole('alert')).toContainText('install the Media Feature Pack');
+    await expect(stageVideo(page)).toHaveCount(0);
+
+    await page.evaluate((video) => {
+      (window as unknown as Converting).haouaTest.addFile('C:\\Videos\\Welcome.mp4', video);
+    }, TEST_VIDEO_BASE64);
+    await answerDialogs(page, 'C:\\Videos\\Welcome.mp4');
+    await page.getByRole('button', { name: 'Video…' }).click();
+    await expect(stageVideo(page)).toHaveCount(1);
+    await expect(panel(page).locator('[data-video-file]')).toContainText('Welcome.mp4');
+  });
+
+  test('music goes in as it came, and the author is told what to install', async ({ page }) => {
+    await page.getByRole('button', { name: 'Course settings' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Course settings' });
+    await dialog.getByRole('tab', { name: 'Music and seekbar' }).click();
+    await answerDialogs(page, 'C:\\Music\\Theme.wav');
+    await dialog.getByRole('button', { name: 'Choose music…' }).click();
+    await expect(dialog.locator('[data-music-file]')).toContainText('Theme.wav');
+    await expect(page.getByRole('alert')).toContainText('Media Feature Pack');
+  });
+});

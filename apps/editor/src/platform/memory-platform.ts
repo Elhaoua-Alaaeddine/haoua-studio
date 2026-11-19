@@ -60,6 +60,11 @@ export class MemoryPlatform implements Platform {
   readonly files = new Map<string, Uint8Array>();
   /** How long a pretend conversion takes (stage Z); tests make it longer to press Cancel. */
   conversionMs = 300;
+  /**
+   * Pretends Windows' media encoders are missing (Windows N without the Media Feature Pack): a
+   * sound goes in as it came, and a video that needs converting is refused with what to install.
+   */
+  encodersMissing = false;
   private readonly conversions = new Map<string, () => void>();
   private readonly finishers = new Map<string, () => void>();
 
@@ -283,6 +288,20 @@ export class MemoryPlatform implements Platform {
         throw new Error(
           "Haoua Studio couldn't read this file. It may be damaged, or not a video or sound file.",
         );
+      }
+      if (this.encodersMissing && video) {
+        // As the app says it (crates/media, INSTALL_MEDIA_FEATURE_PACK).
+        throw new Error(
+          "Windows' media encoders aren't installed on this computer, so Haoua Studio can't convert video or sound. This happens on Windows N editions. To add them, open Settings › System › Optional features (Settings › Apps › Optional features on Windows 10), choose Add a feature or View features, install the Media Feature Pack, then restart the computer.",
+        );
+      }
+      if (this.encodersMissing) {
+        return {
+          ...(await this.importAssetBytes(bytes, request.source)),
+          durationMs: 0,
+          converted: false,
+          encodersMissing: true,
+        };
       }
       await new Promise<void>((resolve, reject) => {
         const started = Date.now();

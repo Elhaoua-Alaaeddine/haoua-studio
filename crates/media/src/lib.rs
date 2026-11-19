@@ -5,11 +5,13 @@
 //! never a third-party download). H.264 and AAC are encoded by Windows' own Media Foundation
 //! encoders, so Haoua ships no encoder of its own.
 
+mod encoders;
 mod pin;
 mod plan;
 mod probe;
 mod run;
 
+pub use encoders::{ENCODER_FILES, INSTALL_MEDIA_FEATURE_PACK, missing_encoders, system_folder};
 pub use pin::{FfmpegBinaries, Pin, VerifyError, pin};
 pub use plan::{AudioKind, AudioTarget, Plan, audio_args, measure_args, plan_video};
 pub use probe::{AudioStream, MediaInfo, VideoStream, parse_probe, probe};

@@ -21,6 +21,11 @@ export interface ConvertedMedia extends ImportedAsset {
   height?: number | null;
   /** False when it was already as needed and copied in as it is. */
   converted: boolean;
+  /**
+   * True when a sound went in as it came because Windows' media encoders are missing (Windows N
+   * without the Media Feature Pack). The author is told what to install.
+   */
+  encodersMissing?: boolean;
 }
 
 /** A conversion the author cancelled. */
@@ -140,7 +145,7 @@ export interface Platform {
   pickVideoFile(): Promise<string | null>;
   /**
    * Converts a file into the open project (stage Z): a video to MP4 unless it already is one
-   * browsers play, a sound to MP3 at the course's bitrate with loudness evened out. `onProgress`
+   * browsers play, a sound to M4A (AAC) at the course's bitrate with loudness evened out. `onProgress`
    * hears 0 to 1. `done` rejects with MediaCancelled after `cancelMedia(job)`.
    */
   convertMedia(

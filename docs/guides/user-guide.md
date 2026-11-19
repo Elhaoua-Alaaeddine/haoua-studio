@@ -71,6 +71,8 @@ Every text has an English and an Arabic version.
 
 **Recordings and music** are converted as you import them: recordings to AAC (M4A) in mono at the course's quality, 48 kbit/s unless you change it in Course settings › Music and seekbar, and music in stereo at twice it. Their loudness is evened out, so one recording isn't louder than the next. Publishing warns you when a video with sound has no captions in a language.
 
+**On Windows N editions** (sold in Europe and Korea without Windows' media encoders), Haoua can't convert until the Media Feature Pack is installed: Settings › System › Optional features › View features (on Windows 10, Settings › Apps › Optional features › Add a feature), then restart the computer. Until then, recordings and music go in as they came, without the course's quality or even loudness, and Haoua says so; an MP4 video that browsers play goes in as usual, and any other video is refused with the same instructions. Everything else works.
+
 **Colours** come from the course's colour roles (Primary, Secondary, Accent…), set in Course settings › Colours or by a client profile. Change a role and everything using it changes.
 
 **States.** Buttons and shapes have states: Normal, Hover, Pressed, Selected, Visited and Disabled. Hover and pressed looks are automatic. A button that opens a layer shows a tick once it is visited.
@@ -101,7 +103,7 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 ## 7. Scripts, recordings and captions
 
 - **Importing a script.** Import a Word script with **Project › Import script…**, or start a project from one. **Project › Save the Word template for scripts…** gives writers the template, with its markers explained on the first page. Each slide's script shows in the **Script** tab, split into segments with codes such as S04_02, and **Put on slide** places a segment's words on the slide.
-- **Recordings.** **Project › Export recording list…** gives the voice studio an Excel list with a file name for every segment. When the recordings come back, **Project › Import recordings…** places each on its slide or layer. Points tied to a segment appear as it is heard, in each language.
+- **Recordings.** **Project › Export recording list…** gives the voice studio an Excel list with a file name for every segment. When the recordings come back, as WAV, MP3 or M4A files, **Project › Import recordings…** matches them by name, converts them and places each on its slide or layer. Points tied to a segment appear as it is heard, in each language.
 - **Captions** are made from the script's own words. Learners turn them on with CC.
 
 ## 8. Quizzes

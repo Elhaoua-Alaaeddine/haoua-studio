@@ -203,7 +203,14 @@ function MediaSettings() {
         path.split(/[\\/]/).pop() ?? path,
         { place: 'dialog' },
       );
-      const { durationMs: _d, width: _w, height: _h, converted: _c, ...asset } = converted;
+      const {
+        durationMs: _d,
+        width: _w,
+        height: _h,
+        converted: _c,
+        encodersMissing,
+        ...asset
+      } = converted;
       commit(() =>
         course.transact(() => {
           course.registerAsset(asset);
@@ -214,6 +221,7 @@ function MediaSettings() {
           });
         }),
       );
+      if (encodersMissing) notify(t('music.unconverted'), 'problem');
     } catch (error) {
       if (error instanceof MediaCancelled) return;
       notify(

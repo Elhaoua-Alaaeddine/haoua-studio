@@ -144,7 +144,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Expiry on the real LMS (stage U): a learner with progress opens an expired course; the message shows in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards; note what the LMS shows for a course that never called Initialize (Moodle 4.5 and 5.3 show nothing and change only their own launch time, ADR 0025)
 - [ ] A native speaker checks the new Arabic player labels: كتم الموسيقى (Mute music), مستوى الصوت (Volume), الموضع في الشريحة (Position in the slide) and the expiry message, هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.
 - [ ] Quizzes by hand (stage V): a multiple response question and a graded checkbox slide built in the editor (each box with a Selected state), two result slides with the second reporting; review in English and Arabic with NVDA, then the Interactions report in the real LMS and SCORM Cloud for both standards
-- [ ] Install 0.1.0 on a clean Windows 11 machine and on a colleague's PC: the browser and SmartScreen warnings as `docs/guides/installing.md` describes them, a .haoua file opening by double-click, Help › Copy diagnostics, and uninstalling leaving the projects (release checklist step 7)
+- [ ] Install 0.2.0 on a clean Windows 11 machine and on a colleague's PC: the browser and SmartScreen warnings as `docs/guides/installing.md` describes them, a .haoua file opening by double-click, Help › Copy diagnostics, and uninstalling leaving the projects (release checklist step 7)
 - [ ] Order a code signing certificate (the user, 10 Nov: an OV certificate is being ordered; `docs/guides/code-signing.md`), then sign the next release
 - [ ] Set up Cloudflare R2 for updates (the user's choice, 10 Nov), make the update signing key, and switch updates on (`docs/guides/updates.md`); colleagues install that version by hand once
 - [ ] A colleague reviews the user guide
@@ -251,6 +251,12 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Video object with controls and captions (stage Y, ADR 0030: MP4 with a version per language and a poster frame; plays with the timeline or when a trigger plays it, with "play a video" and "stop a video" actions; the bar's play/pause, seekbar, volume and CC are its controls; in the outline format and the AI guide by file name. Playback tested in Chromium and Firefox, and in the real app; other formats wait for FFmpeg)
 - [x] Seekbar in player chrome (moved to Phase 2 and built in stage U, ADR 0025)
 - [x] Emphasis animations (1 of 5 courses) (stage AA, ADR 0032: pulse, grow and return, spin, teeter and colour pulse on an object while it shows, a set time after it appears or by an "Emphasise" trigger action, at a cue point or on a click; added to the object's own transform; with reduced motion only the colour pulse plays; in the outline format as "emphasis")
+
+## Release 0.2.0 and the dry run (after Phase 3)
+
+- [x] Windows without its media encoders (Windows N without the Media Feature Pack): the app looks for them before converting, says what to install, lets an MP4 browsers play and WAV, MP3 and M4A sound in as they came, and everything else works; tested with a faked system folder and the in-memory platform (ADR 0033)
+- [ ] Release 0.2.0 with `pnpm release`: unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.2.0.md`)
+- [ ] Stage AB: a full dry run with real material, three courses through the app, published and taken as a learner; gaps in `docs/verification/dry-run.md`
 
 ## Phase 4: remaining standards
 

@@ -87,10 +87,12 @@ export interface ImportResult {
   timed: number;
   /** The author pressed Cancel: the recordings converted by then are placed. */
   cancelled: boolean;
+  /** Recordings went in unconverted, as Windows' media encoders are missing. */
+  unconverted: boolean;
 }
 
 /**
- * Converts the matched recordings into the project (MP3 at the course's bitrate, loudness
+ * Converts the matched recordings into the project (M4A at the course's bitrate, loudness
  * evened out: stage Z), measures them and puts them on their slides, then, when asked, times the
  * slides' text to them: one undo step for the course. Cancel stops after the file being
  * converted; those done by then are placed.
@@ -105,6 +107,7 @@ export async function importRecordings(
   const problems: string[] = [];
   const ready: Array<MatchedRecording & { asset: string; durationMs: number }> = [];
   let cancelled = false;
+  let unconverted = false;
   const settings = course.audioImport();
   for (const [index, recording] of matched.entries()) {
     try {
@@ -114,7 +117,15 @@ export async function importRecordings(
         fileName(recording.path),
         { position: { index: index + 1, count: matched.length }, place: 'dialog' },
       );
-      const { durationMs: _measured, width: _w, height: _h, converted: _c, ...asset } = converted;
+      const {
+        durationMs: _measured,
+        width: _w,
+        height: _h,
+        converted: _c,
+        encodersMissing,
+        ...asset
+      } = converted;
+      if (encodersMissing) unconverted = true;
       const durationMs = await measureAudio(platform.assetUrl(asset.key));
       course.registerAsset({ ...asset, durationMs });
       ready.push({ ...recording, asset: asset.key, durationMs });
@@ -138,7 +149,7 @@ export async function importRecordings(
       }
     }),
   );
-  return { placed: ready.length, problems, timed, cancelled };
+  return { placed: ready.length, problems, timed, cancelled, unconverted };
 }
 
 export const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {

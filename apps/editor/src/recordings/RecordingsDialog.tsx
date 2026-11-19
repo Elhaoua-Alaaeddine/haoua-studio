@@ -81,7 +81,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
         <DialogHeader>
           <DialogTitle>{t('recordings.importTitle')}</DialogTitle>
           <DialogDescription>
-            {t('recordings.importHelp', { example: 'S04_03_en.mp3, S04_02-03_ar.mp3, S04_en.mp3' })}
+            {t('recordings.importHelp', { example: 'S04_03_en.wav, S04_02-03_ar.mp3, S04_en.m4a' })}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto text-sm">
@@ -153,6 +153,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
                 {t('recordings.done', { count: step.result.placed, timed: step.result.timed })}
                 {step.result.cancelled && ` ${t('recordings.cancelled')}`}
               </p>
+              {step.result.unconverted && <p role="alert">{t('recordings.unconverted')}</p>}
               {step.result.problems.length > 0 && (
                 <ul className="grid gap-0.5 text-destructive">
                   {step.result.problems.map((problem) => (

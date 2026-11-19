@@ -36,7 +36,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  // biome-ignore lint/performance/noDelete: the test DOM had no animate() before
   delete (HTMLElement.prototype as Partial<HTMLElement>).animate;
 });
 
