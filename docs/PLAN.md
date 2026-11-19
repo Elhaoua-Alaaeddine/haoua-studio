@@ -598,5 +598,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Next: release 0.2.0 (A), then stage AB, a dry run with real material, which ends with a proposed fix-up stage.
 - **19 Nov 2026 (release 0.2.0):**
   - Windows N without the Media Feature Pack: the app now checks for Windows' media encoders before converting and says what to install; sound goes in as it came and an MP4 browsers play still goes in. ADR 0033, decision 58 Proposed.
+  - Built and tagged v0.2.0 (from 8c3ad60). First launch took 2.98 s, just under the 3 s limit; later launches 1.54 s. The installer grew from 5.9 to 7.9 MB with FFmpeg.
   - Release notes live in `docs/releases/<version>.md`; `pnpm release` refuses to build without them and adds them, the script-writing guide and the AI authoring guide to the release folder.
 

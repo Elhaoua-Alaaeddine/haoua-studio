@@ -255,7 +255,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 ## Release 0.2.0 and the dry run (after Phase 3)
 
 - [x] Windows without its media encoders (Windows N without the Media Feature Pack): the app looks for them before converting, says what to install, lets an MP4 browsers play and WAV, MP3 and M4A sound in as they came, and everything else works; tested with a faked system folder and the in-memory platform (ADR 0033)
-- [ ] Release 0.2.0 with `pnpm release`: unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.2.0.md`)
+- [x] Release 0.2.0 with `pnpm release`: unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.2.0.md`) (19 Nov: built from 8c3ad60 and tagged v0.2.0 after lint, typecheck, unit, Rust, e2e, real-app and Moodle 4.5 and 5.3 runs passed; installer 7.9 MB, SHA-256 1ef23b50…7cb6; first launch 2.98 s, later 1.54 s)
 - [ ] Stage AB: a full dry run with real material, three courses through the app, published and taken as a learner; gaps in `docs/verification/dry-run.md`
 
 ## Phase 4: remaining standards
