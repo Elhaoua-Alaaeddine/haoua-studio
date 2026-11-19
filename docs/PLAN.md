@@ -596,4 +596,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - ADR 0031 and decision 56 (FFmpeg), and ADR 0032 and decision 57 (emphasis), are Decided. AAC in M4A is approved for recordings and music; no LAME. Recording import keeps accepting the studio's MP3, WAV and M4A files, matched by name whatever the extension; only the published copies are M4A.
   - The colleagues' usability tests and the user's own rollout items come at the end; stages aren't planned around them. Stage P and Phase 4 stay on hold.
   - Next: release 0.2.0 (A), then stage AB, a dry run with real material, which ends with a proposed fix-up stage.
+- **19 Nov 2026 (release 0.2.0):**
+  - Windows N without the Media Feature Pack: the app now checks for Windows' media encoders before converting and says what to install; sound goes in as it came and an MP4 browsers play still goes in. ADR 0033, decision 58 Proposed.
+  - Release notes live in `docs/releases/<version>.md`; `pnpm release` refuses to build without them and adds them, the script-writing guide and the AI authoring guide to the release folder.
 

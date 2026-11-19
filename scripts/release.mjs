@@ -4,13 +4,14 @@
 // 1. Writes THIRD-PARTY-NOTICES.txt, which the installer carries (tauri.release.conf.json).
 // 2. Builds the app and its installer (`pnpm build:app`).
 // 3. Puts what to send colleagues in out/release/<version>/: the installer, SHA256SUMS.txt for
-//    checking it, the notices, and the installing guide and user guide as web pages.
+//    checking it, the notices, the release notes (docs/releases/<version>.md) and the guides
+//    authors use, as web pages, and the FFmpeg source.
 //
 // It refuses to build from uncommitted changes, so every release is a commit; pass
 // --allow-dirty to try a build anyway (never to send out).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { page } from './markdown.mjs';
@@ -30,6 +31,11 @@ if (dirty && !process.argv.includes('--allow-dirty')) {
 
 const conf = JSON.parse(readFileSync(join(ROOT, 'apps/editor/src-tauri/tauri.conf.json'), 'utf8'));
 const version = conf.version;
+const notes = join(ROOT, 'docs/releases', `${version}.md`);
+if (!existsSync(notes)) {
+  console.error(`Write the release notes first: docs/releases/${version}.md`);
+  process.exit(1);
+}
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
   cwd: ROOT,
   encoding: 'utf8',
@@ -62,18 +68,27 @@ writeFileSync(join(folder, 'SHA256SUMS.txt'), `${hash}  ${installer}\n`);
 for (const [guide, title] of [
   ['installing', 'Installing Haoua Studio'],
   ['user-guide', 'Haoua Studio user guide'],
+  ['script-writing', 'Writing a script for Haoua Studio'],
+  ['ai-authoring-guide', 'Writing a course outline with an AI assistant'],
 ]) {
   const source = readFileSync(join(ROOT, 'docs/guides', `${guide}.md`), 'utf8');
   writeFileSync(join(folder, `${guide}.html`), page(title, source));
 }
+writeFileSync(
+  join(folder, 'release-notes.html'),
+  page(`What's new in Haoua Studio ${version}`, readFileSync(notes, 'utf8')),
+);
 writeFileSync(
   join(folder, 'README.txt'),
   `Haoua Studio ${version} (commit ${commit})
 
 ${installer}   the installer: run it, then follow installing.html
 SHA256SUMS.txt          its SHA-256 code, to check the file before running it
+release-notes.html      what's new in this version
 installing.html         installing, and getting past Windows' warning for an unsigned app
 user-guide.html         how to use Haoua Studio
+script-writing.html     writing a Word script Haoua can import
+ai-authoring-guide.html writing a course outline with an AI assistant
 THIRD-PARTY-NOTICES.txt the open-source components inside, and their licences
 ${ffmpegSource}/   the exact source of the FFmpeg inside, its build script and record (LGPL 2.1)
 
