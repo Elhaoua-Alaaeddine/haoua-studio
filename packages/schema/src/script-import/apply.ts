@@ -19,9 +19,9 @@ function paragraph(text: string): RichText {
  * step. Each script slide becomes a slide with its script:
  * - content: a slide with its title on it; what learners read is chosen from the script later;
  * - question: the question template with the prompt, the choices and the right answer;
- * - scenario: the scenario template with the situation and one button per option, whose
- *   outcome layers ask the author to write what happens (the script's outcome is in the
- *   Script tab);
+ * - scenario: the scenario template with the situation and one button per option, each
+ *   option's outcome from the script on its layer and heard there (stage AC: the dry run found
+ *   the template's note left on the layers and the outcomes' narration on the slide);
  * - result: the result template, its Review quiz button only if the script shows one, and the
  *   pass mark in the quiz settings.
  *
@@ -37,7 +37,18 @@ export function applyScriptPlan(
     const ids: string[] = [];
     for (const slide of plan.slides) {
       const id = addPlannedSlide(course, slide, previous);
-      for (const segment of slide.segments) course.addSegment(id, segment);
+      const added = slide.segments.map((segment) => course.addSegment(id, segment));
+      if (slide.kind === 'scenario') {
+        // Each outcome is heard on its option's layer, in order.
+        const layers = course.layerIds(id);
+        slide.segments
+          .map((segment, index) => ({ segment, id: added[index] as string }))
+          .filter(({ segment }) => segment.kind === 'outcome')
+          .forEach(({ id: segmentId }, index) => {
+            const layer = layers[index];
+            if (layer) course.setSegmentLayer(segmentId, layer);
+          });
+      }
       ids.push(id);
       previous = id;
     }
@@ -136,6 +147,8 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       if (scenario && (scenario.prompt.en || scenario.prompt.ar))
         content.situation = scenario.prompt;
       if (scenario?.options.length) content.options = scenario.options;
+      const outcomes = slide.segments.filter((segment) => segment.kind === 'outcome');
+      if (outcomes.length) content.outcomes = outcomes.map((segment) => segment.text);
       return addScenarioSlide(course, afterId, content);
     }
     case 'result': {

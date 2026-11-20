@@ -1,6 +1,9 @@
 import { plainText, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import { CourseDoc } from '../course-doc';
 import { toCourseJson } from '../export';
+import { scriptIssues } from '../script-check';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { applyScriptPlan } from './apply';
@@ -439,6 +442,23 @@ describe('applying a script import', () => {
     // Three option buttons, three outcome layers.
     const scenario = ids[2] as string;
     expect(course.layerIds(scenario)).toHaveLength(3);
+    // Each outcome is on its option's layer and heard there (stage AC), not the template's note.
+    const json = toCourseJson(doc).slides.find((slide) => slide.id === scenario);
+    const layerText = (index: number) => {
+      const box = json?.layers[index]?.objects.find((o) => o.name === 'Text');
+      return box && 'content' in box ? plainText((box.content as { en: RichText }).en) : '';
+    };
+    expect([0, 1, 2].map(layerText)).toEqual(['Bad.', 'Good.', 'Risky.']);
+    const outcomes = course.segments(scenario).filter((segment) => segment.kind === 'outcome');
+    expect(outcomes.map((segment) => segment.layerId)).toEqual(course.layerIds(scenario));
+    expect(scriptIssues(doc)).toEqual([]);
+    // Heard on the slide instead, it would play before the learner chooses: a warning.
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc));
+    new CourseDoc(copy).setSegmentLayer(outcomes[0]?.id as string, null);
+    expect(scriptIssues(copy)).toEqual([
+      expect.objectContaining({ code: 'outcomeOnSlide', slideId: scenario }),
+    ]);
     expect(course.publishSettings()).toBeDefined();
     expect(doc.getMap('settings').get('quiz')).toMatchObject({ passMarkPercent: 60 });
 

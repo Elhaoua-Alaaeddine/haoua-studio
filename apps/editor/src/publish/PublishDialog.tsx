@@ -1,4 +1,4 @@
-import { checkCourse, fixedColourIssues, type PublishStandard } from '@haoua/schema';
+import { checkCourse, fixedColourIssues, type PublishStandard, scriptIssues } from '@haoua/schema';
 import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -37,7 +37,10 @@ export function PublishDialog() {
   const standard = open ? course.publishSettings().standard : 'scorm2004';
   // Fixed colours are read from the document: course.json has every role resolved already.
   const issues = useMemo(
-    () => (open ? [...checkCourse(current), ...fixedColourIssues(course.doc)] : []),
+    () =>
+      open
+        ? [...checkCourse(current), ...fixedColourIssues(course.doc), ...scriptIssues(course.doc)]
+        : [],
     [open, current, course],
   );
   const errors = issues.filter((issue) => issue.severity === 'error');
