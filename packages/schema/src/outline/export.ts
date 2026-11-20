@@ -64,10 +64,16 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       }));
       // A slide an outline graded (stage V) is still a content slide to the outline.
       const gradedByOutline = course.slide(slide.id).get('outlineGraded') === true;
+      const isScenario = segments.some((segment) => segment.kind === 'outcome');
       const base: OutlineSlide = {
         id: slide.id,
         kind: gradedByOutline ? 'content' : slide.kind,
         layout: 'custom',
+        // Stage AC: what a title can be copied from, and a scenario to keep as it is.
+        ...(slide.kind === 'content' && (slide.title.en || slide.title.ar)
+          ? { slideTitle: { en: slide.title.en, ar: slide.title.ar } }
+          : {}),
+        ...(isScenario ? { scenario: true as const } : {}),
         ...(slide.hideBackground ? { hideBackground: true } : {}),
         ...(slide.transition ? { transition: 'fade' as const } : {}),
         ...navigationOf(slide),

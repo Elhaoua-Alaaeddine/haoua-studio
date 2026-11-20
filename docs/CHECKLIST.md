@@ -268,7 +268,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] AC6: script-started courses get the starter's background, a language-choice slide, the Arabic course title, and a profile at creation (new courses get a brand bar and logo slots in the bottom corners, mirrored and decorative; a script-started course starts with the language choice; New project asks for the title in the other language and a client profile; Insert › Logo puts a slot in its corner)
 - [ ] AC7: importer quality for scripts without markers; pairing at line breaks
 - [ ] AC8: Arabic mirroring made visible
-- [ ] AC9: the AI guide's titles and scenarios
+- [x] AC9: the AI guide's titles and scenarios (the outline exports each slide's "slideTitle", which a title may be copied from with no "source"; leaving "title" out keeps it; a slide marked "scenario" stays as exported)
 - [ ] AC10: dialog widths with a test at 100%, 125% and 150% in both languages; layer, button, selection and paste details; recording-list rows without Arabic; wording; outline file picker
 - [ ] AC11: the flaky video timing test; first-launch margin
 - [ ] AC12: the dry run again; `docs/verification/dry-run.md` shows each finding fixed or open

@@ -630,6 +630,23 @@ describe('building from an outline', () => {
     });
   });
 
+  it('exports each slide’s title to copy from, and takes a title copied from it (stage AC)', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const exported = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(exported?.slideTitle).toEqual({ en: 'Phishing', ar: 'التصيّد' });
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        title: { en: 'Phishing', ar: 'التصيّد' },
+        points: [{ en: 'Check the sender.', ar: 'تحقّق من المرسل.', source: codes[1] }],
+      }),
+      context,
+    );
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses).toEqual([]);
+  });
+
   it('says, before building, that a slide would be stranded and the course never completed', () => {
     const { doc, course, slideId, codes, context } = scripted();
     course.updateSettings({ player: { restrictedNavigation: true } });

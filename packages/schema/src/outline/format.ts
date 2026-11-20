@@ -101,6 +101,16 @@ export interface OutlineSlide {
   result?: { questions: string[]; reported: boolean; review: boolean };
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
+  /**
+   * Read only (stage AC): the slide's title as the script gave it, which a "title" may be
+   * copied from (with no "source"); a slide's title isn't in its "script".
+   */
+  slideTitle?: { en: string; ar: string };
+  /**
+   * Read only (stage AC): a scenario from the script (a situation, a button per option, and
+   * each option's outcome on its own layer), already built: kept as exported.
+   */
+  scenario?: true;
 }
 
 /**

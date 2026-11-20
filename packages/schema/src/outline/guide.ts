@@ -207,11 +207,11 @@ Paste only what your company allows into AI services it has approved. Scripts us
 
 ## The rules
 
-1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out.
-2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03".
+1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", or of its "slideTitle", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out.
+2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03". A title copied from "slideTitle" has no "source". Leave "title" out to keep the title the slide has.
 3. **Use only the names in this guide**: layouts, presets, colour roles, icons and illustrations. Never give positions, sizes, fonts or colour codes: the layout and the client's colours decide them.
-4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result" as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below).
-5. **Leave "script" as it is.** It is there to read; Haoua ignores it.
+4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result" as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below). Leave a slide marked "scenario": true as exported too: its situation, a button for each option and each option's outcome on its own layer are already built from the script.
+5. **Leave "script", "slideTitle" and "scenario" as they are.** They are there to read; Haoua ignores them.
 6. Send the whole outline as one JSON code block.
 
 ## The format
