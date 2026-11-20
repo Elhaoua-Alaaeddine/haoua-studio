@@ -8,13 +8,14 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import type { Slide } from '@haoua/course-format';
+import { courseLanguages, type Slide } from '@haoua/course-format';
 import {
   addPolicySlide,
   addQuestionSlide,
   addResultSlide,
   addRevealSlide,
   BACKGROUND_ID,
+  notMirroredCount,
   type QuestionType,
 } from '@haoua/schema';
 import {
@@ -413,6 +414,8 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
   const needsText = needs.length
     ? t('gaps.slideNeeds', { languages: needs.map((l) => t(LANGUAGE_NAMES[l])).join(', ') })
     : '';
+  // Stage AC: objects placed by hand not yet mirrored for Arabic, in a bilingual course.
+  const unmirrored = courseLanguages(current).length > 1 ? notMirroredCount(current, slide) : 0;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: slide.id,
   });
@@ -420,6 +423,7 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
   const name = [
     t('slides.itemName', { number: index + 1, title: title || t('slides.untitled') }),
     needsText,
+    unmirrored > 0 ? t('slides.notMirrored', { count: unmirrored }) : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -476,6 +480,16 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
               {t(SHORT_NAMES[missing])}
             </span>
           ))}
+          {unmirrored > 0 && (
+            <span
+              aria-hidden="true"
+              title={t('slides.notMirrored', { count: unmirrored })}
+              data-not-mirrored={unmirrored}
+              className="shrink-0 rounded-sm bg-warning/15 px-1 font-semibold text-[10px] text-warning"
+            >
+              {t('slides.notMirroredBadge')}
+            </span>
+          )}
         </span>
       </div>
     </div>

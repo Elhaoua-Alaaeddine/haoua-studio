@@ -87,3 +87,30 @@ describe('copy and paste', () => {
     expect(toCourseJson(doc)).toEqual(before);
   });
 });
+
+describe('an object pasted onto another slide (stage AC)', () => {
+  it('follows the shared position in Arabic, not the copy’s own Arabic place', () => {
+    const doc = new Y.Doc();
+    const course = new CourseDoc(doc, { newId: sequentialIds('p') });
+    course.initialize({ title: { en: 'T', ar: 'ت' } });
+    const from = course.addSlide();
+    const to = course.addSlide();
+    const button = course.addObject(from, course.baseLayerId(from), {
+      type: 'button',
+      name: 'Point button',
+      rect: { x: 880, y: 190, width: 240, height: 64 },
+      geometryOverrides: { ar: { x: 160 } },
+    });
+    const clip = copyObjects(course, from, course.baseLayerId(from), [button]);
+    const sameSlide = pasteObjects(course, clip, from, course.baseLayerId(from), 24);
+    const elsewhere = pasteObjects(course, clip, to, course.baseLayerId(to), 0, {
+      otherSlide: true,
+    });
+    const geometry = (slideId: string, id: string) =>
+      toCourseJson(doc)
+        .slides.find((s) => s.id === slideId)
+        ?.base.objects.find((o) => o.id === id)?.geometry;
+    expect(geometry(from, sameSlide.ids[0] as string)?.ar?.x).toBe(184);
+    expect(geometry(to, elsewhere.ids[0] as string)?.ar).toBeUndefined();
+  });
+});

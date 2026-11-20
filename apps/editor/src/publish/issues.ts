@@ -145,6 +145,11 @@ export function describeIssue(
         text: t('check.outcomeOnSlide', { ...values, code: issue.detail ?? '' }),
         fix: at(),
       };
+    case 'notMirrored':
+      return {
+        text: t('check.notMirrored', { ...values, count: issue.detail ?? '1' }),
+        fix: at({ language: 'ar' }),
+      };
     case 'onlyThroughMenu':
       return { text: t('check.onlyThroughMenu', values), fix: at() };
     case 'unreachableSlide':

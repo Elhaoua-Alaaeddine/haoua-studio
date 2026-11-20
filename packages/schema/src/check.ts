@@ -63,7 +63,9 @@ export type IssueCode =
   /** Stage AC: a scenario outcome heard on the slide, so it plays before any choice. */
   | 'outcomeOnSlide'
   /** Stage AC (decision 58): sound that went in unconverted, without Windows' encoders. */
-  | 'unconvertedSound';
+  | 'unconvertedSound'
+  /** Stage AC: objects that sit in the same place in Arabic as in English. */
+  | 'notMirrored';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -103,6 +105,7 @@ export function checkCourse(course: Course): Issue[] {
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
     issues.push(...contrastIssues(slide));
+    issues.push(...mirrorIssues(course, slide));
   }
   // The course background's objects (stage Q), as a slide's.
   if (course.background) issues.push(...objectIssues(BACKGROUND_ID, course.background));
@@ -171,6 +174,51 @@ export function checkCourse(course: Course): Issue[] {
     ...relevant.filter((issue) => issue.severity === 'error'),
     ...relevant.filter((issue) => issue.severity === 'warning'),
   ];
+}
+
+/** Objects of this kind follow the reading direction; frames and shapes may sit anywhere. */
+const MIRRORED_TYPES = new Set([
+  'text',
+  'button',
+  'image',
+  'icon',
+  'illustration',
+  'video',
+  'hotspot',
+]);
+
+/** Paragraph texts in both languages are the same: a bilingual label, such as "English". */
+function sameInBoth(object: CourseObject): boolean {
+  if (!('content' in object)) return false;
+  return (
+    paragraphTexts(object.content.en).join('|') === paragraphTexts(object.content.ar).join('|')
+  );
+}
+
+/**
+ * Objects placed by hand that sit in the same place in Arabic as in English (stage AC): a
+ * layout mirrors what it places, Mirror for Arabic mirrors the rest, and until then the slide
+ * reads in the wrong order in Arabic. Centred objects and labels that are the same in both
+ * languages (a language choice's buttons) don't count. One warning per slide.
+ */
+function mirrorIssues(course: Course, slide: Slide): Issue[] {
+  const count = notMirroredCount(course, slide);
+  return count > 0
+    ? [{ severity: 'warning', code: 'notMirrored', slideId: slide.id, detail: String(count) }]
+    : [];
+}
+
+/** How many of the slide's objects placed by hand are in the same place in Arabic. */
+export function notMirroredCount(course: Course, slide: Slide): number {
+  const width = course.settings.stage.width;
+  return [slide.base, ...slide.layers]
+    .flatMap((layer) => layer.objects)
+    .filter((object) => {
+      if (!MIRRORED_TYPES.has(object.type) || object.geometry.ar?.x !== undefined) return false;
+      const rect = resolveGeometry(object.geometry, 'en');
+      if (Math.abs(rect.x - (width - rect.x - rect.width)) <= 8) return false;
+      return !sameInBoth(object);
+    }).length;
 }
 
 /**

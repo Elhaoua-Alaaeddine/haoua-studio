@@ -243,6 +243,8 @@ export interface PasteReport {
 export interface PasteOptions {
   /** Assets the editor stored in this project under a key other than the copy's. */
   assetKeys?: ReadonlyMap<string, string>;
+  /** Objects pasted onto another slide than the one they were copied from (stage AC). */
+  otherSlide?: boolean;
 }
 
 export interface Pasted {
@@ -505,6 +507,13 @@ export function pasteObjects(
       objects.set(id, copy);
       order.push([id]);
       if (offset) nudge(copy, offset);
+      // On another slide, a copy follows the shared position in Arabic too (stage AC: copies of
+      // a template button kept its own Arabic place and stacked there, out of the author's
+      // sight); Mirror for Arabic places it, and the check says when it is still to do.
+      if (options.otherSlide) {
+        const geometry = getEntity(copy, 'geometry');
+        geometry?.delete('ar');
+      }
       added.push(id);
     }
     const triggers = requireEntity(layer, 'triggers', 'triggers');

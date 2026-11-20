@@ -67,4 +67,20 @@ describe('a new course’s background', () => {
     // The language choice: both buttons go on.
     expect(json.slides[0]?.title.en).toBe('Choose your language');
   });
+
+  it('is mirrored with every slide (stage AC)', () => {
+    const { doc, course } = newTestCourse();
+    addCourseBackground(course);
+    const json = () => toCourseJson(doc).background?.objects ?? [];
+    const ours = json().find((o) => o.name === 'Our logo');
+    const layer = course.baseLayerId('background');
+    // Moved by hand without its Arabic place…
+    course.clearGeometryOverride(
+      { slideId: 'background', layerId: layer, objectId: ours?.id ?? '' },
+      'ar',
+    );
+    course.mirrorSlideForArabic('background', 1280);
+    // …and mirrored again.
+    expect(json().find((o) => o.name === 'Our logo')?.geometry.ar?.x).toBe(1280 - 32 - 160);
+  });
 });

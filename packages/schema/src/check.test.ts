@@ -239,6 +239,47 @@ describe('the pre-publish check', () => {
     expect(template().filter((issue) => issue.objectId === text)).toEqual([]);
   });
 
+  it('warns about objects placed by hand that sit in the same place in Arabic (stage AC)', () => {
+    const sampleDoc = new Y.Doc();
+    buildSampleCourse(sampleDoc);
+    expect(checkCourse(toCourseJson(sampleDoc)).filter((i) => i.code === 'notMirrored')).toEqual(
+      [],
+    );
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide();
+    const base = course.baseLayerId(slideId);
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Left',
+      rect: { x: 80, y: 200, width: 400, height: 60 },
+      content: {
+        en: [{ type: 'paragraph', content: [{ type: 'text', text: 'Check the sender.' }] }],
+        ar: [{ type: 'paragraph', content: [{ type: 'text', text: 'تحقّق من المرسل.' }] }],
+      },
+    });
+    // Centred, and a label that is the same in both languages: not counted.
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Middle',
+      rect: { x: 340, y: 300, width: 600, height: 60 },
+    });
+    course.addObject(slideId, base, {
+      type: 'button',
+      name: 'English button',
+      rect: { x: 380, y: 400, width: 240, height: 72 },
+      content: {
+        en: [{ type: 'paragraph', content: [{ type: 'text', text: 'English' }] }],
+        ar: [{ type: 'paragraph', content: [{ type: 'text', text: 'English' }] }],
+      },
+    });
+    const mirror = () => checkCourse(toCourseJson(doc)).filter((i) => i.code === 'notMirrored');
+    expect(mirror()).toEqual([
+      expect.objectContaining({ severity: 'warning', slideId, detail: '1' }),
+    ]);
+    course.mirrorSlideForArabic(slideId, 1280);
+    expect(mirror()).toEqual([]);
+  });
+
   it('blocks a reporting ID that two devices both gave a question, or two answers share', () => {
     // Device A starts the course; device B gets a copy. Each adds a question offline.
     const a = newTestCourse('a');

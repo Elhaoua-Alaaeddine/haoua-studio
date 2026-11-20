@@ -153,7 +153,12 @@ export async function paste(editor: Editor): Promise<void> {
     const same = held.slideId === target && held.layerId === layerId;
     if (same) held.pastes += 1;
     const offset = same ? NUDGE * held.pastes : 0;
-    const pasted = commit(() => pasteObjects(course, held.clip, target, layerId, offset, options));
+    const pasted = commit(() =>
+      pasteObjects(course, held.clip, target, layerId, offset, {
+        ...options,
+        otherSlide: held.slideId !== target,
+      }),
+    );
     report = pasted.report;
     select(pasted.ids);
   }

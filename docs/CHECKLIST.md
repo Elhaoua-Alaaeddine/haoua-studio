@@ -267,7 +267,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] AC5: layouts place Script-tab boxes and inserted illustrations, and keep logo slots clear (illustrations and videos fill picture places; a box put from the Script tab, an inserted picture, illustration or video take a free place when the slide has a layout; logo slots sit below every layout's text; the outline's reveal row ends above them)
 - [x] AC6: script-started courses get the starter's background, a language-choice slide, the Arabic course title, and a profile at creation (new courses get a brand bar and logo slots in the bottom corners, mirrored and decorative; a script-started course starts with the language choice; New project asks for the title in the other language and a client profile; Insert › Logo puts a slot in its corner)
 - [ ] AC7: importer quality for scripts without markers; pairing at line breaks
-- [ ] AC8: Arabic mirroring made visible
+- [x] AC8: Arabic mirroring made visible (a warning per slide with objects placed by hand still in their English place, and a ⇄ marker in the slide list, centred objects and same-in-both labels aside; a copy pasted onto another slide follows the shared position; Mirror › Every slide includes the course background)
 - [x] AC9: the AI guide's titles and scenarios (the outline exports each slide's "slideTitle", which a title may be copied from with no "source"; leaving "title" out keeps it; a slide marked "scenario" stays as exported)
 - [ ] AC10: dialog widths with a test at 100%, 125% and 150% in both languages; layer, button, selection and paste details; recording-list rows without Arabic; wording; outline file picker
 - [ ] AC11: the flaky video timing test; first-launch margin

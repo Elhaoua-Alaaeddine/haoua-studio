@@ -1,5 +1,5 @@
 import { type IconGlyph, type ImageObject, resolveGeometry } from '@haoua/course-format';
-import { LOGO_SLOT_RECTS, refitLayout } from '@haoua/schema';
+import { BACKGROUND_ID, LOGO_SLOT_RECTS, refitLayout } from '@haoua/schema';
 import {
   BadgeIcon,
   ChevronDownIcon,
@@ -434,7 +434,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
             <DropdownMenuItem onSelect={() => mirror([slide.id])}>
               {t('mirror.thisSlide')}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => mirror(current.slides.map((s) => s.id))}>
+            <DropdownMenuItem
+              // Every slide, and the course background with its logos (stage AC).
+              onSelect={() => mirror([BACKGROUND_ID, ...current.slides.map((s) => s.id)])}
+            >
               {t('mirror.everySlide')}
             </DropdownMenuItem>
           </DropdownMenuContent>
