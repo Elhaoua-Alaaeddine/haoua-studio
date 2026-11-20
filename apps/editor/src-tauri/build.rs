@@ -32,6 +32,7 @@ const COMMANDS: &[&str] = &[
     "read_caption_file",
     "convert_media",
     "cancel_media",
+    "media_encoders_available",
     "update_status",
     "check_for_update",
     "install_update",

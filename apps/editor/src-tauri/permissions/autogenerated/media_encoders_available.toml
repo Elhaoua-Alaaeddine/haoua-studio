@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-media-encoders-available"
+description = "Enables the media_encoders_available command without any pre-configured scope."
+commands.allow = ["media_encoders_available"]
+
+[[permission]]
+identifier = "deny-media-encoders-available"
+description = "Denies the media_encoders_available command without any pre-configured scope."
+commands.deny = ["media_encoders_available"]

@@ -48,6 +48,11 @@ export interface Asset {
   width?: number;
   height?: number;
   durationMs?: number;
+  /**
+   * Stage AC (decision 58): a recording or music track that went in as it came, because
+   * Windows' media encoders were missing: not at the course's bitrate, loudness not evened out.
+   */
+  unconverted?: boolean;
 }
 
 /**

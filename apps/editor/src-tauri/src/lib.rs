@@ -79,6 +79,7 @@ pub fn run() {
             captions::read_caption_file,
             media::convert_media,
             media::cancel_media,
+            media::media_encoders_available,
             updates::update_status,
             updates::check_for_update,
             updates::install_update,

@@ -23,6 +23,7 @@ import {
 } from '../components/ui/dialog';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
+import { convertUnconverted } from '../media/convert-later';
 import { MediaProgress } from '../media/MediaProgress';
 import { OutlineImportDialog } from '../outline/OutlineImportDialog';
 import { guideFor } from '../outline/outline';
@@ -146,6 +147,23 @@ export function EditorScreen({
         notify(problem instanceof Error ? problem.message : String(problem), 'problem'),
       );
   }, [project.profile, platform, course, undo, notify]);
+  // Sound that went in unconverted is converted on a PC with Windows' encoders (decision 58).
+  const convertedLater = useRef(false);
+  useEffect(() => {
+    if (convertedLater.current) return;
+    convertedLater.current = true;
+    const commit = <T,>(change: () => T): T => {
+      undo.stopCapturing();
+      const result = change();
+      undo.stopCapturing();
+      return result;
+    };
+    convertUnconverted(platform, course, commit)
+      .then((message) => message && notify(message.text, message.tone))
+      .catch((problem: unknown) =>
+        notify(problem instanceof Error ? problem.message : String(problem), 'problem'),
+      );
+  }, [platform, course, undo, notify]);
   // A new project started from a Word script opens with that script's import.
   const [importing, setImporting] = useState<{ path: string | null } | null>(() =>
     project.script ? { path: project.script } : null,

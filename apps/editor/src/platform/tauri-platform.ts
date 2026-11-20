@@ -296,6 +296,10 @@ export class TauriPlatform implements Platform {
     await invoke('cancel_media', { job });
   }
 
+  mediaEncodersAvailable(): Promise<boolean> {
+    return invoke<boolean>('media_encoders_available');
+  }
+
   readCaptionFile(path: string): Promise<string> {
     return invoke<string>('read_caption_file', { path });
   }

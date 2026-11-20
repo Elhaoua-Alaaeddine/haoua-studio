@@ -127,7 +127,12 @@ export async function importRecordings(
       } = converted;
       if (encodersMissing) unconverted = true;
       const durationMs = await measureAudio(platform.assetUrl(asset.key));
-      course.registerAsset({ ...asset, durationMs });
+      // Marked when it went in unconverted (decision 58), to convert later.
+      course.registerAsset({
+        ...asset,
+        durationMs,
+        ...(encodersMissing ? { unconverted: true } : {}),
+      });
       ready.push({ ...recording, asset: asset.key, durationMs });
     } catch (error) {
       if (error instanceof MediaCancelled) {

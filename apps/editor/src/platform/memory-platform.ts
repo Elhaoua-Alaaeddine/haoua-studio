@@ -270,11 +270,15 @@ export class MemoryPlatform implements Platform {
     onProgress: (fraction: number) => void,
   ): { job: string; done: Promise<ConvertedMedia> } {
     const job = `job${this.conversions.size + 1}${Date.now()}`;
-    const ext = extension(request.source);
-    const stem = fileName(request.source, true);
+    // A file already in the project (decision 58) is named by the author's name for it.
+    const named = request.asset ? (request.name ?? request.asset) : request.source;
+    const ext = extension(named);
+    const stem = fileName(named, true);
     const done = (async (): Promise<ConvertedMedia> => {
-      const bytes = [...this.files].find(([path]) => samePath(path, request.source))?.[1];
-      if (!bytes) throw new Error(`Haoua Studio could not open ${request.source}.`);
+      const bytes = request.asset
+        ? this.open?.assets.get(request.asset)
+        : [...this.files].find(([path]) => samePath(path, request.source))?.[1];
+      if (!bytes) throw new Error(`Haoua Studio could not open ${named}.`);
       const video = request.kind === 'video';
       if (video && (ext === 'mp4' || ext === 'm4v')) {
         return {
@@ -297,7 +301,7 @@ export class MemoryPlatform implements Platform {
       }
       if (this.encodersMissing) {
         return {
-          ...(await this.importAssetBytes(bytes, request.source)),
+          ...(await this.importAssetBytes(bytes, named)),
           durationMs: 0,
           converted: false,
           encodersMissing: true,
@@ -325,7 +329,7 @@ export class MemoryPlatform implements Platform {
           reject(new MediaCancelled());
         });
       });
-      const stored = await this.importAssetBytes(bytes, video ? `${stem}.mp4` : request.source);
+      const stored = await this.importAssetBytes(bytes, video ? `${stem}.mp4` : named);
       return {
         ...stored,
         name: `${stem}.${video ? 'mp4' : 'm4a'}`,
@@ -334,6 +338,10 @@ export class MemoryPlatform implements Platform {
       };
     })();
     return { job, done };
+  }
+
+  async mediaEncodersAvailable(): Promise<boolean> {
+    return !this.encodersMissing;
   }
 
   async cancelMedia(job: string): Promise<void> {

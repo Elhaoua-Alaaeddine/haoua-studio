@@ -32,6 +32,15 @@ pub struct ConvertRequest {
     /// The course's audio bitrate (48 in our courses).
     kbps: u32,
     even_loudness: bool,
+    /**
+     * Stage AC (decision 58): a file already in the project, by its asset key, instead of
+     * `source`: sound that went in unconverted, converted once the encoders are there.
+     */
+    #[serde(default)]
+    asset: Option<String>,
+    /// The name the author knows the file by, for the converted file's name.
+    #[serde(default)]
+    name: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -73,6 +82,14 @@ pub async fn convert_media<R: Runtime>(
     let root = state
         .project_root()
         .ok_or("Open a project first, then add the file.")?;
+    let mut request = request;
+    if let Some(key) = &request.asset {
+        // Only a plain file name: an asset key never names another folder.
+        if key.is_empty() || key.contains(['/', '\\']) || key.contains("..") {
+            return Err("That file isn't in the project.".into());
+        }
+        request.source = root.join("assets").join(key).to_string_lossy().into_owned();
+    }
     let folder = binaries_folder(&app);
     let cancel = Cancel::new();
     jobs.0
@@ -99,6 +116,13 @@ pub async fn convert_media<R: Runtime>(
         running.remove(&job);
     }
     result
+}
+
+/// Whether Windows' media encoders are there (decision 58): sound that went in unconverted is
+/// converted when the project is opened on a PC that has them.
+#[tauri::command]
+pub fn media_encoders_available() -> bool {
+    missing_encoders(&system_folder()).is_empty()
 }
 
 #[tauri::command]
@@ -128,7 +152,8 @@ pub fn convert(
     let source = PathBuf::from(&request.source);
     let ffmpeg = FfmpegBinaries::verified(folder).map_err(|e| e.to_string())?;
     let info = probe(&ffmpeg.ffprobe, &source).map_err(|e| e.to_string())?;
-    let stem = source
+    let named = request.name.as_deref().map(Path::new).unwrap_or(&source);
+    let stem = named
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_else(|| "media".into());
@@ -370,6 +395,8 @@ mod tests {
             kind: kind.into(),
             kbps: 48,
             even_loudness: true,
+            asset: None,
+            name: None,
         }
     }
 

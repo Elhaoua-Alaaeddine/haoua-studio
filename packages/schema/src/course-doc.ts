@@ -504,6 +504,43 @@ export class CourseDoc {
     this.transact(() => this.roots.assets.set(asset.key, plain(asset)));
   }
 
+  /** The course's music track's asset key, or null. */
+  musicAsset(): string | null {
+    return readMusic(this.roots.settings.get('music'))?.asset ?? null;
+  }
+
+  /** Registered assets marked as sound that went in unconverted (decision 58). */
+  unconvertedAssets(): Asset[] {
+    return [...this.roots.assets.values()].flatMap((value) => {
+      const asset = value && typeof value === 'object' ? (plain(value) as Asset) : null;
+      return asset?.unconverted ? [asset] : [];
+    });
+  }
+
+  /**
+   * Puts a converted file in the place of one that went in unconverted (decision 58): every
+   * voiceover clip and the music that used `oldKey` use the new asset instead. One step.
+   */
+  replaceSoundAsset(oldKey: string, converted: Asset): void {
+    this.transact(() => {
+      const { unconverted: _mark, ...clean } = converted;
+      this.registerAsset(clean);
+      for (const entity of this.roots.clips.values()) {
+        if (getString(entity, 'asset') === oldKey) {
+          entity.set('asset', clean.key);
+          entity.set('name', clean.name);
+        }
+      }
+      const music = readMusic(this.roots.settings.get('music'));
+      if (music?.asset === oldKey) this.setMusic({ ...music, asset: clean.key });
+      const old = this.roots.assets.get(oldKey);
+      if (old && typeof old === 'object') {
+        const { unconverted: _was, ...rest } = plain(old) as Asset;
+        this.roots.assets.set(oldKey, plain(rest));
+      }
+    });
+  }
+
   // Variables ---------------------------------------------------------------------------------
 
   variableIds(): string[] {

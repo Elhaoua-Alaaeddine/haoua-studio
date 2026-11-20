@@ -241,7 +241,7 @@ function MediaSettings() {
       } = converted;
       commit(() =>
         course.transact(() => {
-          course.registerAsset(asset);
+          course.registerAsset(encodersMissing ? { ...asset, unconverted: true } : asset);
           course.setMusic({
             asset: asset.key,
             volume: music?.volume ?? 0.4,

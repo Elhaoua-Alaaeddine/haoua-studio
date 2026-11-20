@@ -281,4 +281,31 @@ test('without Windows’ media encoders the recordings still go in, and the auth
   await expect(dialog.getByRole('alert')).toContainText('Settings › System › Optional features');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
   await expect(timeline(page).getByText('S02_01_en.wav')).toBeVisible();
+
+  // Marked, so Publish warns about them (decision 58)…
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
+  await expect(publish.locator('[data-issues="warning"]')).toContainText(
+    '“S02_01_en.wav” went in as it came',
+  );
+  await page.keyboard.press('Escape');
+
+  // …and converted when the project is opened on a PC that has the encoders.
+  await page.evaluate(() => {
+    (window as unknown as { haouaTest: { encodersMissing: boolean } }).haouaTest.encodersMissing =
+      false;
+  });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Close project' }).click();
+  await page
+    .getByRole('button', { name: /^Phishing basics/ })
+    .first()
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Converted 2 recordings' }),
+  ).toBeVisible();
+  await page.getByRole('option', { name: /^Slide 2:/ }).click();
+  await expect(timeline(page).getByText('S02_01_en.m4a')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(publish).not.toContainText('went in as it came');
 });

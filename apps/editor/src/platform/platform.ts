@@ -12,6 +12,13 @@ export interface MediaRequest {
   /** The course's audio bitrate, in kbit/s. */
   kbps: number;
   evenLoudness: boolean;
+  /**
+   * Stage AC (decision 58): a file already in the project, by its asset key, instead of
+   * `source`: sound that went in unconverted, converted once Windows' encoders are there.
+   */
+  asset?: string;
+  /** The name the author knows the file by, for the converted file's name. */
+  name?: string;
 }
 
 /** The file stored in the project, converted or as it was. */
@@ -153,6 +160,8 @@ export interface Platform {
     onProgress: (fraction: number) => void,
   ): { job: string; done: Promise<ConvertedMedia> };
   cancelMedia(job: string): Promise<void>;
+  /** Whether Windows' media encoders are there (decision 58). */
+  mediaEncodersAvailable(): Promise<boolean>;
   /** Asks for a caption file (.vtt or .srt). Null when the author cancels. */
   pickCaptionFile(): Promise<string | null>;
   /** A caption file as text. Refuses other files, and text that isn't Unicode, in words. */

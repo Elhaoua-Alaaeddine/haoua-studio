@@ -31,6 +31,7 @@ const temp = (globalThis as unknown as { process: { env: Record<string, string> 
   .HAOUA_APP_TEMP as string;
 
 interface Converted {
+  key: string;
   name: string;
   ext: string;
   mime: string;
@@ -46,7 +47,13 @@ interface Converted {
  */
 function convert(
   editor: Page,
-  request: { job: string; source: string; kind: 'video' | 'voice' | 'music' },
+  request: {
+    job: string;
+    source: string;
+    kind: 'video' | 'voice' | 'music';
+    asset?: string;
+    name?: string;
+  },
   cancelAfterFirst = false,
 ) {
   return editor.evaluate(
@@ -95,7 +102,7 @@ test('files are converted as they come in, with progress, and Cancel stops a con
     project: {
       name: 'Media check',
       projectId: 'appMediaChk1',
-      schemaVersion: 15,
+      schemaVersion: 16,
       createdAt: '2026-11-15T00:00:00Z',
     },
     sessionId: 'appMediaChk1Sess',
@@ -126,6 +133,26 @@ test('files are converted as they come in, with progress, and Cancel stops a con
     expect(voice.result.durationMs).toBeLessThan(4300);
     expect(voice.seen.length).toBeGreaterThan(1);
     expect(voice.seen.at(-1)).toBe(1);
+
+    // A file already in the project, by its key (decision 58: sound that went in
+    // unconverted is converted later); a key can't name another folder.
+    expect((await command(editor, 'media_encoders_available')).value).toBe(true);
+    const again = await convert(editor, {
+      job: 'voice2',
+      source: '',
+      asset: voice.result.key,
+      name: 'S04_01_en.wav',
+      kind: 'voice',
+    });
+    expect(again.ok, again.ok ? '' : again.error).toBe(true);
+    if (again.ok) expect(again.result).toMatchObject({ name: 'S04_01_en.m4a', converted: true });
+    const outside = await convert(editor, {
+      job: 'voice3',
+      source: '',
+      asset: '../../secret.wav',
+      kind: 'voice',
+    });
+    expect(outside).toMatchObject({ ok: false, error: "That file isn't in the project." });
   }
 
   const mov = await convert(editor, {

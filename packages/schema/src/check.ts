@@ -61,7 +61,9 @@ export type IssueCode =
   /** Stage AC: only the menu leads to this slide; going through the course never does. */
   | 'onlyThroughMenu'
   /** Stage AC: a scenario outcome heard on the slide, so it plays before any choice. */
-  | 'outcomeOnSlide';
+  | 'outcomeOnSlide'
+  /** Stage AC (decision 58): sound that went in unconverted, without Windows' encoders. */
+  | 'unconvertedSound';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -131,6 +133,13 @@ export function checkCourse(course: Course): Issue[] {
   }
 
   for (const asset of course.assets) {
+    if (asset.unconverted) {
+      issues.push({
+        severity: 'warning',
+        code: 'unconvertedSound',
+        detail: `${asset.name}|${asset.bytes}`,
+      });
+    }
     const tooBig =
       asset.bytes > LARGE_PICTURE_BYTES ||
       Math.max(asset.width ?? 0, asset.height ?? 0) > LARGE_PICTURE_PIXELS;

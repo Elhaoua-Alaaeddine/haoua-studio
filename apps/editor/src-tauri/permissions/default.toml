@@ -35,6 +35,7 @@ permissions = [
   "allow-read-caption-file",
   "allow-convert-media",
   "allow-cancel-media",
+  "allow-media-encoders-available",
   "allow-update-status",
   "allow-check-for-update",
   "allow-install-update",

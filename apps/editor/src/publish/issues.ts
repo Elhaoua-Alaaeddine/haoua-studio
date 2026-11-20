@@ -78,6 +78,11 @@ export function describeIssue(
         .join(', ');
       return { text: t('check.brokenTrigger', { ...values, what }), fix: at() };
     }
+    case 'unconvertedSound': {
+      const [file = '', bytes = '0'] = (issue.detail ?? '').split('|');
+      const size = (Number(bytes) / (1024 * 1024)).toFixed(1);
+      return { text: t('check.unconvertedSound', { name: file, size }), fix: null };
+    }
     case 'largePicture':
       return { text: t('check.largePicture', { name: issue.detail ?? '' }), fix: null };
     case 'hotspotOverArabicPicture':
