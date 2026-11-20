@@ -151,7 +151,7 @@ export function EditorScreen({
       .catch((problem: unknown) =>
         notify(problem instanceof Error ? problem.message : String(problem), 'problem'),
       );
-  }, [project.profile, platform, course, undo, notify]);
+  }, [project.profile, project.script, platform, course, undo, notify]);
   // Sound that went in unconverted is converted on a PC with Windows' encoders (decision 58).
   const convertedLater = useRef(false);
   useEffect(() => {
