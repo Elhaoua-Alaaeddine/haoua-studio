@@ -14,6 +14,7 @@ import {
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
+import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
 
 const STANDARD_NAMES: Record<PublishStandard, Parameters<typeof t>[0]> = {
@@ -49,6 +50,10 @@ export function PublishDialog() {
 
   const fix = (target: FixTarget) => {
     setOpen(false);
+    if (target.translation) {
+      openTranslationTable(target.translation);
+      return;
+    }
     editor.selectSlide(target.slideId);
     const slide = current.slides.find((s) => s.id === target.slideId);
     if (target.layerId && target.layerId !== slide?.base.id) editor.selectLayer(target.layerId);

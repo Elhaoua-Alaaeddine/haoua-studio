@@ -61,8 +61,10 @@ function objectGaps(object: CourseObject, slideId: string): TranslationGap[] {
     }
   }
   if (object.type === 'image') {
-    // A picture made for one language (decision 24): the other falls back to the shared one.
-    for (const missing of lacking((l) => !!object.media[l])) {
+    // A picture made for one language (decision 24): the other falls back to the shared one,
+    // so only a picture with no shared version is missing in a language (stage AC: a logo with
+    // an Arabic version was reported as missing its English one).
+    for (const missing of lacking((l) => !!object.media[l] || !!object.media.base)) {
       gaps.push({ field: 'picture', missing, ...at });
     }
   }

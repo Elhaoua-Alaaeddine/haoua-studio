@@ -186,7 +186,9 @@ describe('client profiles', () => {
       text: '#CCCCCC',
       background: '#FFFFFF',
     });
-    const issue = checkCourse(json).find((found) => found.objectId === text);
+    const issue = checkCourse(json).find(
+      (found) => found.objectId === text && found.code === 'lowContrast',
+    );
     expect(issue?.detail).toBe(`${measured?.ratio.toFixed(1)}:1`);
   });
 

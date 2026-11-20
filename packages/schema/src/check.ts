@@ -3,6 +3,7 @@ import {
   type Course,
   type CourseObject,
   contrastRatio,
+  courseLanguages,
   LANGUAGES,
   type Language,
   type Layer,
@@ -21,9 +22,10 @@ import { INSTRUCTIONS, TEMPLATE_LABELS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
 /**
- * The pre-publish check (stage H7). Errors block publishing; warnings don't. The rules for
- * text are the user's (19 Oct 2026, ADR 0011): missing in one language is a warning, because
- * the player shows the other language instead; missing in both is an error.
+ * The pre-publish check (stage H7). Errors block publishing; warnings don't. Text missing in
+ * one language was a warning (decision 37), the player showing the other language instead;
+ * since stage AC (decision 59, ADR 0034) it is an error in a bilingual course, and a course set
+ * to one language isn't asked for the other at all. Missing in both is an error.
  */
 export type IssueSeverity = 'error' | 'warning';
 
@@ -117,7 +119,7 @@ export function checkCourse(course: Course): Issue[] {
   for (const gap of translationGaps(course)) {
     const layerId = gap.objectId ? layerOf(course, gap.slideId, gap.objectId) : undefined;
     issues.push({
-      severity: 'warning',
+      severity: 'error',
       code: 'missingInOneLanguage',
       field: gap.field,
       language: gap.missing,
@@ -152,10 +154,13 @@ export function checkCourse(course: Course): Issue[] {
     }
   }
 
+  // A one-language course (decision 59) isn't asked for anything in the other language.
+  const languages = courseLanguages(course);
+  const relevant = issues.filter((issue) => !issue.language || languages.includes(issue.language));
   // Errors first; otherwise course order.
   return [
-    ...issues.filter((issue) => issue.severity === 'error'),
-    ...issues.filter((issue) => issue.severity === 'warning'),
+    ...relevant.filter((issue) => issue.severity === 'error'),
+    ...relevant.filter((issue) => issue.severity === 'warning'),
   ];
 }
 

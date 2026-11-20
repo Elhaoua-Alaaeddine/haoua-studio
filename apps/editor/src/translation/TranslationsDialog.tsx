@@ -11,7 +11,7 @@ import {
   translationTable,
 } from '@haoua/schema';
 import { DownloadIcon, LanguagesIcon, UploadIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -29,6 +29,7 @@ import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
+import { isTarget, onOpenTranslationTable, type TranslationTarget } from './open-at';
 import { StageText } from './StageText';
 import { describeRow, tableContext } from './table';
 
@@ -42,23 +43,46 @@ type View =
  * Titles, alt text and answers are edited here; text on the slide opens on the stage. Export
  * saves it for a translator as Excel; import shows what would change before it does.
  */
-export function TranslationsDialog() {
+export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
   const editor = useEditor();
   const { course, current, platform, notify } = editor;
   const [open, setOpen] = useState(false);
   const [missingOnly, setMissingOnly] = useState(false);
+  // The row a Fix link asked for (stage AC): scrolled to and focused once the table shows.
+  const [target, setTarget] = useState<TranslationTarget | null>(null);
+  useEffect(
+    () =>
+      onOpenTranslationTable((wanted) => {
+        setView({ kind: 'table' });
+        setMissingOnly(false);
+        setTarget(wanted);
+        setOpen(true);
+      }),
+    [],
+  );
   const [view, setView] = useState<View>({ kind: 'table' });
   const [busy, setBusy] = useState(false);
   const slow = useSlowBusy(busy);
   const [problem, setProblem] = useState<string | null>(null);
   const rows = useMemo(() => (open ? translationRows(current) : []), [open, current]);
   const shown = missingOnly ? rows.filter((row) => missing(row).length > 0) : rows;
+  const targetKey = target ? rows.find((row) => isTarget(row, target))?.key : undefined;
+  useEffect(() => {
+    if (!open || !targetKey) return;
+    const row = document.querySelector<HTMLElement>(`[data-translation-row="${targetKey}"]`);
+    row?.scrollIntoView({ block: 'center' });
+    const cell = row?.querySelector<HTMLElement>(
+      `[data-language="${target?.language ?? 'ar'}"] input, [data-language="${target?.language ?? 'ar'}"] textarea, [data-language="${target?.language ?? 'ar'}"] button`,
+    );
+    cell?.focus();
+  }, [open, targetKey, target]);
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
       setView({ kind: 'table' });
       setProblem(null);
+      setTarget(null);
     }
   };
 
@@ -122,7 +146,7 @@ export function TranslationsDialog() {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="ghost" title={t('translations.hint')}>
+        <Button size="sm" variant="ghost" title={t('translations.hint')} hidden={hidden}>
           <LanguagesIcon aria-hidden="true" />
           <span className="max-[1440px]:sr-only">{t('translations.open')}</span>
         </Button>
@@ -196,7 +220,12 @@ export function TranslationsDialog() {
                   </thead>
                   <tbody>
                     {shown.map((row) => (
-                      <TableRow key={row.key} row={row} onShow={show} />
+                      <TableRow
+                        key={row.key}
+                        row={row}
+                        onShow={show}
+                        focused={row.key === targetKey}
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -258,20 +287,27 @@ function missing(row: TranslationRow): Language[] {
 function TableRow({
   row,
   onShow,
+  focused = false,
 }: {
   row: TranslationRow;
   onShow(row: TranslationRow, language: Language): void;
+  focused?: boolean;
 }) {
   const where = describeRow(row);
   const lacking = missing(row);
   return (
-    <tr className="border-t align-top" data-translation-row={row.key}>
+    <tr
+      className={focused ? 'border-t bg-accent/40 align-top' : 'border-t align-top'}
+      data-translation-row={row.key}
+      data-focused={focused || undefined}
+    >
       <th scope="row" className="p-2 text-start font-normal text-muted-foreground">
         {where}
       </th>
       {LANGUAGES.map((language) => (
         <td
           key={language}
+          data-language={language}
           className={lacking.includes(language) ? 'bg-warning/10 p-1.5' : 'p-1.5'}
           data-missing={lacking.includes(language) || undefined}
         >

@@ -42,6 +42,7 @@ Every text has an English and an Arabic version.
 - **Translations** opens the translation table: every text of the course in two columns. Export it to Excel for a translator, then import it back.
 - **Text direction:** a paragraph can be right-to-left or left-to-right (Right or Left Ctrl+Shift), for example an English email address inside Arabic text.
 - **Numerals:** Course settings › Text chooses Western or Arabic-Indic digits for numbers the player shows, such as the score.
+- **A course in one language:** Course settings › General › Languages sets English only or Arabic only. The player then has no language switch, the language-choice slide's other button disappears, and Publish doesn't ask for the other language. Text already written in it stays in the project.
 
 ## 4. Slides and objects
 
@@ -173,7 +174,7 @@ After the paste, a report lists anything that couldn't come along, such as a tri
 ## 14. Preview and publish
 
 - **Preview** (F5 from the first slide, Shift+F5 from this one) plays the course as learners see it, in either language. Its **LMS log** shows what an LMS would receive, and **As a returning learner** tests resume.
-- **Publish…** first runs the pre-publish check, which lists missing Arabic text, missing alt text, broken triggers and more, each with a Fix link. It then makes the SCORM package:
+- **Publish…** first runs the pre-publish check, which lists missing alt text, broken triggers, slides no learner can reach and more, each with a Fix link. In a course in both languages, any text missing in one of them stops publishing: its Fix link opens the translation table at that text. Preview still works meanwhile. It then makes the SCORM package:
   - **SCORM 2004** is recommended, and reports each answer with its question text in the learner's language;
   - **SCORM 1.2** suits LMSs that report it better.
 

@@ -87,7 +87,7 @@ test('a question without its text or right answer blocks publishing; Fix goes to
   );
 });
 
-test('text in one language is a warning; Fix opens the box in the missing language', async ({
+test('text missing in Arabic blocks Publish; Fix opens the translation table at it (decision 59)', async ({
   page,
 }) => {
   await openEditor(page, { firstLaunch: true });
@@ -97,16 +97,31 @@ test('text in one language is a warning; Fix opens the box in the missing langua
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  const warnings = dialog(page).locator('[data-issues="warning"]');
-  const row = warnings.getByRole('listitem').filter({ hasText: '“Text box 1” on slide 2' });
-  await expect(row).toContainText('has no Arabic text yet. Learners see the English text.');
-  await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeEnabled();
+  const errors = dialog(page).locator('[data-issues="error"]');
+  const row = errors.getByRole('listitem').filter({ hasText: '“Text box 1” on slide 2' });
+  await expect(row).toContainText('has no Arabic text yet. Translate it before publishing.');
+  await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
   await row.getByRole('button', { name: 'Fix' }).click();
-  await expect(page.getByRole('button', { name: 'Edit in Arabic' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByText('Selected: Text box 1')).toBeAttached();
+  const table = page.getByRole('dialog', { name: 'Translation table' });
+  await expect(table).toBeVisible();
+  const focused = table.locator('[data-translation-row][data-focused]');
+  await expect(focused).toContainText('Only in English');
+  await expect(focused.locator('[data-language="ar"][data-missing]')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Preview still works with the Arabic missing.
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: /Preview/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // Set to English only, the course isn't asked for Arabic, and the language controls go.
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await page.getByLabel('Languages').selectOption({ label: 'English only' });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /edit in Arabic/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Compare' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(dialog(page)).not.toContainText('has no Arabic');
 });
 
 test('a new starter course waits for the template’s notes to be replaced', async ({ page }) => {

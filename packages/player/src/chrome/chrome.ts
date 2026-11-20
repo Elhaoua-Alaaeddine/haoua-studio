@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language, resolveMedia } from '@haoua/course-format';
+import { courseLanguages, LANGUAGES, type Language, resolveMedia } from '@haoua/course-format';
 import type { Player } from '../player';
 import { numberingFor } from '../render/format';
 import { fontStack } from '../render/objects';
@@ -235,6 +235,8 @@ export class Chrome {
     this.menuButton.setAttribute('aria-expanded', String(this.menu.open));
 
     const other = this.otherLanguage();
+    // A one-language course has no switch (decision 59).
+    this.languageButton.hidden = courseLanguages(course).length === 1;
     this.languageButton.lang = other;
     this.languageButton.dir = course.settings.textDirection[other];
     this.languageButton.textContent = label(course, other, 'languageName');

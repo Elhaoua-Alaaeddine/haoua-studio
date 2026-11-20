@@ -47,7 +47,7 @@ describe('the pre-publish check', () => {
     );
   });
 
-  it('warns about text missing in one language, as the other one shows instead', () => {
+  it('blocks text missing in one language in a bilingual course (decision 59)', () => {
     const { doc, course } = newTestCourse();
     const id = addQuestionSlide(course, null, 'trueFalse');
     addResultSlide(course, null);
@@ -56,17 +56,24 @@ describe('the pre-publish check', () => {
     course.setChoiceText(id, yes, 'ar', '');
     const issues = checkCourse(toCourseJson(doc));
     expect(issues).toContainEqual({
-      severity: 'warning',
+      severity: 'error',
       code: 'missingInOneLanguage',
       field: 'choice',
       language: 'ar',
       slideId: id,
       choiceId: yes,
     });
-    // Only the empty question is an error now.
-    expect(codes(issues).filter((code) => code.startsWith('error'))).toEqual([
-      'error:emptyQuestion',
-    ]);
+    // A course set to English only isn't asked for the Arabic; one set to Arabic only is
+    // still asked for the Arabic answer.
+    course.updateSettings({ languages: 'en' });
+    expect(codes(checkCourse(toCourseJson(doc)))).not.toContain('error:missingInOneLanguage');
+    course.updateSettings({ languages: 'ar' });
+    expect(checkCourse(toCourseJson(doc))).toContainEqual(
+      expect.objectContaining({ code: 'missingInOneLanguage', language: 'ar' }),
+    );
+    expect(toCourseJson(doc).settings.languages).toBe('ar');
+    course.updateSettings({ languages: 'both' });
+    expect(toCourseJson(doc).settings.languages).toBeUndefined();
   });
 
   it('blocks a trigger that points at a deleted layer, and warns about missing alt text', () => {

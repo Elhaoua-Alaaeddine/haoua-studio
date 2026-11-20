@@ -112,7 +112,7 @@ type SettingsGroup = 'stage' | 'textDirection' | 'fonts' | 'quiz' | 'player';
 /** A change to course settings. Each group lists only what changes; the rest stays. */
 export type SettingsPatch = {
   [K in SettingsGroup]?: Partial<CourseSettings[K]>;
-} & Partial<Pick<CourseSettings, 'defaultLanguage' | 'numerals'>>;
+} & Partial<Pick<CourseSettings, 'defaultLanguage' | 'numerals' | 'languages'>>;
 
 const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   'stage',

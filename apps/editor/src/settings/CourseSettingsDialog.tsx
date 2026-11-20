@@ -1,5 +1,7 @@
 import {
   COLOUR_ROLES,
+  type CourseLanguages,
+  courseLanguages,
   DEFAULT_PLAYER_LABELS,
   LANGUAGES,
   type Language,
@@ -117,12 +119,34 @@ export function CourseSettingsDialog() {
 }
 
 function GeneralSettings() {
-  const { current, course, commit } = useEditor();
+  const { current, course, commit, setLanguage } = useEditor();
   const id = useId();
+  const languagesId = useId();
   const { settings } = current;
+  const languages = courseLanguages(current);
   return (
     <div className="grid gap-4">
-      {LANGUAGES.map((language) => (
+      <div className="grid gap-1">
+        <label htmlFor={languagesId} className="text-muted-foreground text-xs">
+          {t('settings.languages')}
+        </label>
+        <NativeSelect
+          id={languagesId}
+          value={settings.languages ?? 'both'}
+          onChange={(event) => {
+            const value = event.target.value as CourseLanguages;
+            commit(() => course.updateSettings({ languages: value }));
+            // A one-language course is edited in its language.
+            if (value !== 'both') setLanguage(value);
+          }}
+        >
+          <option value="both">{t('settings.languagesBoth')}</option>
+          <option value="en">{t('settings.languagesEnglish')}</option>
+          <option value="ar">{t('settings.languagesArabic')}</option>
+        </NativeSelect>
+        <p className="text-muted-foreground text-xs">{t('settings.languagesHelp')}</p>
+      </div>
+      {languages.map((language) => (
         <TextField
           key={language}
           label={t('settings.courseTitle', { language: t(LANGUAGE_NAMES[language]) })}
@@ -132,25 +156,29 @@ function GeneralSettings() {
           onCommit={(title) => commit(() => course.setCourseTitle(language, title))}
         />
       ))}
-      <div className="grid gap-1">
-        <label htmlFor={id} className="text-muted-foreground text-xs">
-          {t('settings.defaultLanguage')}
-        </label>
-        <NativeSelect
-          id={id}
-          value={settings.defaultLanguage}
-          onChange={(event) =>
-            commit(() => course.updateSettings({ defaultLanguage: event.target.value as Language }))
-          }
-        >
-          {LANGUAGES.map((language) => (
-            <option key={language} value={language}>
-              {t(LANGUAGE_NAMES[language])}
-            </option>
-          ))}
-        </NativeSelect>
-        <p className="text-muted-foreground text-xs">{t('settings.defaultLanguageHelp')}</p>
-      </div>
+      {languages.length > 1 && (
+        <div className="grid gap-1">
+          <label htmlFor={id} className="text-muted-foreground text-xs">
+            {t('settings.defaultLanguage')}
+          </label>
+          <NativeSelect
+            id={id}
+            value={settings.defaultLanguage}
+            onChange={(event) =>
+              commit(() =>
+                course.updateSettings({ defaultLanguage: event.target.value as Language }),
+              )
+            }
+          >
+            {LANGUAGES.map((language) => (
+              <option key={language} value={language}>
+                {t(LANGUAGE_NAMES[language])}
+              </option>
+            ))}
+          </NativeSelect>
+          <p className="text-muted-foreground text-xs">{t('settings.defaultLanguageHelp')}</p>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <NumberField
           label={t('settings.stageWidth')}

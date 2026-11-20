@@ -259,6 +259,10 @@ function readSettings(settings: YEntity): CourseSettings {
     defaultLanguage: LANGUAGES.includes(language as Language)
       ? (language as Language)
       : DEFAULT_SETTINGS.defaultLanguage,
+    // Decision 59: a one-language course says so; both is the default and isn't written.
+    ...(settings.get('languages') === 'en' || settings.get('languages') === 'ar'
+      ? { languages: settings.get('languages') as Language }
+      : {}),
     textDirection: { ...DEFAULT_SETTINGS.textDirection, ...group('textDirection') },
     numerals: settings.get('numerals') === 'arab' ? 'arab' : 'latn',
     fonts: { ...DEFAULT_SETTINGS.fonts, ...group('fonts') },

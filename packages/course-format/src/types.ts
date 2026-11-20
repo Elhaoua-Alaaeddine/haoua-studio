@@ -633,9 +633,17 @@ export interface SlideTransition {
 
 export type Numerals = 'latn' | 'arab';
 
+/** Stage AC (decision 59): a course in both languages, or in one only. */
+export type CourseLanguages = 'both' | Language;
+
 export interface CourseSettings {
   stage: { width: number; height: number };
   defaultLanguage: Language;
+  /**
+   * Stage AC (decision 59): the languages the course is in. Absent means both, as every course
+   * made before it. A one-language course never offers the other language.
+   */
+  languages?: CourseLanguages;
   textDirection: Record<Language, TextDirection>;
   numerals: Numerals;
   fonts: Record<Language, string>;
@@ -701,4 +709,12 @@ export interface Course {
   background?: Layer;
   /** Only the assets the course references. */
   assets: Asset[];
+}
+
+/** The languages a course is in (decision 59): both unless it is set to one. */
+export function courseLanguages(course: {
+  settings: Pick<CourseSettings, 'languages'>;
+}): Language[] {
+  const set = course.settings.languages;
+  return set === 'en' || set === 'ar' ? [set] : [...LANGUAGES];
 }

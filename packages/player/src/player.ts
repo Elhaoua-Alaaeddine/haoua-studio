@@ -51,6 +51,7 @@ import {
   type PlayerEvent,
   playerButtonReady,
 } from './runtime/interpreter';
+import { forCourseLanguages, playableLanguage } from './runtime/languages';
 import { LmsBridge } from './runtime/lms-bridge';
 import { orderChoices, resultFor, select } from './runtime/quiz';
 import { inReview, reviewStep } from './runtime/review';
@@ -203,11 +204,16 @@ export class Player {
     this.fit();
   };
 
+  /** The course as it plays: a one-language course without its other language (decision 59). */
+  readonly course: Course;
+
   constructor(
     readonly root: HTMLElement,
-    readonly course: Course,
+    source: Course,
     private readonly options: PlayerOptions = {},
   ) {
+    const course = forCourseLanguages(source);
+    this.course = course;
     // An expired course never talks to the LMS, so it changes nothing the LMS holds.
     this.expired = courseExpired(course, (options.now ?? (() => new Date()))());
     this.lms = options.lms && !this.expired ? new LmsBridge(course, options.lms) : undefined;
@@ -220,9 +226,10 @@ export class Player {
       launch?.language ??
       matchLanguage(hostPageLanguage(window), LANGUAGES) ??
       undefined;
+    const playable = playableLanguage(course, language);
     this.state = this.withOrder(
       initialState(course, {
-        ...(language ? { language } : {}),
+        ...(playable ? { language: playable } : {}),
         ...(options.slideId ? { slideId: options.slideId } : {}),
       }),
     );
@@ -377,7 +384,8 @@ export class Player {
   }
 
   setLanguage(language: Language): void {
-    this.update({ ...this.state, language });
+    // A one-language course stays in its language (decision 59).
+    this.update({ ...this.state, language: playableLanguage(this.course, language) ?? language });
   }
 
   /** The learner picked an answer on the current question slide. */

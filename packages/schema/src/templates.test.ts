@@ -93,7 +93,11 @@ describe('security-awareness starter', () => {
     expect(errors.length).toBeGreaterThan(0);
     expect(
       errors.every(
-        (issue) => issue.code === 'templateText' || issue.slideId === json.slides[4]?.id,
+        (issue) =>
+          issue.code === 'templateText' ||
+          issue.slideId === json.slides[4]?.id ||
+          // The course title still needs its Arabic (decision 59: an error now).
+          (issue.code === 'missingInOneLanguage' && issue.field === 'courseTitle'),
       ),
     ).toBe(true);
   });

@@ -132,8 +132,9 @@ describe('script segments', () => {
       'Multiple response, graded slides, several result slides and quiz review',
       'Slides can resume or reset when revisited, hide buttons and stay out of the menu',
       'Slides can hold videos with captions, and objects can have an emphasis',
+      'Courses can be set to one language, and sound that went in unconverted is marked',
     ]);
-    expect(readSchemaVersion(doc)).toBe(15);
+    expect(readSchemaVersion(doc)).toBe(16);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

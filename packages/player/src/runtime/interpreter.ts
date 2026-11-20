@@ -5,6 +5,7 @@ import {
   type Condition,
   type Course,
   type CourseObject,
+  courseLanguages,
   type LastingState,
   type Layer,
   reportedResultId,
@@ -292,6 +293,8 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       return { state, effects: url ? [{ type: 'openUrl', url }] : [] };
     }
     case 'changeLanguage':
+      // A one-language course stays in its language (decision 59).
+      if (!courseLanguages(course).includes(action.language)) return { state, effects: [] };
       return { state: { ...state, language: action.language }, effects: [] };
     case 'changeState': {
       if ((state.objectStates[action.objectId] ?? 'normal') === action.state) {

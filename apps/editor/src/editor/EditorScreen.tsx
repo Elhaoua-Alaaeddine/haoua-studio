@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from '@haoua/course-format';
+import { courseLanguages, LANGUAGES, type Language } from '@haoua/course-format';
 import {
   type ApplyReport,
   BACKGROUND_ID,
@@ -113,8 +113,13 @@ export function EditorScreen({
     setSelection([]);
     setPlayhead(null);
   }, []);
-  const [language, setLanguage] = useState<Language>(current.settings.defaultLanguage);
-  const [compare, setCompare] = useState(false);
+  const [chosenLanguage, setLanguage] = useState<Language>(current.settings.defaultLanguage);
+  // A one-language course (decision 59) is edited in its language only.
+  const courseLanguageList = courseLanguages(current);
+  const bilingual = courseLanguageList.length > 1;
+  const language = bilingual ? chosenLanguage : (courseLanguageList[0] as Language);
+  const [compareOn, setCompare] = useState(false);
+  const compare = compareOn && bilingual;
   const [sideTab, setSideTab] = useState<SideTab>('properties');
   const [statePreview, setStatePreview] = useState<StatePreview | null>(null);
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
@@ -187,7 +192,7 @@ export function EditorScreen({
       // The preview handles its own keys; edits behind it would go unseen.
       if (preview) return;
       const command = commandFor(event);
-      if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.shiftKey) {
+      if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.shiftKey && bilingual) {
         // F8 switches the language being edited (decided 16 Oct), even while typing.
         event.preventDefault();
         setLanguage((now) => LANGUAGES.find((l) => l !== now) ?? now);
@@ -213,7 +218,7 @@ export function EditorScreen({
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, course, undo, slideForCommands, selectSlide, preview, language]);
+  }, [session, course, undo, slideForCommands, selectSlide, preview, language, bilingual]);
 
   const editor: Editor = {
     project,
@@ -294,18 +299,23 @@ export function EditorScreen({
               {t('preview.open')}
             </Button>
             <PublishDialog />
-            <LanguageToggle language={language} onChange={setLanguage} />
-            <Button
-              size="sm"
-              variant={compare ? 'secondary' : 'ghost'}
-              aria-pressed={compare}
-              title={t('compare.hint')}
-              onClick={() => setCompare((on) => !on)}
-            >
-              <Columns2Icon aria-hidden="true" />
-              <span className="max-[1440px]:sr-only">{t('compare.toggle')}</span>
-            </Button>
-            <TranslationsDialog />
+            {bilingual && (
+              <>
+                <LanguageToggle language={language} onChange={setLanguage} />
+                <Button
+                  size="sm"
+                  variant={compare ? 'secondary' : 'ghost'}
+                  aria-pressed={compare}
+                  title={t('compare.hint')}
+                  onClick={() => setCompare((on) => !on)}
+                >
+                  <Columns2Icon aria-hidden="true" />
+                  <span className="max-[1440px]:sr-only">{t('compare.toggle')}</span>
+                </Button>
+              </>
+            )}
+            {/* The translation table stays mounted so the check's Fix links can open it. */}
+            <TranslationsDialog hidden={!bilingual} />
             <VariablesDialog />
             <CourseSettingsDialog />
             <ShortcutsDialog />

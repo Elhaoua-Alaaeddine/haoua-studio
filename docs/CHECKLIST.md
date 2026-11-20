@@ -260,7 +260,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] AC1: the results slide lets learners reach what follows; the check finds unreachable slides and courses that can't be completed (outline-built courses too) (errors for slides nothing reaches and for a course whose reported result slide is missing or unreachable; a warning for slides only the menu reaches; the outline dialog builds on a copy and lists them before building)
 - [x] AC1: scenario outcomes go onto their layers, heard there; the check warns about outcome narration on the base timeline
 - [x] AC1: template placeholder text on any slide or layer is an error at Publish (the templates' notes were already errors on every layer; their default labels, "Point 1" and "Option A" in both languages, are now too)
-- [ ] AC1: missing Arabic blocks Publish in a bilingual course, each item opening the translation table there; a one-language course setting (decision 59, ADR 0034)
+- [x] AC1: missing Arabic blocks Publish in a bilingual course, each item opening the translation table there; a one-language course setting (decision 59, ADR 0034) (schema 16; a picture with a shared version is no longer counted as missing in the other language)
 - [ ] AC2: unconverted recordings marked, warned about, and converted on a PC with Windows' encoders (decision 58)
 - [ ] AC3: make a reveal from a slide's script
 - [ ] AC4: text that doesn't fit, per language, with one-click fixes

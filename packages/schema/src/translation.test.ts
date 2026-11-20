@@ -44,6 +44,8 @@ describe('translation gaps', () => {
     edit.setRichText(at(body), 'ar', []);
     edit.setAltText(at(mockup), 'en', '');
     edit.setMedia(at(mockup), 'en', 'english-only.png');
+    // With no shared picture, Arabic has none (with one, it shows the shared one: no gap).
+    edit.setMedia(at(mockup), 'base', null);
     const question = before.slides[3] as Slide;
     const choices = edit.question(question.id).get('choices') as Y.Map<Y.Map<Y.Map<string>>>;
     const choiceId = question.question?.choices[0]?.id ?? '';

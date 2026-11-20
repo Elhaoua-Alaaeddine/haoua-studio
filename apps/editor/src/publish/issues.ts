@@ -2,9 +2,12 @@ import { type Course, LANGUAGES } from '@haoua/course-format';
 import { BACKGROUND_ID, backgroundAsSlide, type Issue } from '@haoua/schema';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import type { TranslationTarget } from '../translation/open-at';
 
 /** Where a Fix link takes the author: a slide, its layer and object, a language, a tab. */
 export interface FixTarget {
+  /** Stage AC: open the translation table at this row instead of going to the slide. */
+  translation?: TranslationTarget;
   slideId: string;
   layerId?: string;
   objectId?: string;
@@ -149,22 +152,31 @@ export function describeIssue(
       return { text: t('check.questionNotScored', values), fix: at({ quizTab: true }) };
     case 'missingInOneLanguage': {
       const fix = issue.language ? at({ language: issue.language }) : at();
+      // Decision 59: each missing text opens the translation table at its row.
+      const table = (field: TranslationTarget['field']): FixTarget => ({
+        slideId: issue.slideId ?? '',
+        translation: {
+          field,
+          ...(issue.slideId && !onBackground ? { slideId: issue.slideId } : {}),
+          ...(issue.objectId ? { objectId: issue.objectId } : {}),
+          ...(issue.choiceId ? { choiceId: issue.choiceId } : {}),
+          ...(issue.language ? { language: issue.language } : {}),
+        },
+      });
       switch (issue.field) {
         case 'courseTitle':
-          return { text: t('check.missingCourseTitle', values), fix: null };
+          return { text: t('check.missingCourseTitle', values), fix: table('courseTitle') };
         case 'slideTitle':
-          return { text: t('check.missingSlideTitle', values), fix };
+          return { text: t('check.missingSlideTitle', values), fix: table('slideTitle') };
         case 'altText':
-          return { text: t(where('missingAltTextIn'), values), fix };
+          return { text: t(where('missingAltTextIn'), values), fix: table('altText') };
         case 'choice':
-          return {
-            text: t('check.missingChoice', values),
-            fix: issue.language ? at({ language: issue.language, quizTab: true }) : at(),
-          };
+          return { text: t('check.missingChoice', values), fix: table('choice') };
         case 'picture':
+          // A picture isn't in the table: it is replaced on the slide.
           return { text: t(where('missingPicture'), values), fix };
         default:
-          return { text: t(where('missingText'), values), fix };
+          return { text: t(where('missingText'), values), fix: table('text') };
       }
     }
   }
