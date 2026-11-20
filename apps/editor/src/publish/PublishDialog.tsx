@@ -1,4 +1,11 @@
-import { checkCourse, fixedColourIssues, type PublishStandard, scriptIssues } from '@haoua/schema';
+import { courseLanguages } from '@haoua/course-format';
+import {
+  checkCourse,
+  fixedColourIssues,
+  type Issue,
+  type PublishStandard,
+  scriptIssues,
+} from '@haoua/schema';
 import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -14,6 +21,7 @@ import {
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
+import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
 
@@ -40,9 +48,25 @@ export function PublishDialog() {
   const issues = useMemo(
     () =>
       open
-        ? [...checkCourse(current), ...fixedColourIssues(course.doc), ...scriptIssues(course.doc)]
+        ? [
+            ...checkCourse(current),
+            ...fixedColourIssues(course.doc),
+            ...scriptIssues(course.doc),
+            // Stage AC: text that doesn't fit its box, measured as the player draws it.
+            ...measureOverflows(current, courseLanguages(current), editor.assetUrl).map(
+              (found): Issue => ({
+                severity: 'warning',
+                code: 'textOverflow',
+                slideId: found.slideId,
+                layerId: found.layerId,
+                objectId: found.objectId,
+                language: found.language,
+                detail: String(found.by),
+              }),
+            ),
+          ]
         : [],
-    [open, current, course],
+    [open, current, course, editor.assetUrl],
   );
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');

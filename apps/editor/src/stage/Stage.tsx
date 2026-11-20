@@ -55,6 +55,7 @@ import { StageToolbar } from '../insert/StageToolbar';
 import { withProgress } from '../lib/progress';
 import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
+import { overflowOf } from '../text/overflow';
 import { TextEditor } from '../text/TextEditor';
 import { TextToolbar } from '../text/TextToolbar';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
@@ -286,6 +287,19 @@ export function Stage() {
     }
     viewRef.current = view;
     host.current.replaceChildren(view.element);
+    // Text that doesn't fit its box in this language is outlined (stage AC); Properties says
+    // what to do about it.
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        if (object.type !== 'text' && object.type !== 'shape' && object.type !== 'button') continue;
+        const element = view.objects.get(object.id);
+        if (element && !element.hidden && overflowOf(element) > 0) {
+          element.style.outline = '2px dashed #dc2626';
+          element.style.outlineOffset = '2px';
+          element.dataset.overflow = 'true';
+        }
+      }
+    }
     // Each panel as far scrolled as the author left it.
     for (const [id, scroll] of Object.entries(panelScroll)) {
       const element = view.objects.get(id);

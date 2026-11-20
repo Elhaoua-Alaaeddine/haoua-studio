@@ -1,8 +1,8 @@
-import type { Slide } from '@haoua/course-format';
+import { plainText, type RichText, type Slide } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { checkCourse } from './check';
 import { toCourseJson } from './export';
-import { addRevealSlide, addStarterSlides } from './templates';
+import { addRevealLayer, addRevealSlide, addStarterSlides } from './templates';
 import { newTestCourse } from './test-utils';
 import { translationGaps } from './translation';
 import { createUndoManager } from './undo';
@@ -100,5 +100,45 @@ describe('security-awareness starter', () => {
           (issue.code === 'missingInOneLanguage' && issue.field === 'courseTitle'),
       ),
     ).toBe(true);
+  });
+});
+
+describe('a reveal for text that does not fit (stage AC)', () => {
+  const text = (value: string): RichText => [
+    { type: 'paragraph', content: [{ type: 'text', text: value }] },
+  ];
+
+  it('puts the rest on a large panel layer that a mirrored button in the bottom row opens', () => {
+    const { doc, course } = newTestCourse();
+    const id = course.addSlide();
+    const first = addRevealLayer(course, id, {
+      name: 'More',
+      button: { en: 'More', ar: 'المزيد' },
+      content: { en: text('The rest'), ar: text('الباقي') },
+    });
+    const second = addRevealLayer(course, id, {
+      name: 'More 2',
+      button: { en: 'More', ar: 'المزيد' },
+      content: { en: text('Even more'), ar: text('المزيد أيضا') },
+    });
+    const slide = slideOf(doc, id);
+    expect(slide.layers.map((layer) => layer.id)).toEqual([first, second]);
+    const layer = slide.layers[0];
+    const panelText = layer?.objects.find(
+      (object) => object.type === 'text' && plainText(object.content.en) === 'The rest',
+    );
+    expect(panelText && 'content' in panelText && plainText(panelText.content.ar)).toBe('الباقي');
+    const buttons = slide.base.objects.filter((object) => object.type === 'button');
+    // The second button takes the next place in the row, and each is mirrored in Arabic.
+    expect(buttons.map((button) => button.geometry.base.x)).toEqual([80, 370]);
+    expect(buttons.map((button) => button.geometry.base.y)).toEqual([584, 584]);
+    expect(buttons[0]?.geometry.ar?.x).toBe(1280 - 80 - 260);
+    const opens = slide.base.triggers
+      .flatMap((trigger) => trigger.actions)
+      .filter((action) => action.type === 'showLayer');
+    expect(opens).toEqual([
+      { type: 'showLayer', layerId: first },
+      { type: 'showLayer', layerId: second },
+    ]);
   });
 });

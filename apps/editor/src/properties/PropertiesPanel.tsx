@@ -1,6 +1,7 @@
 import {
   type BoxStyle,
   type CourseObject,
+  courseLanguages,
   LANGUAGES,
   type Language,
   MIN_CONTRAST,
@@ -17,7 +18,7 @@ import {
   textContrasts,
 } from '@haoua/schema';
 import { TriangleAlertIcon } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useMemo } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
@@ -25,6 +26,8 @@ import { NativeSelect } from '../components/ui/native-select';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { moveRestToNewSlide, moveRestToReveal, shrinkToFit } from '../text/fit';
+import { measureOverflows } from '../text/overflow';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
@@ -307,6 +310,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
         )}
       </FieldGroup>
 
+      <OverflowWarning slide={slide} object={object} address={address} />
       <PanelField object={object} address={address} />
 
       <FieldGroup title={t('props.geometry')}>
@@ -528,6 +532,83 @@ function ContrastWarning({ slide, objectId }: { slide: Slide; objectId: string }
         })}
       </span>
     </p>
+  );
+}
+
+/**
+ * Text that doesn't fit its box (stage AC), in the languages where it doesn't, with the three
+ * fixes: shrink it, or move what doesn't fit to a reveal or to a new slide.
+ */
+function OverflowWarning({
+  slide,
+  object,
+  address,
+}: {
+  slide: Slide;
+  object: CourseObject;
+  address: ObjectAddress;
+}) {
+  const { current, course, commit, notify, assetUrl, selectSlide } = useEditor();
+  const boxed = object.type === 'text' || object.type === 'shape' || object.type === 'button';
+  const languages = courseLanguages(current);
+  const drawing = boxed ? JSON.stringify([object, slide.id]) : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `drawing` stands for the object
+  const lacking = useMemo(
+    () =>
+      boxed && address.slideId !== BACKGROUND_ID
+        ? measureOverflows(current, languages, assetUrl, [slide])
+            .filter((found) => found.objectId === object.id)
+            .map((found) => found.language)
+        : [],
+    [drawing, current.settings, assetUrl],
+  );
+  if (!boxed || lacking.length === 0) return null;
+  const run = (fix: 'shrink' | 'reveal' | 'slide') => {
+    if (fix === 'shrink') {
+      const size = commit(() =>
+        shrinkToFit(course, current, slide, address.layerId, object, languages, assetUrl),
+      );
+      notify(
+        size === null ? t('overflow.tooSmall') : t('overflow.shrunk', { size }),
+        size === null ? 'problem' : 'info',
+      );
+    } else if (fix === 'reveal') {
+      commit(() =>
+        moveRestToReveal(course, current, slide, address.layerId, object, languages, assetUrl),
+      );
+      notify(t('overflow.revealMade'));
+    } else {
+      const copy = commit(() =>
+        moveRestToNewSlide(course, current, slide, address.layerId, object, languages, assetUrl),
+      );
+      selectSlide(copy);
+      notify(t('overflow.newSlideMade'));
+    }
+  };
+  return (
+    <div
+      role="note"
+      data-overflow-warning
+      className="grid gap-2 rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs"
+    >
+      <p className="flex gap-1.5">
+        <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
+        {t('overflow.notice', {
+          languages: lacking.map((language) => t(LANGUAGE_NAMES[language])).join(', '),
+        })}
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        <Button size="sm" variant="outline" onClick={() => run('shrink')}>
+          {t('overflow.shrink')}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => run('reveal')}>
+          {t('overflow.reveal')}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => run('slide')}>
+          {t('overflow.newSlide')}
+        </Button>
+      </div>
+    </div>
   );
 }
 

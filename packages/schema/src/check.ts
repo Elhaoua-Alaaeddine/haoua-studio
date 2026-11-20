@@ -65,7 +65,9 @@ export type IssueCode =
   /** Stage AC (decision 58): sound that went in unconverted, without Windows' encoders. */
   | 'unconvertedSound'
   /** Stage AC: objects that sit in the same place in Arabic as in English. */
-  | 'notMirrored';
+  | 'notMirrored'
+  /** Stage AC: text that doesn't fit its box, in one language (measured by the editor). */
+  | 'textOverflow';
 
 export interface Issue {
   severity: IssueSeverity;

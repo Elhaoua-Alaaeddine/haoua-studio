@@ -62,6 +62,8 @@ Every text has an English and an Arabic version.
 
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
+**Text that doesn't fit its box** has a dashed red outline on the slide, in the language you are editing (English and Arabic texts differ in length, so check both with F8). Properties says in which language it doesn't fit and offers three fixes: **Shrink to fit** makes the text smaller until it fits in every language, down to 12 px; **Move the rest to a reveal** keeps what fits and puts the rest on a layer that a "More" button on the slide opens; **Move the rest to a new slide** puts the rest on a copy of the slide right after it. Publishing warns about each box that doesn't fit, in each language.
+
 **Video.** Haoua plays MP4 video (H.264 with AAC sound). MOV, AVI, WMV and MKV files with H.264 inside are made MP4 as you add them, with a progress bar and Cancel; Haoua tells you when a file is in a format it can't read yet. In Properties:
 - **The file:** one video for both languages, or a version for the language you are editing.
 - **Plays:** with the slide, from its place on the timeline, or when a trigger plays it (the trigger actions "Play a video" and "Stop a video").

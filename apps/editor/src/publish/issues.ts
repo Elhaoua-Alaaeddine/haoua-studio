@@ -145,6 +145,11 @@ export function describeIssue(
         text: t('check.outcomeOnSlide', { ...values, code: issue.detail ?? '' }),
         fix: at(),
       };
+    case 'textOverflow':
+      return {
+        text: t('check.textOverflow', { ...values, by: issue.detail ?? '' }),
+        fix: issue.language ? at({ language: issue.language }) : at(),
+      };
     case 'notMirrored':
       return {
         text: t('check.notMirrored', { ...values, count: issue.detail ?? '1' }),

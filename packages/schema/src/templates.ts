@@ -546,6 +546,69 @@ export function addLanguageChoiceSlide(course: CourseDoc, afterId: string | null
   });
 }
 
+/**
+ * A click-to-reveal for text that doesn't fit its box (stage AC): a layer with a panel, the
+ * text and Close, and a button on the slide that opens it, in the row along the bottom above
+ * the logo slots (the first free place in it), mirrored in Arabic. Returns the layer's ID.
+ */
+export function addRevealLayer(
+  course: CourseDoc,
+  slideId: string,
+  init: {
+    name: string;
+    button: { en: string; ar: string };
+    content: Record<Language, RichText>;
+  },
+): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const base = course.baseLayerId(slideId);
+    const layer = addPanelLayer(
+      course,
+      slideId,
+      init.name,
+      init.content,
+      { en: 'Close', ar: 'إغلاق' },
+      'large',
+    );
+    // The first place in the bottom row not taken by another button.
+    const taken = course
+      .objectIds(slideId, base)
+      .map((id) => course.object(slideId, base, id))
+      .filter((object) => object.get('type') === 'button')
+      .map((object) => {
+        const rect = object.get('geometry') as { get(key: string): unknown } | undefined;
+        const value = rect?.get('base') as { x?: number; y?: number } | undefined;
+        return value ?? {};
+      });
+    const scale = course.stageSize().width / 1280;
+    let index = 0;
+    while (
+      index < 3 &&
+      taken.some(
+        (rect) =>
+          Math.abs((rect.x ?? -999) - Math.round((80 + index * 290) * scale)) < 10 &&
+          Math.abs((rect.y ?? -999) - Math.round(584 * (course.stageSize().height / 720))) < 10,
+      )
+    ) {
+      index += 1;
+    }
+    const rect = at({ x: 80 + index * 290, y: 584, width: 260, height: 56 });
+    const button = course.addObject(slideId, base, {
+      type: 'button',
+      name: `${init.name} button`,
+      rect,
+      geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
+      content: bilingual(init.button.en, init.button.ar),
+    });
+    course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: button } },
+      actions: [{ type: 'showLayer', layerId: layer }],
+    });
+    return layer;
+  });
+}
+
 /** Where the course background's logo slots go, in 1280×720: the bottom corners. */
 export const LOGO_SLOT_RECTS = {
   ours: { x: 32, y: 656, width: 160, height: 50 },
