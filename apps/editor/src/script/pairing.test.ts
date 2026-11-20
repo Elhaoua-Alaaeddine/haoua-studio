@@ -59,4 +59,45 @@ describe('the pairing view', () => {
     // Reopened, each segment starts a part again.
     expect(partCount(columnsFrom(course.segments(slideId)).ar)).toBe(3);
   });
+
+  it('splits a paragraph at its line breaks, joining the lines again in one part (stage AC)', () => {
+    const course = new CourseDoc(new Y.Doc(), { newId: sequentialIds('q') });
+    course.initialize({ title: { en: 'Course' } });
+    const slideId = course.addSlide();
+    const line = (text: string) => ({ type: 'text' as const, text });
+    course.addSegment(slideId, {
+      paired: false,
+      text: {
+        en: [
+          {
+            type: 'paragraph',
+            content: [
+              line('Device visibility'),
+              { type: 'lineBreak' },
+              line('Anyone nearby sees it.'),
+              { type: 'lineBreak' },
+              line('Strangers may pair.'),
+            ],
+          },
+        ],
+        ar: para('ظهور الجهاز', 'يراه كل من حوله.', 'قد يقترن الغرباء.'),
+      },
+    });
+    const segments = course.segments(slideId);
+    const columns = columnsFrom(segments);
+    expect(columns.en).toHaveLength(3);
+    // Two parts on each side: the heading and its first line, then the last line.
+    columns.en[2] = { ...(columns.en[2] as (typeof columns.en)[number]), starts: true };
+    columns.ar[2] = { ...(columns.ar[2] as (typeof columns.ar)[number]), starts: true };
+    const paired = pairColumns(columns, segments);
+    expect(paired?.[0]?.text?.en).toEqual([
+      {
+        type: 'paragraph',
+        content: [line('Device visibility'), { type: 'lineBreak' }, line('Anyone nearby sees it.')],
+      },
+    ]);
+    expect(paired?.[1]?.text?.en).toEqual(para('Strangers may pair.'));
+    // Nothing in the columns was changed by pairing them.
+    expect(columns.en[0]?.blocks).toEqual(para('Device visibility'));
+  });
 });

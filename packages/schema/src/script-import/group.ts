@@ -4,7 +4,9 @@ import type { ScriptLine } from './lines';
  * Heading-aware grouping (stage K, measured on our scripts): a cell's lines become groups
  * first, then points inside each group. A group is a block of paragraphs, a heading with what
  * follows it, or a bullet or numbered point with the paragraphs under it. Points under a
- * heading, and bullets under a numbered point, are that group's children.
+ * heading, and bullets under a numbered point, are that group's children. A paragraph after
+ * a plain list (two or more items with nothing under them) ends the list, unless
+ * `endPlainLists` is false: then it joins the last item, as when a writer forgot its bullet.
  */
 export interface ScriptNode {
   kind: 'block' | 'heading' | 'bullet' | 'number';
@@ -21,11 +23,16 @@ const WEAK_HEADING_MAX = 60;
 /** An Arabic point's explanation, written as a list item under a bold one. */
 const BODY_AS_ITEM_MIN = 40;
 
-export function groupLines(lines: readonly ScriptLine[]): ScriptNode[] {
+export function groupLines(
+  lines: readonly ScriptLine[],
+  { endPlainLists = true }: { endPlainLists?: boolean } = {},
+): ScriptNode[] {
   const top: ScriptNode[] = [];
   let heading: ScriptNode | null = null;
   let item: ScriptNode | null = null;
   let child: ScriptNode | null = null;
+  /** List items in a row so far with nothing under them: a plain list, not points. */
+  let plain = 0;
   const node = (kind: ScriptNode['kind'], line: ScriptLine): ScriptNode => ({
     kind,
     bold: line.bold,
@@ -48,6 +55,7 @@ export function groupLines(lines: readonly ScriptLine[]): ScriptNode[] {
         item.lines.push(line);
         return;
       }
+      plain = item && item.lines.length === 1 && item.children.length === 0 ? plain + 1 : 1;
       const point = node(line.list, line);
       if (line.list === 'bullet' && item?.kind === 'number') {
         item.children.push(point);
@@ -59,6 +67,21 @@ export function groupLines(lines: readonly ScriptLine[]): ScriptNode[] {
       item = point;
       child = null;
       return;
+    }
+    // A paragraph after a plain list (short items, nothing under any of them) ends the list
+    // instead of joining its last item (stage AC: the dry run's "last bullet swallows").
+    if (
+      endPlainLists &&
+      item &&
+      !line.continued &&
+      !item.bold &&
+      item.lines.length === 1 &&
+      item.children.length === 0 &&
+      plain >= 2
+    ) {
+      heading = null;
+      item = null;
+      child = null;
     }
     const strong = line.styledHeading || (line.bold && line.text.length <= STRONG_HEADING_MAX);
     const weak =

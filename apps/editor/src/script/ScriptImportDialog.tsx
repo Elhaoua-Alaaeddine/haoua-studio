@@ -67,6 +67,13 @@ export function describeIssue(issue: ScriptIssue, plan: ScriptPlan): string {
       return t('import.issue.unmarkedLines', at);
     case 'slidesDiffer':
       return t('import.issue.slidesDiffer', { en: issue.en, ar: issue.ar });
+    case 'titleMissing':
+      return t('import.issue.titleMissing', { ...at, language });
+    case 'directionsRemoved':
+      return t(`import.issue.directionsRemoved.${issue.count === 1 ? 'one' : 'other'}` as const, {
+        ...at,
+        count: issue.count,
+      });
   }
 }
 

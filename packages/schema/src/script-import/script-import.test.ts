@@ -69,7 +69,8 @@ describe('planning a script import', () => {
     const result = planScriptImport(doc);
     expect(result.slides.map((s) => [s.kind, s.title.en, s.title.ar])).toEqual([
       ['content', 'Welcome', 'مرحبا'],
-      ['question', 'Question 1', 'السؤال 1'],
+      // Stage AC: a question row headed only by its label is named after its question.
+      ['question', 'Is it safe?', 'هل هو آمن؟'],
       ['result', 'Results', 'النتائج'],
     ]);
     expect(result.passMark).toBe(80);
@@ -179,6 +180,102 @@ describe('planning a script import', () => {
     expect(issues).toEqual([{ kind: 'pointsTogether', slide: 1 }]);
   });
 
+  it('ends a plain list at the paragraph after it, also one starting with a line break (stage AC)', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Sharing',
+        'الشريحة 1: المشاركة',
+        [
+          p('Phones can share files without a cable.'),
+          item('Send photos'),
+          item('Connect earphones'),
+          item('Share files'),
+          p('  \nBut they can be risky.'),
+          p('This module shows how to stay safe.'),
+        ],
+        [
+          p('يمكن للهواتف مشاركة الملفات دون كابل.'),
+          item('إرسال الصور'),
+          item('توصيل السماعات'),
+          item('مشاركة الملفات'),
+          p('لكنها قد تكون خطيرة.'),
+          p('تعرض هذه الوحدة كيف تبقى آمناً.'),
+        ],
+      ],
+    ]);
+    const segments = slides[0]?.segments ?? [];
+    expect(slides[0]?.pairing).toBe('full');
+    expect(segments.map((segment) => text(segment.text.en))).toEqual([
+      'Phones can share files without a cable.',
+      'Send photos',
+      'Connect earphones',
+      'Share files',
+      'But they can be risky.\nThis module shows how to stay safe.',
+    ]);
+    expect(text(segments[4]?.text.ar)).toBe('لكنها قد تكون خطيرة.\nتعرض هذه الوحدة كيف تبقى آمناً.');
+    expect(issues).toEqual([]);
+  });
+
+  it('reads a point written as a heading over its explanation, heading in bold (stage AC)', () => {
+    const { slides } = plan([
+      [
+        'Slide 1: How attacks happen',
+        'الشريحة 1: كيف تحدث الهجمات',
+        [
+          item('Device Visibility\nWhen the device is visible, anyone nearby sees it.'),
+          // The line break came a word early in the script: the word goes back to the heading.
+          item('Unauthorised Connection\nAttempts If the device is visible, strangers may pair.'),
+        ],
+        [
+          item('ظهور الجهاز', false, true),
+          p('عندما يكون الجهاز ظاهراً، يراه كل من حوله.'),
+          item('محاولات الاتصال غير المصرح بها', false, true),
+          p('إذا كان الجهاز ظاهراً، قد يحاول الغرباء الاقتران.'),
+        ],
+      ],
+    ]);
+    const segments = slides[0]?.segments ?? [];
+    expect(slides[0]?.pairing).toBe('full');
+    expect(segments).toHaveLength(2);
+    const [first, second] = segments;
+    expect(first?.text.en[0]).toEqual({
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Device Visibility', marks: { bold: true } },
+        { type: 'lineBreak' },
+        { type: 'text', text: 'When the device is visible, anyone nearby sees it.' },
+      ],
+    });
+    expect(text(second?.text.en)).toBe(
+      'Unauthorised Connection Attempts\nIf the device is visible, strangers may pair.',
+    );
+    expect(second?.text.ar[0]).toMatchObject({
+      content: [{ text: 'محاولات الاتصال غير المصرح بها', marks: { bold: true } }],
+    });
+  });
+
+  it('names a question row headed only "Q2" after its question, and says which title is missing', () => {
+    const { slides, issues } = plan([
+      ['Slide 1: Exercise', '', [p('Answer a few questions.')], [p('أجب عن بعض الأسئلة.')]],
+      [
+        'Q2',
+        '',
+        [
+          p('Which of these is the safest thing to do when a stranger sends you a file?'),
+          p('A. Open it'),
+          p('B. Decline it'),
+          p('Correct answer: B'),
+        ],
+        [p('ما التصرف الأكثر أماناً؟'), p('أ- فتحه'), green('ب- رفضه')],
+      ],
+    ]);
+    expect(slides[1]?.title).toEqual({
+      en: 'Which of these is the safest thing to do when a stranger…',
+      ar: 'ما التصرف الأكثر أماناً؟',
+    });
+    expect(issues).toEqual([{ kind: 'titleMissing', slide: 1, language: 'ar' }]);
+  });
+
   it('keeps a slide whose groups don’t pair as one unpaired segment, for the pairing view', () => {
     const { slides, issues } = plan([
       [
@@ -266,11 +363,15 @@ describe('planning a script import', () => {
         'الشريحة 1: سيناريو',
         [
           p('Sam gets a call from someone who says they are from IT.'),
+          p('Sam: “Hello?”'),
+          p('User Interaction Moment'),
           p('Prompt on screen: What should Sam do?'),
           p('A. Give the password'),
           p('B. Hang up and call IT back'),
           p('Option A - Risky'),
           p('The caller takes over the account.'),
+          p('Narration:'),
+          p('Never give your password.'),
           p('Option B - Safe'),
           p('IT confirms the call was a scam.'),
         ],
@@ -281,6 +382,8 @@ describe('planning a script import', () => {
           p('ب- إنهاء المكالمة والاتصال بالقسم'),
           p('الخيار أ'),
           p('يستولي المتصل على الحساب.'),
+          bold('الراوي:'),
+          p('لا تعطِ كلمة المرور أبداً.'),
           p('الخيار ب'),
           p('يؤكد القسم أن المكالمة كانت احتيالاً.'),
         ],
@@ -303,7 +406,17 @@ describe('planning a script import', () => {
       'outcome',
     ]);
     expect(text(scenario?.segments[4]?.text.ar)).toBe('يؤكد القسم أن المكالمة كانت احتيالاً.');
-    expect(issues).toEqual([]);
+    // Stage AC: directions to the builder are left out; the speaker's name stays.
+    expect(text(scenario?.segments[0]?.text.en)).toBe(
+      'Sam gets a call from someone who says they are from IT.\nSam: “Hello?”\nWhat should Sam do?',
+    );
+    expect(text(scenario?.segments[3]?.text.en)).toBe(
+      'The caller takes over the account.\nNever give your password.',
+    );
+    expect(text(scenario?.segments[3]?.text.ar)).toBe(
+      'يستولي المتصل على الحساب.\nلا تعطِ كلمة المرور أبداً.',
+    );
+    expect(issues).toEqual([{ kind: 'directionsRemoved', slide: 1, count: 4 }]);
   });
 
   it('reads the pass mark in Arabic-Indic digits too, and flags languages that disagree', () => {

@@ -48,6 +48,16 @@ describe('putting a segment on the slide', () => {
     ]);
   });
 
+  it('starts a bullet list with a point, so the points after it match it (stage AC)', () => {
+    const { course, place, first } = slideWithScript();
+    if (!first) throw new Error('no segment');
+    const point = { ...first, kind: 'point' as const };
+    const box = putSegmentOnSlide(course, place, point);
+    const content = readContent(course.objectAt({ ...place, objectId: box }));
+    expect(content.en).toEqual([{ type: 'bulletList', items: [para('Lock your screen.')] }]);
+    expect(content.ar).toEqual([{ type: 'bulletList', items: [para('اقفل شاشتك.')] }]);
+  });
+
   it('starts a list in an empty box', () => {
     expect(withPoint([{ type: 'paragraph', content: [] }], para('One.'))).toEqual([
       { type: 'bulletList', items: [para('One.')] },

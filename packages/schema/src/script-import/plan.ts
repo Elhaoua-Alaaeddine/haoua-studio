@@ -1,4 +1,5 @@
 import type { Language, LocalizedText, RichText } from '@haoua/course-format';
+import { withoutDirections } from './directions';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
 import { planMarked, REVIEW_QUIZ, usesMarkers } from './markers';
 import { type Pairing, pairLines, type SegmentDraft } from './pair';
@@ -74,7 +75,11 @@ export type ScriptIssue =
   | { kind: 'unrecognisedRow'; row: number }
   | { kind: 'markersDiffer'; slide: number }
   | { kind: 'unmarkedLines'; slide: number }
-  | { kind: 'slidesDiffer'; en: number; ar: number };
+  | { kind: 'slidesDiffer'; en: number; ar: number }
+  /** Stage AC: the script's header row has the slide's title in one language only. */
+  | { kind: 'titleMissing'; slide: number; language: Language }
+  /** Stage AC: directions to the builder ("Narration:", "Prompt on screen:") left out. */
+  | { kind: 'directionsRemoved'; slide: number; count: number };
 
 export class NoScriptTableError extends Error {
   constructor() {
@@ -152,9 +157,31 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
       variableId: (name) => options.variableId?.(name),
       onUnknown: (name) => unknown.add(name),
     };
-    const en = group.body.flatMap((row) => cellLines(row.en));
-    const ar = group.body.flatMap((row) => cellLines(row.ar));
+    const read = (cells: WordBlock[][]) =>
+      withoutDirections(cells.flatMap((cell) => cellLines(cell)));
+    const fromEn = read(group.body.map((row) => row.en));
+    const fromAr = read(group.body.map((row) => row.ar));
+    const en = fromEn.lines;
+    const ar = fromAr.lines;
+    const removed = fromEn.removed + fromAr.removed;
+    if (removed > 0) issues.push({ kind: 'directionsRemoved', slide: number, count: removed });
     const slide = planSlide(number, title(group.header), en, ar, placeholders, issues);
+    // A question row headed only "Q2" or "Question 1" is named after its question.
+    if (slide.kind === 'question' && slide.question) {
+      for (const language of ['en', 'ar'] as const) {
+        if (!slide.title[language] || QUESTION_LABEL[language].test(slide.title[language])) {
+          slide.title = { ...slide.title, [language]: shortTitle(slide.question.prompt[language]) };
+        }
+      }
+    }
+    for (const language of ['en', 'ar'] as const) {
+      const other = language === 'en' ? 'ar' : 'en';
+      const body = language === 'en' ? en : ar;
+      // A slide with no text at all in the language is listed once, below.
+      if (body.length > 0 && !slide.title[language].trim() && slide.title[other].trim()) {
+        issues.push({ kind: 'titleMissing', slide: number, language });
+      }
+    }
     if (slide.kind === 'result') {
       const found = { en: passMark(en, 'en'), ar: passMark(ar, 'ar') };
       if (found.en !== null || found.ar !== null) passMarks = { ...found, slide: number };
@@ -225,6 +252,21 @@ function isHeader(en: readonly WordBlock[], ar: readonly WordBlock[]): boolean {
   const left = blocksText(en).trim();
   const right = blocksText(ar).trim();
   return SLIDE_HEADER_EN.test(left) || QUESTION_HEADER.test(left) || SLIDE_HEADER_AR.test(right);
+}
+
+/** A title that is only a question's label: "Q2", "Question 1", "السؤال 3", "س 2". */
+const QUESTION_LABEL: Record<Language, RegExp> = {
+  en: /^\s*(?:q|question)\s*\d+\s*$/i,
+  ar: /^\s*(?:السؤال|س)\s*[0-9٠-٩]+\s*$/,
+};
+
+/** A question as a slide title: its first sentence, cut at a word to 60 characters. */
+function shortTitle(prompt: string): string {
+  const sentence = prompt.trim().match(/^.*?[?؟.!](?=\s|$)/)?.[0] ?? prompt.trim();
+  if (sentence.length <= 60) return sentence;
+  const cut = sentence.slice(0, 60);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > 30 ? cut.slice(0, space) : cut).trim()}…`;
 }
 
 /** "Slide 2: Warning signs" gives "Warning signs"; "Q1" stays "Q1". */

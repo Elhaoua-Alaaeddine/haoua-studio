@@ -27,9 +27,14 @@ const TYPED_MARK = /^\s*(•|·|▪|◦|-|–|[0-9]{1,2}[.)]|[٠-٩]{1,2}[.)])\s
 export function cellLines(blocks: readonly WordBlock[]): ScriptLine[] {
   const out: ScriptLine[] = [];
   cellParagraphs(blocks).forEach((paragraph, index) => {
+    // A line is a later line of its paragraph only after one with text: a paragraph that starts
+    // with an empty line ("⏎But while…") starts a new paragraph all the same.
+    let earlier = false;
     splitRuns(paragraph.runs).forEach((runs, part) => {
       const raw = runsText(runs);
       if (!raw.trim()) return;
+      const continued = earlier;
+      earlier = true;
       const typed = raw.match(TYPED_MARK);
       const own = part === 0 && paragraph.list ? paragraph.list : null;
       const list = own
@@ -50,11 +55,48 @@ export function cellLines(blocks: readonly WordBlock[]): ScriptLine[] {
         styledHeading: paragraph.heading !== undefined,
         list,
         paragraph: index,
-        continued: part > 0,
+        continued,
       });
     });
   });
-  return out;
+  return mendSplitHeadings(out);
+}
+
+/** Small words a title in title case leaves lower case. */
+const TITLE_SMALL = /^(a|an|and|as|at|by|for|from|in|of|on|or|the|to|vs|with)$/;
+
+/** Every word of an English heading starts with a capital, but for small words. */
+function titleCase(text: string): boolean {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    words.length > 0 &&
+    !/[.!?:;,]$/.test(text) &&
+    words.every((word, at) => /^[“"(]?[A-Z0-9]/.test(word) || (at > 0 && TITLE_SMALL.test(word)))
+  );
+}
+
+/**
+ * A point's heading and explanation are often one paragraph split by a line break; when the
+ * break comes a word early ("Unauthorized Connection⏎Attempts If your device…"), the word
+ * goes back to the heading: a heading in title case, and an explanation that starts with one
+ * capitalised word before the capital of its first sentence.
+ */
+function mendSplitHeadings(lines: ScriptLine[]): ScriptLine[] {
+  return lines.map((line, index) => {
+    const next = lines[index + 1];
+    if (!next?.continued || line.continued || line.text.length > 60 || !titleCase(line.text)) {
+      return line;
+    }
+    const carried = next.text.match(/^([A-Z][A-Za-z’'-]*)\s+[A-Z][A-Za-z’'-]*\s+[a-z]/)?.[1];
+    if (!carried) return line;
+    const last = line.runs[line.runs.length - 1];
+    const runs = last
+      ? [...line.runs.slice(0, -1), { ...last, text: `${last.text} ${carried}` }]
+      : [];
+    const moved = trimRuns(dropStart(next.runs, carried.length));
+    lines[index + 1] = { ...next, runs: moved, text: runsText(moved) };
+    return { ...line, runs, text: runsText(runs) };
+  });
 }
 
 /** The paragraph's runs, line by line, split at `\n`. */

@@ -47,11 +47,19 @@ export function putSegmentOnSlide(
       width,
       height,
     };
+    // A point starts a bullet list, so the points put after it into the box match it.
+    const content =
+      segment.kind === 'point'
+        ? {
+            en: isEmpty(segment.text.en) ? segment.text.en : withPoint([], segment.text.en),
+            ar: isEmpty(segment.text.ar) ? segment.text.ar : withPoint([], segment.text.ar),
+          }
+        : segment.text;
     return course.addObject(place.slideId, place.layerId, {
       type: 'text',
       name: t('script.boxName', { code: segment.code }),
       rect,
-      content: segment.text,
+      content,
     });
   });
 }

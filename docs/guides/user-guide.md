@@ -106,6 +106,8 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 ## 7. Scripts, recordings and captions
 
 - **Importing a script.** Import a Word script with **Project › Import script…**, or start a project from one. **Project › Save the Word template for scripts…** gives writers the template, with its markers explained on the first page. Each slide's script shows in the **Script** tab, split into segments with codes such as S04_02, and **Put on slide** places a segment's words on the slide.
+  - A script without the markers is read by its shape: a point written as a heading over its explanation gets its heading in bold; a paragraph after a plain list ends the list; directions to the builder ("Narration:", "Prompt on screen:", "User Interaction Moment") are left out, and the import's list says where; a question headed only "Q2" is named after its question. A speaker's name in front of what they say stays.
+  - When the English and Arabic don't split the same way, **Pair** in the Script tab lets you mark where each part starts, down to single lines.
 - **Recordings.** **Project › Export recording list…** gives the voice studio an Excel list with a file name for every segment. When the recordings come back, as WAV, MP3 or M4A files, **Project › Import recordings…** matches them by name, converts them and places each on its slide or layer. Points tied to a segment appear as it is heard, in each language.
 - **Captions** are made from the script's own words. Learners turn them on with CC.
 

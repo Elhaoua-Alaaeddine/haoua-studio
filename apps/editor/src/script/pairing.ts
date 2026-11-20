@@ -2,6 +2,7 @@ import {
   type Block,
   LANGUAGES,
   type Language,
+  type Paragraph,
   plainText,
   type RichText,
 } from '@haoua/course-format';
@@ -19,6 +20,12 @@ export interface Piece {
   list?: 'bulletList' | 'orderedList';
   /** A new part starts here. The first piece always starts one. */
   starts: boolean;
+  /**
+   * A later line of a paragraph split at its line breaks (stage AC: English written with line
+   * breaks inside a paragraph could only pair with Arabic written as paragraphs into fewer,
+   * larger parts). In the same part as the line before, it joins it again with a line break.
+   */
+  joined?: boolean;
 }
 
 export type Columns = Record<Language, Piece[]>;
@@ -26,8 +33,18 @@ export type Columns = Record<Language, Piece[]>;
 function pieces(rich: RichText, starts: boolean): Piece[] {
   const out: Piece[] = [];
   for (const block of rich) {
-    if (block.type === 'paragraph') out.push({ blocks: [block], starts: false });
-    else
+    if (block.type === 'paragraph') {
+      const lines: Paragraph['content'][] = [[]];
+      for (const inline of block.content) {
+        if (inline.type === 'lineBreak') lines.push([]);
+        else lines[lines.length - 1]?.push(inline);
+      }
+      lines.forEach((content, index) => {
+        const piece: Piece = { blocks: [{ ...block, content }], starts: false };
+        if (index > 0) piece.joined = true;
+        out.push(piece);
+      });
+    } else
       for (const item of block.items) out.push({ blocks: item, list: block.type, starts: false });
   }
   const first = out[0];
@@ -67,12 +84,27 @@ function parts(column: readonly Piece[]): Piece[][] {
 /** Pieces back to rich text: neighbouring list items of one kind make one list again. */
 function richOf(part: readonly Piece[]): RichText {
   const out: Block[] = [];
-  for (const piece of part) {
+  part.forEach((piece, index) => {
     const last = out[out.length - 1];
-    if (!piece.list) out.push(...piece.blocks);
+    const before = part[index - 1];
+    const first = piece.blocks[0];
+    if (
+      piece.joined &&
+      before &&
+      !before.list &&
+      last?.type === 'paragraph' &&
+      first?.type === 'paragraph'
+    ) {
+      last.content = [...last.content, { type: 'lineBreak' }, ...first.content];
+    } else if (!piece.list)
+      out.push(
+        ...piece.blocks.map((block) =>
+          block.type === 'paragraph' ? { ...block, content: [...block.content] } : block,
+        ),
+      );
     else if (last && last.type === piece.list) last.items.push(piece.blocks);
     else out.push({ type: piece.list, items: [piece.blocks] });
-  }
+  });
   return out;
 }
 
