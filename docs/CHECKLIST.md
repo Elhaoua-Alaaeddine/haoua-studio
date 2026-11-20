@@ -269,7 +269,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] AC7: importer quality for scripts without markers; pairing at line breaks
 - [x] AC8: Arabic mirroring made visible (a warning per slide with objects placed by hand still in their English place, and a ⇄ marker in the slide list, centred objects and same-in-both labels aside; a copy pasted onto another slide follows the shared position; Mirror › Every slide includes the course background)
 - [x] AC9: the AI guide's titles and scenarios (the outline exports each slide's "slideTitle", which a title may be copied from with no "source"; leaving "title" out keeps it; a slide marked "scenario" stays as exported)
-- [ ] AC10: dialog widths with a test at 100%, 125% and 150% in both languages; layer, button, selection and paste details; recording-list rows without Arabic; wording; outline file picker
+- [x] AC10: dialog widths with a test at 100%, 125% and 150% in both languages; layer, button, selection and paste details; recording-list rows without Arabic; wording; outline file picker (the outline opens through the app's own dialog; the profile's last day is also spelled out, since Windows orders the date its own way; the timeline keeps its rows at 150%; the "Brand kits" folder keeps its Decided name)
 - [ ] AC11: the flaky video timing test; first-launch margin
 - [ ] AC12: the dry run again; `docs/verification/dry-run.md` shows each finding fixed or open
 

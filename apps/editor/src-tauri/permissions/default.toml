@@ -32,6 +32,7 @@ permissions = [
   "allow-import-client-profile-logos",
   "allow-list-recordings",
   "allow-save-text-file",
+  "allow-read-outline-file",
   "allow-read-caption-file",
   "allow-convert-media",
   "allow-cancel-media",

@@ -190,9 +190,8 @@ for (const scale of SCALES) {
         await page
           .getByRole('region', { name: 'Timeline' })
           .getByRole('button', { name: 'Why button' })
-          // At 150% the timeline is so short that its header covers the row: this test is
-          // about dialogs, so the row is selected without aiming at it.
-          .dispatchEvent('click');
+          // A real click: at 150% the timeline's rows stay clear of its header and footer.
+          .click();
         await page.locator('[role="application"]').focus();
         await page.keyboard.press('Control+c');
         await slide(page, 3).click();

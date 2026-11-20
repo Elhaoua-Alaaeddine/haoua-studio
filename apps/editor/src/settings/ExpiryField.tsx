@@ -36,6 +36,9 @@ export function ExpiryField({
             if (date || event.target.value === '') onChange(date);
           }}
         />
+        {/* Windows shows the date in its own order (mm/dd/yyyy on a US system): spelled out, it
+            can't be misread (stage AC). */}
+        {value && <span data-long-date>{longDate(value)}</span>}
         {value && (
           <Button size="sm" variant="ghost" type="button" onClick={() => onChange(null)}>
             {t('expiry.clear')}
@@ -47,4 +50,16 @@ export function ExpiryField({
       </p>
     </div>
   );
+}
+
+/** "2026-11-20" as "20 November 2026". */
+export function longDate(value: string): string {
+  const date = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }

@@ -202,6 +202,9 @@ export interface Platform {
   pickTextSave(suggested: string, kind: 'outline' | 'guide'): Promise<string | null>;
   /** Saves an outline or the guide (stage O); returns where. */
   saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string>;
+  /** Stage AC: an outline from the open dialog, read as text. */
+  pickOutlineFile(): Promise<string | null>;
+  readOutlineFile(path: string): Promise<string>;
   /** Asks for a Word script (.docx) to import. Null when the author cancels. */
   pickScriptFile(): Promise<string | null>;
   /** Reads a Word document as paragraphs and tables, for the script importer (ADR 0017). */

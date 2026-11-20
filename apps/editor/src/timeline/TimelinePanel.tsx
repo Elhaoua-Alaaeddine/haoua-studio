@@ -377,8 +377,8 @@ export function TimelinePanel() {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <div className="flex items-center gap-1 border-b px-2 py-1">
-        <h2 className="px-1 font-medium text-sm">
+      <div className="flex min-w-0 items-center gap-1 overflow-hidden border-b px-2 py-1">
+        <h2 className="min-w-0 truncate px-1 font-medium text-sm">
           {t(isBase ? 'timeline.titleSlide' : 'timeline.titleLayer', { layer: layer.name })}
         </h2>
         <Button
@@ -678,7 +678,7 @@ export function TimelinePanel() {
           aria-valuemax={600000}
           aria-valuenow={durationMs}
           aria-valuetext={seconds(durationMs)}
-          className="cursor-ew-resize rounded border px-2 py-0.5 outline-none focus-visible:ring-2"
+          className="shrink-0 cursor-ew-resize whitespace-nowrap rounded border px-2 py-0.5 outline-none focus-visible:ring-2"
           onKeyDown={(event) => {
             const by = step(event);
             if (by !== null)
@@ -690,7 +690,10 @@ export function TimelinePanel() {
         >
           {t('timeline.endLabel', { end: seconds(durationMs) })}
         </span>
-        <span className="text-muted-foreground">{t('timeline.help')}</span>
+        {/* One line, so a narrow timeline (150% scaling) keeps its rows (stage AC). */}
+        <span className="min-w-0 truncate text-muted-foreground" title={t('timeline.help')}>
+          {t('timeline.help')}
+        </span>
       </div>
     </section>
   );

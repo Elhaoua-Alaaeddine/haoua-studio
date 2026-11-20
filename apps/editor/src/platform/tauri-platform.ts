@@ -214,6 +214,20 @@ export class TauriPlatform implements Platform {
     return invoke<string>('save_text_file', { path, contents, kind });
   }
 
+  async pickOutlineFile(): Promise<string | null> {
+    const picked = await open({
+      title: t('outline.openTitle'),
+      multiple: false,
+      directory: false,
+      filters: [{ name: t('outline.files'), extensions: ['json'] }],
+    });
+    return typeof picked === 'string' ? picked : null;
+  }
+
+  readOutlineFile(path: string): Promise<string> {
+    return invoke<string>('read_outline_file', { path });
+  }
+
   async pickRecordingListExport(suggested: string): Promise<string | null> {
     const picked = await save({
       title: t('recordings.saveListTitle'),

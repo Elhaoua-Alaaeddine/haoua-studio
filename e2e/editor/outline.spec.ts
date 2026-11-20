@@ -162,7 +162,7 @@ test('an outline with problems builds nothing, and says what to fix', async ({ p
     .fill('{"format":"haoua-outline","version":1,"slides":[{"layout":"title-points"}]}');
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog.getByRole('alert')).toContainText(
-    'Haoua can’t build this outline yet: 1 problems.',
+    'Haoua can’t build this outline yet: 1 problem.',
   );
   await expect(dialog).toContainText(
     "Slide 1: Haoua can't tell which slide of the script this is.",
@@ -172,6 +172,25 @@ test('an outline with problems builds nothing, and says what to fix', async ({ p
   await dialog.getByLabel('The outline').fill('not json');
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog).toContainText("The outline isn't valid JSON");
+});
+
+test('Open a file… uses the app’s own open dialog (stage AC)', async ({ page }) => {
+  await scriptedCourse(page);
+  const path = `${PROJECTS}\\outline.json`;
+  const outline = '{"format":"haoua-outline","version":1,"slides":[]}';
+  await page.evaluate(
+    ({ path, outline }) => (window as unknown as TestWindow).haouaTest.addFile(path, btoa(outline)),
+    { path, outline },
+  );
+  await menu(page, 'Import outline…');
+  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  await answerDialogs(page, path);
+  await dialog.getByRole('button', { name: 'Open a file…' }).click();
+  await expect(dialog.getByLabel('The outline')).toHaveValue(outline);
+  // Anything but an outline's .json is refused, with a reason.
+  await answerDialogs(page, `${PROJECTS}\\notes.txt`);
+  await dialog.getByRole('button', { name: 'Open a file…' }).click();
+  await expect(page.getByText(/can’t read notes\.txt as an outline/)).toBeVisible();
 });
 
 test('the AI authoring guide, with the confidentiality note, saved as Markdown', async ({

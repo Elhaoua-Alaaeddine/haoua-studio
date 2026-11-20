@@ -37,3 +37,22 @@ test('the editor may read a Word script and save the script template', async () 
   });
   expect(saved).toEqual({ ok: true, value: `${projects}\\Script template.dotx` });
 });
+
+test('the editor may save an outline and read it back from the open dialog (stage AC)', async () => {
+  const editor = await editorWindow(browser);
+  const projects = String((await command(editor, 'projects_folder')).value);
+  const contents = '{"format":"haoua-outline","version":1,"slides":[]}';
+  const saved = await command(editor, 'save_text_file', {
+    path: `${projects}/Course outline`,
+    contents,
+    kind: 'outline',
+  });
+  expect(saved.ok).toBe(true);
+  const read = await command(editor, 'read_outline_file', { path: String(saved.value) });
+  expect(read).toEqual({ ok: true, value: contents });
+  const notOutline = await command(editor, 'read_outline_file', { path: `${projects}/notes.txt` });
+  expect(notOutline).toEqual({
+    ok: false,
+    value: 'Haoua Studio can’t read notes.txt as an outline. Choose the outline’s .json file.',
+  });
+});

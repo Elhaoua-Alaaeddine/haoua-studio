@@ -36,6 +36,8 @@ test('the course gets one music track, a seekbar setting and a last day', async 
   const last = media.getByLabel('Last day the course can be taken');
   await last.fill('2027-06-30');
   await expect(media.getByText(/checked against the learner’s device clock/)).toBeVisible();
+  // Spelled out, whatever order Windows shows the date in (stage AC).
+  await expect(media.locator('[data-long-date]')).toHaveText('30 June 2027');
   await page.keyboard.press('Escape');
 
   // The preview plays it with a mute button, and a free seekbar.

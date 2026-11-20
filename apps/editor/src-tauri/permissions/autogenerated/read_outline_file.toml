@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-outline-file"
+description = "Enables the read_outline_file command without any pre-configured scope."
+commands.allow = ["read_outline_file"]
+
+[[permission]]
+identifier = "deny-read-outline-file"
+description = "Denies the read_outline_file command without any pre-configured scope."
+commands.deny = ["read_outline_file"]

@@ -353,6 +353,25 @@ export class MemoryPlatform implements Platform {
     for (const finish of [...this.finishers.values()]) finish();
   }
 
+  async pickOutlineFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async readOutlineFile(path: string): Promise<string> {
+    const bytes = [...this.files].find(([name]) => samePath(name, path))?.[1];
+    if (!/\.json$/i.test(path)) {
+      throw new Error(
+        `Haoua Studio can’t read ${fileName(path)} as an outline. Choose the outline’s .json file.`,
+      );
+    }
+    if (!bytes) {
+      throw new Error(
+        `Haoua Studio could not open ${fileName(path)}. It may have been moved, renamed or deleted.`,
+      );
+    }
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+
   async pickCaptionFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
   }

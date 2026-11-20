@@ -29,6 +29,7 @@ const COMMANDS: &[&str] = &[
     "import_client_profile_logos",
     "list_recordings",
     "save_text_file",
+    "read_outline_file",
     "read_caption_file",
     "convert_media",
     "cancel_media",

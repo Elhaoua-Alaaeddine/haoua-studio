@@ -11,7 +11,7 @@ import {
   parseOutline,
   planOutline,
 } from '@haoua/schema';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -42,12 +42,21 @@ const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {
  * shown next to the script passage it came from, to accept or open on the slide.
  */
 export function OutlineImportDialog({ onClose }: { onClose(): void }) {
-  const { course, current, commit, selectSlide, selectLayer, select, notify } = useEditor();
+  const { course, current, commit, selectSlide, selectLayer, select, notify, platform } =
+    useEditor();
+  /** The app's own open dialog, like every other picker (stage AC). */
+  const openFile = async () => {
+    try {
+      const path = await platform.pickOutlineFile();
+      if (path) setText(await platform.readOutlineFile(path));
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error), 'problem');
+    }
+  };
   const [text, setText] = useState('');
   const [step, setStep] = useState<Step>({ kind: 'enter' });
   const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
-  const file = useRef<HTMLInputElement>(null);
 
   const check = async () => {
     setCopied(false);
@@ -110,17 +119,6 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
-              <input
-                ref={file}
-                type="file"
-                accept=".json,application/json"
-                className="sr-only"
-                aria-label={t('outline.openFile')}
-                onChange={async (event) => {
-                  const chosen = event.target.files?.[0];
-                  if (chosen) setText(await chosen.text());
-                }}
-              />
             </div>
           )}
           {step.kind === 'checked' && <Checked plan={step.plan} />}
@@ -151,7 +149,7 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
         <DialogFooter>
           {step.kind === 'enter' && (
             <>
-              <Button variant="outline" className="me-auto" onClick={() => file.current?.click()}>
+              <Button variant="outline" className="me-auto" onClick={() => void openFile()}>
                 {t('outline.openFile')}
               </Button>
               <Button variant="outline" onClick={onClose}>
@@ -238,7 +236,11 @@ function Checked({ plan }: { plan: OutlinePlan }) {
   return (
     <div className="grid gap-4">
       {plan.problems.length > 0 ? (
-        <p role="alert">{t('outline.blocked', { count: plan.problems.length })}</p>
+        <p role="alert">
+          {t(`outline.blocked.${plan.problems.length === 1 ? 'one' : 'other'}` as const, {
+            count: plan.problems.length,
+          })}
+        </p>
       ) : (
         <p role="status">{t('outline.ready', { count: changedSlides(plan).length })}</p>
       )}

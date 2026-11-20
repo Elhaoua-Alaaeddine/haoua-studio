@@ -50,7 +50,7 @@ pub fn read(path: &Path) -> Result<String, String> {
 }
 
 /// UTF-8, with or without its mark, or UTF-16 with its mark, as Notepad saves "Unicode".
-fn decode(bytes: &[u8]) -> Option<String> {
+pub(crate) fn decode(bytes: &[u8]) -> Option<String> {
     match bytes {
         [0xFF, 0xFE, rest @ ..] => utf16(rest, u16::from_le_bytes),
         [0xFE, 0xFF, rest @ ..] => utf16(rest, u16::from_be_bytes),

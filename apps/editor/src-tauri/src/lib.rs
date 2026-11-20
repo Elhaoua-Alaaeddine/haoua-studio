@@ -76,6 +76,7 @@ pub fn run() {
             profiles::import_client_profile_logos,
             recordings::list_recordings,
             outline::save_text_file,
+            outline::read_outline_file,
             captions::read_caption_file,
             media::convert_media,
             media::cancel_media,
