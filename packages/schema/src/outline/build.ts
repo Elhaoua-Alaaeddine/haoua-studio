@@ -17,6 +17,7 @@ import type { CourseDoc } from '../course-doc';
 import { defaultEmphasis } from '../emphasis';
 import { LAYOUTS, type LayoutId } from '../layouts';
 import { addMotionPath } from '../paths';
+import { readGeometry } from '../read';
 import { getEntity, getString, type YEntity } from '../roots';
 import { newBooleanVariable } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
@@ -507,10 +508,23 @@ function buildSlide(
     }
   }
 
-  // Click to reveal: a button for each layer, in a row along the bottom.
+  // Click to reveal: a button for each layer, in a row along the bottom, above the logo slots
+  // of the course background (stage AC: at 620 the row ran into logos at the bottom corners).
   const layers = outline.layers ?? [];
   const opened = new Map<string, { button: string; layer: string }>();
   const stage = course.stageSize();
+  const rowTop = Math.round(584 * (stage.height / 720));
+  if (layers.length > 0) {
+    // The slide's own text ends above the row.
+    for (const [slot, id] of Object.entries(slots)) {
+      if (slot === 'title' || slot === 'illustration' || slot === 'picture') continue;
+      const address = { slideId, layerId: base, objectId: id };
+      const rect = readGeometry(course.objectAt(address)).base;
+      if (rect.y + rect.height > rowTop - 16) {
+        course.setGeometry(address, { height: Math.max(40, rowTop - 16 - rect.y) });
+      }
+    }
+  }
   layers.forEach((layer, index) => {
     const button = planned.texts.find((text) => text.role === 'button' && text.layer === index);
     const points = planned.texts.filter(
@@ -527,7 +541,7 @@ function buildSlide(
     const width = Math.round(260 * scale);
     const rect: Rect = {
       x: Math.round((80 + index * 290) * scale),
-      y: Math.round(stage.height - 100 * (stage.height / 720)),
+      y: rowTop,
       width,
       height: Math.round(56 * (stage.height / 720)),
       rotation: 0,

@@ -264,8 +264,8 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] AC2: unconverted recordings marked, warned about, and converted on a PC with Windows' encoders (decision 58) (`unconverted` on the asset, a warning with the file's size; on opening a project with the encoders present, each file is converted in the progress panel with Cancel and swapped in for every clip and the music; tested in the browser and in the real app)
 - [ ] AC3: make a reveal from a slide's script
 - [ ] AC4: text that doesn't fit, per language, with one-click fixes
-- [ ] AC5: layouts place Script-tab boxes and inserted illustrations, and keep logo slots clear
-- [ ] AC6: script-started courses get the starter's background, a language-choice slide, the Arabic course title, and a profile at creation
+- [x] AC5: layouts place Script-tab boxes and inserted illustrations, and keep logo slots clear (illustrations and videos fill picture places; a box put from the Script tab, an inserted picture, illustration or video take a free place when the slide has a layout; logo slots sit below every layout's text; the outline's reveal row ends above them)
+- [x] AC6: script-started courses get the starter's background, a language-choice slide, the Arabic course title, and a profile at creation (new courses get a brand bar and logo slots in the bottom corners, mirrored and decorative; a script-started course starts with the language choice; New project asks for the title in the other language and a client profile; Insert › Logo puts a slot in its corner)
 - [ ] AC7: importer quality for scripts without markers; pairing at line breaks
 - [ ] AC8: Arabic mirroring made visible
 - [ ] AC9: the AI guide's titles and scenarios

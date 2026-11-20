@@ -1,4 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
+import type { NewProjectExtras } from '../app/projects';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -10,8 +11,11 @@ import {
   DialogTrigger,
 } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
+import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
+import type { Platform } from '../platform/platform';
+import { useProfiles } from '../profiles/profiles';
 
 /** What a new project starts with (ADR 0014; a Word script, stage K). */
 export type ProjectStart = 'starter' | 'blank' | 'script';
@@ -26,7 +30,10 @@ interface NewProjectDialogProps {
     name: string,
     start: ProjectStart,
     script?: string,
+    extra?: NewProjectExtras,
   ): Promise<string | null>;
+  /** For the client profiles to choose from (stage AC). */
+  platform: Platform;
   onPickFolder(start: string): Promise<string | null>;
   /** Asks for the Word script a project starts from. */
   onPickScript(): Promise<string | null>;
@@ -40,6 +47,13 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [start, setStart] = useState<ProjectStart>('starter');
+  const { profiles, reload } = useProfiles(props.platform);
+  const [otherTitle, setOtherTitle] = useState('');
+  const [profilePath, setProfilePath] = useState('');
+  const otherTitleId = useId();
+  const profileId = useId();
+  // The name is the title in its own language; this asks for the other (stage AC).
+  const nameIsArabic = /\p{Script=Arabic}/u.test(name);
   const [script, setScript] = useState<string | null>(null);
   const nameId = useId();
   const errorId = useId();
@@ -52,12 +66,20 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     setError(null);
     setFolder(props.defaultFolder);
   }, [open, props.defaultFolder]);
+  // A profile saved a moment ago is offered too.
+  useEffect(() => {
+    if (open) void reload();
+  }, [open, reload]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim() || working || (start === 'script' && !script)) return;
     setWorking(true);
-    const problem = await props.onCreate(folder, name, start, script ?? undefined);
+    const chosen = profiles.find((listed) => listed.path === profilePath);
+    const problem = await props.onCreate(folder, name, start, script ?? undefined, {
+      ...(otherTitle.trim() ? { otherTitle } : {}),
+      ...(chosen ? { profile: chosen } : {}),
+    });
     setWorking(false);
     if (problem) setError(problem);
     else setOpen(false);
@@ -98,6 +120,35 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               </p>
             )}
           </div>
+          <div className="grid gap-2">
+            <Label htmlFor={otherTitleId}>
+              {t(nameIsArabic ? 'newProject.titleEnglish' : 'newProject.titleArabic')}
+            </Label>
+            <Input
+              id={otherTitleId}
+              value={otherTitle}
+              dir={nameIsArabic ? 'ltr' : 'rtl'}
+              lang={nameIsArabic ? 'en' : 'ar'}
+              onChange={(event) => setOtherTitle(event.target.value)}
+            />
+          </div>
+          {profiles.length > 0 && (
+            <div className="grid gap-2">
+              <Label htmlFor={profileId}>{t('newProject.profile')}</Label>
+              <NativeSelect
+                id={profileId}
+                value={profilePath}
+                onChange={(event) => setProfilePath(event.target.value)}
+              >
+                <option value="">{t('newProject.noProfile')}</option>
+                {profiles.map((listed) => (
+                  <option key={listed.path} value={listed.path}>
+                    {listed.profile.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            </div>
+          )}
           <div className="grid gap-2">
             <span className="font-medium text-sm">{t('newProject.location')}</span>
             <div className="flex items-center gap-2">

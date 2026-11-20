@@ -1,5 +1,5 @@
 import { type Block, LANGUAGES, plainText, type RichText } from '@haoua/course-format';
-import type { Segment } from '@haoua/schema';
+import { refitLayout, type Segment } from '@haoua/schema';
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -45,7 +45,17 @@ export function ScriptPanel() {
 
   const put = (segment: Segment) => {
     const id = commit(() =>
-      putSegmentOnSlide(course, { slideId, layerId }, segment, box ? { into: box.id } : {}),
+      course.transact(() => {
+        const placed = putSegmentOnSlide(
+          course,
+          { slideId, layerId },
+          segment,
+          box ? { into: box.id } : {},
+        );
+        // A new box on a slide with a layout takes a free place in it (stage AC).
+        if (!box && layerId === slide.base.id) refitLayout(course, slideId);
+        return placed;
+      }),
     );
     select([id]);
     notify(t(box ? 'script.addedToBox' : 'script.putOnSlide', { code: segment.code }));

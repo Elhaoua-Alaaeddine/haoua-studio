@@ -166,8 +166,8 @@ export function App({ platform, storage }: AppProps) {
         busy={busy}
         error={error}
         projectsFolder={projectsFolder}
-        onCreate={(parent, name, start, script) =>
-          open(() => createNewProject(platform, parent, name, start, setSaveError, script), {
+        onCreate={(parent, name, start, script, extra) =>
+          open(() => createNewProject(platform, parent, name, start, setSaveError, script, extra), {
             inline: true,
           })
         }

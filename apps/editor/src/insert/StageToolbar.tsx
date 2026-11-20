@@ -1,4 +1,5 @@
 import { type IconGlyph, type ImageObject, resolveGeometry } from '@haoua/course-format';
+import { LOGO_SLOT_RECTS, refitLayout } from '@haoua/schema';
 import {
   BadgeIcon,
   ChevronDownIcon,
@@ -108,15 +109,37 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
   /** A logo slot (stage J2): a box that shows the client's logo or ours, from the profile. */
   const addLogo = (slot: 'client' | 'ours') => {
     const taken = layer.objects.map((object) => resolveGeometry(object.geometry, language));
-    const rect = placeNew({ width: 240, height: 120 }, current.settings.stage, taken);
+    // In its corner, below every layout's text, as the course background has them (stage AC:
+    // logos landed stacked in the middle); in the middle only when the corner is taken.
+    const stage = current.settings.stage;
+    const corner = LOGO_SLOT_RECTS[slot];
+    const sx = stage.width / 1280;
+    const sy = stage.height / 720;
+    const wanted = {
+      x: Math.round(corner.x * sx),
+      y: Math.round(corner.y * sy),
+      width: Math.round(corner.width * sx),
+      height: Math.round(corner.height * sy),
+    };
+    const free = !taken.some(
+      (other) =>
+        other.x < wanted.x + wanted.width &&
+        wanted.x < other.x + other.width &&
+        other.y < wanted.y + wanted.height &&
+        wanted.y < other.y + other.height,
+    );
+    const rect = free ? wanted : placeNew({ width: 240, height: 120 }, stage, taken);
     const id = commit(() =>
       course.addObject(slide.id, layer.id, {
         type: 'image',
         name: t(slot === 'client' ? 'logo.client' : 'logo.ours'),
         rect,
+        geometryOverrides: { ar: { x: stage.width - rect.x - rect.width } },
         media: { base: null },
         fit: 'contain',
         logo: slot,
+        // A logo strip says nothing a screen reader needs.
+        decorative: true,
       }),
     );
     select([id]);
@@ -145,12 +168,19 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       layer.objects.map((object) => object.name),
     );
     const id = commit(() =>
-      course.addObject(slide.id, layer.id, {
-        ...init,
-        name,
-        rect,
-        decorative: true,
-        ...(into ? { panelId: into.panelId } : {}),
+      course.transact(() => {
+        const added = course.addObject(slide.id, layer.id, {
+          ...init,
+          name,
+          rect,
+          decorative: true,
+          ...(into ? { panelId: into.panelId } : {}),
+        });
+        // An illustration takes the layout's picture place, when the slide has one (stage AC).
+        if (init.type === 'illustration' && !into && layer.id === slide.base.id) {
+          refitLayout(course, slide.id);
+        }
+        return added;
       }),
     );
     setPicking(null);
@@ -181,7 +211,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
         ),
       () => t('pictures.added'),
     );
-    if (added.length) select(added);
+    if (added.length) {
+      if (layerId === slide.base.id) commit(() => refitLayout(course, slide.id));
+      select(added);
+    }
     if (problems.length) notify(problems.join(' '), 'problem');
   };
 
@@ -198,7 +231,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
         ),
       () => t('video.added'),
     );
-    if (added) select([added]);
+    if (added) {
+      if (layerId === slide.base.id) commit(() => refitLayout(course, slide.id));
+      select([added]);
+    }
     if (problem) notify(problem, 'problem');
   };
 

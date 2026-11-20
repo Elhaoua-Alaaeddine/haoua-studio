@@ -227,7 +227,7 @@ export function ClientProfilesDialog({
                 key={draft.path ?? draft.profile.id}
                 platform={platform}
                 draft={draft}
-                onChange={setDraft}
+                onChange={(update) => setDraft((now) => (now ? update(now) : now))}
                 onSave={(current) => void save(current)}
               />
             ) : (
@@ -248,12 +248,16 @@ function ProfileForm({
 }: {
   platform: Platform;
   draft: Draft;
-  onChange(draft: Draft): void;
+  /**
+   * Changes the draft from its latest state (stage AC: two quick changes, such as a name then
+   * a date, lost the first when each was made from the draft as last drawn).
+   */
+  onChange(update: (draft: Draft) => Draft): void;
   onSave(draft: Draft): void;
 }) {
   const { profile } = draft;
   const set = (patch: Partial<ClientProfile>) =>
-    onChange({ ...draft, profile: { ...profile, ...patch } });
+    onChange((now) => ({ ...now, profile: { ...now.profile, ...patch } }));
   const standardId = useId();
   const fontId = useId();
 
@@ -339,10 +343,12 @@ function ProfileForm({
       <ExpiryField
         value={profile.expiresOn}
         help={t('expiry.profileHelp')}
-        onChange={(date) => {
-          const { expiresOn: _old, ...rest } = profile;
-          onChange({ ...draft, profile: date ? { ...rest, expiresOn: date } : rest });
-        }}
+        onChange={(date) =>
+          onChange((now) => {
+            const { expiresOn: _old, ...rest } = now.profile;
+            return { ...now, profile: date ? { ...rest, expiresOn: date } : rest };
+          })
+        }
       />
 
       <fieldset className="grid gap-3">
@@ -359,7 +365,10 @@ function ProfileForm({
                 })}
                 choice={draft.logos[`${slot}-${language}`]}
                 onChange={(choice) =>
-                  onChange({ ...draft, logos: { ...draft.logos, [`${slot}-${language}`]: choice } })
+                  onChange((now) => ({
+                    ...now,
+                    logos: { ...now.logos, [`${slot}-${language}`]: choice },
+                  }))
                 }
               />
             ))}

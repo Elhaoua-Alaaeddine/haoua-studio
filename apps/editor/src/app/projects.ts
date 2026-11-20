@@ -1,4 +1,6 @@
 import {
+  addCourseBackground,
+  addLanguageChoiceSlide,
   addStarterSlides,
   buildSampleCourse,
   CourseDoc,
@@ -44,6 +46,7 @@ export async function createNewProject(
   start: ProjectStart,
   onError: ErrorListener,
   script?: string,
+  extra: NewProjectExtras = {},
 ): Promise<OpenedProject> {
   const info = await platform.createProject(parent, name.trim(), SCHEMA_VERSION);
   const session = await ProjectSession.open(platform.backend, { onError });
@@ -51,12 +54,18 @@ export async function createNewProject(
   const title = name.trim();
   course.transact(() => {
     // The name becomes the course title in the language it is written in.
+    // The title in the other language, when the author gave it (stage AC).
+    const other = extra.otherTitle?.trim() ?? '';
     course.initialize({
-      title: ARABIC.test(title) ? { en: '', ar: title } : { en: title, ar: '' },
+      title: ARABIC.test(title) ? { en: other, ar: title } : { en: title, ar: other },
     });
     if (start === 'starter') addStarterSlides(course);
-    // A script's slides come with its import; the course starts empty.
+    // A script's slides come with its import, after the language choice every one of our
+    // courses starts with (stage AC).
+    else if (start === 'script') addLanguageChoiceSlide(course, null);
     else if (start === 'blank') course.addSlide();
+    // The brand bar and logo slots a client profile fills (stage AC).
+    if (start !== 'blank') addCourseBackground(course);
   });
   await session.flush();
   return {
@@ -65,7 +74,17 @@ export async function createNewProject(
     course,
     notice: null,
     ...(start === 'script' && script ? { script } : {}),
+    // Applied as soon as it opens, as a copy made for a client is (stage AC).
+    ...(extra.profile ? { profile: extra.profile } : {}),
   };
+}
+
+/** What New project can ask for besides the name and start (stage AC). */
+export interface NewProjectExtras {
+  /** The course title in the other language. */
+  otherTitle?: string;
+  /** A client profile to apply once it opens. */
+  profile?: ListedProfile;
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   roleColour,
   type TriggerEvent,
 } from '@haoua/course-format';
+import { BACKGROUND_ID } from './background';
 import type { CourseDoc, QuestionType, StyleInit } from './course-doc';
 import { getEntity, type YEntity } from './roots';
 
@@ -489,17 +490,17 @@ export function addScenarioSlide(
 }
 
 /**
- * The security-awareness starter (ADR 0014): language choice, intro, key points, scenario,
- * question and result, in English and Arabic, added to an empty course. Text the author must
- * replace says so; the question starts empty, so the pre-publish check asks for it.
+ * The language choice (ADR 0014), after `afterId` (at the end when null): both languages on
+ * one slide, each button picking one and going on. Every one of our courses starts with it;
+ * since stage AC a course started from a Word script does too. Returns its ID.
  */
-export function addStarterSlides(course: CourseDoc): void {
-  course.transact(() => {
+export function addLanguageChoiceSlide(course: CourseDoc, afterId: string | null): string {
+  return course.transact(() => {
     const at = scaler(course);
-    // 1. Both languages on one slide; each button picks one and goes on.
     const choose = course.addSlide({
       title: { en: 'Choose your language', ar: 'اختر لغتك' },
       defaultTrigger: false,
+      index: insertAt(course, afterId),
     });
     const chooseBase = course.baseLayerId(choose);
     const both: RichText = [
@@ -541,6 +542,61 @@ export function addStarterSlides(course: CourseDoc): void {
         ],
       });
     }
+    return choose;
+  });
+}
+
+/** Where the course background's logo slots go, in 1280×720: the bottom corners. */
+export const LOGO_SLOT_RECTS = {
+  ours: { x: 32, y: 656, width: 160, height: 50 },
+  client: { x: 1088, y: 656, width: 160, height: 50 },
+} as const;
+
+/**
+ * The course background new courses start with (stage AC: a course started from a Word script
+ * had none, so applying a profile showed no logo): a thin brand bar in the primary colour along
+ * the top, and the two logo slots in the bottom corners, below every layout's text, mirrored in
+ * Arabic and decorative. Applying a client profile fills the slots. Nothing happens to a course
+ * whose background already has something on it.
+ */
+export function addCourseBackground(course: CourseDoc): void {
+  if (course.roots.backgroundOrder.length > 0) return;
+  course.transact(() => {
+    const at = scaler(course);
+    const layer = course.baseLayerId(BACKGROUND_ID);
+    course.addObject(BACKGROUND_ID, layer, {
+      type: 'shape',
+      name: 'Brand bar',
+      rect: at({ x: 0, y: 0, width: 1280, height: 8 }),
+      decorative: true,
+      style: { fill: roleColour('primary') },
+    });
+    for (const slot of ['ours', 'client'] as const) {
+      const rect = at(LOGO_SLOT_RECTS[slot]);
+      course.addObject(BACKGROUND_ID, layer, {
+        type: 'image',
+        name: slot === 'client' ? 'Client logo' : 'Our logo',
+        rect,
+        geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
+        media: { base: null },
+        fit: 'contain',
+        logo: slot,
+        decorative: true,
+      });
+    }
+  });
+}
+
+/**
+ * The security-awareness starter (ADR 0014): language choice, intro, key points, scenario,
+ * question and result, in English and Arabic, added to an empty course. Text the author must
+ * replace says so; the question starts empty, so the pre-publish check asks for it.
+ */
+export function addStarterSlides(course: CourseDoc): void {
+  course.transact(() => {
+    const at = scaler(course);
+    // 1. Both languages on one slide; each button picks one and goes on.
+    addLanguageChoiceSlide(course, null);
 
     // 2. What the course is about.
     const intro = course.addSlide({ title: { en: 'Introduction', ar: 'مقدمة' } });

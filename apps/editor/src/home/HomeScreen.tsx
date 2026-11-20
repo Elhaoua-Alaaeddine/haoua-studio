@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 
 import { HelpMenu } from '../app/HelpMenu';
+import type { NewProjectExtras } from '../app/projects';
 import { Button } from '../components/ui/button';
 import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
@@ -31,6 +32,7 @@ interface HomeScreenProps {
     name: string,
     start: ProjectStart,
     script?: string,
+    extra?: NewProjectExtras,
   ): Promise<string | null>;
   onPickFolder(start: string): Promise<string | null>;
   onPickScript(): Promise<string | null>;
@@ -75,6 +77,7 @@ export function HomeScreen(props: HomeScreenProps) {
           onCreate={props.onCreate}
           onPickFolder={props.onPickFolder}
           onPickScript={props.onPickScript}
+          platform={props.platform}
         >
           <Button disabled={busy}>
             <FilePlusIcon aria-hidden="true" />

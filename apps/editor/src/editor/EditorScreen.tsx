@@ -142,7 +142,12 @@ export function EditorScreen({
       return result;
     };
     applyProfileFrom(platform, course, profile, commit)
-      .then(setCopyReport)
+      // A new project opening on a script's import says it in a line, not a second dialog.
+      .then((report) =>
+        project.script
+          ? notify(t('profiles.appliedNotice', { name: profile.profile.name }))
+          : setCopyReport(report),
+      )
       .catch((problem: unknown) =>
         notify(problem instanceof Error ? problem.message : String(problem), 'problem'),
       );

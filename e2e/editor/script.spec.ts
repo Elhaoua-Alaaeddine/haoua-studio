@@ -96,6 +96,37 @@ const slides = (page: Page) =>
     .locator('[role="option"]:not([data-background])');
 const script = (page: Page) => page.getByRole('region', { name: 'The slide’s script' });
 
+test('a new project from a Word script can take a client profile and its Arabic title', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await putScript(page);
+  await page.getByRole('button', { name: 'Client profiles' }).click();
+  const profiles = page.getByRole('dialog', { name: 'Client profiles' });
+  await profiles.getByRole('button', { name: 'New profile' }).click();
+  await profiles.getByLabel('Profile name').fill('Northwind');
+  await profiles.getByLabel('Last day the course can be taken').fill('2027-12-31');
+  await profiles.getByRole('button', { name: 'Save profile' }).click();
+  await expect(profiles).toContainText('Northwind is saved as');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'New project…' }).click();
+  const newProject = page.getByRole('dialog', { name: 'New project' });
+  await newProject.getByLabel('Project name').fill('Passwords');
+  await newProject.getByLabel('Course title in Arabic (optional)').fill('كلمات المرور');
+  await newProject.getByLabel('Client profile').selectOption({ label: 'Northwind' });
+  await newProject.getByLabel('A Word script').check();
+  await answerDialogs(page, FILE);
+  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
+  await newProject.getByRole('button', { name: 'Create' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await expect(page.getByLabel('Course title in Arabic')).toHaveValue('كلمات المرور');
+  // The profile was applied as it opened: its contract end is the course's last day.
+  await expect(page.getByLabel('Last day the course can be taken')).toHaveValue('2027-12-31');
+});
+
 test('a new project from a Word script: what it adds first, then a report with Go to', async ({
   page,
 }) => {
@@ -122,14 +153,15 @@ test('a new project from a Word script: what it adds first, then a report with G
     'Slide 2 (Two ideas): the English and Arabic don’t split',
   );
   await expect(importDialog(page)).toContainText('uses {ITSupportPhone}');
-  await expect(slides(page)).toHaveCount(0);
   await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
 
   await expect(report(page)).toBeVisible();
   await report(page).getByRole('button', { name: 'Go to' }).first().click();
   await expect(report(page)).toBeHidden();
-  await expect(slides(page)).toHaveCount(4);
-  await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+  // After the language choice every course starts with (stage AC).
+  await expect(slides(page)).toHaveCount(5);
+  await expect(slides(page).first()).toContainText('Choose your language');
+  await expect(slides(page).nth(2)).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
   await expect(script(page)).toContainText('couldn’t be split into the same parts');
 
@@ -153,7 +185,7 @@ test('a new project from a Word script: what it adds first, then a report with G
   await expect(script(page)).not.toContainText('couldn’t be split');
 
   // The question came in with its answers and the right one.
-  await slides(page).nth(2).click();
+  await slides(page).nth(3).click();
   await page.getByRole('tab', { name: 'Question' }).click();
   const choiceB = page.locator('[data-question-panel]').getByRole('group', { name: 'Choice B' });
   await expect(choiceB.getByLabel('Text in English')).toHaveValue('correct-horse-battery-staple');

@@ -108,7 +108,22 @@ function kindOf(object: YEntity): SlotKind | null {
   const type = getString(object, 'type');
   if (type === 'text') return 'text';
   if (type === 'image' && !object.get('logo')) return 'picture';
+  // Stage AC: an illustration or a video fills a picture place too (the dry run found an
+  // inserted illustration left over the text).
+  if (type === 'illustration' || type === 'video') return 'picture';
   return null;
+}
+
+/**
+ * Lays the slide out again with the layout it has, if any, so an object just put on it takes
+ * a free place (stage AC: a box put from the Script tab, or an inserted illustration, landed
+ * in the middle of a slide that had a layout). Returns whether the slide has a layout.
+ */
+export function refitLayout(course: CourseDoc, slideId: string): boolean {
+  const choice = readSlideLayout(course.slide(slideId));
+  if (!choice || !LAYOUTS.some((layout) => layout.id === choice.id)) return false;
+  applyLayout(course, slideId, choice.id);
+  return true;
 }
 
 /**
