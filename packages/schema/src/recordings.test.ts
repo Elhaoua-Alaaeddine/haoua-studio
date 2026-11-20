@@ -132,6 +132,24 @@ describe('the recording list', () => {
       `${codes[1]}_ar.mp3`,
     ]);
   });
+
+  it('asks for no recording of a segment that has no text in a language (stage AC)', () => {
+    const { course, slideId } = courseWithScript();
+    course.addSegment(slideId, { kind: 'text', text: { en: paragraph('Only English.'), ar: [] } });
+    const table = recordingListTable(
+      [{ number: 2, title: 'Phishing', segments: course.segments(slideId) }],
+      {
+        sheet: 'Recordings',
+        code: 'Code',
+        slide: 'Slide',
+        text: { en: 'English', ar: 'Arabic' },
+        file: { en: 'English file', ar: 'Arabic file' },
+        noText: { en: 'No English text yet', ar: 'No Arabic text yet' },
+      },
+    );
+    const last = table.rows.at(-1)?.map((cell) => cell[0]?.text);
+    expect(last?.slice(4)).toEqual([expect.stringMatching(/_en\.mp3$/), 'No Arabic text yet']);
+  });
 });
 
 describe('importing recordings', () => {

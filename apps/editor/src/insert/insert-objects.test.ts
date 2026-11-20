@@ -42,8 +42,11 @@ describe('inserting objects', () => {
     insertObject(course, slideId, layerId, 'button', stage, existing());
     const [first, second] = objects();
     expect(second?.name).toBe('Button 2');
-    expect(second?.geometry.base.x).toBe((first?.geometry.base.x ?? 0) + 24);
-    expect(second?.geometry.base.y).toBe((first?.geometry.base.y ?? 0) + 24);
+    // A button goes clear of what is there (stage AC): under the first, not on top of it.
+    expect(second?.geometry.base.x).toBe(first?.geometry.base.x);
+    expect(second?.geometry.base.y).toBe(
+      (first?.geometry.base.y ?? 0) + (first?.geometry.base.height ?? 0) + 24,
+    );
   });
 
   it('places and names without clashes', () => {

@@ -27,6 +27,8 @@ let clipboard: {
   pastes: number;
   /** The files of the copy's pictures and recordings, by asset key; null where unreadable. */
   files: Promise<Map<string, Uint8Array | null>>;
+  /** Where the report was shown already: said once per copy and place (stage AC). */
+  reported: Set<string>;
 } | null = null;
 
 /** What a paste couldn't keep or had to change, for the paste report. */
@@ -66,7 +68,7 @@ function hold(editor: Editor, clip: CourseClip, slideId: string, layerId: string
       }
     }),
   ).then((entries) => new Map(entries));
-  clipboard = { clip, slideId, layerId, pastes: 0, files };
+  clipboard = { clip, slideId, layerId, pastes: 0, files, reported: new Set() };
 }
 
 // Objects -------------------------------------------------------------------------------------
@@ -165,7 +167,11 @@ export async function paste(editor: Editor): Promise<void> {
         report.detailsAdded.length > 0 ||
         report.detailsMatched.length > 0 ||
         report.renumbered.length > 0));
-  if (worthSaying) {
+  // The same copy pasted again into the same place says the same thing: once is enough (stage
+  // AC: pasting one button three times opened the same report three times).
+  const place = `${slideId ?? ''}/${layerId ?? ''}`;
+  if (worthSaying && !held.reported.has(place)) {
+    held.reported.add(place);
     for (const listener of reportListeners) listener({ report, missingFiles, fromElsewhere });
   }
 }

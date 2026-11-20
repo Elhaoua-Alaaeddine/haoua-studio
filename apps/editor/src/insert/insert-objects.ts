@@ -44,6 +44,21 @@ export function placeNew(size: Size, stage: Size, taken: Box[]): Box {
   return box;
 }
 
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+/**
+ * Where a new button goes (stage AC: on a layer it landed on top of the text): the middle of
+ * the stage when that is free, otherwise centred under everything already there, when it fits.
+ */
+export function placeButton(size: Size, stage: Size, taken: Box[]): Box {
+  const middle = placeNew(size, stage, taken);
+  if (!taken.some((other) => overlaps(other, middle))) return middle;
+  const bottom = Math.max(...taken.map((other) => other.y + other.height));
+  const below = { ...middle, x: Math.round((stage.width - size.width) / 2), y: bottom + 24 };
+  return below.y + below.height <= stage.height ? below : middle;
+}
+
 /** "Button 3": the kind's name with the first number not used on the slide. */
 export function nextName(kind: InsertKind, names: string[]): string {
   for (let number = 1; ; number++) {
@@ -105,7 +120,7 @@ export function insertObject(
   const inPanel = into && kind !== 'panel' ? into : undefined;
   const rect = inPanel
     ? placeInPanel(SIZES[kind], inPanel.rect)
-    : placeNew(
+    : (kind === 'button' ? placeButton : placeNew)(
         SIZES[kind],
         stage,
         existing.map((item) => item.rect),

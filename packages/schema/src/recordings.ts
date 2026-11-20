@@ -130,6 +130,11 @@ export interface RecordingListLabels {
   slide: string;
   text: Record<Language, string>;
   file: Record<Language, string>;
+  /**
+   * Stage AC: what the file cell says for a segment with no text in that language, instead of
+   * a file name the studio would record nothing for.
+   */
+  noText?: Record<Language, string>;
 }
 
 /**
@@ -160,7 +165,13 @@ export function recordingListTable(
         cell(segment.code),
         cell(slide.title ? `${slide.number}. ${slide.title}` : String(slide.number)),
         ...LANGUAGES.map((language) => cell(plainText(segment.text[language]))),
-        ...LANGUAGES.map((language) => cell(recordingFileName(segment.code, language, naming))),
+        ...LANGUAGES.map((language) =>
+          cell(
+            !plainText(segment.text[language]).trim() && labels.noText
+              ? labels.noText[language]
+              : recordingFileName(segment.code, language, naming),
+          ),
+        ),
       ]),
     ),
   };

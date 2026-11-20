@@ -1086,6 +1086,8 @@
   "recordings.saveListTitle": "Save the recording list for the voice studio",
   "recordings.listFileName": "{name} - recording list.xlsx",
   "recordings.sheet": "Recordings",
+  "recordings.noTextEnglish": "No English text yet: nothing to record",
+  "recordings.noTextArabic": "No Arabic text yet: nothing to record",
   "recordings.column.code": "Code",
   "recordings.column.slide": "Slide",
   "recordings.column.english": "English text",

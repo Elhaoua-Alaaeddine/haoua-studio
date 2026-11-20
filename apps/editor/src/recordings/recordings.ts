@@ -70,6 +70,7 @@ export async function exportRecordingList(
     slide: t('recordings.column.slide'),
     text: { en: t('recordings.column.english'), ar: t('recordings.column.arabic') },
     file: { en: t('recordings.column.englishFile'), ar: t('recordings.column.arabicFile') },
+    noText: { en: t('recordings.noTextEnglish'), ar: t('recordings.noTextArabic') },
   });
   try {
     const path = await platform.exportRecordingList(table, output);
