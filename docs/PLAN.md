@@ -342,6 +342,24 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **AA. Emphasis animations** (about 3; done 15 Nov, ADR 0032): emphasis on an object, started on the timeline, at a cue point or by a trigger; still under reduced motion.
 
+**After Phase 3 (19 Nov):** release 0.2.0, then the dry run.
+
+**AB. Dry run with real material** (done 19 Nov, `docs/verification/dry-run.md`): three courses from the real scripts through the 0.2.0 build, published both ways and taken as a learner 72 times on Moodle 4.5 and 5.3; 18 gaps.
+
+**AC. Fix-up from the dry run** (about 13; approved 20 Nov with the user's additions), most serious first:
+1. Courses that come out wrong: the results slide lets learners reach what follows; the check finds unreachable slides and courses that can't be completed, also for courses built from an outline; scenario outcomes go onto their layers with their narration; template placeholder text on any slide or layer is an error; missing Arabic blocks Publish in a bilingual course, each item opening the translation table there, with a one-language setting (decision 59).
+2. Recordings that went in unconverted are marked, warned about, and converted on a PC with Windows' encoders (decision 58).
+3. Make a reveal from a slide's script, keeping script links, narration and triggers.
+4. Text that doesn't fit: a warning on the slide and in the check, per language, with shrink to fit, move the rest to a reveal, or to a new slide.
+5. Layouts that place Script-tab boxes and inserted illustrations, and keep the logo slots clear.
+6. A script-started course as complete as the starter: brand bar and logo slots filled by the profile, a language-choice slide, the Arabic course title from the script, a profile chosen at creation.
+7. Importer quality for scripts without markers, and pairing at line breaks.
+8. Arabic mirroring made visible.
+9. The AI guide: titles and scenarios.
+10. Smaller fixes: dialog widths with a test in both languages at 100%, 125% and 150% scaling; layers, buttons, selection and paste; recording-list rows without Arabic; wording; the outline file picker.
+11. The flaky video timing test; win back first-launch margin (2.98 s against 3 s).
+12. The dry run again on the same scripts, with `docs/verification/dry-run.md` showing each finding fixed or open.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -604,3 +622,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Three courses built through the 0.2.0 build from the real scripts (two by the script importer and design by hand, one by the AI path), published as SCORM 2004 and 1.2 and taken as a learner 72 times on Moodle 4.5 and 5.3 in Chromium, Firefox and WebKit: every run completed and passed. Compared with the Storyline courses by reading their files.
   - 18 gaps in `docs/verification/dry-run.md` (no course content). Three let a wrong course through: an unreachable slide after the results, scenario outcomes left as template notes with their narration on the base timeline, and untranslated slides publishing in English.
   - Proposed next: stage AC, a fix-up stage in eight items, most serious first (about 11 days). Waiting for the user.
+- **20 Nov 2026 (decisions):**
+  - ADR 0033 and decision 58 Decided, with unconverted sound marked, warned about and converted later.
+  - Stage AC approved with additions: reachability and completability in the check, also for outline-built courses; template text an error everywhere; missing Arabic blocks Publish in a bilingual course (decision 59, ADR 0034) with a one-language setting (the user chose it over no setting); overflow warnings per language with one-click fixes; a dialog test at three scalings in both languages; the flaky video test; startup margin. Don't push until the tests run locally have finished and passed.

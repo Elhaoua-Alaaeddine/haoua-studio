@@ -257,7 +257,21 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Windows without its media encoders (Windows N without the Media Feature Pack): the app looks for them before converting, says what to install, lets an MP4 browsers play and WAV, MP3 and M4A sound in as they came, and everything else works; tested with a faked system folder and the in-memory platform (ADR 0033)
 - [x] Release 0.2.0 with `pnpm release`: unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.2.0.md`) (19 Nov: built from 8c3ad60 and tagged v0.2.0 after lint, typecheck, unit, Rust, e2e, real-app and Moodle 4.5 and 5.3 runs passed; installer 7.9 MB, SHA-256 1ef23b50…7cb6; first launch 2.98 s, later 1.54 s)
 - [x] Stage AB: a full dry run with real material, three courses through the app, published and taken as a learner; gaps in `docs/verification/dry-run.md` (19 Nov: two courses by the script importer, one by the AI path; SCORM 2004 and 1.2, 72 learner runs on Moodle 4.5 and 5.3 in three browsers, all completed and passed; 18 gaps, 3 that block a correct course)
-- [ ] Stage AC: the fix-up stage proposed in `docs/verification/dry-run.md`, most serious first (waiting for the user)
+- [ ] AC1: the results slide lets learners reach what follows; the check finds unreachable slides and courses that can't be completed (outline-built courses too)
+- [ ] AC1: scenario outcomes go onto their layers, heard there; the check warns about outcome narration on the base timeline
+- [ ] AC1: template placeholder text on any slide or layer is an error at Publish
+- [ ] AC1: missing Arabic blocks Publish in a bilingual course, each item opening the translation table there; a one-language course setting (decision 59, ADR 0034)
+- [ ] AC2: unconverted recordings marked, warned about, and converted on a PC with Windows' encoders (decision 58)
+- [ ] AC3: make a reveal from a slide's script
+- [ ] AC4: text that doesn't fit, per language, with one-click fixes
+- [ ] AC5: layouts place Script-tab boxes and inserted illustrations, and keep logo slots clear
+- [ ] AC6: script-started courses get the starter's background, a language-choice slide, the Arabic course title, and a profile at creation
+- [ ] AC7: importer quality for scripts without markers; pairing at line breaks
+- [ ] AC8: Arabic mirroring made visible
+- [ ] AC9: the AI guide's titles and scenarios
+- [ ] AC10: dialog widths with a test at 100%, 125% and 150% in both languages; layer, button, selection and paste details; recording-list rows without Arabic; wording; outline file picker
+- [ ] AC11: the flaky video timing test; first-launch margin
+- [ ] AC12: the dry run again; `docs/verification/dry-run.md` shows each finding fixed or open
 
 ## Phase 4: remaining standards
 

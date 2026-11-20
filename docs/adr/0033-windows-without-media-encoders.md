@@ -1,7 +1,7 @@
 # 0033. Windows without its media encoders
 
 Date: 2026-11-19
-Status: Proposed
+Status: Decided (user, 20 Nov 2026: recordings that went in unconverted are marked, warned about before publishing, and converted when the project is opened on a PC that has the encoders)
 
 ## Context
 
@@ -24,6 +24,12 @@ For release 0.2.0 the user asked (19 Nov) that the app say what to install and k
 - **Tests:**
   - the app's own Rust tests fake a system folder without the encoders;
   - the editor's browser tests switch the in-memory platform's stand-in to "encoders missing".
+
+### Added on 20 Nov (the user)
+
+- **Marked.** A recording or music track that went in as it came is marked in the project (`unconverted` on its asset).
+- **Warned.** The check before publishing warns about each one: its size and that its loudness isn't evened out.
+- **Converted later.** When the project is opened on a PC that has Windows' media encoders, Haoua converts the marked files in the background, with the progress panel and Cancel, and replaces them in place. The mark goes with the conversion.
 
 ## Consequences
 
