@@ -245,6 +245,25 @@ test('a segment dragged onto the stage lands where it was dropped', async ({ pag
   await expect(page.locator('.haoua-editor-stage')).toContainText('Strong passwords');
 });
 
+test('the script’s headings become reveals in one step (stage AC)', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await putScript(page);
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FILE);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('tab', { name: 'Script' }).click();
+  await script(page).getByRole('button', { name: 'Make 2 reveals from this script' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Made 2 reveals' })).toBeVisible();
+  const layers = page.getByRole('region', { name: 'Layers' });
+  await expect(layers.getByRole('option', { name: /^Strong passwords/ })).toBeVisible();
+  await expect(layers.getByRole('option', { name: /^Lock your screen/ })).toBeVisible();
+  // Each heading is a button on the slide.
+  await expect(page.locator('.haoua-editor-stage')).toContainText('Strong passwords');
+  await expect(page.locator('.haoua-editor-stage')).toContainText('Lock your screen');
+});
+
 test('the Word template for scripts is saved from the Project menu', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Project', exact: true }).click();

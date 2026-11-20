@@ -1,11 +1,12 @@
 import { type Block, LANGUAGES, plainText, type RichText } from '@haoua/course-format';
-import { refitLayout, type Segment } from '@haoua/schema';
+import { applyOutline, planOutline, refitLayout, revealOutline, type Segment } from '@haoua/schema';
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { outlineAssets, outlineContext } from '../outline/outline';
 import { PairingDialog } from './PairingDialog';
 import { putSegmentOnSlide } from './put-on-slide';
 import { SegmentDialog } from './SegmentDialog';
@@ -59,6 +60,32 @@ export function ScriptPanel() {
     );
     select([id]);
     notify(t(box ? 'script.addedToBox' : 'script.putOnSlide', { code: segment.code }));
+  };
+
+  // Stage AC: each heading over its explanation becomes a button and the layer it opens.
+  const reveal = revealOutline(course, slideId);
+  const makeReveal = async () => {
+    if (!('outline' in reveal)) return;
+    const plan = planOutline(reveal.outline, await outlineContext(course));
+    if (plan.problems.length) {
+      notify(plan.problems.map((problem) => problem.text).join(' '), 'problem');
+      return;
+    }
+    const assets = await outlineAssets(plan);
+    const boxName = new RegExp(`^${t('script.boxName', { code: '' })}S`);
+    commit(() =>
+      course.transact(() => {
+        // Boxes put from this script before: the reveal holds their words now.
+        const base = slide.base.id;
+        for (const object of slide.base.objects) {
+          if (object.type === 'text' && boxName.test(object.name)) {
+            course.removeObject({ slideId, layerId: base, objectId: object.id });
+          }
+        }
+        applyOutline(course, plan, assets);
+      }),
+    );
+    notify(t('script.revealMade', { count: reveal.reveals }));
   };
 
   return (
@@ -182,6 +209,11 @@ export function ScriptPanel() {
           <PlusIcon aria-hidden="true" />
           {t('script.add')}
         </Button>
+        {'outline' in reveal && (
+          <Button size="sm" variant="outline" onClick={() => void makeReveal()}>
+            {t('script.makeReveal', { count: reveal.reveals })}
+          </Button>
+        )}
         {segments.length > 0 && !unpaired && (
           <Button size="sm" variant="ghost" onClick={() => setPairing(true)}>
             <SplitIcon aria-hidden="true" />

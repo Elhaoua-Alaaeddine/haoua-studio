@@ -13,6 +13,7 @@ import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
 import { authoringGuide, GUIDE_BUDGET } from './guide';
 import { changedSlides, messagesForAssistant, parseOutline, planOutline } from './plan';
+import { revealOutline } from './reveal';
 import { closestPassage, findSpan, normalise } from './verbatim';
 
 const paragraph = (text: string): RichText => [
@@ -913,5 +914,62 @@ describe('the AI authoring guide', () => {
     const example = JSON.parse(json);
     expect(example.format).toBe(OUTLINE_FORMAT);
     expect(example.slides[0].layers[0].points).toHaveLength(1);
+  });
+});
+
+describe('a reveal made from a slide’s script (stage AC)', () => {
+  it('makes a button and a layer of each heading over its explanation, the rest on the slide', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide({ title: { en: 'Best practices', ar: 'أفضل الممارسات' } });
+    const lines = (...texts: string[]) => texts.map((text) => paragraph(text)[0]) as RichText;
+    course.addSegment(slideId, {
+      kind: 'text',
+      text: { en: paragraph('Follow these habits.'), ar: paragraph('اتبع هذه العادات.') },
+    });
+    course.addSegment(slideId, {
+      kind: 'point',
+      text: {
+        en: lines('Contacts only', 'Strangers can’t send you files.'),
+        ar: lines('جهات الاتصال فقط', 'لا يستطيع الغرباء إرسال ملفات إليك.'),
+      },
+    });
+    course.addSegment(slideId, {
+      kind: 'point',
+      text: {
+        en: lines('Turn it off in public', 'Busy places are where attacks happen.'),
+        ar: lines('أوقفه في الأماكن العامة', 'الأماكن المزدحمة هي حيث تحدث الهجمات.'),
+      },
+    });
+    const made = revealOutline(course, slideId);
+    if (!('outline' in made)) throw new Error(made.problem);
+    expect(made.reveals).toBe(2);
+    const context = { course, icons: new Set<string>(), illustrations: new Set<string>() };
+    const plan = planOutline(made.outline, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    expect(slide?.layers.map((layer) => layer.name)).toEqual([
+      'Contacts only',
+      'Turn it off in public',
+    ]);
+    // Each heading is heard on its layer, and Next waits for both to be opened.
+    const heard = course.segments(slideId).map((segment) => segment.layerId);
+    expect(heard[1]).toBe(slide?.layers[0]?.id);
+    expect(heard[2]).toBe(slide?.layers[1]?.id);
+    const next = slide?.base.triggers.find(
+      (t) => t.event.type === 'click' && t.event.target.kind === 'player',
+    );
+    expect(next?.conditions).toHaveLength(2);
+  });
+
+  it('says why when there is nothing to reveal or too much', () => {
+    const { course } = newTestCourse();
+    const slideId = course.addSlide();
+    course.addSegment(slideId, {
+      kind: 'text',
+      text: { en: paragraph('One line.'), ar: paragraph('سطر.') },
+    });
+    expect(revealOutline(course, slideId)).toEqual({ problem: 'noHeadings' });
   });
 });

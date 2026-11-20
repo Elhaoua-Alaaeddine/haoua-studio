@@ -797,6 +797,8 @@
   "check.missingPicture": "“{name}” on slide {slide} has no picture for {language}: choose one, or a shared one, in Properties.",
   "script.openTitle": "Import a Word script",
   "script.files": "Word document",
+  "script.makeReveal": "Make {count} reveals from this script",
+  "script.revealMade": "Made {count} reveals: each heading is a button that opens its explanation, heard as it opens. Next waits until each has been opened.",
   "script.boxName": "Text {code}",
   "common.save": "Save",
   "script.title": "Script",
