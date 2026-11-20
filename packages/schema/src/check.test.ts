@@ -196,14 +196,19 @@ describe('the pre-publish check', () => {
     const slideId = addRevealSlide(course, null);
     const template = () =>
       checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'templateText');
-    // Three panels, each in two languages.
-    expect(template()).toHaveLength(6);
-    expect(template()[0]).toMatchObject({
-      severity: 'error',
-      language: 'en',
-      slideId,
-      detail: INSTRUCTIONS.point.en,
-    });
+    // Three panels and their three "Point" buttons (stage AC), each in two languages.
+    expect(template()).toHaveLength(12);
+    expect(template()).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        language: 'en',
+        slideId,
+        detail: INSTRUCTIONS.point.en,
+      }),
+    );
+    expect(template()).toContainEqual(
+      expect.objectContaining({ severity: 'error', language: 'ar', slideId, detail: 'النقطة 1' }),
+    );
 
     // Replacing the English leaves the Arabic one to do; extra text around it doesn't count.
     const panel = toCourseJson(doc).slides[0]?.layers[0];

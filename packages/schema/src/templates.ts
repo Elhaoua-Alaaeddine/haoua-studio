@@ -43,6 +43,22 @@ export const INSTRUCTIONS = {
   },
 } as const satisfies Record<string, Record<Language, string>>;
 
+/**
+ * The templates' own labels, which say nothing until the author replaces them: the reveal's
+ * "Point 1" buttons and the scenario's "Option A" buttons (stage AC: template text left on any
+ * slide or layer is an error at Publish).
+ */
+export const TEMPLATE_LABELS: Record<Language, readonly string[]> = {
+  en: [
+    ...[1, 2, 3, 4, 5, 6].map((n) => `Point ${n}`),
+    ...['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => `Option ${letter}`),
+  ],
+  ar: [
+    ...[1, 2, 3, 4, 5, 6].map((n) => `النقطة ${n}`),
+    ...['أ', 'ب', 'ج', 'د', 'هـ', 'و'].map((letter) => `الخيار ${letter}`),
+  ],
+};
+
 // Neutral: the same panel frames correct and incorrect feedback (decision 28).
 const PANEL: StyleInit = {
   fill: roleColour('background'),

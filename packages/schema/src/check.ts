@@ -17,7 +17,7 @@ import {
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
 import { completionProblem, reachableSlides } from './reach';
-import { INSTRUCTIONS } from './templates';
+import { INSTRUCTIONS, TEMPLATE_LABELS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
 /**
@@ -417,7 +417,10 @@ function layerOf(course: Course, slideId: string | undefined, objectId: string) 
 const TEMPLATE_TEXT = Object.fromEntries(
   LANGUAGES.map((language) => [
     language,
-    new Set(Object.values(INSTRUCTIONS).map((text) => text[language])),
+    new Set([
+      ...Object.values(INSTRUCTIONS).map((text) => text[language]),
+      ...TEMPLATE_LABELS[language],
+    ]),
   ]),
 ) as Record<Language, Set<string>>;
 

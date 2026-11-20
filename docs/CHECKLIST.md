@@ -259,7 +259,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [x] Stage AB: a full dry run with real material, three courses through the app, published and taken as a learner; gaps in `docs/verification/dry-run.md` (19 Nov: two courses by the script importer, one by the AI path; SCORM 2004 and 1.2, 72 learner runs on Moodle 4.5 and 5.3 in three browsers, all completed and passed; 18 gaps, 3 that block a correct course)
 - [x] AC1: the results slide lets learners reach what follows; the check finds unreachable slides and courses that can't be completed (outline-built courses too) (errors for slides nothing reaches and for a course whose reported result slide is missing or unreachable; a warning for slides only the menu reaches; the outline dialog builds on a copy and lists them before building)
 - [x] AC1: scenario outcomes go onto their layers, heard there; the check warns about outcome narration on the base timeline
-- [ ] AC1: template placeholder text on any slide or layer is an error at Publish
+- [x] AC1: template placeholder text on any slide or layer is an error at Publish (the templates' notes were already errors on every layer; their default labels, "Point 1" and "Option A" in both languages, are now too)
 - [ ] AC1: missing Arabic blocks Publish in a bilingual course, each item opening the translation table there; a one-language course setting (decision 59, ADR 0034)
 - [ ] AC2: unconverted recordings marked, warned about, and converted on a PC with Windows' encoders (decision 58)
 - [ ] AC3: make a reveal from a slide's script
