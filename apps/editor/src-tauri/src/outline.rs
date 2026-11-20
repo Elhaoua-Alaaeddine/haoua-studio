@@ -60,8 +60,9 @@ pub fn read(path: &Path) -> Result<String, String> {
             "Haoua Studio can’t read {name} as an outline. Choose the outline’s .json file."
         ));
     }
-    let missing =
-        || format!("Haoua Studio could not open {name}. It may have been moved, renamed or deleted.");
+    let missing = || {
+        format!("Haoua Studio could not open {name}. It may have been moved, renamed or deleted.")
+    };
     let size = fs::metadata(path).map_err(|_| missing())?.len();
     if size > MAX_OUTLINE_BYTES {
         return Err(format!("{name} is too large to be an outline."));
@@ -85,7 +86,11 @@ mod tests {
         let other = dir.path().join("notes.txt");
         fs::write(&other, "{}").unwrap();
         assert!(read(&other).unwrap_err().contains("as an outline"));
-        assert!(read(&dir.path().join("gone.json")).unwrap_err().contains("could not open"));
+        assert!(
+            read(&dir.path().join("gone.json"))
+                .unwrap_err()
+                .contains("could not open")
+        );
         let latin1 = dir.path().join("old.json");
         fs::write(&latin1, [b'{', 0xE9, b'}']).unwrap();
         assert!(read(&latin1).unwrap_err().contains("Unicode"));
