@@ -127,6 +127,11 @@ export interface OutlinePlan {
   misses: OutlineMessage[];
   /** Strings found in another segment than their `source`: used, with a note. */
   notes: OutlineMessage[];
+  /**
+   * Stage AC: what the course would be like once built (courseAfterOutline): slides no learner
+   * could reach, a course the LMS could never complete. Building still works.
+   */
+  course?: OutlineMessage[];
 }
 
 export interface OutlineContext {
@@ -936,9 +941,11 @@ function findText(
 
 /** All the messages, as one block to paste back to the assistant. */
 export function messagesForAssistant(
-  plan: Pick<OutlinePlan, 'problems' | 'misses' | 'notes'>,
+  plan: Pick<OutlinePlan, 'problems' | 'misses' | 'notes' | 'course'>,
 ): string {
-  const lines = [...plan.problems, ...plan.misses].map((message) => `- ${message.text}`);
+  const lines = [...plan.problems, ...plan.misses, ...(plan.course ?? [])].map(
+    (message) => `- ${message.text}`,
+  );
   if (lines.length === 0) return '';
   return [
     'Haoua checked the outline and found these problems. Fix them and send the whole outline again, as one JSON code block. Remember: copy on-screen text from the script word for word, and use only the names in the guide.',

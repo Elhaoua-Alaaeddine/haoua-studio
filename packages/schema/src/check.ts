@@ -16,6 +16,7 @@ import {
   type Slide,
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
+import { completionProblem, reachableSlides } from './reach';
 import { INSTRUCTIONS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
@@ -50,7 +51,15 @@ export type IssueCode =
   | 'duplicateReportingId'
   | 'videoMissing'
   | 'missingCaptions'
-  | 'missingNarrationCaptions';
+  | 'missingNarrationCaptions'
+  /** Stage AC: no learner can get to this slide. */
+  | 'unreachableSlide'
+  /** Stage AC: no result slide reports to the LMS, or it can't be reached. */
+  | 'cannotComplete'
+  /** Stage AC: only the menu leads to this slide; going through the course never does. */
+  | 'onlyThroughMenu'
+  /** Stage AC: a scenario outcome heard on the slide, so it plays before any choice. */
+  | 'outcomeOnSlide';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -94,6 +103,7 @@ export function checkCourse(course: Course): Issue[] {
   // The course background's objects (stage Q), as a slide's.
   if (course.background) issues.push(...objectIssues(BACKGROUND_ID, course.background));
   issues.push(...placeholderIssues(course));
+  issues.push(...reachIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
   if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
@@ -126,9 +136,9 @@ export function checkCourse(course: Course): Issue[] {
   }
 
   const questions = course.slides.filter((slide) => slide.question);
-  if (questions.length > 0 && !course.slides.some((slide) => slide.kind === 'result')) {
-    issues.push({ severity: 'warning', code: 'noResultSlide' });
-  } else if (questions.length > 0) {
+  // A course with questions and no result slide is reported as one that can't be completed
+  // (reachIssues), so noResultSlide is no longer raised.
+  if (questions.length > 0 && course.slides.some((slide) => slide.kind === 'result')) {
     // Stage V: each result slide scores its own questions; one none scores never counts.
     const scored = new Set(
       course.slides
@@ -147,6 +157,33 @@ export function checkCourse(course: Course): Issue[] {
     ...issues.filter((issue) => issue.severity === 'error'),
     ...issues.filter((issue) => issue.severity === 'warning'),
   ];
+}
+
+/**
+ * Slides no learner can get to, and a course the LMS can never record as completed (stage AC).
+ * Both are errors: the course would come out wrong.
+ */
+function reachIssues(course: Course): Issue[] {
+  if (course.slides.length === 0) return [];
+  const reached = reachableSlides(course);
+  const inFlow = reachableSlides(course, { menu: false });
+  const issues: Issue[] = course.slides.flatMap((slide): Issue[] => {
+    if (!reached.has(slide.id))
+      return [{ severity: 'error', code: 'unreachableSlide', slideId: slide.id }];
+    if (!inFlow.has(slide.id))
+      return [{ severity: 'warning', code: 'onlyThroughMenu', slideId: slide.id }];
+    return [];
+  });
+  const problem = completionProblem(course, reached);
+  if (problem) {
+    issues.push({
+      severity: 'error',
+      code: 'cannotComplete',
+      detail: problem.kind,
+      ...(problem.kind === 'resultUnreachable' ? { slideId: problem.slideId } : {}),
+    });
+  }
+  return issues;
 }
 
 /** Pictures, hotspots, icons and illustrations speak to screen readers unless decorative. */

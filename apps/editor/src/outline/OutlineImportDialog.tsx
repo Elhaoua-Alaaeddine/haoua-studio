@@ -3,6 +3,7 @@ import {
   applyOutline,
   type BuiltText,
   changedSlides,
+  courseAfterOutline,
   type Found,
   messagesForAssistant,
   type OutlineMessage,
@@ -58,7 +59,11 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
       });
       return;
     }
-    setStep({ kind: 'checked', plan: planOutline(parsed.outline, await outlineContext(course)) });
+    const plan = planOutline(parsed.outline, await outlineContext(course));
+    // Stage AC: the course as it would be once built, checked on a copy.
+    const after =
+      plan.problems.length === 0 ? courseAfterOutline(course, plan, await outlineAssets(plan)) : [];
+    setStep({ kind: 'checked', plan: { ...plan, course: after } });
   };
 
   const build = async (plan: OutlinePlan) => {
@@ -159,7 +164,9 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
           )}
           {step.kind === 'checked' && (
             <>
-              {(step.plan.problems.length > 0 || step.plan.misses.length > 0) && (
+              {(step.plan.problems.length > 0 ||
+                step.plan.misses.length > 0 ||
+                (step.plan.course?.length ?? 0) > 0) && (
                 <Button
                   variant="outline"
                   className="me-auto"
@@ -238,6 +245,7 @@ function Checked({ plan }: { plan: OutlinePlan }) {
       <Messages title={t('outline.problems')} items={plan.problems} tone="problem" />
       <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
       <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
+      <Messages title={t('outline.courseAfter')} items={plan.course ?? []} tone="miss" />
     </div>
   );
 }

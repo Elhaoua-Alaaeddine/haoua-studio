@@ -143,10 +143,18 @@ describe('the pre-publish check', () => {
     });
   });
 
-  it('warns when questions have no result slide to report them', () => {
+  it('blocks a course with questions and no result slide: the LMS could never complete it', () => {
     const { doc, course } = newTestCourse();
     addQuestionSlide(course, null, 'trueFalse');
-    expect(codes(checkCourse(toCourseJson(doc)))).toContain('warning:noResultSlide');
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        code: 'cannotComplete',
+        detail: 'noReportedResult',
+      }),
+    );
+    expect(codes(issues)).not.toContain('warning:noResultSlide');
   });
 
   it('blocks a script placeholder left in text, titles or answers, in either language', () => {

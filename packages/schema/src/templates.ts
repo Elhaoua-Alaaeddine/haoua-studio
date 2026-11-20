@@ -196,28 +196,41 @@ function addPanelLayer(
   course: CourseDoc,
   slideId: string,
   name: string,
-  text: { en: string; ar: string },
+  text: { en: string; ar: string } | Record<Language, RichText>,
   button: { en: string; ar: string; next?: boolean },
+  size: 'small' | 'large' = 'small',
 ): string {
   const at = scaler(course);
   const layer = course.addLayer(slideId, name);
+  const large = size === 'large';
   course.addObject(slideId, layer, {
     type: 'shape',
     name: 'Panel',
-    rect: at({ x: 240, y: 300, width: 800, height: 320 }),
+    rect: at(
+      large
+        ? { x: 120, y: 110, width: 1040, height: 520 }
+        : { x: 240, y: 300, width: 800, height: 320 },
+    ),
     decorative: true,
     style: PANEL,
   });
   course.addObject(slideId, layer, {
     type: 'text',
     name: 'Text',
-    rect: at({ x: 280, y: 330, width: 720, height: 190 }),
-    content: bilingual(text.en, text.ar),
+    rect: at(
+      large
+        ? { x: 160, y: 140, width: 960, height: 390 }
+        : { x: 280, y: 330, width: 720, height: 190 },
+    ),
+    content:
+      typeof text.en === 'string'
+        ? bilingual(text.en as string, text.ar as string)
+        : (text as Record<Language, RichText>),
   });
   const close = course.addObject(slideId, layer, {
     type: 'button',
     name: button.next ? 'Continue button' : 'Close button',
-    rect: at({ x: 560, y: 540, width: 160, height: 56 }),
+    rect: at({ x: 560, y: large ? 550 : 540, width: 160, height: 56 }),
     content: bilingual(button.en, button.ar),
   });
   course.addTrigger(slideId, layer, {
@@ -393,6 +406,11 @@ export interface ScenarioContent {
   situation?: LocalizedText;
   /** The buttons' labels, one per option. */
   options?: LocalizedText[];
+  /**
+   * Stage AC: what happens after each option, from the script, in its layer instead of the
+   * template's note (a larger panel, as script outcomes run to several lines).
+   */
+  outcomes?: Array<Record<Language, RichText>>;
 }
 
 /**
@@ -436,10 +454,15 @@ export function addScenarioSlide(
         geometryOverrides: { ar: { x: course.stageSize().width - rect.x - rect.width } },
         content: bilingual(option.en, option.ar),
       });
-      const layer = addPanelLayer(course, slideId, name, INSTRUCTIONS.outcome, {
-        en: 'Close',
-        ar: 'إغلاق',
-      });
+      const outcome = content.outcomes?.[index];
+      const layer = addPanelLayer(
+        course,
+        slideId,
+        name,
+        outcome ?? INSTRUCTIONS.outcome,
+        { en: 'Close', ar: 'إغلاق' },
+        outcome ? 'large' : 'small',
+      );
       course.addTrigger(slideId, base, {
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
@@ -607,6 +630,12 @@ export function addResultSlide(course: CourseDoc, afterId: string | null): strin
     course.addTrigger(slideId, base, {
       event: { type: 'click', target: { kind: 'object', objectId: review } },
       actions: [{ type: 'reviewQuiz' }],
+    });
+    // Next goes on to whatever follows, such as a thank-you slide (stage AC: without it the
+    // slide after the results could only be reached from the menu).
+    course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'player', button: 'next' } },
+      actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
     });
     course.setResultLayers(slideId, { passedLayerId: passed, failedLayerId: failed });
     return slideId;

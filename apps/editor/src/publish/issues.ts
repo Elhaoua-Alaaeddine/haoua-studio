@@ -132,6 +132,19 @@ export function describeIssue(
       };
     case 'noResultSlide':
       return { text: t('check.noResultSlide'), fix: null };
+    case 'outcomeOnSlide':
+      return {
+        text: t('check.outcomeOnSlide', { ...values, code: issue.detail ?? '' }),
+        fix: at(),
+      };
+    case 'onlyThroughMenu':
+      return { text: t('check.onlyThroughMenu', values), fix: at() };
+    case 'unreachableSlide':
+      return { text: t('check.unreachableSlide', values), fix: at() };
+    case 'cannotComplete':
+      return issue.detail === 'resultUnreachable'
+        ? { text: t('check.cannotCompleteUnreachable', values), fix: at() }
+        : { text: t('check.cannotCompleteNoResult'), fix: null };
     case 'questionNotScored':
       return { text: t('check.questionNotScored', values), fix: at({ quizTab: true }) };
     case 'missingInOneLanguage': {

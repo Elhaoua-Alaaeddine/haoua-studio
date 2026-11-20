@@ -7,6 +7,7 @@ import { readContent } from '../read';
 import { addQuestionSlide, addResultSlide } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
+import { courseAfterOutline } from './after';
 import { applyOutline, type OutlineAssets } from './build';
 import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
@@ -627,6 +628,33 @@ describe('building from an outline', () => {
       reported: true,
       review: true,
     });
+  });
+
+  it('says, before building, that a slide would be stranded and the course never completed', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    course.updateSettings({ player: { restrictedNavigation: true } });
+    const after = course.addSlide({ title: { en: 'After', ar: 'بعد' } });
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      navigation: { hide: ['next'] },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    const before = JSON.stringify(toCourseJson(doc));
+    const messages = courseAfterOutline(course, plan, assets);
+    // Checked on a copy: the course itself hasn't changed.
+    expect(JSON.stringify(toCourseJson(doc))).toBe(before);
+    const index = toCourseJson(doc).slides.findIndex((s) => s.id === after) + 1;
+    expect(messages).toContainEqual({
+      slide: index,
+      text: expect.stringMatching(/no learner could reach it/),
+    });
+    expect(messages).toContainEqual({ text: expect.stringMatching(/no result slide/) });
+    expect(messagesForAssistant({ ...plan, course: messages })).toMatch(
+      /no learner could reach it/,
+    );
   });
 
   it('sets a slide’s navigation, exports it, and keeps it when an outline leaves it out', () => {
