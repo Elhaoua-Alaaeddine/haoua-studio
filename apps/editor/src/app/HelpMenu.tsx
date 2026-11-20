@@ -154,7 +154,7 @@ export function HelpMenu({ platform }: { platform: Platform }) {
       </DropdownMenu>
       {message && (
         <Dialog open onOpenChange={(open) => !open && !installing && setMessage(null)}>
-          <DialogContent className="max-w-lg" data-help-message="">
+          <DialogContent className="sm:max-w-lg" data-help-message="">
             {message.kind === 'update' ? (
               <>
                 <DialogHeader>

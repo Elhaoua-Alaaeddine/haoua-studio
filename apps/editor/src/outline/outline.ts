@@ -36,7 +36,7 @@ export async function outlineAssets(plan: OutlinePlan): Promise<OutlineAssets> {
     glyph: (name) => glyphs.get(name) ?? null,
     illustration: (id) => {
       const entry = ILLUSTRATIONS.find((candidate) => candidate.id === id);
-      return entry ? illustrationContent(entry) : null;
+      return entry ? { ...illustrationContent(entry), name: t(entry.title) } : null;
     },
   };
 }

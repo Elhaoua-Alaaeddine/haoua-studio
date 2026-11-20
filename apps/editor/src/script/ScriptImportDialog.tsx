@@ -145,13 +145,30 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
 
   const counts = (plan: ScriptPlan) => {
     const of = (kind: string) => plan.slides.filter((slide) => slide.kind === kind).length;
+    type Counted = 'slides' | 'content' | 'questions' | 'scenarios' | 'results' | 'parts';
+    const count = (what: Counted, n: number) =>
+      t(`import.count.${what}.${n === 1 ? 'one' : 'other'}` as const, { count: n });
+    const kinds = (
+      [
+        ['content', of('content')],
+        ['questions', of('question')],
+        ['scenarios', of('scenario')],
+        ['results', of('result')],
+      ] as const
+    )
+      .filter(([, n]) => n > 0)
+      .map(([what, n]) => count(what, n));
+    const listed =
+      kinds.length > 1
+        ? `${kinds.slice(0, -1).join(', ')} ${t('import.and')} ${kinds.at(-1)}`
+        : (kinds[0] ?? '');
     return t('import.summary', {
-      slides: plan.slides.length,
-      content: of('content'),
-      questions: of('question'),
-      scenarios: of('scenario'),
-      results: of('result'),
-      parts: plan.slides.reduce((sum, slide) => sum + slide.segments.length, 0),
+      slides: count('slides', plan.slides.length),
+      kinds: listed,
+      parts: count(
+        'parts',
+        plan.slides.reduce((sum, slide) => sum + slide.segments.length, 0),
+      ),
     });
   };
 
@@ -191,7 +208,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {t(step.kind === 'report' ? 'import.reportTitle' : 'import.title')}

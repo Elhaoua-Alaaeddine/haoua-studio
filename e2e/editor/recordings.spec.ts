@@ -136,8 +136,8 @@ test('a folder of recordings: what matched, what didn’t, then the text follows
 
   // English: two clips one after the other; the box starts with the first.
   await expect(timeline(page)).toContainText('Voiceover (English)');
-  const first = timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' });
-  const second = timeline(page).getByRole('slider', { name: 'Recording “S02_02_en.wav”' });
+  const first = timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.m4a”' });
+  const second = timeline(page).getByRole('slider', { name: 'Recording “S02_02_en.m4a”' });
   await expect(first).toHaveAttribute('aria-valuetext', 'From 0.0 s to 2.0 s');
   await expect(second).toHaveAttribute('aria-valuetext', 'From 2.0 s to 3.5 s');
   const box = timeline(page).getByRole('slider', { name: 'When “Text S02_01” shows' });
@@ -160,7 +160,7 @@ test('a folder of recordings: what matched, what didn’t, then the text follows
   await page.getByRole('button', { name: 'Edit in Arabic' }).click();
   await expect(timeline(page)).toContainText('Voiceover (Arabic)');
   await expect(
-    timeline(page).getByRole('slider', { name: 'Recording “S02_ar.wav”' }),
+    timeline(page).getByRole('slider', { name: 'Recording “S02_ar.m4a”' }),
   ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 5.0 s');
   const mark = timeline(page).getByRole('slider', { name: 'Where S02_02 starts' });
   const before = Number(await mark.getAttribute('aria-valuenow'));
@@ -183,7 +183,7 @@ test('a recording comes off the slide with Delete, and undo brings it back', asy
   await dialog.getByRole('button', { name: 'Import 1' }).click();
   await expect(dialog).toContainText('segments still have no recording in one language');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
-  const clip = timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' });
+  const clip = timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.m4a”' });
   await clip.focus();
   await page.keyboard.press('Delete');
   await expect(clip).toHaveCount(0);
@@ -214,10 +214,10 @@ test('a revealed layer has its own narration, which plays on its timeline', asyn
   // The layer's timeline starts when it opens: its recording is at 0 there.
   await expect(timeline(page).getByRole('heading')).toHaveText('Timeline of the layer “Lock it”');
   await expect(
-    timeline(page).getByRole('slider', { name: 'Recording “S02_02_en.wav”' }),
+    timeline(page).getByRole('slider', { name: 'Recording “S02_02_en.m4a”' }),
   ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 1.5 s');
   await expect(
-    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' }),
+    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.m4a”' }),
   ).toHaveCount(0);
   // The slide's own timeline has the first.
   await page
@@ -226,7 +226,7 @@ test('a revealed layer has its own narration, which plays on its timeline', asyn
     .last()
     .click();
   await expect(
-    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.wav”' }),
+    timeline(page).getByRole('slider', { name: 'Recording “S02_01_en.m4a”' }),
   ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 2.0 s');
 });
 

@@ -155,7 +155,7 @@ export function ClientProfilesDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-5xl grid-rows-[auto_auto_minmax(0,1fr)]">
+      <DialogContent className="max-h-[90vh] grid-rows-[auto_auto_minmax(0,1fr)] sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t('profiles.title')}</DialogTitle>
           <DialogDescription>{t('profiles.help')}</DialogDescription>
@@ -178,7 +178,8 @@ export function ClientProfilesDialog({
               <Button
                 key={listed.path}
                 variant={draft?.path === listed.path ? 'secondary' : 'ghost'}
-                className="justify-start"
+                // Long names wrap rather than scroll the list sideways (stage AC).
+                className="h-auto min-h-9 justify-start whitespace-normal py-1.5 text-start"
                 onClick={() => setDraft(draftFrom(listed))}
               >
                 {listed.profile.name || fileName(listed.path, true)}

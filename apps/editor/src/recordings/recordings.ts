@@ -133,7 +133,8 @@ export async function importRecordings(
         durationMs,
         ...(encodersMissing ? { unconverted: true } : {}),
       });
-      ready.push({ ...recording, asset: asset.key, durationMs });
+      // Named as it is in the course: the converted file's name (M4A), not the studio's.
+      ready.push({ ...recording, name: asset.name, asset: asset.key, durationMs });
     } catch (error) {
       if (error instanceof MediaCancelled) {
         cancelled = true;

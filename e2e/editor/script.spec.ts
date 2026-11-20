@@ -114,7 +114,7 @@ test('a new project from a Word script: what it adds first, then a report with G
   // Nothing changes until Import.
   await expect(importDialog(page)).toContainText('From Passwords script.docx');
   await expect(importDialog(page)).toContainText(
-    '4 slides: 2 content, 1 questions, 0 scenarios and 1 results.',
+    '4 slides: 2 content, 1 question and 1 results slide. 8 parts of script.',
   );
   await expect(importDialog(page)).toContainText('Pass mark: 70%.');
   await expect(importDialog(page)).toContainText('Needs your attention (2)');

@@ -59,7 +59,7 @@ export function PasteReportDialog() {
   });
   return (
     <Dialog open onOpenChange={(open) => !open && setOutcome(null)}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" data-paste-report="">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-paste-report="">
         <DialogHeader>
           <DialogTitle>{t('paste.title')}</DialogTitle>
           <DialogDescription>

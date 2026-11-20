@@ -41,7 +41,7 @@ export function PairingDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto]">
+      <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{t('pairing.title')}</DialogTitle>
           <DialogDescription>{t('pairing.help')}</DialogDescription>

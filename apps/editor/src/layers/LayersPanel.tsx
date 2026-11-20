@@ -159,10 +159,11 @@ export function LayersPanel() {
         >
           <Trash2Icon aria-hidden="true" />
         </Button>
-        {slide.layers.length === 0 && (
-          <p className="ms-2 text-muted-foreground text-xs">{t('layers.empty')}</p>
-        )}
       </div>
+      {/* Under the header, where it has room (stage AC: beside the buttons it was squeezed). */}
+      {slide.layers.length === 0 && (
+        <p className="px-3 py-2 text-muted-foreground text-xs">{t('layers.empty')}</p>
+      )}
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}
@@ -309,6 +310,9 @@ function LayerRow({ layer, base, picked, renaming, onPick, onRename }: LayerRowP
       <div className="flex items-center gap-2 px-2 py-0.5">
         <Input
           autoFocus
+          // Typing replaces the name (stage AC: a new layer's "Layer 1" stayed and the typed
+          // name was added to it).
+          onFocus={(event) => event.currentTarget.select()}
           aria-label={t('layers.renameField')}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}

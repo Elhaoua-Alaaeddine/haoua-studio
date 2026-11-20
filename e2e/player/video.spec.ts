@@ -137,27 +137,43 @@ test('plays with the slide, and the bar’s pause and seekbar work it', async ({
   page,
   browserName,
 }) => {
-  await withVideo(page);
+  // Nothing here races the clock (CI, 19 Nov: on a slow runner the 3 s clip had played to its
+  // end before Pause was pressed): the video starts 20 s into a 30 s slide, the test pauses at
+  // once and moves to the video's start, and only Play sets it going.
+  await withVideo(
+    page,
+    (video) => {
+      video.timeline = { startMs: 20_000, endMs: null };
+    },
+    (course) => {
+      (course.slides[1] as { durationMs: number }).durationMs = 30_000;
+    },
+  );
   await open(page);
-  await expect.poll(async () => (await state(page)).at).toBeGreaterThan(0.3);
-  expect((await state(page)).width).toBe(160);
+  await bar(page).getByRole('button', { name: 'Pause' }).click();
+  const play = bar(page).getByRole('button', { name: 'Play' });
+  await expect(play).toBeVisible();
+  const seekbar = page.getByRole('slider', { name: 'Position in the slide' });
+  await seekbar.fill('20000');
   await expect(video(page)).toHaveAttribute('aria-label', 'A bar moves across the screen');
   await expect(video(page)).not.toHaveAttribute('controls', '');
-
-  await bar(page).getByRole('button', { name: 'Pause' }).click();
-  await expect.poll(async () => (await state(page)).paused).toBe(true);
-  const held = (await state(page)).at;
+  await expect.poll(async () => (await state(page)).width).toBe(160);
+  expect((await state(page)).paused).toBe(true);
+  // Held: it doesn't move while paused.
+  const start = (await state(page)).at;
   await page.waitForTimeout(700);
-  expect((await state(page)).at).toBe(held);
+  expect((await state(page)).at).toBe(start);
 
-  // The seekbar moves it while paused, and Play carries on from there. (Chromium only: the
-  // generated clip has no length in its header, which Firefox needs to move through it.)
+  // The seekbar moves it while paused. (Chromium only: the generated clip has no length in its
+  // header, which Firefox needs to move through it.)
   if (browserName === 'chromium') {
-    await page.getByRole('slider', { name: 'Position in the slide' }).fill('2000');
+    await seekbar.fill('22000');
     await expect.poll(async () => (await state(page)).at).toBeCloseTo(2, 1);
     expect((await state(page)).paused).toBe(true);
   }
-  await bar(page).getByRole('button', { name: 'Play' }).click();
+  const held = (await state(page)).at;
+  // Play carries on from there, with the slide.
+  await play.click();
   await expect.poll(async () => (await state(page)).at).toBeGreaterThan(held);
   expect(describe(await axe(page))).toEqual([]);
 });

@@ -32,9 +32,12 @@ import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText, PlannedRules
  */
 export interface OutlineAssets {
   glyph(name: string): IconGlyph | null;
-  illustration(
-    id: string,
-  ): { illustration: IllustrationObject['illustration']; parts: IllustrationPart[] } | null;
+  illustration(id: string): {
+    illustration: IllustrationObject['illustration'];
+    parts: IllustrationPart[];
+    /** Its name as the editor shows it (stage AC: not its key). */
+    name?: string;
+  } | null;
 }
 
 export interface BuiltText {
@@ -422,11 +425,12 @@ function buildSlide(
   const pictureSlot = layout === 'pictureAndText' ? 'picture' : 'illustration';
   const pictureRect = at(pictureSlot);
   if (outline.illustration && pictureRect) {
-    const content = assets.illustration(outline.illustration);
-    if (content) {
+    const found = assets.illustration(outline.illustration);
+    if (found) {
+      const { name, ...content } = found;
       const id = course.addObject(slideId, base, {
         type: 'illustration',
-        name: outline.illustration,
+        name: name ?? outline.illustration,
         rect: pictureRect,
         geometryOverrides: mirrored(course, pictureRect),
         decorative: true,

@@ -115,7 +115,7 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-5xl grid-rows-[auto_minmax(0,1fr)_auto]">
+      <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>{t(report ? 'applyProfile.reportTitle' : 'applyProfile.title')}</DialogTitle>
           <DialogDescription>
