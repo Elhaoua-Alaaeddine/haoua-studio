@@ -111,8 +111,12 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 
   // Preview still works with the Arabic missing.
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(page.getByRole('dialog', { name: /Preview/ })).toBeVisible();
+  const preview = page.getByRole('dialog', { name: 'Preview' });
+  const player = page.frameLocator('iframe[title="Course preview"]');
+  await expect(player.locator('.haoua-stage')).toBeVisible();
+  await player.locator('.haoua-stage button').first().focus();
   await page.keyboard.press('Escape');
+  await expect(preview).toBeHidden();
 
   // Set to English only, the course isn't asked for Arabic, and the language controls go.
   await page.getByRole('button', { name: 'Course settings' }).click();
