@@ -56,8 +56,6 @@ import { withProgress } from '../lib/progress';
 import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { overflowOf } from '../text/overflow';
-import { TextEditor } from '../text/TextEditor';
-import { TextToolbar } from '../text/TextToolbar';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
 import { CropOverlay } from './CropOverlay';
 import {
@@ -81,6 +79,25 @@ import { PathOverlay } from './PathOverlay';
 import { cropTo, fullPicture } from './pictures';
 import { StageMenu } from './StageMenu';
 
+/**
+ * The text editor (TipTap and ProseMirror, a third of the editor's code) is its own chunk, so
+ * opening a project doesn't wait for it (stage AC: first launch had 20 ms to spare); it is
+ * fetched right after the editor's first frame.
+ */
+type TextModules = {
+  TextEditor: typeof import('../text/TextEditor').TextEditor;
+  TextToolbar: typeof import('../text/TextToolbar').TextToolbar;
+};
+let textModules: TextModules | null = null;
+/** Loads the text editor's chunk once; afterwards it mounts in the same render as before. */
+function loadTextModules(): Promise<TextModules> {
+  return Promise.all([import('../text/TextEditor'), import('../text/TextToolbar')]).then(
+    ([editor, toolbar]) => {
+      textModules = { TextEditor: editor.TextEditor, TextToolbar: toolbar.TextToolbar };
+      return textModules;
+    },
+  );
+}
 /** Snapping reaches this far, in screen pixels, whatever the zoom. */
 const SNAP_PX = 6;
 const MARGIN = 32;
@@ -122,6 +139,18 @@ function hasText(object: CourseObject | undefined): object is TextObject {
  */
 export function Stage() {
   const editor = useEditor();
+  // Fetched as soon as the editor's first frame is painted: after start-up is measured, and
+  // before an author can click Text box and type (keys typed before it loads would be lost).
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      if (!textModules) timer = setTimeout(() => void loadTextModules().then(setText), 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
   const {
     current,
     slideId,
@@ -150,6 +179,11 @@ export function Stage() {
   const [guides, setGuides] = useState<Guide[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [textEditor, setTextEditor] = useState<TextEditorInstance | null>(null);
+  const [text, setText] = useState(textModules);
+  // Editing before the chunk has come (the first moments after opening): it loads now.
+  useEffect(() => {
+    if (editing && !text) void loadTextModules().then(setText);
+  }, [editing, text]);
   const [cropping, setCropping] = useState<string | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const instructions = useId();
@@ -287,24 +321,37 @@ export function Stage() {
     }
     viewRef.current = view;
     host.current.replaceChildren(view.element);
-    // Text that doesn't fit its box in this language is outlined (stage AC); Properties says
-    // what to do about it.
-    for (const layer of [slide.base, ...slide.layers]) {
-      for (const object of layer.objects) {
-        if (object.type !== 'text' && object.type !== 'shape' && object.type !== 'button') continue;
-        const element = view.objects.get(object.id);
-        if (element && !element.hidden && overflowOf(element) > 0) {
-          element.style.outline = '2px dashed #dc2626';
-          element.style.outlineOffset = '2px';
-          element.dataset.overflow = 'true';
-        }
-      }
-    }
     // Each panel as far scrolled as the author left it.
     for (const [id, scroll] of Object.entries(panelScroll)) {
       const element = view.objects.get(id);
       if (element) element.scrollTop = scroll;
     }
+    // Text that doesn't fit its box in this language is outlined (stage AC); Properties says
+    // what to do about it. Measured after the slide is painted: measuring forces a layout,
+    // which right after drawing cost a fifth of a second when a project opened.
+    const markOverflow = () => {
+      for (const layer of [slide.base, ...slide.layers]) {
+        for (const object of layer.objects) {
+          if (object.type !== 'text' && object.type !== 'shape' && object.type !== 'button') {
+            continue;
+          }
+          const element = view.objects.get(object.id);
+          if (element && !element.hidden && overflowOf(element) > 0) {
+            element.style.outline = '2px dashed #dc2626';
+            element.style.outlineOffset = '2px';
+            element.dataset.overflow = 'true';
+          }
+        }
+      }
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(markOverflow, 0);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [drawing, assetUrl, editing, cropping, layerId, timing, statePreview, panelScroll]);
 
   // On the timeline's playhead (stage L), the edited layer shows as learners see it then:
@@ -346,33 +393,31 @@ export function Stage() {
     }
   }, [cropping, croppedItem, selection]);
 
-  // Pictures dropped from Explorer land where they were dropped, or mid-stage.
-  useEffect(
-    () =>
-      platform.onFilesDropped(async (paths, at) => {
-        if (!slide) return;
-        const rect = host.current?.getBoundingClientRect();
-        const inside =
-          rect &&
-          at.x >= rect.left &&
-          at.x <= rect.right &&
-          at.y >= rect.top &&
-          at.y <= rect.bottom;
-        const point =
-          inside && rect
-            ? { x: (at.x - rect.left) / scale, y: (at.y - rect.top) / scale }
-            : undefined;
-        const { added, problems } = await withProgress(
-          notify,
-          t('pictures.adding'),
-          () => insertFiles({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
-          () => t('pictures.added'),
-        );
-        if (added.length) select(added);
-        if (problems.length) notify(problems.join(' '), 'problem');
-      }),
-    [platform, slide, layerId, scale, course, stage, select, notify],
-  );
+  // Pictures dropped from Explorer land where they were dropped, or mid-stage. The handler is
+  // read through a ref, so the window's drop listeners (four apiece) are set once, not again
+  // on every change of slide, layer or zoom (stage AC: opening a project set them three times).
+  const onDropped = useRef<(paths: string[], at: { x: number; y: number }) => void>(() => {});
+  useEffect(() => platform.onFilesDropped((paths, at) => onDropped.current(paths, at)), [platform]);
+  useEffect(() => {
+    onDropped.current = async (paths, at) => {
+      if (!slide) return;
+      const rect = host.current?.getBoundingClientRect();
+      const inside =
+        rect && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom;
+      const point =
+        inside && rect
+          ? { x: (at.x - rect.left) / scale, y: (at.y - rect.top) / scale }
+          : undefined;
+      const { added, problems } = await withProgress(
+        notify,
+        t('pictures.adding'),
+        () => insertFiles({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
+        () => t('pictures.added'),
+      );
+      if (added.length) select(added);
+      if (problems.length) notify(problems.join(' '), 'problem');
+    };
+  });
 
   // A script segment dropped on the stage (stage K): onto a text box it becomes that box's
   // next point; anywhere else, a new text box where it was dropped.
@@ -785,8 +830,8 @@ export function Stage() {
       {!editing && (
         <StageToolbar cropping={cropping} onCrop={setCropping} onTextAdded={startEditing} />
       )}
-      {textEditor && editingItem && hasText(editingItem.object) && slide && (
-        <TextToolbar
+      {text && textEditor && editingItem && hasText(editingItem.object) && slide && (
+        <text.TextToolbar
           editor={textEditor}
           boxDirection={editingItem.object.textDirection[language] ?? null}
           courseDirection={current.settings.textDirection[language]}
@@ -986,22 +1031,24 @@ export function Stage() {
                   const fragment = fragmentOf(editingItem.object.id);
                   const object = editingItem.object;
                   return fragment ? (
-                    <TextEditor
-                      key={`${object.id}-${language}`}
-                      fragment={fragment}
-                      box={editingItem.rect}
-                      scale={scale}
-                      style={object.style}
-                      font={current.settings.fonts[language]}
-                      language={language}
-                      dir={
-                        object.textDirection[language] ?? current.settings.textDirection[language]
-                      }
-                      variableLabel={(id) => variableLabel(current, id, editor.details)}
-                      undo={undo}
-                      onExit={stopEditing}
-                      onReady={setTextEditor}
-                    />
+                    text ? (
+                      <text.TextEditor
+                        key={`${object.id}-${language}`}
+                        fragment={fragment}
+                        box={editingItem.rect}
+                        scale={scale}
+                        style={object.style}
+                        font={current.settings.fonts[language]}
+                        language={language}
+                        dir={
+                          object.textDirection[language] ?? current.settings.textDirection[language]
+                        }
+                        variableLabel={(id) => variableLabel(current, id, editor.details)}
+                        undo={undo}
+                        onExit={stopEditing}
+                        onReady={setTextEditor}
+                      />
+                    ) : null
                   ) : null;
                 })()}
             </div>

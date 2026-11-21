@@ -29,6 +29,9 @@ export function command(editor: Page, name: string, args: Record<string, unknown
   );
 }
 
+/** Start-up has been waited for once in this run. */
+let settled = false;
+
 export async function editorWindow(browser: Browser): Promise<Page> {
   const find = () =>
     browser
@@ -38,5 +41,24 @@ export async function editorWindow(browser: Browser): Promise<Page> {
   await expect.poll(() => find()?.url() ?? '', { timeout: 60_000 }).toContain('localhost:1420');
   const page = find();
   if (!page) throw new Error('The editor window was not found.');
+  // On a fresh profile the app opens the sample by itself at start-up. Commands that create or
+  // open a project while it does would switch the project under it and leave the sample
+  // half-made, so the first test waits until start-up has settled: the sample's slides are
+  // there, or home is waiting with its buttons enabled (stage AC: a faster start-up met this
+  // race). Plain selectors, so a dialog a later test leaves open doesn't hide them.
+  if (!settled) {
+    await page.waitForFunction(
+      () =>
+        document.querySelector(
+          '[role="listbox"][aria-label="Slides in course order"] [role="option"]',
+        ) ||
+        [...document.querySelectorAll('button')].some(
+          (button) => button.textContent?.trim() === 'New project…' && !button.disabled,
+        ),
+      undefined,
+      { timeout: 60_000 },
+    );
+    settled = true;
+  }
   return page;
 }

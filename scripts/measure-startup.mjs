@@ -55,15 +55,23 @@ async function launch(label, ready) {
   }
 }
 
+/**
+ * Waits, frame by frame, until `selector` matches. A plain selector, not a role query: a role
+ * query works out the accessibility tree of the whole page on each try, on the page's own
+ * busy thread, and added about 0.3 s to the editor's first launch (stage AC).
+ */
+const shown = (page, selector) =>
+  page.waitForFunction((css) => document.querySelector(css), selector, {
+    polling: 'raf',
+    timeout: 60_000,
+  });
+
+// The home screen is small, so its role query is cheap.
 const results = [];
 try {
   results.push(
     await launch('First launch (builds and opens the sample)', (page) =>
-      page
-        .getByRole('listbox', { name: 'Slides in course order' })
-        .getByRole('option')
-        .first()
-        .waitFor({ timeout: 60_000 }),
+      shown(page, '[role="listbox"][aria-label="Slides in course order"] [role="option"]'),
     ),
   );
   results.push(

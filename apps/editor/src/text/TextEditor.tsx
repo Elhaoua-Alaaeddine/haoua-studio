@@ -1,6 +1,7 @@
 import type { BoxStyle, Language, TextDirection } from '@haoua/course-format';
 import { fontStack } from '@haoua/player/render';
 import { type Editor, EditorContent, useEditor } from '@tiptap/react';
+import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { useEffect } from 'react';
 import type * as Y from 'yjs';
 import { t } from '../i18n';
@@ -37,6 +38,9 @@ interface TextEditorProps {
  */
 export function TextEditor(props: TextEditorProps) {
   const { box, scale, style, onReady } = props;
+  // Typing joins the project's history, so it can be undone after leaving the box. Set here,
+  // not when the project opens, so the text editor loads only when a box is first edited.
+  props.undo.addTrackedOrigin(ySyncPluginKey);
   const attributes = {
     class: 'haoua-text-content haoua-editing outline-none',
     dir: props.dir,
