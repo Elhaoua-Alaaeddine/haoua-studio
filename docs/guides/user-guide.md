@@ -154,6 +154,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
 - **Client profiles** hold a client's colours, logos, fonts, LMS standard and company details. To use one:
   - **Project › Apply client profile…** rebrands the course, with a preview first and a report after;
   - **Project › Make a copy for a client…** makes a new project for that client and leaves the original as it is.
+  - Profiles are `.haouakit` files in the **Client profiles** folder: `Documents\Haoua Studio\Client profiles`, or a shared folder (OneDrive or SharePoint) chosen in the Client profiles dialog. A folder still called "Brand kits" from an earlier version is renamed for you the first time it is opened.
 - **Company details** (header › Variables › Company details) are values like the client's name or the IT support email. Insert one into text like a variable, or write `{ClientName}` in a title or an answer, and each client's copy fills it in.
 
 ## 12. Working with an AI assistant

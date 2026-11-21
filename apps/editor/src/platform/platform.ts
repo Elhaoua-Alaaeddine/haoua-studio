@@ -51,6 +51,11 @@ export interface PublishRequest {
 }
 
 /** The client profiles in a folder (stage J2); files that couldn't be read, by name. */
+export interface ProfilesFolder {
+  folder: string;
+  change: 'renamed' | 'kept' | 'followed' | null;
+}
+
 export interface ProfileListing {
   kits: Array<{ path: string; kit: unknown }>;
   problems: string[];
@@ -214,6 +219,12 @@ export interface Platform {
   /** Saves the Word template for scripts (.dotx); returns where. */
   saveScriptTemplate(path: string): Promise<string>;
   /** The client profiles in `folder` (stage J2, ADR 0015). */
+  /**
+   * The profiles folder to use for `folder`, moving from "Brand kits" to "Client profiles"
+   * (ADR 0035): `renamed`, `kept` (couldn't be renamed, read where it is) or `followed`
+   * (someone else renamed the folder this computer remembered).
+   */
+  clientProfilesFolder(folder: string): Promise<ProfilesFolder>;
   listProfiles(folder: string): Promise<ProfileListing>;
   /** Saves a client profile; returns its path. */
   saveProfile(request: SaveProfileRequest): Promise<string>;

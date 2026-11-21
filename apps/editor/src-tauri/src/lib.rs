@@ -70,6 +70,7 @@ pub fn run() {
             translation::import_translation_table,
             script::read_script,
             script::save_script_template,
+            profiles::client_profiles_folder,
             profiles::list_client_profiles,
             profiles::save_client_profile,
             profiles::client_profile_logo,

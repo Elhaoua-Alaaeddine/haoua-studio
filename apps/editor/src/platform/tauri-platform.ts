@@ -27,6 +27,7 @@ import {
   type MediaRequest,
   type Platform,
   type ProfileListing,
+  type ProfilesFolder,
   type ProjectInfo,
   type Published,
   type PublishRequest,
@@ -71,6 +72,10 @@ export class TauriPlatform implements Platform {
         },
       }),
     );
+  }
+
+  clientProfilesFolder(folder: string): Promise<ProfilesFolder> {
+    return invoke<ProfilesFolder>('client_profiles_folder', { folder });
   }
 
   listProfiles(folder: string): Promise<ProfileListing> {

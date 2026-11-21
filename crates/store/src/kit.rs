@@ -1,4 +1,4 @@
-//! Client profiles (brand kits, stage J2, ADR 0015): `<Name>.haouakit` files, one per client,
+//! Client profiles (stage J2, ADR 0035): `<Name>.haouakit` files, one per client,
 //! in a shared folder (OneDrive or SharePoint works). A kit is a zip of `kit.json` and its
 //! logos under `logos/`. What `kit.json` means is the editor's business; this module lists
 //! kits, saves one, and reads or imports its logos. Only `logos/<file>` entries are read.
@@ -17,6 +17,9 @@ use crate::error::{Result, StoreError};
 use crate::fs_util::{TEMP_EXTENSION, is_valid_file_name};
 
 pub const KIT_EXTENSION: &str = "haouakit";
+/// The shared folder's name (ADR 0035); it was "Brand kits" before 21 Nov 2026.
+pub const PROFILES_FOLDER: &str = "Client profiles";
+pub const OLD_PROFILES_FOLDER: &str = "Brand kits";
 const KIT_JSON: &str = "kit.json";
 const LOGOS_DIR: &str = "logos";
 /// A kit's logos are pictures; the largest real logo is far smaller.
@@ -268,15 +271,119 @@ pub fn import_kit_logos(root: &Path, path: &Path) -> Result<Vec<KitLogo>> {
     Ok(imported)
 }
 
+/// Where the profiles are, and what changed to find them there.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfilesFolder {
+    pub folder: String,
+    /// `renamed`: the "Brand kits" folder was renamed "Client profiles". `kept`: it couldn't
+    /// be (open in another program, or a synced folder that refused), so it is read where it
+    /// is. `followed`: this computer remembered "Brand kits", which someone else renamed.
+    pub change: Option<&'static str>,
+}
+
+/// The profiles folder for `folder` (the one this computer remembers, or the default under
+/// the projects folder), moving from the old name "Brand kits" to "Client profiles" (ADR
+/// 0035). A folder with any other name is used as it is.
+pub fn profiles_folder(folder: &Path) -> ProfilesFolder {
+    let named = |path: &Path| ProfilesFolder {
+        folder: path.display().to_string(),
+        change: None,
+    };
+    let (Some(name), Some(parent)) = (folder.file_name(), folder.parent()) else {
+        return named(folder);
+    };
+    let remembered_old = name == OLD_PROFILES_FOLDER;
+    if !remembered_old && name != PROFILES_FOLDER {
+        return named(folder);
+    }
+    let new = parent.join(PROFILES_FOLDER);
+    let old = parent.join(OLD_PROFILES_FOLDER);
+    if new.is_dir() {
+        return ProfilesFolder {
+            change: remembered_old.then_some("followed"),
+            ..named(&new)
+        };
+    }
+    if old.is_dir() {
+        return match fs::rename(&old, &new) {
+            Ok(()) => ProfilesFolder {
+                change: Some("renamed"),
+                ..named(&new)
+            },
+            Err(_) => ProfilesFolder {
+                change: Some("kept"),
+                ..named(&old)
+            },
+        };
+    }
+    named(&new)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
 
     #[test]
+    fn moves_the_brand_kits_folder_to_client_profiles() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join(OLD_PROFILES_FOLDER);
+        let new = dir.path().join(PROFILES_FOLDER);
+        // Nothing yet: the new name, nothing to say.
+        assert_eq!(
+            profiles_folder(&new),
+            ProfilesFolder {
+                folder: new.display().to_string(),
+                change: None
+            }
+        );
+        // An old folder is renamed, with its profiles.
+        fs::create_dir(&old).unwrap();
+        fs::write(old.join("Contoso.haouakit"), b"kit").unwrap();
+        let moved = profiles_folder(&new);
+        assert_eq!(moved.change, Some("renamed"));
+        assert!(new.join("Contoso.haouakit").is_file());
+        assert!(!old.exists());
+        // Next time there is nothing to say.
+        assert_eq!(profiles_folder(&new).change, None);
+        // A computer that remembered the old name follows the rename.
+        let followed = profiles_folder(&old);
+        assert_eq!(
+            followed,
+            ProfilesFolder {
+                folder: new.display().to_string(),
+                change: Some("followed")
+            }
+        );
+        // Any other folder is used as it is.
+        let other = dir.path().join("Clients");
+        assert_eq!(profiles_folder(&other).folder, other.display().to_string());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn keeps_reading_brand_kits_when_it_cant_be_renamed() {
+        let dir = tempfile::tempdir().unwrap();
+        let old = dir.path().join(OLD_PROFILES_FOLDER);
+        fs::create_dir(&old).unwrap();
+        // A file held open inside it stops Windows from renaming the folder.
+        let held = File::create(old.join("Contoso.haouakit")).unwrap();
+        let found = profiles_folder(&dir.path().join(PROFILES_FOLDER));
+        assert_eq!(
+            found,
+            ProfilesFolder {
+                folder: old.display().to_string(),
+                change: Some("kept")
+            }
+        );
+        drop(held);
+    }
+
+    #[test]
     fn saves_lists_and_replaces_kits_with_their_logos() {
         let dir = tempfile::tempdir().unwrap();
-        let folder = dir.path().join("Brand kits");
+        let folder = dir.path().join(PROFILES_FOLDER);
         let logo = dir.path().join("logo.svg");
         fs::write(&logo, "<svg/>").unwrap();
         let kit = json!({"formatVersion": 1, "name": "Contoso", "clientName": "Contoso"});

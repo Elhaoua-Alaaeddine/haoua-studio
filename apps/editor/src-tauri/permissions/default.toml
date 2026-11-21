@@ -26,6 +26,7 @@ permissions = [
   "allow-read-script",
   "allow-save-script-template",
   "allow-copy-project",
+  "allow-client-profiles-folder",
   "allow-list-client-profiles",
   "allow-save-client-profile",
   "allow-client-profile-logo",

@@ -1,7 +1,7 @@
 # 0015. Client profiles, brand kits and colour roles
 
 Date: 2026-10-21
-Status: Decided (user, 29 Oct 2026, after stage J2)
+Status: Superseded by [ADR 0035](0035-client-profiles.md) (user, 21 Nov 2026): one name, client profile, and the folder "Client profiles". Decided before that (user, 29 Oct 2026, after stage J2)
 
 ## Context
 

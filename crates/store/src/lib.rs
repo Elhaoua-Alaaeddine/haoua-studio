@@ -23,8 +23,9 @@ pub use device::ensure_device_id;
 pub use error::{Result, StoreError};
 pub use haouapkg::{copy_project, export_package, import_package};
 pub use kit::{
-    KIT_EXTENSION, KitEntry, KitListing, KitLogo, LogoSource, import_kit_logos, list_kits,
-    read_kit, read_kit_logo, save_kit,
+    KIT_EXTENSION, KitEntry, KitListing, KitLogo, LogoSource, OLD_PROFILES_FOLDER, PROFILES_FOLDER,
+    ProfilesFolder, import_kit_logos, list_kits, profiles_folder, read_kit, read_kit_logo,
+    save_kit,
 };
 pub use log::{DEFAULT_ROTATE_BYTES, LogWriter, decode_log};
 pub use manifest::{

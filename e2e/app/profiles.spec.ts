@@ -44,6 +44,20 @@ test('client profiles are saved, listed and read; a project is copied for a clie
   expect(outside.ok).toBe(false);
   expect(String(outside.value)).toContain('is not a client profile');
 
+  // ADR 0035: the folder made under its old name is renamed "Client profiles", profiles and all.
+  const profilesFolder = `${projects}\\Client profiles`;
+  expect(await command(editor, 'client_profiles_folder', { folder: profilesFolder })).toEqual({
+    ok: true,
+    value: { folder: profilesFolder, change: 'renamed' },
+  });
+  expect(
+    (await command(editor, 'list_client_profiles', { folder: profilesFolder })).value,
+  ).toMatchObject({ kits: [{ path: `${profilesFolder}\\Contoso.haouakit` }] });
+  expect(await command(editor, 'client_profiles_folder', { folder: kits })).toEqual({
+    ok: true,
+    value: { folder: profilesFolder, change: 'followed' },
+  });
+
   // A project to copy: made, then copied with a course snapshot sent as bytes.
   const created = await command(editor, 'create_project', {
     parent: projects,
@@ -57,8 +71,11 @@ test('client profiles are saved, listed and read; a project is copied for a clie
   });
   expect(created.ok).toBe(true);
   expect(
-    (await command(editor, 'import_client_profile_logos', { path: `${kits}\\Contoso.haouakit` }))
-      .value,
+    (
+      await command(editor, 'import_client_profile_logos', {
+        path: `${profilesFolder}\\Contoso.haouakit`,
+      })
+    ).value,
   ).toEqual([]);
   const copied = await editor.evaluate(async (parent) => {
     const tauri = (

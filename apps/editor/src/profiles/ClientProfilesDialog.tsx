@@ -106,7 +106,12 @@ export function ClientProfilesDialog({
   course: CourseDoc | null;
   onClose(): void;
 }) {
-  const { folder, setFolder, profiles, problems, error, reload } = useProfiles(platform);
+  const { folder, setFolder, profiles, problems, error, reload, notice, noticeShown } =
+    useProfiles(platform);
+  // The folder's move to "Client profiles" is said once (ADR 0035).
+  useEffect(() => {
+    if (notice) noticeShown();
+  }, [notice, noticeShown]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [status, setStatus] = useState<{ text: string; problem: boolean } | null>(null);
 
@@ -160,14 +165,21 @@ export function ClientProfilesDialog({
           <DialogTitle>{t('profiles.title')}</DialogTitle>
           <DialogDescription>{t('profiles.help')}</DialogDescription>
         </DialogHeader>
-        <div className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">{t('profiles.folder')}</span>
-          <span dir="ltr" className="min-w-0 flex-1 truncate">
-            {folder}
-          </span>
-          <Button size="sm" variant="outline" onClick={() => void changeFolder()}>
-            {t('profiles.changeFolder')}
-          </Button>
+        <div className="grid gap-2">
+          <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{t('profiles.folder')}</span>
+            <span dir="ltr" className="min-w-0 flex-1 truncate">
+              {folder}
+            </span>
+            <Button size="sm" variant="outline" onClick={() => void changeFolder()}>
+              {t('profiles.changeFolder')}
+            </Button>
+          </div>
+          {notice && (
+            <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
+              {t(`profiles.folderNotice.${notice}`)}
+            </p>
+          )}
         </div>
         <div className="grid min-h-0 grid-cols-[14rem_minmax(0,1fr)] gap-4">
           <nav aria-label={t('profiles.list')} className="grid content-start gap-1 overflow-y-auto">

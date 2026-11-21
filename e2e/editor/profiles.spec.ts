@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { addPicture, answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
 
-// Client profiles (stage J2, ADR 0015): made in the Client profiles dialog, applied to a course
+// Client profiles (stage J2, ADR 0035): made in the Client profiles dialog, applied to a course
 // with a preview in one undo step, filling logo slots and company details, and used to make a
 // rebranded copy of a course for a client.
 
@@ -22,7 +22,7 @@ async function makeContoso(page: Page) {
   });
   await projectMenu(page, 'Client profiles…');
   const dialog = profilesDialog(page);
-  await expect(dialog).toContainText(`${PROJECTS}\\Brand kits`);
+  await expect(dialog).toContainText(`${PROJECTS}\\Client profiles`);
   await dialog.getByRole('button', { name: 'New profile' }).click();
   await dialog.getByLabel('Profile name').fill('Contoso');
   await dialog.getByLabel('Client’s name in English').fill('Contoso');
@@ -40,7 +40,7 @@ async function makeContoso(page: Page) {
   await expect(dialog).toContainText('contoso-logo.png');
   await dialog.getByRole('button', { name: 'Save profile' }).click();
   await expect(dialog).toContainText(
-    `Contoso is saved as ${PROJECTS}\\Brand kits\\Contoso.haouakit.`,
+    `Contoso is saved as ${PROJECTS}\\Client profiles\\Contoso.haouakit.`,
   );
   await expect(
     dialog.getByRole('navigation', { name: 'Client profiles in this folder' }),

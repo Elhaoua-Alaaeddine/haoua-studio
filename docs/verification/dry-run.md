@@ -45,7 +45,7 @@ Fixed means the run went the new way. Where a fix was checked only by tests, the
 | 13 | AI guide: slide titles and scenarios | **Fixed.** The outline exports each slide's title to copy from, and marks the scenario to keep as it is. The outline written from the guide was accepted as is. |
 | 14 | Layers, buttons, selection and paste by hand | **Fixed**, checked by tests (stage AC item AC10). This run built its reveals by command, so it didn't repeat these steps by hand. |
 | 15 | Dialogs spilling past their edge | **Fixed.** Every dialog used fitted. New project still widened with a real folder path and a long script name: both are fixed now, and the dialog test covers them at 100%, 125% and 150%, in both languages. |
-| 16 | Wording | **Fixed**, except one. Plurals and articles are right, illustrations are named by their display names, clips show as M4A, and the profile's last day is shown spelled out. **Open:** the profiles folder is still called "Brand kits", a name set as Decided in ADR 0015. Renaming it needs your decision. |
+| 16 | Wording | **Fixed**, except one. Plurals and articles are right, illustrations are named by their display names, clips show as M4A, and the profile's last day is shown spelled out. **Open** on 21 Nov: the profiles folder was still called "Brand kits", a name set as Decided in ADR 0015. Renamed "Client profiles" afterwards, with the user's decision (ADR 0035). |
 | 17 | Layers help squeezed beside the timeline | **Fixed.** At 150% scaling the timeline also keeps its rows clear of its header and help. |
 | 18 | Outline picker unlike every other | **Fixed.** "Open a file…" uses the app's own open dialog. |
 

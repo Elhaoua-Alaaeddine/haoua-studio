@@ -1,4 +1,4 @@
-//! Client profiles (stage J2, ADR 0015): these commands only list, save and read
+//! Client profiles (stage J2, ADR 0035): these commands only list, save and read
 //! `.haouakit` files with `haoua-store`, and copy a profile's logos into the open project;
 //! what a profile means is the editor's. Folders and files come from the open and save
 //! dialogs, or the shared folder the author chose.
@@ -7,7 +7,8 @@ use std::path::Path;
 
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
-    KitListing, KitLogo, LogoSource, import_kit_logos, list_kits, read_kit_logo, save_kit,
+    KitListing, KitLogo, LogoSource, ProfilesFolder, import_kit_logos, list_kits, profiles_folder,
+    read_kit_logo, save_kit,
 };
 use serde_json::Value;
 use tauri::State;
@@ -17,6 +18,13 @@ use crate::project::AppState;
 
 fn message(error: impl std::fmt::Display) -> String {
     error.to_string()
+}
+
+/// The profiles folder to use for `folder`, renaming "Brand kits" to "Client profiles" (ADR
+/// 0035).
+#[tauri::command]
+pub fn client_profiles_folder(folder: String) -> ProfilesFolder {
+    profiles_folder(Path::new(&folder))
 }
 
 #[tauri::command]

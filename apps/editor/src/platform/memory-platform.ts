@@ -13,6 +13,7 @@ import {
   type MediaRequest,
   type Platform,
   type ProfileListing,
+  type ProfilesFolder,
   type ProjectInfo,
   type Published,
   type PublishRequest,
@@ -577,6 +578,30 @@ export class MemoryPlatform implements Platform {
     string,
     { kit: Record<string, unknown>; logos: Map<string, Uint8Array> }
   >();
+
+  /** Tests: the "Brand kits" folder can't be renamed (open in another program). */
+  folderLocked = false;
+
+  async clientProfilesFolder(folder: string): Promise<ProfilesFolder> {
+    const name = fileName(folder);
+    const parent = parentFolder(folder);
+    if (name !== 'Brand kits' && name !== 'Client profiles') return { folder, change: null };
+    const now = joinPath(parent, 'Client profiles');
+    const old = joinPath(parent, 'Brand kits');
+    const holds = (dir: string) =>
+      [...this.kits.keys()].some((path) => samePath(parentFolder(path), dir));
+    if (holds(now)) return { folder: now, change: name === 'Brand kits' ? 'followed' : null };
+    if (holds(old)) {
+      if (this.folderLocked) return { folder: old, change: 'kept' };
+      for (const [path, saved] of [...this.kits]) {
+        if (!samePath(parentFolder(path), old)) continue;
+        this.kits.delete(path);
+        this.kits.set(joinPath(now, fileName(path)), saved);
+      }
+      return { folder: now, change: 'renamed' };
+    }
+    return { folder: now, change: null };
+  }
 
   async listProfiles(folder: string): Promise<ProfileListing> {
     const kits = [...this.kits]

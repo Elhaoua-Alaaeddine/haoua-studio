@@ -23,6 +23,7 @@ const COMMANDS: &[&str] = &[
     "read_script",
     "save_script_template",
     "copy_project",
+    "client_profiles_folder",
     "list_client_profiles",
     "save_client_profile",
     "client_profile_logo",
