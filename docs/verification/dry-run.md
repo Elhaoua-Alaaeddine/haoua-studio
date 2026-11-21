@@ -2,6 +2,78 @@
 
 Run 19 November 2026 on release 0.2.0 (the installed build's own executable, a throwaway projects folder). This document holds no course content: courses are called A, B and C, and gaps are described in general terms.
 
+Repeated on 21 November 2026 after stage AC (item AC12): see [Repeated after stage AC](#repeated-after-stage-ac). The rest of the document is the first run, as it was.
+
+## Repeated after stage AC
+
+The same three scripts, through the release build of the stage AC code (the app's own executable, a new throwaway projects folder), by the same routes:
+- A and B by the script importer, then designed by hand;
+- C by the AI path.
+
+Each course was published as SCORM 2004 and SCORM 1.2 and taken as a learner on both local Moodle sites, in both languages and three browsers: 72 runs.
+
+Problems the run found were fixed as they came up, with tests, and the courses were built again on the fixed build before publishing. Those fixes are listed under [New findings](#new-findings).
+
+### Learners in Moodle
+
+| Moodle | Runs | Completed and passed with 100 | Reached the slide after the results |
+| --- | --- | --- | --- |
+| 4.5 | 36 | 36 | 36 |
+| 5.3 | 36 | 36 | 36 |
+
+- In the first run every course stopped at the results slide (14 of 15 slides). Now every run went on to the Thank you slide after it (15 of 15).
+- Nine WebKit runs on 4.5 failed at Moodle's login page, before the course opened. Three passed on a second try. The other six were the test's own login retry going back to the login page after a login that had worked, so Moodle asked it to log out first. With that retry fixed, they passed too. On 5.3 every run passed first time.
+
+### The gaps from the first run
+
+Fixed means the run went the new way. Where a fix was checked only by tests, the row says so.
+
+| # | Gap | Now |
+| --- | --- | --- |
+| 1 | Results slide made by the importer kept Thank you out of reach | **Fixed.** Next goes on after the results, and every learner run reached Thank you. The check before publishing reports slides no learner can reach and courses that can't be completed. |
+| 2 | Scenario outcomes left as template notes, narration heard on the slide | **Fixed.** Each outcome's text is on its own layer and is heard there. The importer leaves the builder's directions out and lists where. Speakers' names stay. |
+| 3 | Untranslated slide published in English | **Fixed.** Course B's untranslated scenario and slide title blocked Publish, 11 items in all. Each Fix opened the translation table at its row, or the slide's text in Arabic. B was published once they were translated. |
+| 4 | A reveal from a script slide took about 40 actions | **Fixed.** "Make N reveals from this script" built each reveal slide in 4 actions: 5 slides in A and B. Buttons, layers, Close, triggers, narration and the Arabic mirror came with it. |
+| 5 | Text running off the slide, with no warning | **Fixed.** Overflow is outlined on the slide and listed in the check, for English and Arabic separately. Shrink to fit, Move the rest to a reveal and Move the rest to a new slide each fixed every case they were used on: 11 boxes and buttons across the three courses. |
+| 6 | Layout ignored Script-tab boxes and inserted illustrations | **Fixed** for boxes from the Script tab, which went straight into the layout's text place. **Partly open** for pictures and video: on a slide whose layout has no picture place, an inserted video still lands over the text. Choosing a layout with a picture place then placed it. |
+| 7 | No logos on a script-started course; layouts covered the logo slots | **Fixed.** The profile chosen at creation filled the brand bar and both logo slots on every course. No layout text met them. |
+| 8 | Arabic mirroring not visible | **Fixed.** Layout- and reveal-built slides mirrored by themselves. No slide was marked as not mirrored, and the check listed none. The marker itself is checked by tests. |
+| 9 | Script-started course less complete than the starter | **Fixed.** Each course started with the language choice, the client profile and the Arabic course title, all asked for in New project. The first run said the scripts hold the Arabic title. They don't: their cover line is the English title twice, so it is typed at creation. |
+| 10 | Importer quality for scripts without markers | **Fixed.** Headings over explanations come in as points with bold headings, and plain lists end where they end. Directions to the builder are left out, and the import lists where. Question slides are named after their questions. A missing Arabic title is named as such. |
+| 11 | Pairing only at paragraphs | **Fixed.** The slide that paired into 3 parts in the first run paired into 5 in each language. |
+| 12 | Recording list asked for Arabic of segments without Arabic text | **Fixed.** Those rows say "No Arabic text yet: nothing to record". The import named the 7 segments that still have no Arabic recording, instead of taking files for them silently. |
+| 13 | AI guide: slide titles and scenarios | **Fixed.** The outline exports each slide's title to copy from, and marks the scenario to keep as it is. The outline written from the guide was accepted as is. |
+| 14 | Layers, buttons, selection and paste by hand | **Fixed**, checked by tests (stage AC item AC10). This run built its reveals by command, so it didn't repeat these steps by hand. |
+| 15 | Dialogs spilling past their edge | **Fixed.** Every dialog used fitted. New project still widened with a real folder path and a long script name: both are fixed now, and the dialog test covers them at 100%, 125% and 150%, in both languages. |
+| 16 | Wording | **Fixed**, except one. Plurals and articles are right, illustrations are named by their display names, clips show as M4A, and the profile's last day is shown spelled out. **Open:** the profiles folder is still called "Brand kits", a name set as Decided in ADR 0015. Renaming it needs your decision. |
+| 17 | Layers help squeezed beside the timeline | **Fixed.** At 150% scaling the timeline also keeps its rows clear of its header and help. |
+| 18 | Outline picker unlike every other | **Fixed.** "Open a file…" uses the app's own open dialog. |
+
+### New findings
+
+Found in this run and fixed before the courses were built again. Each fix came with tests.
+
+| Where | What happened | Fixed by |
+| --- | --- | --- |
+| Reveals from a script, or from an outline | Long Arabic headings ran out of their buttons on every reveal slide. | Labels that don't fit are shrunk to fit, in each language, in the same step. A button's overflow offers only Shrink to fit. |
+| Move the rest to a reveal or a new slide | A box's whole list counted as one block, so only its first paragraph stayed. The More button sat inside the box. | Lists split item by item, and the box ends above the button row. |
+| Importer | The repair for a heading split one word early also took the first word of sentences such as "When Bluetooth…". | The word moves only when the next word starts the sentence. |
+| Importer | "Red Panel:" and "Green Panel:" stayed in a scenario's outcomes. | They are directions to the builder too. |
+| Slide list | With a long course, the whole editor window could scroll. | Each slide row's hidden name stays inside its row. |
+| Check before publishing | Deleting a layer left its button's trigger pointing at nothing. The check caught it, but Fix only opened the slide. | Fix selects the button and opens Triggers. |
+| Script tab | "Make 1 reveals". | "Make a reveal". |
+
+Still open from this run:
+- the inserted video on a layout without a picture place (row 6);
+- after a text is edited on the slide, the translation table can take a moment to clear its "missing" mark. It caught up each time and never lost text.
+
+### Effort
+
+| Slide | Actions, first run | Actions, now |
+| --- | --- | --- |
+| A reveal slide from a script | about 40 | 4 |
+| A content slide: layout, then its script into one box | not counted (boxes landed mid-slide) | 7 to 20, with the overflow fix when needed |
+
 ## What was done
 
 Three complete bilingual courses were built through the editor's own screens. Each came from one of the three real scripts, Word documents written for Storyline, without Haoua's markers.

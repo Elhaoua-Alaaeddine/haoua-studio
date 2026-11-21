@@ -625,3 +625,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **20 Nov 2026 (decisions):**
   - ADR 0033 and decision 58 Decided, with unconverted sound marked, warned about and converted later.
   - Stage AC approved with additions: reachability and completability in the check, also for outline-built courses; template text an error everywhere; missing Arabic blocks Publish in a bilingual course (decision 59, ADR 0034) with a one-language setting (the user chose it over no setting); overflow warnings per language with one-click fixes; a dialog test at three scalings in both languages; the flaky video test; startup margin. Don't push until the tests run locally have finished and passed.
+- **21 Nov 2026 (stage AC done):**
+  - AC1 to AC12 built, each with its tests. ADR 0034 and decision 59 cover missing translations blocking Publish and the one-language setting (schema 16).
+  - The dry run, repeated on the same three scripts: 72 learner runs on Moodle 4.5 and 5.3 all completed and passed, and each reached the slide after the results. 16 of the 18 gaps are fixed, 1 is partly open and 1 is open. The run's 7 new findings were fixed before the courses were built again. Details are in `docs/verification/dry-run.md`.
+  - First launch is 1.25 to 1.44 s on this PC, later launches 1.06 to 1.26 s.
