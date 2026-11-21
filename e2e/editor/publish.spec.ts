@@ -147,3 +147,26 @@ test('a new starter course waits for the template’s notes to be replaced', asy
   await expect(dialog(page)).toBeHidden();
   await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
 });
+
+test('a trigger left pointing at a deleted layer: Fix selects its button and opens Triggers (stage AC)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(1).click();
+  const layers = page.getByRole('listbox', { name: 'Layers of this slide, top first' });
+  await layers.getByRole('option', { name: /^Why it matters/ }).click();
+  await page.keyboard.press('Delete');
+  await expect(layers.getByRole('option', { name: /^Why it matters/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const row = dialog(page)
+    .locator('[data-issues="error"]')
+    .getByRole('listitem')
+    .filter({ hasText: 'points at something deleted: a layer' });
+  await row.getByRole('button', { name: 'Fix' }).click();
+  await expect(page.getByText('Selected: Why button')).toBeAttached();
+  await expect(page.getByRole('tab', { name: 'Triggers' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

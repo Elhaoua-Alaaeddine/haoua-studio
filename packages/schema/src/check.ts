@@ -381,11 +381,21 @@ function triggerIssues(course: Course, slide: Slide): Issue[] {
         }
       }
       if (missing.length > 0) {
+        // The object the trigger belongs to, when it still exists, so Fix can select it
+        // (stage AC dry run: Fix opened the slide and the author had to find the trigger).
+        const event = trigger.event;
+        const owner =
+          event.type === 'click' && event.target.kind === 'object'
+            ? event.target.objectId
+            : 'objectId' in event
+              ? event.objectId
+              : undefined;
         issues.push({
           severity: 'error',
           code: 'brokenTrigger',
           slideId: slide.id,
           layerId: layer.id,
+          ...(owner && objects.has(owner) ? { objectId: owner } : {}),
           detail: [...new Set(missing)].join(','),
         });
       }

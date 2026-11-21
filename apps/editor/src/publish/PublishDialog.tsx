@@ -84,6 +84,7 @@ export function PublishDialog() {
     if (target.objectId) editor.select([target.objectId]);
     if (target.language) editor.setLanguage(target.language);
     if (target.quizTab) editor.setSideTab('quiz');
+    if (target.triggersTab) editor.setSideTab('triggers');
   };
 
   const publish = async () => {

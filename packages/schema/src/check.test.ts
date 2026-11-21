@@ -97,6 +97,8 @@ describe('the pre-publish check', () => {
       code: 'brokenTrigger',
       slideId: slide,
       layerId: base,
+      // The hotspot whose trigger it is, so Fix selects it (stage AC).
+      objectId: hotspot,
       detail: 'layer',
     });
     expect(issues).toContainEqual({
