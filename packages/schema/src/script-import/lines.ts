@@ -62,6 +62,10 @@ export function cellLines(blocks: readonly WordBlock[]): ScriptLine[] {
   return mendSplitHeadings(out);
 }
 
+/** Words an English sentence usually starts with. */
+const SENTENCE_START =
+  /^(a|after|all|always|an|any|as|at|because|before|by|do|don’t|don't|each|even|every|for|from|how|if|in|it|it’s|its|many|most|never|no|not|on|once|only|some|that|the|their|then|these|they|this|those|to|unless|until|we|what|when|where|while|why|with|without|you|your)$/i;
+
 /** Small words a title in title case leaves lower case. */
 const TITLE_SMALL = /^(a|an|and|as|at|by|for|from|in|of|on|or|the|to|vs|with)$/;
 
@@ -87,8 +91,13 @@ function mendSplitHeadings(lines: ScriptLine[]): ScriptLine[] {
     if (!next?.continued || line.continued || line.text.length > 60 || !titleCase(line.text)) {
       return line;
     }
-    const carried = next.text.match(/^([A-Z][A-Za-z’'-]*)\s+[A-Z][A-Za-z’'-]*\s+[a-z]/)?.[1];
-    if (!carried) return line;
+    const words = next.text.match(/^([A-Z][A-Za-z’'-]*)\s+([A-Z][A-Za-z’'-]*)\s+[a-z]/);
+    const carried = words?.[1];
+    // The second word starts the sentence, and the first isn't a sentence's usual start:
+    // "Attempts If your device…" mends, "When Bluetooth is on…" doesn't.
+    if (!carried || !SENTENCE_START.test(words?.[2] ?? '') || SENTENCE_START.test(carried)) {
+      return line;
+    }
     const last = line.runs[line.runs.length - 1];
     const runs = last
       ? [...line.runs.slice(0, -1), { ...last, text: `${last.text} ${carried}` }]

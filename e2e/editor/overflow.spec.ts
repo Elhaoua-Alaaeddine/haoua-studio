@@ -20,7 +20,10 @@ async function longBox(page: Page, lines: string[]) {
   await page.getByRole('button', { name: 'Text box' }).click();
   for (const [index, line] of lines.entries()) {
     if (index > 0) await page.keyboard.press('Enter');
-    await page.keyboard.insertText(line);
+    // Typed key by key, "- " starts a list (the editor's input rules don't see insertText).
+    const list = line.startsWith('- ');
+    if (list) await page.keyboard.type('- ');
+    await page.keyboard.insertText(list ? line.slice(2) : line);
   }
   await page.keyboard.press('Escape');
 }
@@ -72,6 +75,28 @@ test('what doesn’t fit moves to a reveal with a More button', async ({ page })
   await expect(outlined(page)).toHaveCount(0);
   const stage = page.locator('[role="application"]').locator('..');
   await expect(stage.locator('.haoua-object', { hasText: /^More$/ })).toHaveCount(1);
+});
+
+test('a list is split item by item, and the box ends above the More button (stage AC)', async ({
+  page,
+}) => {
+  // "- " starts a bulleted list as the author types.
+  await longBox(page, [`- ${english[0]}`, ...english.slice(1)]);
+  const stage = page.locator('[role="application"]').locator('..');
+  // The box on the slide itself: the layer's panel text comes after it.
+  const box = stage.locator('.haoua-object', { has: page.locator('li') }).first();
+  await expect(box.locator('li')).toHaveCount(english.length);
+  await warning(page).getByRole('button', { name: 'Move the rest to a reveal' }).click();
+  await expect(outlined(page)).toHaveCount(0);
+  // Some items stay in the box; the rest are on the layer.
+  const kept = await box.locator('li').count();
+  expect(kept).toBeGreaterThan(1);
+  expect(kept).toBeLessThan(english.length);
+  const more = stage.locator('.haoua-object', { hasText: /^More$/ });
+  const boxRect = await box.boundingBox();
+  const moreRect = await more.boundingBox();
+  if (!boxRect || !moreRect) throw new Error('not drawn');
+  expect(boxRect.y + boxRect.height).toBeLessThanOrEqual(moreRect.y);
 });
 
 test('what doesn’t fit moves to a copy of the slide right after it', async ({ page }) => {

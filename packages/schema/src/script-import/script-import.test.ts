@@ -222,7 +222,8 @@ describe('planning a script import', () => {
         'Slide 1: How attacks happen',
         'الشريحة 1: كيف تحدث الهجمات',
         [
-          item('Device Visibility\nWhen the device is visible, anyone nearby sees it.'),
+          // A sentence starting "When Bluetooth…" keeps its first word.
+          item('Device Visibility\nWhen Bluetooth is on, anyone nearby sees the device.'),
           // The line break came a word early in the script: the word goes back to the heading.
           item('Unauthorised Connection\nAttempts If the device is visible, strangers may pair.'),
         ],
@@ -243,7 +244,7 @@ describe('planning a script import', () => {
       content: [
         { type: 'text', text: 'Device Visibility', marks: { bold: true } },
         { type: 'lineBreak' },
-        { type: 'text', text: 'When the device is visible, anyone nearby sees it.' },
+        { type: 'text', text: 'When Bluetooth is on, anyone nearby sees the device.' },
       ],
     });
     expect(text(second?.text.en)).toBe(

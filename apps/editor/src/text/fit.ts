@@ -1,4 +1,12 @@
-import type { Course, CourseObject, Language, RichText, Slide } from '@haoua/course-format';
+import {
+  type Block,
+  type Course,
+  type CourseObject,
+  type Language,
+  type RichText,
+  resolveGeometry,
+  type Slide,
+} from '@haoua/course-format';
 import { addRevealLayer, type CourseDoc } from '@haoua/schema';
 import { t } from '../i18n';
 import { measureOverflows } from './overflow';
@@ -51,7 +59,36 @@ export function fittingSize(
   return null;
 }
 
-/** How many of the text's top-level paragraphs and lists fit the box, in `language`. */
+/**
+ * A text's pieces in reading order: each paragraph, and each item of a list (stage AC dry run:
+ * counted as one block, a box's whole list moved and only its first paragraph stayed).
+ */
+interface Piece {
+  blocks: Block[];
+  list?: 'bulletList' | 'orderedList';
+}
+
+function piecesOf(rich: RichText): Piece[] {
+  return rich.flatMap((block): Piece[] =>
+    block.type === 'paragraph'
+      ? [{ blocks: [block] }]
+      : block.items.map((item) => ({ blocks: item, list: block.type })),
+  );
+}
+
+/** Pieces back to rich text: neighbouring items of one kind of list make one list again. */
+export function joinPieces(pieces: readonly Piece[]): RichText {
+  const out: Block[] = [];
+  for (const piece of pieces) {
+    const last = out[out.length - 1];
+    if (!piece.list) out.push(...piece.blocks);
+    else if (last && last.type === piece.list) last.items.push(piece.blocks);
+    else out.push({ type: piece.list, items: [piece.blocks] });
+  }
+  return out;
+}
+
+/** How many of the text's paragraphs and list items fit the box, in `language`. */
 export function blocksThatFit(
   course: Course,
   slide: Slide,
@@ -59,15 +96,15 @@ export function blocksThatFit(
   language: Language,
   assetUrl: (key: string) => string,
 ): number {
-  const blocks = object.content[language];
-  for (let count = blocks.length - 1; count >= 1; count--) {
+  const pieces = piecesOf(object.content[language]);
+  for (let count = pieces.length - 1; count >= 1; count--) {
     const tried = withObject(slide, object.id, (o) => ({
       ...o,
-      content: { ...o.content, [language]: blocks.slice(0, count) },
+      content: { ...o.content, [language]: joinPieces(pieces.slice(0, count)) },
     }));
     if (!overflows(course, tried, object.id, [language], assetUrl)) return count;
   }
-  return Math.min(1, blocks.length);
+  return Math.min(1, pieces.length);
 }
 
 /** What stays in the box and what moves, per language. */
@@ -81,9 +118,10 @@ function split(
   const keep = { ...object.content };
   const rest = { en: [], ar: [] } as Record<Language, RichText>;
   for (const language of languages) {
+    const pieces = piecesOf(object.content[language]);
     const count = blocksThatFit(course, slide, object, language, assetUrl);
-    keep[language] = object.content[language].slice(0, count);
-    rest[language] = object.content[language].slice(count);
+    keep[language] = joinPieces(pieces.slice(0, count));
+    rest[language] = joinPieces(pieces.slice(count));
   }
   return { keep, rest };
 }
@@ -104,7 +142,14 @@ export function shrinkToFit(
   return size;
 }
 
-/** What doesn't fit goes onto a layer that a "More" button on the slide opens. */
+/** Where the reveal's buttons start, in 1280×720, and the gap kept above them. */
+const BUTTON_ROW_Y = 584;
+const ROW_GAP = 16;
+
+/**
+ * What doesn't fit goes onto a layer that a "More" button on the slide opens. A box that
+ * reaches the button row ends above it, so the button doesn't sit on its text.
+ */
 export function moveRestToReveal(
   doc: CourseDoc,
   course: Course,
@@ -114,14 +159,41 @@ export function moveRestToReveal(
   languages: readonly Language[],
   assetUrl: (key: string) => string,
 ): void {
-  const { keep, rest } = split(course, slide, object, languages, assetUrl);
+  const address = { slideId: slide.id, layerId, objectId: object.id };
+  const limit = Math.round(((BUTTON_ROW_Y - ROW_GAP) * course.settings.stage.height) / 720);
+  // The box's height in each language once it ends above the buttons (per-language places
+  // keep their own).
+  const heights = Object.fromEntries(
+    (['base', ...languages] as const).map((variant) => {
+      const rect =
+        variant === 'base' ? object.geometry.base : resolveGeometry(object.geometry, variant);
+      return [variant, rect.y + rect.height > limit ? Math.max(40, limit - rect.y) : null];
+    }),
+  ) as Record<'base' | Language, number | null>;
+  const shorter: Boxed = {
+    ...object,
+    geometry: {
+      ...object.geometry,
+      base: { ...object.geometry.base, height: heights.base ?? object.geometry.base.height },
+      ...Object.fromEntries(
+        languages
+          .filter((language) => object.geometry[language]?.height !== undefined)
+          .map((language) => [
+            language,
+            { ...object.geometry[language], height: heights[language] ?? undefined },
+          ]),
+      ),
+    },
+  };
+  const measured = withObject(slide, object.id, () => shorter);
+  const { keep, rest } = split(course, measured, shorter, languages, assetUrl);
   doc.transact(() => {
+    if (heights.base !== null) doc.setGeometry(address, { height: heights.base });
     for (const language of languages) {
-      doc.setRichText(
-        { slideId: slide.id, layerId, objectId: object.id },
-        language,
-        keep[language],
-      );
+      const own = object.geometry[language]?.height;
+      const height = heights[language];
+      if (own !== undefined && height !== null) doc.setGeometry(address, { height }, language);
+      doc.setRichText(address, language, keep[language]);
     }
     addRevealLayer(doc, slide.id, {
       name: t('overflow.revealName'),
