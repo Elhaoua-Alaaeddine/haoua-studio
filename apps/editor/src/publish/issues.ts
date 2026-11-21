@@ -13,6 +13,8 @@ export interface FixTarget {
   objectId?: string;
   language?: (typeof LANGUAGES)[number];
   quizTab?: boolean;
+  /** Stage AC: open the Triggers tab, for a trigger that needs fixing. */
+  triggersTab?: boolean;
 }
 
 /** One check result in words, with where to fix it when there is a place to go. */
@@ -76,7 +78,10 @@ export function describeIssue(
         .split(',')
         .map((part) => t(BROKEN[part as keyof typeof BROKEN] ?? 'check.brokenObject'))
         .join(', ');
-      return { text: t('check.brokenTrigger', { ...values, what }), fix: at() };
+      return {
+        text: t('check.brokenTrigger', { ...values, what }),
+        fix: at({ triggersTab: true }),
+      };
     }
     case 'unconvertedSound': {
       const [file = '', bytes = '0'] = (issue.detail ?? '').split('|');
@@ -147,7 +152,10 @@ export function describeIssue(
       };
     case 'textOverflow':
       return {
-        text: t('check.textOverflow', { ...values, by: issue.detail ?? '' }),
+        text:
+          object?.type === 'button'
+            ? t('check.buttonOverflow', values)
+            : t('check.textOverflow', { ...values, by: issue.detail ?? '' }),
         fix: issue.language ? at({ language: issue.language }) : at(),
       };
     case 'notMirrored':

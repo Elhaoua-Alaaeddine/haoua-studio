@@ -38,7 +38,8 @@ const SLIDES: Array<[string, string, Cell, Cell]> = [
     [
       bold('كلمات مرور قوية'),
       p('استخدم اثني عشر حرفاً على الأقل.'),
-      bold('اقفل شاشتك'),
+      // Longer than its English, as Arabic headings often are: too long for a reveal button.
+      bold('اقفل شاشة حاسوبك دائما عند مغادرة مكتبك ولو لدقيقة واحدة'),
       p('اضغط ويندوز+L عند مغادرتك.'),
     ],
   ],
@@ -262,6 +263,10 @@ test('the script’s headings become reveals in one step (stage AC)', async ({ p
   // Each heading is a button on the slide.
   await expect(page.locator('.haoua-editor-stage')).toContainText('Strong passwords');
   await expect(page.locator('.haoua-editor-stage')).toContainText('Lock your screen');
+  // Every button's label fits it, the long Arabic heading too (stage AC dry run).
+  await page.keyboard.press('F8');
+  await expect(page.locator('.haoua-editor-stage')).toContainText('اقفل شاشة حاسوبك');
+  await expect(page.locator('.haoua-editor-stage [data-overflow]')).toHaveCount(0);
 });
 
 test('the Word template for scripts is saved from the Project menu', async ({ page }) => {

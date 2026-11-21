@@ -601,12 +601,17 @@ function OverflowWarning({
         <Button size="sm" variant="outline" onClick={() => run('shrink')}>
           {t('overflow.shrink')}
         </Button>
-        <Button size="sm" variant="outline" onClick={() => run('reveal')}>
-          {t('overflow.reveal')}
-        </Button>
-        <Button size="sm" variant="outline" onClick={() => run('slide')}>
-          {t('overflow.newSlide')}
-        </Button>
+        {/* A button's label can only be made to fit; there is no "rest" to move. */}
+        {object.type !== 'button' && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => run('reveal')}>
+              {t('overflow.reveal')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => run('slide')}>
+              {t('overflow.newSlide')}
+            </Button>
+          </>
+        )}
       </div>
     </div>
   );

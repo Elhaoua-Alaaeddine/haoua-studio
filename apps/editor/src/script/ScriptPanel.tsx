@@ -1,4 +1,10 @@
-import { type Block, LANGUAGES, plainText, type RichText } from '@haoua/course-format';
+import {
+  type Block,
+  courseLanguages,
+  LANGUAGES,
+  plainText,
+  type RichText,
+} from '@haoua/course-format';
 import { applyOutline, planOutline, refitLayout, revealOutline, type Segment } from '@haoua/schema';
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -7,6 +13,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { outlineAssets, outlineContext } from '../outline/outline';
+import { fitButtons } from '../text/fit';
 import { PairingDialog } from './PairingDialog';
 import { putSegmentOnSlide } from './put-on-slide';
 import { SegmentDialog } from './SegmentDialog';
@@ -27,8 +34,18 @@ export function isFormatted(rich: RichText): boolean {
  * onto the stage. A slide whose languages couldn't be split the same way is paired here.
  */
 export function ScriptPanel() {
-  const { course, current, slideId, layerId, selection, select, commit, notify, setSideTab } =
-    useEditor();
+  const {
+    course,
+    current,
+    slideId,
+    layerId,
+    selection,
+    select,
+    commit,
+    notify,
+    setSideTab,
+    assetUrl,
+  } = useEditor();
   const [editing, setEditing] = useState<Segment | 'new' | null>(null);
   const [pairing, setPairing] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
@@ -83,9 +100,15 @@ export function ScriptPanel() {
           }
         }
         applyOutline(course, plan, assets);
+        // Headings too long for their button, in either language, are made to fit.
+        fitButtons(course, [slideId], courseLanguages(current), assetUrl);
       }),
     );
-    notify(t('script.revealMade', { count: reveal.reveals }));
+    notify(
+      t(`script.revealMade.${reveal.reveals === 1 ? 'one' : 'other'}` as const, {
+        count: reveal.reveals,
+      }),
+    );
   };
 
   return (
@@ -211,7 +234,9 @@ export function ScriptPanel() {
         </Button>
         {'outline' in reveal && (
           <Button size="sm" variant="outline" onClick={() => void makeReveal()}>
-            {t('script.makeReveal', { count: reveal.reveals })}
+            {t(`script.makeReveal.${reveal.reveals === 1 ? 'one' : 'other'}` as const, {
+              count: reveal.reveals,
+            })}
           </Button>
         )}
         {segments.length > 0 && !unpaired && (

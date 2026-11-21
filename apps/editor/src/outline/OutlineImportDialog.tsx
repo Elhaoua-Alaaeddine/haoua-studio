@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from '@haoua/course-format';
+import { courseLanguages, LANGUAGES, type Language } from '@haoua/course-format';
 import {
   applyOutline,
   type BuiltText,
@@ -23,6 +23,7 @@ import {
 } from '../components/ui/dialog';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { fitButtons } from '../text/fit';
 import { outlineAssets, outlineContext } from './outline';
 
 type Step =
@@ -42,7 +43,7 @@ const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {
  * shown next to the script passage it came from, to accept or open on the slide.
  */
 export function OutlineImportDialog({ onClose }: { onClose(): void }) {
-  const { course, current, commit, selectSlide, selectLayer, select, notify, platform } =
+  const { course, current, commit, selectSlide, selectLayer, select, notify, platform, assetUrl } =
     useEditor();
   /** The app's own open dialog, like every other picker (stage AC). */
   const openFile = async () => {
@@ -78,7 +79,17 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
   const build = async (plan: OutlinePlan) => {
     try {
       const assets = await outlineAssets(plan);
-      const built = commit(() => applyOutline(course, plan, assets));
+      const built = commit(() => {
+        const made = applyOutline(course, plan, assets);
+        // Button labels too long for their button, in either language, are made to fit.
+        fitButtons(
+          course,
+          changedSlides(plan).map((slide) => slide.slideId),
+          courseLanguages(current),
+          assetUrl,
+        );
+        return made;
+      });
       notify(t('outline.built', { count: changedSlides(plan).length }));
       setStep({ kind: 'review', plan, built });
     } catch (error) {

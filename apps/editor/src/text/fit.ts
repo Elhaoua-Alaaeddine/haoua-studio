@@ -7,7 +7,7 @@ import {
   resolveGeometry,
   type Slide,
 } from '@haoua/course-format';
-import { addRevealLayer, type CourseDoc } from '@haoua/schema';
+import { addRevealLayer, type CourseDoc, toCourseJson } from '@haoua/schema';
 import { t } from '../i18n';
 import { measureOverflows } from './overflow';
 
@@ -201,6 +201,38 @@ export function moveRestToReveal(
       content: rest,
     });
   });
+}
+
+/**
+ * Buttons whose label doesn't fit them, on `slideIds`, get the largest text size at which it
+ * fits in every language (stage AC dry run: reveals made from a script, or built from an
+ * outline, had Arabic headings running out of their buttons). Returns how many were shrunk.
+ */
+export function fitButtons(
+  doc: CourseDoc,
+  slideIds: readonly string[],
+  languages: readonly Language[],
+  assetUrl: (key: string) => string,
+): number {
+  let shrunk = 0;
+  for (const slideId of slideIds) {
+    const course = toCourseJson(doc.doc, { resolveDetails: false });
+    const slide = course.slides.find((candidate) => candidate.id === slideId);
+    if (!slide) continue;
+    const seen = new Set<string>();
+    for (const found of measureOverflows(course, languages, assetUrl, [slide])) {
+      if (seen.has(found.objectId)) continue;
+      seen.add(found.objectId);
+      const layer = [slide.base, ...slide.layers].find((l) => l.id === found.layerId);
+      const object = layer?.objects.find((o) => o.id === found.objectId);
+      if (object?.type !== 'button') continue;
+      const size = fittingSize(course, slide, object, languages, assetUrl);
+      if (size === null) continue;
+      doc.setStyle({ slideId, layerId: found.layerId, objectId: object.id }, { text: { size } });
+      shrunk += 1;
+    }
+  }
+  return shrunk;
 }
 
 /** What doesn't fit goes to the same box on a copy of the slide, right after it. */
