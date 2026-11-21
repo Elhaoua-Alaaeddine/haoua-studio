@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuses a commit message that repeats text from the company scripts in private/scripts
+# (scripts/check-company-text.mjs). Does nothing where private/ is missing.
+exec node scripts/check-company-text.mjs --message "$1"

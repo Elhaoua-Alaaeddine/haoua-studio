@@ -1,4 +1,5 @@
-// Points git at .githooks so the pre-push checks run. Called by `pnpm install` (prepare).
+// Points git at .githooks so its hooks run: pre-push (lint, typecheck, tests), pre-commit and
+// commit-msg (no text from the company scripts). Called by `pnpm install` (prepare).
 // Outside a git checkout (a tarball, a CI cache) it does nothing.
 import { execFileSync } from 'node:child_process';
 

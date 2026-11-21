@@ -191,7 +191,7 @@ describe('planning a script import', () => {
           item('Connect earphones'),
           item('Share files'),
           p('  \nBut they can be risky.'),
-          p('This module shows how to stay safe.'),
+          p('The next slides explain the habits that help.'),
         ],
         [
           p('يمكن للهواتف مشاركة الملفات دون كابل.'),
@@ -210,7 +210,7 @@ describe('planning a script import', () => {
       'Send photos',
       'Connect earphones',
       'Share files',
-      'But they can be risky.\nThis module shows how to stay safe.',
+      'But they can be risky.\nThe next slides explain the habits that help.',
     ]);
     expect(text(segments[4]?.text.ar)).toBe('لكنها قد تكون خطيرة.\nتعرض هذه الوحدة كيف تبقى آمناً.');
     expect(issues).toEqual([]);
@@ -366,7 +366,7 @@ describe('planning a script import', () => {
           p('Sam gets a call from someone who says they are from IT.'),
           p('Sam: “Hello?”'),
           p('User Interaction Moment'),
-          p('Prompt on screen: What should Sam do?'),
+          p('Prompt on screen: Which choice keeps Sam safe?'),
           p('A. Give the password'),
           p('B. Hang up and call IT back'),
           p('Option A - Risky'),
@@ -393,7 +393,7 @@ describe('planning a script import', () => {
     const [scenario] = slides;
     expect(scenario?.kind).toBe('scenario');
     expect(scenario?.scenario).toEqual({
-      prompt: { en: 'What should Sam do?', ar: 'ماذا يجب أن يفعل سامي؟' },
+      prompt: { en: 'Which choice keeps Sam safe?', ar: 'ماذا يجب أن يفعل سامي؟' },
       options: [
         { en: 'Give the password', ar: 'إعطاء كلمة المرور' },
         { en: 'Hang up and call IT back', ar: 'إنهاء المكالمة والاتصال بالقسم' },
@@ -409,7 +409,7 @@ describe('planning a script import', () => {
     expect(text(scenario?.segments[4]?.text.ar)).toBe('يؤكد القسم أن المكالمة كانت احتيالاً.');
     // Stage AC: directions to the builder are left out; the speaker's name stays.
     expect(text(scenario?.segments[0]?.text.en)).toBe(
-      'Sam gets a call from someone who says they are from IT.\nSam: “Hello?”\nWhat should Sam do?',
+      'Sam gets a call from someone who says they are from IT.\nSam: “Hello?”\nWhich choice keeps Sam safe?',
     );
     expect(text(scenario?.segments[3]?.text.en)).toBe(
       'The caller takes over the account.\nNever give your password.',

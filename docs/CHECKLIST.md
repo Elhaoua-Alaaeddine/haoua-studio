@@ -164,6 +164,10 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] On a Windows 11 N edition, if the company has any: without the Media Feature Pack, Windows' encoders are missing and converting fails; note what the author sees (stage Z)
 - [ ] States and the course background by hand (stage Q): hover and pressed on a dark and a light button with the mouse and the keyboard, the visited tick in English and Arabic with NVDA, a modal layer and a layer that pauses the slide; a background with a brand bar and a client logo slot, then apply a profile and check every slide, hide it on one slide; in a published course on the real LMS and SCORM Cloud, including resume after closing mid-course
 
+## Before sharing the code
+
+- [ ] If the repository is ever shared outside the company (a sale, a portfolio, open source), publish a fresh copy without its history: two pushed commit messages from stage AC quote fragments of the company's scripts, and pushed history is never rewritten (user, 21 Nov)
+
 ## Phase 1.5: competitive core (after milestone 1, before the rest of Phase 2)
 
 ### Brand kits and rebranding

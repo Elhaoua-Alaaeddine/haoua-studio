@@ -3,7 +3,7 @@ import { type ScriptLine, withoutStart } from './lines';
 /**
  * Directions to the builder in a script written for Storyline (stage AC: the dry run found
  * them on the slides): "Narration:", "Prompt on screen:", "User Interaction Moment",
- * "On-screen Alert:", "Action:", "Scene Setup (3D Visual)", "Red Panel:", "الراوي:". A line that is only a
+ * "On-screen Alert:", "Action:", a scene setup with a note in brackets, "Red Panel:", "الراوي:". A line that is only a
  * direction goes; a direction in front of text goes and the text stays. A speaker's name in
  * front of what they say ("Sam: …") is what the learner reads, so it stays.
  */
