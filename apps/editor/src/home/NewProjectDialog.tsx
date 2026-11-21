@@ -162,7 +162,9 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               </Button>
             </div>
           </div>
-          <fieldset className="grid gap-2">
+          {/* A fieldset is as wide as its content unless told otherwise: a long script name
+              widened the dialog (stage AC dry run). */}
+          <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
             <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
             {(['starter', 'blank', 'script'] as const).map((option) => (
               <label key={option} className="flex items-start gap-2 text-sm">
@@ -182,7 +184,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               </label>
             ))}
             {start === 'script' && (
-              <div className="ms-6 flex items-center gap-2">
+              <div className="ms-6 flex min-w-0 items-center gap-2">
                 <span dir="ltr" className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
                   {script ? fileName(script) : t('newProject.noScript')}
                 </span>

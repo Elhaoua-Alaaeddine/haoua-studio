@@ -86,6 +86,13 @@ for (const scale of SCALES) {
       );
       await page.getByRole('button', { name: 'Change…' }).click();
       await expect(page.getByText(/Clients.Northwind$/)).toBeVisible();
+      // So does a long script file name.
+      await answerDialogs(
+        page,
+        String.raw`C:\Scripts\Client_Programme_Script_Awareness_Module_Browser_Extensions_and_Plugins_v12.docx`,
+      );
+      await page.getByRole('button', { name: 'Choose the script…' }).click();
+      await expect(page.getByText(/Plugins_v12\.docx$/)).toBeVisible();
       await fits(page, 'New project');
       await close(page);
       await page.getByRole('button', { name: 'Client profiles' }).click();
