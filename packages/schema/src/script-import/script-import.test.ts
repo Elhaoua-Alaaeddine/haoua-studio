@@ -372,7 +372,7 @@ describe('planning a script import', () => {
           p('Option A - Risky'),
           p('The caller takes over the account.'),
           p('Narration:'),
-          p('Never give your password.'),
+          p('Red Panel:Never give your password.'),
           p('Option B - Safe'),
           p('IT confirms the call was a scam.'),
         ],
@@ -417,7 +417,7 @@ describe('planning a script import', () => {
     expect(text(scenario?.segments[3]?.text.ar)).toBe(
       'يستولي المتصل على الحساب.\nلا تعطِ كلمة المرور أبداً.',
     );
-    expect(issues).toEqual([{ kind: 'directionsRemoved', slide: 1, count: 4 }]);
+    expect(issues).toEqual([{ kind: 'directionsRemoved', slide: 1, count: 5 }]);
   });
 
   it('reads the pass mark in Arabic-Indic digits too, and flags languages that disagree', () => {

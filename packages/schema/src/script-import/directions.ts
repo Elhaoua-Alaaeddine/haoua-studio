@@ -3,12 +3,12 @@ import { type ScriptLine, withoutStart } from './lines';
 /**
  * Directions to the builder in a script written for Storyline (stage AC: the dry run found
  * them on the slides): "Narration:", "Prompt on screen:", "User Interaction Moment",
- * "On-screen Alert:", "Action:", "Scene Setup (3D Visual)", "الراوي:". A line that is only a
+ * "On-screen Alert:", "Action:", "Scene Setup (3D Visual)", "Red Panel:", "الراوي:". A line that is only a
  * direction goes; a direction in front of text goes and the text stays. A speaker's name in
  * front of what they say ("Sara: …") is what the learner reads, so it stays.
  */
 const LABEL_EN =
-  /^(?:user\s+interaction\s+moment|prompt\s+on\s+screen|narrat(?:ion|e|or)(?:\s+highlight)?|voice[\s-]?over|action|on[\s-]screen(?:\s+[A-Za-z]+){0,3}|scene\s+setup(?:\s*\([^)]*\))?)/i;
+  /^(?:user\s+interaction\s+moment|prompt\s+on\s+screen|narrat(?:ion|e|or)(?:\s+highlight)?|voice[\s-]?over|action|on[\s-]screen(?:\s+[A-Za-z]+){0,3}|scene\s+setup(?:\s*\([^)]*\))?|(?:red|green|amber|orange|yellow|blue)\s+panel)/i;
 const LABEL_AR = /^(?:الراوي|الراوية|السرد|التعليق\s+الصوتي)/;
 
 /** The length of the direction at the start of `text`, or 0; `whole` when nothing follows it. */
