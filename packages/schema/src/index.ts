@@ -21,6 +21,7 @@ export * from './outline';
 export * from './palette';
 export * from './panels';
 export * from './paths';
+export * from './place-video';
 export * from './profile';
 export * from './reach';
 export * from './read';

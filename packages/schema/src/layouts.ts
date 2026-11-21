@@ -131,12 +131,14 @@ export function refitLayout(course: CourseDoc, slideId: string): boolean {
  * objects where they are), in one undo step. A slot keeps the object it had by name; the rest
  * take the objects that filled slots of the same kind before, then the slide's other objects
  * of that kind, title first, in reading order. The Arabic layout is the English one mirrored.
- * Returns the slot each object fills.
+ * Returns the slot each object fills. Objects in `first` take free slots of their kind before
+ * the rest (decision 61: a video the layout changed for takes the picture place).
  */
 export function applyLayout(
   course: CourseDoc,
   slideId: string,
   layoutId: string | null,
+  first: readonly string[] = [],
 ): Record<string, string> {
   return course.transact(() => {
     const slide = course.slide(slideId);
@@ -180,6 +182,8 @@ export function applyLayout(
       ids
         .filter((id) => entity(id) && kindOf(entity(id) as YEntity) === kind)
         .sort((a, b) => {
+          const wanted = (id: string) => (first.includes(id) ? 0 : 1);
+          if (wanted(a) !== wanted(b)) return wanted(a) - wanted(b);
           const title = (id: string) =>
             /title/i.test(getString(entity(id) as YEntity, 'name')) ? 0 : 1;
           const top = (id: string) => readGeometry(entity(id) as YEntity).base.y;
@@ -187,7 +191,8 @@ export function applyLayout(
         });
     for (const slot of layout.slots) {
       if (assigned[slot.name]) continue;
-      const id = [...before(slot.kind), ...rest(slot.kind)].find((candidate) =>
+      const preferred = rest(slot.kind).filter((id) => first.includes(id));
+      const id = [...preferred, ...before(slot.kind), ...rest(slot.kind)].find((candidate) =>
         usable(candidate, slot.kind),
       );
       if (id) {

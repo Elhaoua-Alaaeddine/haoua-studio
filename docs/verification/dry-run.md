@@ -35,7 +35,7 @@ Fixed means the run went the new way. Where a fix was checked only by tests, the
 | 3 | Untranslated slide published in English | **Fixed.** Course B's untranslated scenario and slide title blocked Publish, 11 items in all. Each Fix opened the translation table at its row, or the slide's text in Arabic. B was published once they were translated. |
 | 4 | A reveal from a script slide took about 40 actions | **Fixed.** "Make N reveals from this script" built each reveal slide in 4 actions: 5 slides in A and B. Buttons, layers, Close, triggers, narration and the Arabic mirror came with it. |
 | 5 | Text running off the slide, with no warning | **Fixed.** Overflow is outlined on the slide and listed in the check, for English and Arabic separately. Shrink to fit, Move the rest to a reveal and Move the rest to a new slide each fixed every case they were used on: 11 boxes and buttons across the three courses. |
-| 6 | Layout ignored Script-tab boxes and inserted illustrations | **Fixed** for boxes from the Script tab, which went straight into the layout's text place. **Partly open** for pictures and video: on a slide whose layout has no picture place, an inserted video still lands over the text. Choosing a layout with a picture place then placed it. |
+| 6 | Layout ignored Script-tab boxes and inserted illustrations | **Fixed** for boxes from the Script tab, which went straight into the layout's text place. **Partly open** on 21 Nov for pictures and video: on a slide whose layout has no picture place, an inserted video still landed over the text, and choosing a layout with a picture place then placed it. Fixed afterwards: a video never covers text (decision 61, ADR 0036). |
 | 7 | No logos on a script-started course; layouts covered the logo slots | **Fixed.** The profile chosen at creation filled the brand bar and both logo slots on every course. No layout text met them. |
 | 8 | Arabic mirroring not visible | **Fixed.** Layout- and reveal-built slides mirrored by themselves. No slide was marked as not mirrored, and the check listed none. The marker itself is checked by tests. |
 | 9 | Script-started course less complete than the starter | **Fixed.** Each course started with the language choice, the client profile and the Arabic course title, all asked for in New project. The first run said the scripts hold the Arabic title. They don't: their cover line is the English title twice, so it is typed at creation. |
@@ -64,7 +64,7 @@ Found in this run and fixed before the courses were built again. Each fix came w
 | Script tab | "Make 1 reveals". | "Make a reveal". |
 
 Still open from this run:
-- the inserted video on a layout without a picture place (row 6);
+- the inserted video on a layout without a picture place (row 6), fixed afterwards by decision 61;
 - after a text is edited on the slide, the translation table can take a moment to clear its "missing" mark. It caught up each time and never lost text.
 
 ### Effort

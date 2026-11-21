@@ -234,3 +234,44 @@ test('the preview plays it with the bar: captions, pause and the seekbar', async
   await course.getByRole('button', { name: 'Play' }).click();
   await expect.poll(async () => (await state()).at).toBeGreaterThan(held);
 });
+
+test('on a layout without a picture place, the slide changes layout so the video covers no text, with Undo (decision 61)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('option', { name: /^Slide 3:/ }).click();
+  await page.getByRole('tab', { name: 'Properties' }).click();
+  const layout = page.getByLabel('Layout');
+  await layout.selectOption({ label: 'Title and text' });
+  await addFiles(page);
+  await answerDialogs(page, VIDEO);
+  await page.getByRole('button', { name: 'Video…' }).click();
+  await expect(stageVideo(page)).toHaveCount(1);
+  const note = page.getByRole('status').filter({ hasText: 'Layout changed to' });
+  await expect(note).toContainText('“Title, points and an illustration”');
+  // The video and the slide's text don't meet, in English and in Arabic.
+  const stage = page.locator('[role="application"]').locator('..');
+  const apart = async () => {
+    const video = await stageVideo(page).boundingBox();
+    const texts = await stage
+      .locator('.haoua-text')
+      .evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON() as DOMRect));
+    if (!video) throw new Error('no video');
+    return texts.every(
+      (t) =>
+        video.x >= t.x + t.width ||
+        t.x >= video.x + video.width ||
+        video.y >= t.y + t.height ||
+        t.y >= video.y + video.height,
+    );
+  };
+  expect(await apart()).toBe(true);
+  await page.keyboard.press('F8');
+  await expect(stage.locator('.haoua-text').first()).toBeVisible();
+  expect(await apart()).toBe(true);
+  // Undo, from the note, puts the layout back.
+  await note.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('tab', { name: 'Properties' }).click();
+  await page.getByRole('option', { name: /^Slide 3:/ }).click();
+  await expect(page.getByLabel('Layout')).toHaveValue('titleAndBody');
+});

@@ -66,3 +66,4 @@ What gets easier, what gets harder, and what to watch.
 - [0033. Windows without its media encoders](0033-windows-without-media-encoders.md)
 - [0034. Missing translations block Publish, and one-language courses](0034-missing-translations-block-publish.md)
 - [0035. Client profiles (supersedes ADR 0015)](0035-client-profiles.md)
+- [0036. A video never covers text](0036-videos-never-cover-text.md)

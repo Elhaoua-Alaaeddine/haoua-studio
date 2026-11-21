@@ -1369,6 +1369,7 @@
   "insert.video": "Video…",
   "insert.videoHint": "Add a video from your computer: MP4, or MOV, AVI, WMV and MKV, which are made MP4. You can also drag it in from File Explorer.",
   "video.pickTitle": "Choose a video",
+  "video.layoutChanged": "Layout changed to “{layout}”, so the video covers no text.",
   "video.files": "Video (MP4, MOV, AVI, WMV, MKV)",
   "video.pickCaptionsTitle": "Choose a caption file",
   "video.captionFiles": "Captions (WebVTT, SubRip)",

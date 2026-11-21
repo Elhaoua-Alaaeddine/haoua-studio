@@ -40,8 +40,11 @@ export interface Editor {
    * together are otherwise merged, which suits typing but not separate commands.
    */
   commit<T>(change: () => T): T;
-  /** Tells the author something in the bar under the header; problems are announced. */
-  notify(text: string, kind?: 'info' | 'problem'): void;
+  /**
+   * Tells the author something in the bar under the header; problems are announced. An action
+   * shows as a button beside the text ("Layout changed to … · Undo", decision 61).
+   */
+  notify(text: string, kind?: 'info' | 'problem', action?: NoticeAction): void;
   /**
    * Where the timeline's playhead is (stage L): the stage shows the edited layer as it is at
    * that moment. Null when not timing: the stage shows everything for editing.
@@ -57,6 +60,12 @@ export interface Editor {
   /** The side panel's tab: properties, triggers, the quiz form of a quiz slide, or the script. */
   sideTab: SideTab;
   setSideTab(tab: SideTab): void;
+}
+
+/** A button in the notice bar, such as Undo. */
+export interface NoticeAction {
+  label: string;
+  run(): void;
 }
 
 export type SideTab = 'properties' | 'triggers' | 'quiz' | 'script';

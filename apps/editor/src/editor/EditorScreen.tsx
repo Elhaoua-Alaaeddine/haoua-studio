@@ -48,7 +48,13 @@ import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { CourseView, useCourse } from './course-view';
 import { editedSlide } from './edited-slide';
-import { type Editor, EditorProvider, type SideTab, type StatePreview } from './editor-context';
+import {
+  type Editor,
+  EditorProvider,
+  type NoticeAction,
+  type SideTab,
+  type StatePreview,
+} from './editor-context';
 import { PasteReportDialog } from './PasteReportDialog';
 import { ProjectMenu } from './ProjectMenu';
 import { SaveStatus } from './SaveStatus';
@@ -84,12 +90,14 @@ export function EditorScreen({
   // text box joins the same history (the text editor adds itself to it when it loads).
   const undo = useMemo(() => createUndoManager(session.doc), [session]);
   const current = useCourse(view);
-  const [notice, setNotice] = useState<{ text: string; problem: boolean } | null>(
-    project.notice ? { text: project.notice, problem: false } : null,
-  );
+  const [notice, setNotice] = useState<{
+    text: string;
+    problem: boolean;
+    action?: NoticeAction;
+  } | null>(project.notice ? { text: project.notice, problem: false } : null);
   const notify = useCallback(
-    (text: string, kind: 'info' | 'problem' = 'info') =>
-      setNotice({ text, problem: kind === 'problem' }),
+    (text: string, kind: 'info' | 'problem' = 'info', action?: NoticeAction) =>
+      setNotice({ text, problem: kind === 'problem', ...(action ? { action } : {}) }),
     [],
   );
   const [failing, setFailing] = useState(session.status === 'failed');
@@ -371,7 +379,21 @@ export function EditorScreen({
                 : 'flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm'
             }
           >
-            <span dir="auto">{notice.text}</span>
+            <span dir="auto" className="me-auto">
+              {notice.text}
+            </span>
+            {notice.action && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  notice.action?.run();
+                  setNotice(null);
+                }}
+              >
+                {notice.action.label}
+              </Button>
+            )}
             <Button
               size="icon-sm"
               variant="ghost"

@@ -51,6 +51,7 @@ import { commandFor } from '../editor/shortcuts';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { insertFiles } from '../insert/insert-files';
+import { placeAddedVideo } from '../insert/place-added-video';
 import { StageToolbar } from '../insert/StageToolbar';
 import { withProgress } from '../lib/progress';
 import { putSegmentOnSlide } from '../script/put-on-slide';
@@ -408,12 +409,14 @@ export function Stage() {
         inside && rect
           ? { x: (at.x - rect.left) / scale, y: (at.y - rect.top) / scale }
           : undefined;
-      const { added, problems } = await withProgress(
+      const { added, videos, problems } = await withProgress(
         notify,
         t('pictures.adding'),
         () => insertFiles({ course, platform, slideId: slide.id, layerId, stage }, paths, point),
         () => t('pictures.added'),
       );
+      // A video never covers text (decision 61).
+      for (const id of videos) placeAddedVideo(editor, slide.id, layerId, id);
       if (added.length) select(added);
       if (problems.length) notify(problems.join(' '), 'problem');
     };

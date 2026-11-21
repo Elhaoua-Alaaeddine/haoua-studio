@@ -47,6 +47,7 @@ import {
 } from './insert-objects';
 import { insertPictures, replacePicture } from './insert-pictures';
 import { insertVideo } from './insert-video';
+import { placeAddedVideo } from './place-added-video';
 
 interface StageToolbarProps {
   /** The image being cropped on the stage, if any. */
@@ -61,6 +62,7 @@ interface StageToolbarProps {
  * (how it fits its frame, cropping, replacing it).
  */
 export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProps) {
+  const editor = useEditor();
   const {
     current,
     course,
@@ -72,7 +74,7 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     notify,
     layerId,
     commit,
-  } = useEditor();
+  } = editor;
   const fitHelp = useId();
   const [picking, setPicking] = useState<'icon' | 'illustration' | null>(null);
   const slide = editedSlide(current, slideId);
@@ -232,7 +234,9 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       () => t('video.added'),
     );
     if (added) {
-      if (layerId === slide.base.id) commit(() => refitLayout(course, slide.id));
+      // A video never covers text: a picture place, a free area, or a layout that has one
+      // (decision 61).
+      placeAddedVideo(editor, slide.id, layerId, added);
       select([added]);
     }
     if (problem) notify(problem, 'problem');
