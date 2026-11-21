@@ -303,7 +303,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 2. Verbatim check: lenient finding, the script's exact span on the slide; review screen.
 3. Generated AI authoring guide, with the note on confidential material; tested with two assistants (by you).
 
-**P. (Later) MCP server** bundled with Haoua. Not next (user, 2 Nov): the outline file already works with any AI.
+**P. MCP server** bundled with Haoua. Next (user, 21 Nov): it no longer waits for the two-assistant test, which stays in Before team rollout. Proposed in `docs/proposals/stage-p.md` and ADR 0037 (Proposed); waiting for the user's answer before anything is built.
 
 **Phase 1.5 is built** (2 Nov 2026), apart from the designer's illustrations and P. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-1.5-usability.md`.
 
@@ -629,3 +629,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - AC1 to AC12 built, each with its tests. ADR 0034 and decision 59 cover missing translations blocking Publish and the one-language setting (schema 16).
   - The dry run, repeated on the same three scripts: 72 learner runs on Moodle 4.5 and 5.3 all completed and passed, and each reached the slide after the results. 16 of the 18 gaps are fixed, 1 is partly open and 1 is open. The run's 7 new findings were fixed before the courses were built again. Details are in `docs/verification/dry-run.md`.
   - First launch is 1.25 to 1.44 s on this PC, later launches 1.06 to 1.26 s.
+- **21 Nov 2026 (after stage AC, decisions):**
+  - Pushed history stays as it is; "Before sharing the code" in the checklist: publish a fresh copy without history if the repository is ever shared outside the company.
+  - A pre-commit and commit-msg hook refuses text from the company scripts (read from private/scripts at run time; skipped where private/ is missing).
+  - "Brand kits" became "Client profiles" everywhere, the folder included (ADR 0035 supersedes ADR 0015; decision 60).
+  - A video never covers text (ADR 0036; decision 61).
+  - Stage P no longer waits for the two-assistant test. Its proposal (`docs/proposals/stage-p.md`) and ADR 0037 (Proposed, decision 62) are written; waiting for the user.
