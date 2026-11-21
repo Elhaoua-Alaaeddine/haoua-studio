@@ -929,15 +929,15 @@ describe('a reveal made from a slide’s script (stage AC)', () => {
     course.addSegment(slideId, {
       kind: 'point',
       text: {
-        en: lines('Contacts only', 'Strangers can’t send you files.'),
-        ar: lines('جهات الاتصال فقط', 'لا يستطيع الغرباء إرسال ملفات إليك.'),
+        en: lines('Lock your screen', 'Press Windows+L when you leave your desk.'),
+        ar: lines('اقفل شاشتك', 'اضغط ويندوز+L عند مغادرة مكتبك.'),
       },
     });
     course.addSegment(slideId, {
       kind: 'point',
       text: {
-        en: lines('Turn it off in public', 'Busy places are where attacks happen.'),
-        ar: lines('أوقفه في الأماكن العامة', 'الأماكن المزدحمة هي حيث تحدث الهجمات.'),
+        en: lines('Report odd emails', 'Use the Report button, then delete the email.'),
+        ar: lines('أبلغ عن الرسائل الغريبة', 'استخدم زر الإبلاغ، ثم احذف الرسالة.'),
       },
     });
     const made = revealOutline(course, slideId);
@@ -950,8 +950,8 @@ describe('a reveal made from a slide’s script (stage AC)', () => {
     applyOutline(course, plan, assets);
     const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
     expect(slide?.layers.map((layer) => layer.name)).toEqual([
-      'Contacts only',
-      'Turn it off in public',
+      'Lock your screen',
+      'Report odd emails',
     ]);
     // Each heading is heard on its layer, and Next waits for both to be opened.
     const heard = course.segments(slideId).map((segment) => segment.layerId);

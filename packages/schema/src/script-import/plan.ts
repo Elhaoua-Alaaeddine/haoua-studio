@@ -559,7 +559,7 @@ function planScenario(
   };
 }
 
-/** "Prompt on screen: What should Aisha do?" gives the question itself. */
+/** "Prompt on screen: What should Sam do?" gives the question itself. */
 function stripLabel(text: string): string {
   const colon = text.indexOf(':');
   return colon > 0 && colon < 30 ? text.slice(colon + 1).trim() : text.trim();

@@ -81,7 +81,7 @@ function titleCase(text: string): boolean {
 
 /**
  * A point's heading and explanation are often one paragraph split by a line break; when the
- * break comes a word early ("Unauthorized Connection⏎Attempts If your device…"), the word
+ * break comes a word early ("Weak Password⏎Habits If you reuse a password…"), the word
  * goes back to the heading: a heading in title case, and an explanation that starts with one
  * capitalised word before the capital of its first sentence.
  */
@@ -94,7 +94,7 @@ function mendSplitHeadings(lines: ScriptLine[]): ScriptLine[] {
     const words = next.text.match(/^([A-Z][A-Za-z’'-]*)\s+([A-Z][A-Za-z’'-]*)\s+[a-z]/);
     const carried = words?.[1];
     // The second word starts the sentence, and the first isn't a sentence's usual start:
-    // "Attempts If your device…" mends, "When Bluetooth is on…" doesn't.
+    // "Habits If you reuse…" mends, "When Windows starts…" doesn't.
     if (!carried || !SENTENCE_START.test(words?.[2] ?? '') || SENTENCE_START.test(carried)) {
       return line;
     }

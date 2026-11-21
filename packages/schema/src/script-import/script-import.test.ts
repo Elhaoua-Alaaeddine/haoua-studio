@@ -219,19 +219,19 @@ describe('planning a script import', () => {
   it('reads a point written as a heading over its explanation, heading in bold (stage AC)', () => {
     const { slides } = plan([
       [
-        'Slide 1: How attacks happen',
-        'الشريحة 1: كيف تحدث الهجمات',
+        'Slide 1: Account safety',
+        'الشريحة 1: أمان الحساب',
         [
-          // A sentence starting "When Bluetooth…" keeps its first word.
-          item('Device Visibility\nWhen Bluetooth is on, anyone nearby sees the device.'),
+          // A sentence starting "When Windows…" keeps its first word.
+          item('Screen Lock\nWhen Windows starts, sign in with your own account.'),
           // The line break came a word early in the script: the word goes back to the heading.
-          item('Unauthorised Connection\nAttempts If the device is visible, strangers may pair.'),
+          item('Weak Password\nHabits If you reuse a password, one leak opens every account.'),
         ],
         [
-          item('ظهور الجهاز', false, true),
-          p('عندما يكون الجهاز ظاهراً، يراه كل من حوله.'),
-          item('محاولات الاتصال غير المصرح بها', false, true),
-          p('إذا كان الجهاز ظاهراً، قد يحاول الغرباء الاقتران.'),
+          item('قفل الشاشة', false, true),
+          p('عند تشغيل ويندوز، سجل الدخول بحسابك الخاص.'),
+          item('عادات كلمات المرور الضعيفة', false, true),
+          p('إذا أعدت استخدام كلمة المرور، فإن تسريباً واحداً يفتح كل حساباتك.'),
         ],
       ],
     ]);
@@ -242,16 +242,16 @@ describe('planning a script import', () => {
     expect(first?.text.en[0]).toEqual({
       type: 'paragraph',
       content: [
-        { type: 'text', text: 'Device Visibility', marks: { bold: true } },
+        { type: 'text', text: 'Screen Lock', marks: { bold: true } },
         { type: 'lineBreak' },
-        { type: 'text', text: 'When Bluetooth is on, anyone nearby sees the device.' },
+        { type: 'text', text: 'When Windows starts, sign in with your own account.' },
       ],
     });
     expect(text(second?.text.en)).toBe(
-      'Unauthorised Connection Attempts\nIf the device is visible, strangers may pair.',
+      'Weak Password Habits\nIf you reuse a password, one leak opens every account.',
     );
     expect(second?.text.ar[0]).toMatchObject({
-      content: [{ text: 'محاولات الاتصال غير المصرح بها', marks: { bold: true } }],
+      content: [{ text: 'عادات كلمات المرور الضعيفة', marks: { bold: true } }],
     });
   });
 

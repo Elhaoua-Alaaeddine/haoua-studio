@@ -128,7 +128,7 @@ function inlineText(inlines: readonly Inline[]): string {
 }
 
 /**
- * A point written as a heading over its explanation ("Device Visibility⏎When Bluetooth…")
+ * A point written as a heading over its explanation ("Strong passwords⏎Use at least twelve characters.")
  * gets its heading in bold (stage AC: the dry run's English came in with none). The heading is
  * the first line, up to a line break or the paragraph's end, when more text follows it.
  */

@@ -57,7 +57,7 @@ Found in this run and fixed before the courses were built again. Each fix came w
 | --- | --- | --- |
 | Reveals from a script, or from an outline | Long Arabic headings ran out of their buttons on every reveal slide. | Labels that don't fit are shrunk to fit, in each language, in the same step. A button's overflow offers only Shrink to fit. |
 | Move the rest to a reveal or a new slide | A box's whole list counted as one block, so only its first paragraph stayed. The More button sat inside the box. | Lists split item by item, and the box ends above the button row. |
-| Importer | The repair for a heading split one word early also took the first word of sentences such as "When Bluetooth…". | The word moves only when the next word starts the sentence. |
+| Importer | The repair for a heading split one word early also took the first word of a sentence when a capitalised name came second. | The word moves only when the next word starts the sentence. |
 | Importer | "Red Panel:" and "Green Panel:" stayed in a scenario's outcomes. | They are directions to the builder too. |
 | Slide list | With a long course, the whole editor window could scroll. | Each slide row's hidden name stays inside its row. |
 | Check before publishing | Deleting a layer left its button's trigger pointing at nothing. The check caught it, but Fix only opened the slide. | Fix selects the button and opens Triggers. |

@@ -72,15 +72,15 @@ describe('the pairing view', () => {
           {
             type: 'paragraph',
             content: [
-              line('Device visibility'),
+              line('Screen lock'),
               { type: 'lineBreak' },
-              line('Anyone nearby sees it.'),
+              line('Press Windows+L.'),
               { type: 'lineBreak' },
-              line('Strangers may pair.'),
+              line('Do it when you leave your desk.'),
             ],
           },
         ],
-        ar: para('ظهور الجهاز', 'يراه كل من حوله.', 'قد يقترن الغرباء.'),
+        ar: para('قفل الشاشة', 'اضغط ويندوز+L.', 'افعل ذلك عند مغادرة مكتبك.'),
       },
     });
     const segments = course.segments(slideId);
@@ -93,11 +93,11 @@ describe('the pairing view', () => {
     expect(paired?.[0]?.text?.en).toEqual([
       {
         type: 'paragraph',
-        content: [line('Device visibility'), { type: 'lineBreak' }, line('Anyone nearby sees it.')],
+        content: [line('Screen lock'), { type: 'lineBreak' }, line('Press Windows+L.')],
       },
     ]);
-    expect(paired?.[1]?.text?.en).toEqual(para('Strangers may pair.'));
+    expect(paired?.[1]?.text?.en).toEqual(para('Do it when you leave your desk.'));
     // Nothing in the columns was changed by pairing them.
-    expect(columns.en[0]?.blocks).toEqual(para('Device visibility'));
+    expect(columns.en[0]?.blocks).toEqual(para('Screen lock'));
   });
 });
