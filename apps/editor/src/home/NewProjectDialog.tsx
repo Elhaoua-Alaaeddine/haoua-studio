@@ -96,7 +96,9 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
         {props.children}
       </DialogTrigger>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-5">
+        {/* A column that may shrink, so a long folder path truncates instead of widening the
+            dialog past its edge (stage AC dry run). */}
+        <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-5">
           <DialogHeader>
             <DialogTitle>{t('newProject.title')}</DialogTitle>
             <DialogDescription>{t('newProject.description')}</DialogDescription>
@@ -151,7 +153,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
           )}
           <div className="grid gap-2">
             <span className="font-medium text-sm">{t('newProject.location')}</span>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <span dir="ltr" className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
                 {folder}
               </span>

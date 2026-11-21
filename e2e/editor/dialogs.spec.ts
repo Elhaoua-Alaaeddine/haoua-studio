@@ -79,6 +79,13 @@ for (const scale of SCALES) {
       await openEditor(page);
       await page.getByRole('button', { name: 'New project…' }).click();
       await page.getByRole('radio', { name: /A Word script/ }).check();
+      // A long folder path, as on a real PC, truncates instead of widening the dialog.
+      await answerDialogs(
+        page,
+        String.raw`C:\Users\a.long.user.name\OneDrive - Example Company\Documents\Haoua Studio\Clients\Northwind`,
+      );
+      await page.getByRole('button', { name: 'Change…' }).click();
+      await expect(page.getByText(/Clients.Northwind$/)).toBeVisible();
       await fits(page, 'New project');
       await close(page);
       await page.getByRole('button', { name: 'Client profiles' }).click();

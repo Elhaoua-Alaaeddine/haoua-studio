@@ -444,7 +444,9 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
         transition,
       }}
       className={cn(
-        'flex cursor-default select-none gap-2 rounded-md p-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+        // Relative, so the row's hidden name stays inside it: placed by the page instead, the
+        // names of rows far down the list made the whole window scroll (stage AC dry run).
+        'relative flex cursor-default select-none gap-2 rounded-md p-1.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
         selected ? 'bg-accent ring-1 ring-primary' : 'hover:bg-accent/60',
         isDragging && 'z-10 opacity-80 shadow-lg',
       )}
