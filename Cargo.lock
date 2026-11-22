@@ -1460,8 +1460,10 @@ name = "haoua-editor"
 version = "0.2.0"
 dependencies = [
  "haoua-docx",
+ "haoua-mcp",
  "haoua-media",
  "haoua-packager",
+ "haoua-pipe",
  "haoua-sheet",
  "haoua-store",
  "serde",
@@ -1477,6 +1479,15 @@ dependencies = [
 [[package]]
 name = "haoua-errors"
 version = "0.0.0"
+
+[[package]]
+name = "haoua-mcp"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+]
 
 [[package]]
 name = "haoua-media"
@@ -1499,6 +1510,13 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "zip 9.0.3",
+]
+
+[[package]]
+name = "haoua-pipe"
+version = "0.0.0"
+dependencies = [
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

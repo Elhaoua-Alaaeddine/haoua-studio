@@ -1,0 +1,403 @@
+//! Checking an outline without the Haoua window (stage P, ADR 0037). The window's checker is
+//! the full one: it compares the outline with the open project's own script. Here, with no
+//! project, the outline is checked for what doesn't need one:
+//! - its format, its slides and their IDs;
+//! - the layouts, icons and illustrations it names;
+//! - each on-screen text against the script the outline carries, found as the window finds it
+//!   (ignoring spaces, invisible marks, tatweel, diacritics, the letter variants أ/إ/آ/ٱ/ا,
+//!   ى/ي and ة/ه, and quote marks).
+
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
+use serde::Deserialize;
+use serde_json::Value;
+
+/// Generated with the AI guide (`pnpm guide`) from the code, so the names match the window's.
+const NAMES: &str = include_str!("outline-names.json");
+
+#[derive(Deserialize)]
+struct Names {
+    layouts: Vec<String>,
+    icons: Vec<String>,
+    illustrations: Vec<String>,
+}
+
+fn names() -> &'static Names {
+    static NAMES_PARSED: OnceLock<Names> = OnceLock::new();
+    NAMES_PARSED.get_or_init(|| serde_json::from_str(NAMES).expect("outline-names.json is valid"))
+}
+
+pub const FORMAT: &str = "haoua-outline";
+pub const VERSION: u64 = 1;
+
+fn is_invisible(c: char) -> bool {
+    matches!(c as u32,
+        0x00AD | 0x061C | 0x180E | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x2069 | 0xFEFF)
+}
+
+fn is_quote(c: char) -> bool {
+    matches!(
+        c as u32,
+        0x22 | 0x27
+            | 0x60
+            | 0x2018
+            | 0x2019
+            | 0x201A
+            | 0x201B
+            | 0x02BC
+            | 0x2032
+            | 0x201C
+            | 0x201D
+            | 0x201E
+            | 0x201F
+            | 0x00AB
+            | 0x00BB
+            | 0x2033
+    )
+}
+
+/// Combining marks the finder drops: Arabic harakat and Quranic marks, and Latin accents.
+fn is_mark(c: char) -> bool {
+    matches!(c as u32,
+        0x0300..=0x036F | 0x0610..=0x061A | 0x064B..=0x065F | 0x0670 | 0x06D6..=0x06DC
+            | 0x06DF..=0x06E4 | 0x06E7 | 0x06E8 | 0x06EA..=0x06ED)
+}
+
+/// A letter as the finder compares it: Arabic variants folded, Latin accents taken off.
+fn fold(c: char) -> char {
+    match c {
+        // Alef with hamza or madda, and alef wasla.
+        '\u{0622}' | '\u{0623}' | '\u{0625}' | '\u{0671}' => '\u{0627}',
+        // Alef maksura, and yeh with hamza above.
+        '\u{0649}' => '\u{064A}',
+        // Taa marbuta.
+        '\u{0629}' => '\u{0647}',
+        'À'..='Å' | 'à'..='å' | 'Ā'..='ą' => latin_base(c),
+        'Ç' | 'ç' | 'Ć'..='č' => latin_base(c),
+        'È'..='Ë' | 'è'..='ë' | 'Ē'..='ě' => latin_base(c),
+        'Ì'..='Ï' | 'ì'..='ï' | 'Ĩ'..='ı' => latin_base(c),
+        'Ñ' | 'ñ' | 'Ń'..='ň' => latin_base(c),
+        'Ò'..='Ö' | 'ò'..='ö' | 'Ø' | 'ø' | 'Ō'..='ő' => latin_base(c),
+        'Ù'..='Ü' | 'ù'..='ü' | 'Ũ'..='ų' => latin_base(c),
+        'Ý' | 'ý' | 'ÿ' | 'Ŷ'..='Ÿ' => latin_base(c),
+        _ => c,
+    }
+}
+
+/// The base letter of an accented Latin letter, keeping its case.
+fn latin_base(c: char) -> char {
+    let upper = c.is_uppercase();
+    let lower = c.to_lowercase().next().unwrap_or(c);
+    let base = match lower {
+        'à'..='å' | 'ā' | 'ă' | 'ą' => 'a',
+        'ç' | 'ć' | 'ĉ' | 'ċ' | 'č' => 'c',
+        'è'..='ë' | 'ē' | 'ĕ' | 'ė' | 'ę' | 'ě' => 'e',
+        'ì'..='ï' | 'ĩ' | 'ī' | 'ĭ' | 'į' | 'ı' => 'i',
+        'ñ' | 'ń' | 'ņ' | 'ň' => 'n',
+        'ò'..='ö' | 'ø' | 'ō' | 'ŏ' | 'ő' => 'o',
+        'ù'..='ü' | 'ũ' | 'ū' | 'ŭ' | 'ů' | 'ű' | 'ų' => 'u',
+        'ý' | 'ÿ' | 'ŷ' => 'y',
+        other => other,
+    };
+    if upper {
+        base.to_ascii_uppercase()
+    } else {
+        base
+    }
+}
+
+/// The text as the finder compares it.
+pub fn normalise(text: &str) -> String {
+    text.chars()
+        .filter(|c| !c.is_whitespace() && !is_invisible(*c) && *c != '\u{0640}' && !is_quote(*c))
+        .filter(|c| !is_mark(*c))
+        .map(fold)
+        .collect()
+}
+
+/// Whether `needle` is in one of `texts`, as the window's finder would find it.
+pub fn found_in(needle: &str, texts: &[&str]) -> bool {
+    let wanted = normalise(needle);
+    !wanted.is_empty() && texts.iter().any(|text| normalise(text).contains(&wanted))
+}
+
+/// Reads an outline: JSON, or JSON inside a Markdown code block, as assistants send it.
+pub fn parse(text: &str) -> Result<Value, String> {
+    let source = match text.find("```") {
+        Some(start) => {
+            let after = &text[start + 3..];
+            let after = after.strip_prefix("json").unwrap_or(after);
+            after.split("```").next().unwrap_or(after)
+        }
+        None => text,
+    };
+    serde_json::from_str(source.trim()).map_err(|error| {
+        format!(
+            "The outline isn't valid JSON ({error}). Send the whole outline again as one JSON code block, with nothing left out."
+        )
+    })
+}
+
+fn text_of<'a>(value: &'a Value, language: &str) -> Option<&'a str> {
+    value.get(language).and_then(Value::as_str)
+}
+
+/// The problems Haoua would report for this outline that it can find without a project.
+pub fn check(outline: &Value) -> Vec<String> {
+    let mut problems = Vec::new();
+    if !outline.is_object() {
+        problems.push(
+            r#"The outline must be a JSON object with "format", "version" and "slides"."#.into(),
+        );
+        return problems;
+    }
+    if outline.get("format").and_then(Value::as_str) != Some(FORMAT)
+        || outline.get("version").and_then(Value::as_u64) != Some(VERSION)
+    {
+        problems.push(format!(
+            r#""format" must be "{FORMAT}" and "version" must be {VERSION}."#
+        ));
+    }
+    let Some(slides) = outline
+        .get("slides")
+        .and_then(Value::as_array)
+        .filter(|s| !s.is_empty())
+    else {
+        problems.push(r#""slides" must be a list with at least one slide."#.into());
+        return problems;
+    };
+    let names = names();
+    let layouts: HashSet<&str> = names.layouts.iter().map(String::as_str).collect();
+    let icons: HashSet<&str> = names.icons.iter().map(String::as_str).collect();
+    let illustrations: HashSet<&str> = names.illustrations.iter().map(String::as_str).collect();
+    let mut seen = HashSet::new();
+    for (index, slide) in slides.iter().enumerate() {
+        let at = format!("Slide {}", index + 1);
+        if !slide.is_object() {
+            problems.push(format!("{at}: each slide must be a JSON object."));
+            continue;
+        }
+        match slide.get("id").and_then(Value::as_str) {
+            Some(id) if !seen.insert(id.to_string()) => {
+                problems.push(format!(r#"{at}: the "id" "{id}" is used twice. Each slide appears once."#));
+            }
+            Some(_) => {}
+            None => problems.push(format!(
+                r#"{at}: Haoua can't tell which slide of the script this is. Keep the slide's "id" from the outline Haoua exported, and copy its points from that slide's "script"."#
+            )),
+        }
+        let kind = slide
+            .get("kind")
+            .and_then(Value::as_str)
+            .unwrap_or("content");
+        if kind != "content" {
+            // Questions and results keep what the script import made of them.
+            continue;
+        }
+        if let Some(layout) = slide.get("layout").and_then(Value::as_str)
+            && layout != "custom"
+            && !layouts.contains(layout)
+        {
+            problems.push(format!(
+                r#"{at}: there is no layout called "{layout}". Use one of the guide's layouts."#
+            ));
+        }
+        if let Some(name) = slide.get("illustration").and_then(Value::as_str)
+            && !illustrations.contains(name)
+        {
+            problems.push(format!(
+                r#"{at}: there is no illustration called "{name}". Use one the guide lists."#
+            ));
+        }
+        // What the slide's words may come from: its script and its title.
+        let script: Vec<&Value> = slide
+            .get("script")
+            .and_then(Value::as_array)
+            .map(|parts| parts.iter().collect())
+            .unwrap_or_default();
+        let title = slide.get("slideTitle");
+        for (label, text) in texts_of(slide) {
+            if let Some(icon) = text.get("icon").and_then(Value::as_str)
+                && !icons.contains(icon)
+            {
+                problems.push(format!(
+                    r#"{at}, {label}: there is no icon called "{icon}"."#
+                ));
+            }
+            for (language, name) in [("en", "English"), ("ar", "Arabic")] {
+                let Some(typed) = text_of(text, language).filter(|t| !t.trim().is_empty()) else {
+                    continue;
+                };
+                let mut sources: Vec<&str> = script
+                    .iter()
+                    .filter_map(|part| text_of(part, language))
+                    .collect();
+                if let Some(title) = title.and_then(|t| text_of(t, language)) {
+                    sources.push(title);
+                }
+                if !found_in(typed, &sources) {
+                    problems.push(format!(
+                        r#"{at}, {label} ({name}): "{typed}" isn't in this slide's script. Copy on-screen text from the script, word for word."#
+                    ));
+                }
+            }
+        }
+    }
+    problems
+}
+
+/// Every on-screen text an outline slide holds, with where it is, as the window labels them.
+fn texts_of<'a>(slide: &'a Value) -> Vec<(String, &'a Value)> {
+    let mut out: Vec<(String, &'a Value)> = Vec::new();
+    let mut add = |label: String, value: Option<&'a Value>| {
+        if let Some(value) = value.filter(|v| v.is_object()) {
+            out.push((label, value));
+        }
+    };
+    add("title".into(), slide.get("title"));
+    add("subtitle".into(), slide.get("subtitle"));
+    if let Some(list) = slide.get("points").and_then(Value::as_array) {
+        for (i, point) in list.iter().enumerate() {
+            add(format!("point {}", i + 1), Some(point));
+        }
+    }
+    if let Some(list) = slide.get("secondColumn").and_then(Value::as_array) {
+        for (i, point) in list.iter().enumerate() {
+            add(format!("second column, point {}", i + 1), Some(point));
+        }
+    }
+    add(
+        "scrolling, confirm button".into(),
+        slide.get("scrolling").and_then(|s| s.get("confirm")),
+    );
+    if let Some(layers) = slide.get("layers").and_then(Value::as_array) {
+        for (i, layer) in layers.iter().enumerate() {
+            add(format!("layer {}, button", i + 1), layer.get("button"));
+            if let Some(list) = layer.get("points").and_then(Value::as_array) {
+                for (j, point) in list.iter().enumerate() {
+                    add(format!("layer {}, point {}", i + 1, j + 1), Some(point));
+                }
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn outline(slides: Value) -> Value {
+        json!({ "format": FORMAT, "version": VERSION, "slides": slides })
+    }
+
+    fn script_slide(points: Value) -> Value {
+        json!({
+            "id": "s1",
+            "layout": "titleAndBody",
+            "slideTitle": { "en": "Account safety", "ar": "أمان الحساب" },
+            "script": [
+                { "code": "S02_01", "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة مكتبك." },
+                { "code": "S02_02", "en": "Report odd emails with the “Report” button.", "ar": "أبلغ عن الرسائل الغريبة بزر \"الإبلاغ\"." }
+            ],
+            "title": { "en": "Account safety", "ar": "أمان الحساب" },
+            "points": points
+        })
+    }
+
+    #[test]
+    fn finds_words_as_the_window_does() {
+        // Spaces, quote styles, diacritics and letter variants don't matter; capitals do.
+        assert!(found_in(
+            "lock  your screen",
+            &["Lock your screen? no: lock your screen."]
+        ));
+        assert!(found_in(
+            "the \"Report\" button",
+            &["with the “Report” button."]
+        ));
+        assert!(found_in("café", &["a cafe nearby"]));
+        assert!(found_in("أبلغ", &["ابلغ عن"]));
+        assert!(found_in("مَكتبك", &["مكتبك"]));
+        assert!(found_in("مدرسة", &["مدرسه"]));
+        assert!(!found_in("Lock Your Screen", &["Lock your screen"]));
+        assert!(!found_in("", &["anything"]));
+    }
+
+    #[test]
+    fn accepts_words_from_the_script_and_reports_invented_ones() {
+        let good = outline(json!([script_slide(json!([
+            { "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة مكتبك.", "icon": "lock" },
+            { "en": "Report odd emails", "ar": "أبلغ عن الرسائل الغريبة" }
+        ]))]));
+        assert_eq!(check(&good), Vec::<String>::new());
+
+        let bad = outline(json!([script_slide(json!([
+            { "en": "Always lock your PC.", "ar": "اقفل شاشتك عند مغادرة مكتبك.", "icon": "padlock-x" }
+        ]))]));
+        let problems = check(&bad);
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains(r#"point 1: there is no icon called "padlock-x""#))
+        );
+        assert!(problems.iter().any(|p| {
+            p.contains("point 1 (English): \"Always lock your PC.\" isn't in this slide's script")
+        }));
+        assert_eq!(problems.len(), 2);
+    }
+
+    #[test]
+    fn reports_the_format_ids_and_names() {
+        assert_eq!(check(&json!([])).len(), 1);
+        let problems = check(&json!({ "format": "other", "version": 1, "slides": [
+            { "layout": "titleAndBody" },
+            { "id": "a", "layout": "giantPicture" },
+            { "id": "a", "layout": "titleAndBody", "illustration": "unicorn" }
+        ]}));
+        assert!(problems[0].contains(r#""format" must be "haoua-outline""#));
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.starts_with("Slide 1: Haoua can't tell which slide"))
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains(r#"no layout called "giantPicture""#))
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains(r#"the "id" "a" is used twice"#))
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains(r#"no illustration called "unicorn""#))
+        );
+        assert_eq!(problems.len(), 5);
+    }
+
+    #[test]
+    fn reads_json_inside_a_code_block() {
+        let text =
+            "Here it is:\n```json\n{\"format\":\"haoua-outline\",\"version\":1,\"slides\":[]}\n```";
+        assert_eq!(parse(text).unwrap()["format"], "haoua-outline");
+        assert!(
+            parse("{ not json")
+                .unwrap_err()
+                .starts_with("The outline isn't valid JSON")
+        );
+    }
+
+    #[test]
+    fn knows_the_window_s_names() {
+        let names = names();
+        assert!(names.layouts.iter().any(|l| l == "titlePointsIllustration"));
+        assert!(names.icons.len() > 100);
+        assert!(!names.illustrations.is_empty());
+    }
+}
