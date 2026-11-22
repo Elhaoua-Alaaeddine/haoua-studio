@@ -1,0 +1,238 @@
+# Final checks before the team switches to Haoua
+
+Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
+
+The order:
+- **Part 1** is what other people take time on. Start all of it this week, so it runs while you do the rest.
+- **Part 2** is your own checks, grouped into sittings. Each sitting lists what to have ready, roughly how long it takes, and what to look for. The times are estimates for one careful pass, not counting fixes.
+- **Part 3** is only for the day the code is shared outside the company.
+
+Two things make Part 2 shorter:
+- **One rollout course.** Sitting 2 builds a single test course that uses every feature below. Sittings 4 to 7 publish and play that same course instead of building a new one each time.
+- **Note, don't fix.** When something is wrong, write down the slide, language and browser, and carry on. Send the list to Claude Code after the sitting.
+
+## Part 1: start now, others take time
+
+Ask for each of these today. Most take days or weeks to come back.
+
+1. **Code signing certificate.** The OV certificate is being ordered (`docs/guides/code-signing.md`). Validation usually takes days to two weeks, and the company's details must match public records.
+   - When it arrives: follow the guide to sign the next release.
+   - Look for: `Get-AuthenticodeSignature` on the installer and on `haoua-editor.exe` says `Valid`, with the company's name, and SmartScreen's warning names the company.
+2. **Cloudflare R2 for updates** (`docs/guides/updates.md`). Needs a Cloudflare account with billing set up by whoever pays for it.
+   - Then: make the update signing key, store it as the guide says, and switch updates on in one release. Colleagues install that release by hand once.
+   - Look for: the next release reaches an installed copy by itself, and an update file with a broken signature is refused.
+3. **Legal advice on decoding patents** (H.264 and AAC, plus HEVC or VC-1 if they are ever added). Needed only before Haoua is sold or given outside the company (stage Z, ADR 0031).
+   - What to send: ADR 0031. Encoding is Windows' own; decoding is our LGPL FFmpeg build.
+4. **The video team's formats.** Ask which formats and codecs the source videos are in, and for one real MOV to test with (used in sitting 5).
+   - Look for: H.264 inside MOV, AVI, WMV or MKV is already handled. HEVC from phones or VC-1 from old WMV needs a decoder added, which you decide first.
+5. **The designer's first 12 illustrations,** to `docs/guides/illustration-spec.md`, with copyright assigned to us in writing.
+   - When they arrive: Claude Code adds each one's row to `docs/licences.md` and replaces the placeholders in the library.
+   - Look for: the written assignment, not just an invoice.
+6. **The voice studio.**
+   1. Ask for their file naming and pass it to Claude Code, which adds it to `packages/schema/src/recording-names.json` (stage N).
+   2. Then ask for a set of real recordings for one course, English and Arabic, with one long recording (30 minutes or more) from a different session. These are used in sitting 5.
+7. **Our real LMS:** a test course and a test learner account (moved from Phase 0). Sitting 6 can't start without them.
+8. **A native Arabic speaker,** in one sitting of about 30 minutes, reviewing:
+   - the script template's first page (what each marker means, and the example);
+   - the player labels ابدأ (Start), التسميات التوضيحية (Captions), إغلاق (Close), كتم الموسيقى (Mute music), مستوى الصوت (Volume), الموضع في الشريحة (Position in the slide), إيقاف مؤقت (Pause), تشغيل (Play);
+   - the expiry message هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.;
+   - the scrolling policy template's instruction text ("الصق نص السياسة هنا…");
+   - stage V's review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's sentences about several right answers and Review Quiz.
+
+   Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
+9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
+10. **A colleague to review the user guide** (`out/release/0.3.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
+11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
+12. **Devices to borrow:** a clean Windows 11 PC (sitting 1), a second PC with OneDrive (sitting 8), a Mac and an iPhone or iPad (sitting 9), and a Windows 11 N edition PC if the company has one (sitting 1).
+
+## Part 2: your own checks, by sitting
+
+### Sitting 1: installing (about 1 hour)
+
+You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.3.0/` on a USB stick or a share. A Windows N PC too, if there is one.
+
+1. **Install 0.3.0** on both PCs, following `installing.html` (release checklist step 9).
+   - Look for: the SHA-256 matches `SHA256SUMS.txt`, and the browser and SmartScreen warnings look as the guide shows them.
+   - Then: open the sample, preview it and publish it. Double-click a `.haoua` file. Use Help › Copy diagnostics, and check it pastes something readable.
+   - Uninstall, and check the projects folder is still there.
+2. **Windows 11 N** without the Media Feature Pack (stage Z), if there is one.
+   - Add a MOV and a WAV recording.
+   - Look for: Haoua says what to install. The recording goes in marked as not converted, and everything else works.
+   - Then: open that project on a normal PC. The recording is converted, with the progress panel.
+
+### Sitting 2: the editor by hand, building the rollout course (about 3 hours, two halves)
+
+Do this in the installed 0.3.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+
+**First half: slides, movement and the timeline.**
+1. **Timeline** (stage L).
+   - Drag bars, their ends, the timeline's end and cue points with the mouse; try snapping, and Alt to turn it off.
+   - Play and scrub a slide and a layer with the Script tab open beside it.
+   - Look for: the bar under the mouse is the one that moves, and nothing jumps at 125% and 150%.
+2. **Motion paths and effects** (stage R).
+   - Draw a line and an arc, and drag their handles, in both languages.
+   - Start one at a cue point and one on a click. Add zoom, grow, wipe, split, bounce and swivel, in and out, and a fade between slides.
+   - Look for: the Arabic path mirrors, and the handles stay under the mouse at every scaling.
+3. **Emphasis** (stage AA).
+   - Each of the five effects on a button, a picture and an icon, played a set time after it appears and at a cue point, in both languages.
+   - Look for: each one plays once, where you expect it.
+4. **Icons and illustrations** (stage M).
+   - The picker's search and arrow keys, outline and filled, colour roles, and each motion on the stage and with the playhead.
+   - Look for: the keyboard alone can choose an icon.
+5. **States and the course background** (stage Q).
+   - Hover and pressed on a dark and a light button, with the mouse and the keyboard. The visited tick in both languages. A modal layer, and a layer that pauses the slide.
+   - A background with a brand bar and a client logo slot, hidden on one slide.
+   - Look for: states readable on both buttons, and the background on every slide but the one.
+
+**Second half: logic, reuse and clients.**
+1. **Conditions** (stage T).
+   - Build "Next when every point is visited" and an "any of these" rule in the trigger builder.
+   - Look for: the sentence the builder writes says what the rule does.
+2. **Navigation and paste** (stage W).
+   - Set one slide to resume and one to reset. Hide Next on a slide with its own button, and leave a slide out of the menu.
+   - Copy a slide with a recording and a picture from another real project into this one, close the first project, and read the paste report.
+   - Look for: the report matches what was copied, and the picture and recording play.
+3. **Quizzes** (stage V).
+   - A multiple response question, and a graded checkbox slide (each box with a Selected state).
+   - Two result slides, with the second reporting.
+4. **Scrolling panel** (stage S): a policy slide from the template, with a real policy pasted in.
+5. **Outlines** (stage O). Export the outline, have an assistant fill it, import it, read the review, build it, and undo once.
+   - Look for: reveal layers with their narration, and one undo puts everything back. Check at 125% and 150%.
+6. **Apply a client profile** (stage J2).
+   - Make a profile in Client profiles. Apply it with its preview, read the report, undo, apply again, and publish.
+   - Look for: the zip's name and the course title carry the client's name.
+7. **Make a copy for a client.**
+   - Look for: the copy opens rebranded, asks for the details the profile lacks, and the original is unchanged. Keep the published copy for sitting 6.
+
+Publish the rollout course twice, as SCORM 2004 and SCORM 1.2, with an expiry date a few days away (for sitting 6).
+
+### Sitting 3: AI assistants (about 2 hours)
+
+You need Claude Desktop signed in to a Free account, LM Studio with a local model that supports tools, and a second AI assistant for the guide test.
+
+1. **The AI authoring guide with two assistants,** one on a free plan, following `docs/verification/ai-authoring.md` (about an hour, stage O).
+   - Look for: what each assistant invented or changed, and how many slides were built without fixes.
+2. **Claude Desktop on a Free account** (stage P).
+   1. Open Help › AI assistants…, turn it on and read the warning, then click Add to Claude Desktop and confirm in Claude.
+   2. Ask Claude to read the guide, export the open course, then check and import an outline. Then ask it to start a new project from an outline.
+   - Look for:
+     - whether a Free account can install the extension at all;
+     - that Haoua asks once, by the name Claude gives;
+     - that nothing changes before you click Build;
+     - that New project opens filled in and waits for you.
+   - Then: turn off "AI assistants allowed" in the project's client profile, and ask again. Claude should get the plain refusal.
+3. **LM Studio** (stage P).
+   - Click Add to LM Studio, or copy the setup into its `mcp.json`, and confirm. Ask the model to check and import an outline.
+   - Look for: it works with the PC offline (nothing leaves it), and the model can't put text on a slide that isn't in the script.
+
+### Sitting 4: real media (about 2.5 hours; after the voice studio and video team reply)
+
+You need the studio's recordings, the long recording, the video team's MOV, one of our MP4 videos with an Arabic version and captions in both languages (one as `.srt`), the largest videos we have, and speakers or headphones.
+
+1. **Real recordings** (stage N).
+   - Export the recording list and open it in Excel, then import the folder.
+   - Look for: the clips' lengths, points entering with their segments in both languages, the captions' timing, and a language switch mid-slide.
+2. **Converting** (stage Z) on a colleague's PC.
+   - Add the MOV and the long recording, watch the progress, and press Cancel once.
+   - Listen to two recordings from different sessions one after the other.
+   - Look for: even loudness, and Cancel leaves nothing half-added.
+3. **Video** (stage Y).
+   - The MP4 with its Arabic version and captions. In the preview, play, pause, move the seekbar and switch language. Add a video started by a button.
+4. **Music, volume and seekbar** (stage U).
+   - Music under a real voiceover (it should duck), and mute kept after resume.
+   - On a slide with a voiceover, the seekbar read-only, then free.
+5. **Pausing** (stage X).
+   - Pause and play a slide with a voiceover, music and a looping icon. Press Space with focus on the slide and on a button.
+   - Look for: a slide that moves on by itself waits while paused.
+6. **Publish with the largest videos,** and note the time it takes (stage Z).
+
+Add these slides to the rollout course and publish it again.
+
+### Sitting 5: SCORM Cloud (about 2 hours)
+
+You need a SCORM Cloud account, and the rollout course in both standards. Play it in Chrome, Edge and Firefox, in English and Arabic.
+
+Look for, in each:
+1. **Animations:** fade, fly and float from each side, points one by one, a cue-point trigger, and a layer's timeline end. Motion paths and effects, and emphasis.
+2. **Reduced motion:** with Windows' "Show animations" off, nothing moves. Paths jump to their end, effects fade, and only emphasis's colour pulse plays.
+3. **Icons and illustrations:** an icon and a placeholder illustration show, and the zip has `licences/phosphor-icons.txt`.
+4. **Media:** the Start overlay when the course opens without a click, sound, video with captions, the WebVTT files in the zip, music and the seekbar.
+5. **Quizzes:** the Interactions report, for both standards.
+6. **States, background and scrolling panel:** the policy panel enables the button and Next at its end, and in Arabic its scroll bar is on the left in each browser. Close the course mid-way, and it resumes on the right slide with the right states.
+7. **The sample's scenarios** in `docs/verification/scorm-checkpoint.md`.
+
+### Sitting 6: our real LMS (about 3 hours; after the test account arrives)
+
+The same rollout course and the client copy from sitting 2, in Chrome, Edge and Firefox, in English and Arabic.
+
+1. **The package passes** in both languages, and an admin report shows the Arabic correctly.
+2. **The client copy** publishes as a course of its own, with the client's name.
+3. **Everything from sitting 5,** again on the real LMS. Add these:
+   - **Conditions:** resume part-way through a slide with "every point visited".
+   - **Navigation:** the resume slide and the reset slide, left and revisited.
+   - **Converted media:** the converted video and recording from sitting 4 play.
+4. **Expiry** (stage U), after the date set in sitting 2.
+   - A learner with progress opens the course.
+   - Look for: the message in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards. Note what the LMS shows for a course that never called Initialize.
+5. **Animations and pausing** in each browser, with "Show animations" on and off.
+
+### Sitting 7: accessibility (about 3 hours, with the WCAG reviewer for the last hour)
+
+You need NVDA, the rollout course on the real LMS, and a tablet for touch.
+
+1. **Screen readers** (stage X). NVDA with Chrome and Edge, in both languages, through the sample and the quiz with review.
+   - Look for: each slide announced by number and title.
+   - Look for: where focus lands after Next, after a slide's own button, and after closing a layer and a feedback layer.
+   - Look for: the bar, menu, choices, seekbar and volume read with their names and states.
+2. **NVDA elsewhere.**
+   - Read the trigger builder's sentences aloud (stage T).
+   - The visited tick (stage Q).
+   - The quiz review in both languages (stage V).
+   - The scrolling policy, read through, scrolled by keyboard, and by touch on the tablet (stage S).
+3. **Zoom** (stage X) to 200% and 400% on the real LMS, in Chrome, Edge and Firefox.
+   - Look for: slide text gets larger, and nothing needed is cut off.
+4. **WCAG review:** go through `docs/verification/wcag-2.2.md` with the reviewer. Note each criterion they disagree with.
+
+### Sitting 8: two machines and OneDrive (about 20 minutes)
+
+You need a second PC signed in to the same OneDrive. Follow `docs/verification/two-machines.md`.
+
+Look for: the project opens on the second PC with every slide, picture and recording, and changes made there come back.
+
+### Sitting 9: Apple devices (about 2 hours)
+
+You need a Mac with Safari, and an iPhone or iPad, with the rollout course on SCORM Cloud or the real LMS.
+
+1. Draw-on and blink.
+2. The nine course fonts, with Arabic letters joining in Tajawal, Cairo and IBM Plex Sans Arabic.
+3. VoiceOver in both languages, as in sitting 7.
+4. The scrolling panel's scroll bar side in Arabic.
+5. Sound, music and the volume control.
+6. Video on the Mac and on the iPhone or iPad (our tests can't play MP4 in WebKit).
+7. Pausing.
+8. Zooming on the Mac (the slide should keep fitting the window), and pinch zoom on the iPad.
+
+Look for: anything that differs from Chrome. Note it with the device and iOS or macOS version.
+
+### Sitting 10: colleagues (about 45 to 75 minutes per colleague, 2 or 3 colleagues)
+
+Watch without helping, and write down the times and where each person got stuck. The test scripts:
+- `docs/verification/phase-1-usability.md` (Phase 1's five tasks);
+- `docs/verification/phase-1.5-usability.md`;
+- `docs/verification/phase-2-usability.md` (a policy panel, a quiz with review, the client's look, movement and sound, reusing another course);
+- `docs/verification/phase-3-usability.md` (a captioned video, recordings at even loudness with Cancel, emphasis, a course everyone can use, a format Haoua can't read).
+
+That's 20 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
+
+Look for: the top issues each script brings up, sent to Claude Code to fix.
+
+### Sitting 11: the Storyline benchmark (half a day to a day)
+
+Rebuild one existing course in Haoua, timed part by part the way `docs/verification/value-check.md` describes, and compare it with the time it took in Storyline.
+
+Look for: where the time went, part by part, and which steps were slower than in Storyline.
+
+## Part 3: only if the code is ever shared
+
+1. **A fresh copy without its history** (about 30 minutes). Do this if the repository is ever shared outside the company (a sale, a portfolio, open source). Two pushed commit messages from stage AC quote fragments of the company's scripts, and pushed history is never rewritten.
+   - Look for: the shared copy has one commit. `private/` and real course content are not in it, and the company-text check (`scripts/check-company-text.mjs`) passes on every file.
