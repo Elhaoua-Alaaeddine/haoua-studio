@@ -43,6 +43,11 @@ export interface ClientProfile {
    * ends. Applying the profile sets the course's expiry date.
    */
   expiresOn?: string;
+  /**
+   * Stage P (ADR 0037): whether AI assistants may read or change this client's courses. On
+   * unless the author turns it off; off, every AI tool refuses the client's projects.
+   */
+  aiAllowed: boolean;
 }
 
 /** The detail a profile's client name fills. */
@@ -110,6 +115,7 @@ export function parseProfile(value: unknown): ClientProfile {
       : [],
     logos,
     ...(readDate(kit.expiresOn) ? { expiresOn: readDate(kit.expiresOn) as string } : {}),
+    aiAllowed: kit.aiAllowed !== false,
   };
 }
 
@@ -133,6 +139,8 @@ export interface ClientCopy {
   id: string;
   name: string;
   version: number;
+  /** Stage P: AI assistants may read or change the course (on unless the profile says not). */
+  aiAllowed: boolean;
 }
 
 export function readClientCopy(settings: YEntity): ClientCopy | null {
@@ -143,6 +151,7 @@ export function readClientCopy(settings: YEntity): ClientCopy | null {
     id: text(copy.id),
     name: text(copy.name),
     version: typeof copy.version === 'number' ? copy.version : 1,
+    aiAllowed: copy.aiAllowed !== false,
   };
 }
 
@@ -191,6 +200,7 @@ export function applyProfile(
       id: profile.id,
       name: profile.name,
       version: profile.version,
+      aiAllowed: profile.aiAllowed,
     } satisfies ClientCopy);
 
     const report: ApplyReport = { added: [], filled: [], kept: [], missing: [] };

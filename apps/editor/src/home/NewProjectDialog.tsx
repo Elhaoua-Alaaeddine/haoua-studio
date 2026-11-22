@@ -17,11 +17,19 @@ import { fileName } from '../platform/paths';
 import type { Platform } from '../platform/platform';
 import { useProfiles } from '../profiles/profiles';
 
-/** What a new project starts with (ADR 0014; a Word script, stage K). */
-export type ProjectStart = 'starter' | 'blank' | 'script';
+/** What a new project starts with (ADR 0014; a Word script, stage K; an AI app's outline, stage P). */
+export type ProjectStart = 'starter' | 'blank' | 'script' | 'outline';
 
 interface NewProjectDialogProps {
-  children: ReactNode;
+  /** The button that opens it; none when an AI app's outline opens it. */
+  children?: ReactNode;
+  /**
+   * Stage P: opened for an AI app's outline. The author confirms the name, the folder and
+   * the client profile; profiles that don't allow AI assistants can't be chosen.
+   */
+  fromOutline?: { client: string; name: string; slides: number };
+  /** Closed without creating (an AI app's outline). */
+  onDismiss?(): void;
   disabled: boolean;
   defaultFolder: string;
   /** Creates and opens the project; returns an error message to show, or null. */
@@ -41,7 +49,11 @@ interface NewProjectDialogProps {
 
 /** Name and place for a new project. The folder defaults to Documents\Haoua Studio. */
 export function NewProjectDialog(props: NewProjectDialogProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(props.fromOutline !== undefined);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    if (!next) props.onDismiss?.();
+  };
   const [name, setName] = useState('');
   const [folder, setFolder] = useState(props.defaultFolder);
   const [error, setError] = useState<string | null>(null);
@@ -60,12 +72,12 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
 
   useEffect(() => {
     if (!open) return;
-    setName('');
-    setStart('starter');
+    setName(props.fromOutline?.name ?? '');
+    setStart(props.fromOutline ? 'outline' : 'starter');
     setScript(null);
     setError(null);
     setFolder(props.defaultFolder);
-  }, [open, props.defaultFolder]);
+  }, [open, props.defaultFolder, props.fromOutline]);
   // A profile saved a moment ago is offered too.
   useEffect(() => {
     if (open) void reload();
@@ -82,7 +94,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     });
     setWorking(false);
     if (problem) setError(problem);
-    else setOpen(false);
+    else setOpenState(false);
   };
 
   const changeFolder = async () => {
@@ -92,9 +104,11 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild disabled={props.disabled}>
-        {props.children}
-      </DialogTrigger>
+      {props.children && (
+        <DialogTrigger asChild disabled={props.disabled}>
+          {props.children}
+        </DialogTrigger>
+      )}
       <DialogContent>
         {/* A column that may shrink, so a long folder path truncates instead of widening the
             dialog past its edge (stage AC dry run). */}
@@ -143,11 +157,17 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
                 onChange={(event) => setProfilePath(event.target.value)}
               >
                 <option value="">{t('newProject.noProfile')}</option>
-                {profiles.map((listed) => (
-                  <option key={listed.path} value={listed.path}>
-                    {listed.profile.name}
-                  </option>
-                ))}
+                {profiles.map((listed) => {
+                  // An AI app's outline never goes into a client's course that rules AI out.
+                  const ruledOut = props.fromOutline !== undefined && !listed.profile.aiAllowed;
+                  return (
+                    <option key={listed.path} value={listed.path} disabled={ruledOut}>
+                      {ruledOut
+                        ? t('newProject.profileNoAi', { name: listed.profile.name })
+                        : listed.profile.name}
+                    </option>
+                  );
+                })}
               </NativeSelect>
             </div>
           )}
@@ -162,45 +182,62 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               </Button>
             </div>
           </div>
-          {/* A fieldset is as wide as its content unless told otherwise: a long script name
+          {props.fromOutline ? (
+            <p className="rounded-md bg-accent px-3 py-2 text-sm">
+              {t(
+                `newProject.fromOutline.${props.fromOutline.slides === 1 ? 'one' : 'other'}` as const,
+                {
+                  client: props.fromOutline.client,
+                  count: props.fromOutline.slides,
+                },
+              )}
+            </p>
+          ) : (
+            <>
+              {/* A fieldset is as wide as its content unless told otherwise: a long script name
               widened the dialog (stage AC dry run). */}
-          <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-            <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
-            {(['starter', 'blank', 'script'] as const).map((option) => (
-              <label key={option} className="flex items-start gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="project-start"
-                  className="mt-0.5 size-4 accent-primary"
-                  checked={start === option}
-                  onChange={() => setStart(option)}
-                />
-                <span className="grid">
-                  {t(`newProject.${option}`)}
-                  <span className="text-muted-foreground text-xs">
-                    {t(`newProject.${option}Help`)}
-                  </span>
-                </span>
-              </label>
-            ))}
-            {start === 'script' && (
-              <div className="ms-6 flex min-w-0 items-center gap-2">
-                <span dir="ltr" className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
-                  {script ? fileName(script) : t('newProject.noScript')}
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={async () => {
-                    const picked = await props.onPickScript();
-                    if (picked) setScript(picked);
-                  }}
-                >
-                  {t('newProject.chooseScript')}
-                </Button>
-              </div>
-            )}
-          </fieldset>
+              <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
+                <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
+                {(['starter', 'blank', 'script'] as const).map((option) => (
+                  <label key={option} className="flex items-start gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="project-start"
+                      className="mt-0.5 size-4 accent-primary"
+                      checked={start === option}
+                      onChange={() => setStart(option)}
+                    />
+                    <span className="grid">
+                      {t(`newProject.${option}`)}
+                      <span className="text-muted-foreground text-xs">
+                        {t(`newProject.${option}Help`)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+                {start === 'script' && (
+                  <div className="ms-6 flex min-w-0 items-center gap-2">
+                    <span
+                      dir="ltr"
+                      className="min-w-0 flex-1 truncate text-muted-foreground text-sm"
+                    >
+                      {script ? fileName(script) : t('newProject.noScript')}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        const picked = await props.onPickScript();
+                        if (picked) setScript(picked);
+                      }}
+                    >
+                      {t('newProject.chooseScript')}
+                    </Button>
+                  </div>
+                )}
+              </fieldset>
+            </>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
               {t('common.cancel')}

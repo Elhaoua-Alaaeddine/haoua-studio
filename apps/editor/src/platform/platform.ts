@@ -51,6 +51,29 @@ export interface PublishRequest {
 }
 
 /** The client profiles in a folder (stage J2); files that couldn't be read, by name. */
+/** Stage P (ADR 0037): the author's settings for AI assistants. */
+export interface AiSettings {
+  /** "Let AI apps on this PC use Haoua". */
+  enabled: boolean;
+  /** Each app the author answered, by the name it reports: allowed or refused. */
+  apps: Record<string, boolean>;
+}
+
+/** A request from an AI app, through `--mcp` and the pipe. */
+export interface AiRequest {
+  id: number;
+  tool: string;
+  arguments: Record<string, unknown>;
+  /** The name the app reported. */
+  client: string;
+}
+
+/** What the window answers: `unavailable` when it needs a project and none is open. */
+export interface AiAnswer {
+  status: 'ok' | 'refused' | 'unavailable';
+  text: string;
+}
+
 export interface ProfilesFolder {
   folder: string;
   change: 'renamed' | 'kept' | 'followed' | null;
@@ -225,6 +248,17 @@ export interface Platform {
    * (someone else renamed the folder this computer remembered).
    */
   clientProfilesFolder(folder: string): Promise<ProfilesFolder>;
+  /** Stage P (ADR 0037): AI assistants. */
+  aiSettings(): Promise<AiSettings>;
+  setAiEnabled(enabled: boolean): Promise<AiSettings>;
+  decideAiApp(name: string, allowed: boolean): Promise<AiSettings>;
+  removeAiApp(name: string): Promise<AiSettings>;
+  /** Answers AI apps' requests; requests before this is called find no window. */
+  onAiRequest(answer: (request: AiRequest) => Promise<AiAnswer>): () => void;
+  /** The settings text other AI apps take. */
+  aiSetupText(): Promise<string>;
+  /** Sets Claude Desktop or LM Studio up to start Haoua: each app asks the author to confirm. */
+  setUpAiApp(app: 'claude' | 'lmstudio'): Promise<void>;
   listProfiles(folder: string): Promise<ProfileListing>;
   /** Saves a client profile; returns its path. */
   saveProfile(request: SaveProfileRequest): Promise<string>;

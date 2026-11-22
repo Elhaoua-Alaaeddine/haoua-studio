@@ -9,6 +9,7 @@ import {
 } from '@haoua/schema';
 import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type AppReview, takeReviews } from '../ai/review';
 import { HelpMenu } from '../app/HelpMenu';
 import type { OpenedProject } from '../app/projects';
 import { Button } from '../components/ui/button';
@@ -131,6 +132,21 @@ export function EditorScreen({
   const [copyReport, setCopyReport] = useState<ApplyReport | null>(null);
   const [recordings, setRecordings] = useState(false);
   const [outlineDialog, setOutlineDialog] = useState<'export' | 'import' | 'guide' | null>(null);
+  // Stage P: an AI app's outline, waiting for the author's review (one at a time).
+  const [appReview, setAppReview] = useState<AppReview | null>(null);
+  useEffect(
+    () =>
+      takeReviews((review) =>
+        setAppReview((now) => {
+          if (now) {
+            review.finished(t('ai.reviewBusy'));
+            return now;
+          }
+          return review;
+        }),
+      ),
+    [],
+  );
   // A copy made for a client opens with the client's profile applied (stage J2): once, as one
   // undo step, then the report asks for what the profile doesn't fill.
   const profileApplied = useRef(false);
@@ -462,6 +478,7 @@ export function EditorScreen({
       {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
       {recordings && <RecordingsDialog onClose={() => setRecordings(false)} />}
       {outlineDialog === 'import' && <OutlineImportDialog onClose={() => setOutlineDialog(null)} />}
+      {appReview && <OutlineImportDialog fromApp={appReview} onClose={() => setAppReview(null)} />}
       {(outlineDialog === 'export' || outlineDialog === 'guide') && (
         <TextExportDialog
           kind={outlineDialog === 'export' ? 'outline' : 'guide'}

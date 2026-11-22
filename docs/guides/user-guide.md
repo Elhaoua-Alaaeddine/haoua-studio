@@ -166,6 +166,13 @@ Players show a bar under the slide with the menu, the language switch, progress,
 
 Paste only what your company allows into AI services it has approved.
 
+**Connecting an AI app.** AI apps on this PC that can start a local server, such as Claude Desktop or LM Studio, can use Haoua directly, without copying and pasting:
+1. **Help › AI assistants…**, then turn on **Let AI apps on this PC use Haoua** and read the warning.
+2. **Add to Claude Desktop** or **Add to LM Studio**, and confirm in that app. For another app, **Copy setup for another app** and paste it where the app adds an MCP server.
+3. The first time an app asks, Haoua asks you whether to allow it, by the name it gives. Allowed and refused apps are listed in AI assistants, each with **Remove**.
+
+The app can read the authoring guide and the open course's script, check outlines, and offer them to you. Nothing changes until you click **Build** in Haoua's review, and a new project only starts when you confirm New project. An AI app can never publish, delete or reach other files. Haoua opens no network port. A client profile with **AI assistants allowed** turned off keeps AI apps out of that client's courses.
+
 ## 13. Copy and paste, also between projects
 
 Copy objects, slides or layers, open another project, and paste:

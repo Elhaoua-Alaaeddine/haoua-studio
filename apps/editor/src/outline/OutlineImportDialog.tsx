@@ -11,7 +11,8 @@ import {
   parseOutline,
   planOutline,
 } from '@haoua/schema';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { AppReview } from '../ai/review';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -42,7 +43,17 @@ const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {
  * text not in the script is left out. Building is one undo step, then each on-screen text is
  * shown next to the script passage it came from, to accept or open on the slide.
  */
-export function OutlineImportDialog({ onClose }: { onClose(): void }) {
+export function OutlineImportDialog({
+  onClose,
+  fromApp,
+}: {
+  onClose(): void;
+  /**
+   * Stage P: an AI app's outline, checked as soon as the dialog opens. The app is told what
+   * the author built, or that they closed the review without building.
+   */
+  fromApp?: AppReview;
+}) {
   const { course, current, commit, selectSlide, selectLayer, select, notify, platform, assetUrl } =
     useEditor();
   /** The app's own open dialog, like every other picker (stage AC). */
@@ -54,7 +65,7 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
       notify(error instanceof Error ? error.message : String(error), 'problem');
     }
   };
-  const [text, setText] = useState('');
+  const [text, setText] = useState(fromApp?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'enter' });
   const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
@@ -92,9 +103,32 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
       });
       notify(t('outline.built', { count: changedSlides(plan).length }));
       setStep({ kind: 'review', plan, built });
+      if (fromApp) {
+        const left = plan.misses.map((miss) => `- ${miss.text}`);
+        fromApp.finished(
+          [
+            t('ai.built', { count: changedSlides(plan).length }),
+            ...(left.length ? ['', t('ai.builtLeftOut'), ...left] : []),
+          ].join('\n'),
+        );
+      }
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), 'problem');
     }
+  };
+
+  // An AI app's outline is checked at once (stage P).
+  const checkedOnce = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the dialog opens
+  useEffect(() => {
+    if (fromApp && !checkedOnce.current) {
+      checkedOnce.current = true;
+      void check();
+    }
+  }, []);
+  const close = () => {
+    fromApp?.finished(t('ai.reviewClosed'));
+    onClose();
   };
 
   const copyMessages = async (plan: OutlinePlan) => {
@@ -109,14 +143,16 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
   };
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
+    <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-h-[90vh] sm:max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>
             {t(step.kind === 'review' ? 'outline.reviewTitle' : 'outline.importTitle')}
           </DialogTitle>
           <DialogDescription>
-            {t(step.kind === 'review' ? 'outline.reviewHelp' : 'outline.importHelp')}
+            {fromApp && step.kind !== 'review'
+              ? t('ai.reviewFrom', { client: fromApp.client })
+              : t(step.kind === 'review' ? 'outline.reviewHelp' : 'outline.importHelp')}
           </DialogDescription>
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto text-sm">
@@ -163,7 +199,7 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
               <Button variant="outline" className="me-auto" onClick={() => void openFile()}>
                 {t('outline.openFile')}
               </Button>
-              <Button variant="outline" onClick={onClose}>
+              <Button variant="outline" onClick={close}>
                 {t('common.cancel')}
               </Button>
               <Button disabled={!text.trim()} onClick={() => void check()}>
@@ -207,7 +243,7 @@ export function OutlineImportDialog({ onClose }: { onClose(): void }) {
               <span role="status" className="self-center text-muted-foreground text-xs">
                 {t('outline.acceptedCount', { done: accepted.size, count: step.built.length })}
               </span>
-              <Button onClick={onClose}>{t('common.close')}</Button>
+              <Button onClick={close}>{t('common.close')}</Button>
             </>
           )}
         </DialogFooter>

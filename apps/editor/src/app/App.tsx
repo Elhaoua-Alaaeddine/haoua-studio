@@ -1,7 +1,12 @@
+import type { Outline } from '@haoua/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AiBridge } from '../ai/AiBridge';
+import { askForReview } from '../ai/review';
 import { EditorScreen } from '../editor/EditorScreen';
 import { type HomeError, HomeScreen } from '../home/HomeScreen';
+import { NewProjectDialog } from '../home/NewProjectDialog';
 import { forgetProject, loadRecent, type RecentProject, rememberProject } from '../home/recent';
+import { t } from '../i18n';
 import type { Platform } from '../platform/platform';
 import { ClientProfilesDialog } from '../profiles/ClientProfilesDialog';
 import type { ListedProfile } from '../profiles/profiles';
@@ -38,6 +43,17 @@ export function App({ platform, storage }: AppProps) {
   const [profiles, setProfiles] = useState(false);
   const projectRef = useRef<OpenedProject | null>(null);
   projectRef.current = project;
+  // Stage P: an AI app's outline, waiting for the author to confirm New project.
+  const [aiNew, setAiNew] = useState<{
+    client: string;
+    outline: Outline;
+    done(result: string): void;
+  } | null>(null);
+  const startFromOutline = useCallback(
+    (client: string, outline: Outline) =>
+      new Promise<string>((resolve) => setAiNew({ client, outline, done: resolve })),
+    [],
+  );
 
   /**
    * Closes what is open, then opens something else. A failure is shown on the home screen,
@@ -146,20 +162,88 @@ export function App({ platform, storage }: AppProps) {
     setBusy(false);
   }, [platform, storage]);
 
+  // Stage P: AI apps are answered on every screen; the bridge stays mounted across them.
+  const bridge = (
+    <AiBridge
+      platform={platform}
+      course={project?.course ?? null}
+      onNewProject={startFromOutline}
+    />
+  );
+  const fromOutline = aiNew && (
+    <NewProjectDialog
+      fromOutline={{
+        client: aiNew.client,
+        name: aiNew.outline.course?.title?.en || aiNew.outline.course?.title?.ar || '',
+        slides: aiNew.outline.slides.filter((slide) => (slide.script?.length ?? 0) > 0).length,
+      }}
+      disabled={busy}
+      defaultFolder={projectsFolder}
+      platform={platform}
+      onPickFolder={(start) => platform.pickFolder(start)}
+      onPickScript={async () => null}
+      onDismiss={() => {
+        aiNew.done(t('ai.newProjectCancelled'));
+        setAiNew(null);
+      }}
+      onCreate={async (parent, name, _start, _script, extra) => {
+        const asked = aiNew;
+        let seeded: OpenedProject['appOutline'];
+        const problem = await open(
+          async () => {
+            const opened = await createNewProject(
+              platform,
+              parent,
+              name,
+              'outline',
+              setSaveError,
+              undefined,
+              { ...extra, outline: asked.outline },
+            );
+            seeded = opened.appOutline;
+            return opened;
+          },
+          { inline: true },
+        );
+        if (problem) return problem;
+        setAiNew(null);
+        const made = seeded;
+        if (!made) {
+          asked.done(t('ai.newProjectCancelled'));
+          return null;
+        }
+        void askForReview(asked.client, made.text).then((result) =>
+          asked.done(
+            made.skipped
+              ? `${result}\n${t('ai.newProjectSkipped', { count: made.skipped })}`
+              : result,
+          ),
+        );
+        return null;
+      }}
+    />
+  );
+
   if (project) {
     return (
-      <EditorScreen
-        key={project.info.manifestPath}
-        project={project}
-        platform={platform}
-        saveError={saveError}
-        onCopyForClient={copy}
-        onClose={() => void close()}
-      />
+      <>
+        {bridge}
+        <EditorScreen
+          key={project.info.manifestPath}
+          project={project}
+          platform={platform}
+          saveError={saveError}
+          onCopyForClient={copy}
+          onClose={() => void close()}
+        />
+        {fromOutline}
+      </>
     );
   }
   return (
     <>
+      {bridge}
+      {fromOutline}
       <HomeScreen
         platform={platform}
         recent={recent}

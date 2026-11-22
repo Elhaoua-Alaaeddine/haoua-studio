@@ -20,6 +20,9 @@ import {
 import { invoke } from './invoke';
 import { joinPath, singleFileName } from './paths';
 import {
+  type AiAnswer,
+  type AiRequest,
+  type AiSettings,
   type AvailableUpdate,
   type ConvertedMedia,
   type CopyProjectRequest,
@@ -72,6 +75,41 @@ export class TauriPlatform implements Platform {
         },
       }),
     );
+  }
+
+  aiSettings(): Promise<AiSettings> {
+    return invoke<AiSettings>('ai_settings');
+  }
+
+  setAiEnabled(enabled: boolean): Promise<AiSettings> {
+    return invoke<AiSettings>('ai_set_enabled', { enabled });
+  }
+
+  decideAiApp(name: string, allowed: boolean): Promise<AiSettings> {
+    return invoke<AiSettings>('ai_decide', { appName: name, allowed });
+  }
+
+  removeAiApp(name: string): Promise<AiSettings> {
+    return invoke<AiSettings>('ai_remove', { appName: name });
+  }
+
+  onAiRequest(answer: (request: AiRequest) => Promise<AiAnswer>): () => void {
+    const stop = listen<AiRequest>('ai-request', async (event) => {
+      const reply = await answer(event.payload).catch(
+        (problem: unknown): AiAnswer => ({ status: 'refused', text: String(problem) }),
+      );
+      await invoke('ai_respond', { id: event.payload.id, answer: reply });
+    });
+    void stop.then(() => invoke('ai_ready'));
+    return () => void stop.then((unlisten) => unlisten());
+  }
+
+  aiSetupText(): Promise<string> {
+    return invoke<string>('ai_setup_text');
+  }
+
+  setUpAiApp(app: 'claude' | 'lmstudio'): Promise<void> {
+    return invoke<void>('ai_set_up', { appName: app });
   }
 
   clientProfilesFolder(folder: string): Promise<ProfilesFolder> {

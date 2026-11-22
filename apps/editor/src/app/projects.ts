@@ -6,12 +6,14 @@ import {
   CourseDoc,
   MIGRATION_ORIGIN,
   newId,
+  type Outline,
   readSchemaVersion,
   SAMPLE_EMAIL_ASSET,
   SCHEMA_VERSION,
 } from '@haoua/schema';
 import * as Y from 'yjs';
 import sampleEmailSvg from '../../../../samples/assets/email-mockup.svg?raw';
+import { seedFromOutline } from '../ai/seed';
 import type { ProjectStart } from '../home/NewProjectDialog';
 import { t } from '../i18n';
 import { extension, joinPath, parentFolder } from '../platform/paths';
@@ -30,6 +32,11 @@ export interface OpenedProject {
   script?: string;
   /** A client profile to apply as soon as the project opens (Make a copy for a client). */
   profile?: ListedProfile;
+  /**
+   * Stage P: a project made from an AI app's outline. The outline with its slides' new IDs,
+   * for the author's review, and how many slides had no script and were left out.
+   */
+  appOutline?: { text: string; skipped: number };
 }
 
 export const SAMPLE_PROJECT_NAME = 'Phishing basics (sample)';
@@ -62,11 +69,14 @@ export async function createNewProject(
     if (start === 'starter') addStarterSlides(course);
     // A script's slides come with its import, after the language choice every one of our
     // courses starts with (stage AC).
-    else if (start === 'script') addLanguageChoiceSlide(course, null);
+    else if (start === 'script' || start === 'outline') addLanguageChoiceSlide(course, null);
     else if (start === 'blank') course.addSlide();
     // The brand bar and logo slots a client profile fills (stage AC).
     if (start !== 'blank') addCourseBackground(course);
   });
+  // An AI app's outline brings its slides and their script; it is reviewed when it opens.
+  const seeded =
+    start === 'outline' && extra.outline ? seedFromOutline(course, extra.outline) : null;
   await session.flush();
   return {
     info,
@@ -74,6 +84,9 @@ export async function createNewProject(
     course,
     notice: null,
     ...(start === 'script' && script ? { script } : {}),
+    ...(seeded
+      ? { appOutline: { text: JSON.stringify(seeded.outline), skipped: seeded.skipped } }
+      : {}),
     // Applied as soon as it opens, as a copy made for a client is (stage AC).
     ...(extra.profile ? { profile: extra.profile } : {}),
   };
@@ -85,6 +98,8 @@ export interface NewProjectExtras {
   otherTitle?: string;
   /** A client profile to apply once it opens. */
   profile?: ListedProfile;
+  /** Stage P: an AI app's outline, whose slides and script the project starts with. */
+  outline?: Outline;
 }
 
 /**

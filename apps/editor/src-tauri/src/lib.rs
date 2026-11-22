@@ -1,6 +1,7 @@
 //! Haoua Studio desktop shell. Keeps to command wiring; project IO lives in `haoua-store`
 //! and packaging in `haoua-packager`.
 
+mod ai;
 mod captions;
 mod diagnostics;
 mod frames;
@@ -19,6 +20,11 @@ mod updates;
 use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
+    // Started by an AI app as its MCP server (stage P): no window, no single-instance check.
+    if ai::started_for_mcp() {
+        ai::run_mcp();
+        return;
+    }
     tauri::Builder::default()
         // Registered first: a second launch (for example double-clicking a .haoua file)
         // focuses the running window, so one device never has two writers.
@@ -37,8 +43,11 @@ pub fn run() {
         )
         .manage(project::AppState::default())
         .manage(media::MediaJobs::default())
+        .manage(ai::Assistants::default())
         .setup(|app| {
             diagnostics::start(app.handle());
+            // AI apps reach this window only while the author has the setting on (ADR 0037).
+            ai::start_if_enabled(app.handle());
             // Updates are on only when the config names where they come from (ADR 0028).
             let enabled = updates::configured(app.config().plugins.0.get("updater"));
             if enabled {
@@ -85,6 +94,14 @@ pub fn run() {
             updates::update_status,
             updates::check_for_update,
             updates::install_update,
+            ai::ai_settings,
+            ai::ai_set_enabled,
+            ai::ai_decide,
+            ai::ai_remove,
+            ai::ai_ready,
+            ai::ai_respond,
+            ai::ai_setup_text,
+            ai::ai_set_up,
             diagnostics::log_problem,
             diagnostics::diagnostics,
         ])

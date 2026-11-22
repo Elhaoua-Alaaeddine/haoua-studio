@@ -23,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { ColorField, TextField } from '../components/ui/fields';
+import { CheckboxField, ColorField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
@@ -272,6 +272,7 @@ function ProfileForm({
     onChange((now) => ({ ...now, profile: { ...now.profile, ...patch } }));
   const standardId = useId();
   const fontId = useId();
+  const aiHelp = useId();
 
   return (
     <form
@@ -362,6 +363,21 @@ function ProfileForm({
           })
         }
       />
+
+      {/* Stage P (ADR 0037): a client can rule AI assistants out of its courses. */}
+      <div className="grid gap-1">
+        <CheckboxField
+          label={t('profiles.aiAllowed')}
+          checked={profile.aiAllowed}
+          describedBy={aiHelp}
+          onChange={(aiAllowed) =>
+            onChange((now) => ({ ...now, profile: { ...now.profile, aiAllowed } }))
+          }
+        />
+        <p id={aiHelp} className="text-muted-foreground text-xs">
+          {t('profiles.aiAllowedHelp')}
+        </p>
+      </div>
 
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium text-sm">{t('profiles.logos')}</legend>

@@ -1,5 +1,6 @@
-import { CircleHelpIcon, ClipboardCopyIcon, DownloadIcon } from 'lucide-react';
+import { BotIcon, CircleHelpIcon, ClipboardCopyIcon, DownloadIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { AiAssistantsDialog } from '../ai/AiAssistantsDialog';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -47,6 +48,7 @@ export function HelpMenu({ platform }: { platform: Platform }) {
   const [available, setAvailable] = useState<AvailableUpdate | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const [installing, setInstalling] = useState(false);
+  const [assistants, setAssistants] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -150,8 +152,17 @@ export function HelpMenu({ platform }: { platform: Platform }) {
             <ClipboardCopyIcon aria-hidden="true" />
             {t('help.copyDiagnostics')}
           </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {/* Stage P (ADR 0037). */}
+          <DropdownMenuItem onSelect={() => setAssistants(true)}>
+            <BotIcon aria-hidden="true" />
+            {t('help.aiAssistants')}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {assistants && (
+        <AiAssistantsDialog platform={platform} onClose={() => setAssistants(false)} />
+      )}
       {message && (
         <Dialog open onOpenChange={(open) => !open && !installing && setMessage(null)}>
           <DialogContent className="sm:max-w-lg" data-help-message="">

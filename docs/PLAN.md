@@ -303,7 +303,7 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 2. Verbatim check: lenient finding, the script's exact span on the slide; review screen.
 3. Generated AI authoring guide, with the note on confidential material; tested with two assistants (by you).
 
-**P. MCP server** bundled with Haoua. Next (user, 21 Nov): it no longer waits for the two-assistant test, which stays in Before team rollout. Proposed in `docs/proposals/stage-p.md` and ADR 0037 (Proposed); waiting for the user's answer before anything is built.
+**P. MCP server** bundled with Haoua (done 22 Nov, ADR 0037): `Haoua Studio.exe --mcp`, local only, off until turned on, each app asked once, client profiles can rule AI out. The two-assistant test and trying it in Claude Desktop and LM Studio are in Before team rollout.
 
 **Phase 1.5 is built** (2 Nov 2026), apart from the designer's illustrations and P. What is left needs people, devices or systems and is listed in "Before team rollout"; the usability test is `docs/verification/phase-1.5-usability.md`.
 
@@ -635,3 +635,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - "Brand kits" became "Client profiles" everywhere, the folder included (ADR 0035 supersedes ADR 0015; decision 60).
   - A video never covers text (ADR 0036; decision 61).
   - Stage P no longer waits for the two-assistant test. Its proposal (`docs/proposals/stage-p.md`) and ADR 0037 (Proposed, decision 62) are written; waiting for the user.
+- **22 Nov 2026 (stage P):**
+  - ADR 0037 and decision 62 Decided with the user's answers: setup for Claude Desktop and LM Studio, copied setup for other apps; nothing on the AI side starts Haoua, and the guide and the check work without the window; a new project from an outline only through New project, confirmed by the author; each app asked once and listed with Remove; client profiles get "AI assistants allowed", on by default.
+  - windows-sys 0.61 approved as a direct dependency of `crates/pipe`, with only the named-pipe features. That crate is the one place `unsafe` is allowed, for the Windows calls.
+  - Stage P built and tested with our own MCP client against the real app (`e2e/app/mcp.spec.ts`). Trying it in Claude Desktop on a Free account and in LM Studio is in Before team rollout.

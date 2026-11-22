@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-ai-setup-text"
+description = "Enables the ai_setup_text command without any pre-configured scope."
+commands.allow = ["ai_setup_text"]
+
+[[permission]]
+identifier = "deny-ai-setup-text"
+description = "Denies the ai_setup_text command without any pre-configured scope."
+commands.deny = ["ai_setup_text"]

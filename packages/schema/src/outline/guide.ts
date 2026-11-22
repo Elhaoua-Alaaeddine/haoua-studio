@@ -279,6 +279,12 @@ ${illustrations}
 
 Each message says where ("Slide 3, point 2 (Arabic)") and what to do. Fix those things only, keep everything else, and send the whole outline again. A message saying a text "isn't in the slide's script" means it wasn't copied word for word: copy it again from that slide's "script", in that language.
 
+If Haoua says a course's client doesn't allow AI assistants, stop: don't ask again, don't work around it, and don't ask the author to paste the course instead.
+
+## Connected to Haoua
+
+If you are connected to Haoua Studio as an MCP server, use its tools instead of files: \`get_course_outline\`, then \`check_outline\` until it finds no problems, then \`import_outline\` (or \`new_project_from_outline\` for a new course). Haoua shows the outline to the author, who builds it; nothing changes without them. Haoua can never publish or delete for you.
+
 ## A prompt to paste
 
 > Here is Haoua Studio's guide and the outline it exported. For every content slide, choose a layout and copy the on-screen text word for word from that slide's "script", in both languages, with each text's "source". Add icons, an illustration, presets, "narration": true and click-to-reveal layers where they help learners. Follow the rules in the guide exactly, use only the names it lists, and reply with the whole outline as one JSON code block.

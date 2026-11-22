@@ -5,6 +5,9 @@ import { MemoryProjectFolder } from '../project/memory-backend';
 import type { ProjectSession } from '../project/session';
 import { extension, fileName, joinPath, parentFolder, samePath, singleFileName } from './paths';
 import {
+  type AiAnswer,
+  type AiRequest,
+  type AiSettings,
   type AvailableUpdate,
   type ConvertedMedia,
   type CopyProjectRequest,
@@ -578,6 +581,67 @@ export class MemoryPlatform implements Platform {
     string,
     { kit: Record<string, unknown>; logos: Map<string, Uint8Array> }
   >();
+
+  /** Tests: the AI assistant settings, and the apps set up so far. */
+  readonly ai: AiSettings = { enabled: false, apps: {} };
+  readonly aiSetUp: string[] = [];
+  private aiAnswer: ((request: AiRequest) => Promise<AiAnswer>) | null = null;
+  private aiNext = 0;
+
+  async aiSettings(): Promise<AiSettings> {
+    return structuredClone(this.ai);
+  }
+
+  async setAiEnabled(enabled: boolean): Promise<AiSettings> {
+    this.ai.enabled = enabled;
+    return structuredClone(this.ai);
+  }
+
+  async decideAiApp(name: string, allowed: boolean): Promise<AiSettings> {
+    this.ai.apps[name] = allowed;
+    return structuredClone(this.ai);
+  }
+
+  async removeAiApp(name: string): Promise<AiSettings> {
+    delete this.ai.apps[name];
+    return structuredClone(this.ai);
+  }
+
+  onAiRequest(answer: (request: AiRequest) => Promise<AiAnswer>): () => void {
+    this.aiAnswer = answer;
+    return () => {
+      if (this.aiAnswer === answer) this.aiAnswer = null;
+    };
+  }
+
+  async aiSetupText(): Promise<string> {
+    return JSON.stringify(
+      {
+        mcpServers: {
+          'haoua-studio': { command: 'C:\\Haoua Studio\\Haoua Studio.exe', args: ['--mcp'] },
+        },
+      },
+      null,
+      2,
+    );
+  }
+
+  async setUpAiApp(app: 'claude' | 'lmstudio'): Promise<void> {
+    this.aiSetUp.push(app);
+  }
+
+  /**
+   * Tests: an AI app's request, as `--mcp` would pass it on: refused while the setting is
+   * off, and "no window" before the editor answers requests.
+   */
+  async aiRequest(tool: string, args: Record<string, unknown>, client: string): Promise<AiAnswer> {
+    if (!this.ai.enabled) {
+      return { status: 'refused', text: 'Haoua Studio doesn’t let AI apps use it at the moment.' };
+    }
+    if (!this.aiAnswer) return { status: 'unavailable', text: 'No window.' };
+    this.aiNext += 1;
+    return this.aiAnswer({ id: this.aiNext, tool, arguments: args, client });
+  }
 
   /** Tests: the "Brand kits" folder can't be renamed (open in another program). */
   folderLocked = false;
