@@ -19,7 +19,7 @@ const GUIDE: &str = include_str!("../../../docs/guides/ai-authoring-guide.md");
 /// Protocol versions this server can speak, newest first.
 const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
-pub const TURNED_OFF: &str = "Haoua Studio doesn't let AI apps use it at the moment. The author can turn this on in Haoua: Settings › AI assistants.";
+pub const TURNED_OFF: &str = "Haoua Studio doesn't let AI apps use it at the moment. The author can turn this on in Haoua: Help › AI assistants…";
 pub const OPEN_HAOUA: &str = "Open Haoua Studio and your project, then ask again.";
 
 /// What the window said, or that there was no window to ask.
@@ -42,6 +42,8 @@ pub struct Server<W: Window> {
     settings_path: PathBuf,
     /// The name the AI app reported when it connected.
     client: String,
+    /// Haoua Studio's version, which the AI app is told when it connects.
+    version: String,
 }
 
 /// A tool: what it's called, what it does, and whether it needs the open project.
@@ -91,7 +93,14 @@ impl<W: Window> Server<W> {
             window,
             settings_path,
             client: "An AI app".into(),
+            version: env!("CARGO_PKG_VERSION").into(),
         }
+    }
+
+    /// Reports `version` to AI apps: the app's own, not this crate's.
+    pub fn with_version(mut self, version: &str) -> Self {
+        self.version = version.into();
+        self
     }
 
     /// Answers one line, or nothing for a notification.
@@ -141,7 +150,7 @@ impl<W: Window> Server<W> {
             "serverInfo": {
                 "name": "haoua-studio",
                 "title": "Haoua Studio",
-                "version": env!("CARGO_PKG_VERSION"),
+                "version": self.version,
             },
             "instructions": "Haoua Studio builds bilingual (English and Arabic) e-learning courses. Read get_authoring_guide first. On-screen text must be copied from the course's script word for word; Haoua checks this itself and leaves out anything it can't find. The author confirms every change in Haoua.",
         })
@@ -167,7 +176,7 @@ impl<W: Window> Server<W> {
             return result(
                 true,
                 &format!(
-                    "The author hasn't allowed {} to use Haoua Studio. They can allow it in Haoua: Settings › AI assistants.",
+                    "The author hasn't allowed {} to use Haoua Studio. They can allow it in Haoua: Help › AI assistants…",
                     self.client
                 ),
             );
@@ -329,10 +338,13 @@ mod tests {
 
     #[test]
     fn introduces_itself_and_lists_its_tools() {
-        let (mut server, _, _dir) = server(true, &[]);
+        let (server, _, _dir) = server(true, &[]);
+        // The app's version, not this crate's.
+        let mut server = server.with_version("9.8.7");
         let reply = initialize(&mut server, "Test app");
         assert_eq!(reply["result"]["protocolVersion"], "2025-06-18");
         assert_eq!(reply["result"]["serverInfo"]["name"], "haoua-studio");
+        assert_eq!(reply["result"]["serverInfo"]["version"], "9.8.7");
         // A notification gets no answer; ping does.
         assert_eq!(
             server.handle(r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#),

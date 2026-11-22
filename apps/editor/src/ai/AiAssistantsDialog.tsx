@@ -13,7 +13,7 @@ import { t } from '../i18n';
 import type { AiSettings, Platform } from '../platform/platform';
 
 /**
- * Settings › AI assistants (stage P, ADR 0037): whether AI apps on this PC may use Haoua, off
+ * Help › AI assistants… (stage P, ADR 0037): whether AI apps on this PC may use Haoua, off
  * until the author turns it on after the confidentiality warning; setting Claude Desktop or LM
  * Studio up, or copying the setup for another app; and the apps the author answered, each with
  * Remove.

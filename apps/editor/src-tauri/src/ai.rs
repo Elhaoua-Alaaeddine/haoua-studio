@@ -32,7 +32,8 @@ pub fn started_for_mcp() -> bool {
 
 /// Serves MCP until the AI app closes its end. Never opens a window.
 pub fn run_mcp() {
-    let server = Server::new(PipeWindow(settings::pipe_name()), settings::settings_path());
+    let server = Server::new(PipeWindow(settings::pipe_name()), settings::settings_path())
+        .with_version(env!("CARGO_PKG_VERSION"));
     haoua_mcp::serve(server, BufReader::new(stdin().lock()), stdout().lock());
 }
 
