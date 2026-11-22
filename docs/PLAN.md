@@ -641,4 +641,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage P built and tested with our own MCP client against the real app (`e2e/app/mcp.spec.ts`). Trying it in Claude Desktop on a Free account and in LM Studio is in Before team rollout.
 - **22 Nov 2026 (release 0.3.0):**
   - Release 0.3.0 carries stage AC's fixes and stage P. The guides in the release folder named 0.1.0 in 0.2.0; `pnpm release` and a unit test now check that they name the version being released.
+  - Built and tagged v0.3.0 (from a4eea3e). First launch 1.95 s, later launches 1.06 s; the installer is 7.7 MB. A smoke test of `--mcp` in the release build found the AI-facing messages naming a Settings menu that doesn't exist, and the crate's version reported; both fixed before the build.
   - Every open item in Before team rollout and Before sharing the code is put in order in `docs/verification/final-checks.md`: first what others take time on, then the user's own checks by sitting.
