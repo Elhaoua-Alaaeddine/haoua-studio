@@ -154,7 +154,7 @@ Approving this plan approves this list. I'll ask before adding anything else, in
 | CI actions | actions/checkout, actions/setup-node, pnpm/action-setup, dtolnay/rust-toolchain, Swatinem/rust-cache (MIT) |
 | Fonts (vendored files) | Tajawal, Raleway, Montserrat woff2 + OFL.txt; Cairo, IBM Plex Sans Arabic, IBM Plex Sans, Open Sans, Lato, Titillium Web woff2 + OFL.txt (Fontsource 5.3.0, requested by the user 29 Oct). A package carries only the fonts its course uses |
 | Licences in the tree (21 Oct) | Allowed outside the player: Zlib and Unicode-3.0 (20 Oct); MPL-2.0 for cssparser, cssparser-macros, selectors, dtoa-short, option-ext (through Tauri) and lightningcss (through Tailwind and Vite); 0BSD for tslib. MPL files are never modified. `scripts/check-licences.mjs` checks the whole tree |
-| Phase 1.5 | @phosphor-icons/core 2.1.1 (MIT), editor and build only, approved 21 Oct for stage M. Later, for the MCP server: @modelcontextprotocol/sdk or rmcp (MIT / Apache-2.0), not yet asked. See `docs/proposals/phase-1.5.md` |
+| Phase 1.5 | @phosphor-icons/core 2.1.1 (MIT), editor and build only, approved 21 Oct for stage M. For the MCP server (stage P): no protocol library; windows-sys 0.61 (MIT or Apache-2.0) as a direct dependency of `crates/pipe`, with only the named-pipe features, approved 22 Nov. See `docs/proposals/phase-1.5.md` |
 
 **Deliberately not used:**
 - zustand/redux: Yjs is the store.
