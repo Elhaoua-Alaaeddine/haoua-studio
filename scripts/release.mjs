@@ -15,6 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { page } from './markdown.mjs';
+import { staleGuides } from './release-guides.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const run = (command, args) =>
@@ -34,6 +35,11 @@ const version = conf.version;
 const notes = join(ROOT, 'docs/releases', `${version}.md`);
 if (!existsSync(notes)) {
   console.error(`Write the release notes first: docs/releases/${version}.md`);
+  process.exit(1);
+}
+const stale = staleGuides(ROOT, version);
+if (stale.length > 0) {
+  console.error(stale.join('\n'));
   process.exit(1);
 }
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {

@@ -639,3 +639,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - ADR 0037 and decision 62 Decided with the user's answers: setup for Claude Desktop and LM Studio, copied setup for other apps; nothing on the AI side starts Haoua, and the guide and the check work without the window; a new project from an outline only through New project, confirmed by the author; each app asked once and listed with Remove; client profiles get "AI assistants allowed", on by default.
   - windows-sys 0.61 approved as a direct dependency of `crates/pipe`, with only the named-pipe features. That crate is the one place `unsafe` is allowed, for the Windows calls.
   - Stage P built and tested with our own MCP client against the real app (`e2e/app/mcp.spec.ts`). Trying it in Claude Desktop on a Free account and in LM Studio is in Before team rollout.
+- **22 Nov 2026 (release 0.3.0):**
+  - Release 0.3.0 carries stage AC's fixes and stage P. The guides in the release folder named 0.1.0 in 0.2.0; `pnpm release` and a unit test now check that they name the version being released.
+  - Every open item in Before team rollout and Before sharing the code is put in order in `docs/verification/final-checks.md`: first what others take time on, then the user's own checks by sitting.

@@ -1,6 +1,6 @@
 # Code signing for Haoua Studio
 
-Code signing puts the company's verified name on the installer and the app, so Windows shows it as the publisher instead of "Unknown publisher". Haoua Studio 0.1.0 is unsigned; colleagues get past Windows' warning with `docs/guides/installing.md`. This page says which certificate to get as a company in the UAE, how long each takes, and what changes in the build once one exists.
+Code signing puts the company's verified name on the installer and the app, so Windows shows it as the publisher instead of "Unknown publisher". Haoua Studio is unsigned up to 0.3.0; colleagues get past Windows' warning with `docs/guides/installing.md`. This page says which certificate to get as a company in the UAE, how long each takes, and what changes in the build once one exists.
 
 Facts checked on 5 Nov 2026 (sources at the end); prices are list or reseller prices and change.
 

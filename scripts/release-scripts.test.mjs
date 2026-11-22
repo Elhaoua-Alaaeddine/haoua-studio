@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { staleGuides } from './release-guides.mjs';
 import { ffmpeg, licenceTexts, notices } from './third-party-notices.mjs';
 import { manifest } from './update-manifest.mjs';
 
@@ -101,5 +102,13 @@ describe('the update manifest', () => {
     };
     expect(() => manifest({ ...base, url: 'http://a/b' })).toThrow(/https/);
     expect(() => manifest({ ...base, signature: ' ' })).toThrow(/signing key/);
+  });
+});
+
+describe('the guides in the release folder', () => {
+  it('name the version in tauri.conf.json, and a stale one is caught', () => {
+    const { version } = JSON.parse(readFileSync('apps/editor/src-tauri/tauri.conf.json', 'utf8'));
+    expect(staleGuides('.', version)).toEqual([]);
+    expect(staleGuides('.', '9.9.9')).toHaveLength(2);
   });
 });
