@@ -69,3 +69,4 @@ What gets easier, what gets harder, and what to watch.
 - [0036. A video never covers text](0036-videos-never-cover-text.md)
 - [0037. Haoua for AI assistants: a local MCP server](0037-mcp-server.md)
 - [0038. Local verification while CI is paused, and fewer CI minutes](0038-local-verification-and-ci-minutes.md)
+- [0039. cmi5 and xAPI (Phase 4)](0039-cmi5-and-xapi.md) (Proposed)

@@ -1,0 +1,54 @@
+# cmi5 courses on our Moodle: what to install
+
+For our Moodle team. Draft, 23 Nov 2026: it becomes final once the Phase 4 proposal is approved.
+
+Haoua Studio will be able to publish courses as **cmi5** as well as SCORM. SCORM courses keep working exactly as now, and nothing below is needed for them. cmi5 sends richer tracking (quiz answers, slides seen, video progress), but Moodle can't play it on its own.
+
+## What Moodle needs
+
+| Part | What it does | Notes |
+| --- | --- | --- |
+| **The cmi5 Launch Link plugin** (`mod_cmi5launch`, from ADL) | Adds a "cmi5" activity: upload a package, assign it, see who completed it | Needs Moodle 4.3 or later. We will test it on 4.5 and 5.3 before you install it. |
+| **A cmi5 player** | A small web service the plugin uses to launch courses and hand them their one-time credentials | ADL's CATAPULT player (Node.js with a MySQL database), or part of a paid service |
+| **A learning record store (LRS)** | Stores what courses report ("xAPI statements"). The plugin reads progress from it. | Must be on HTTPS and accept requests from the address courses are served from (CORS) |
+
+There's also an option that needs **only an LRS**, with no plugin or player: a SCORM course can send its detailed tracking to an LRS while Moodle keeps SCORM for completion and score.
+
+## Running it ourselves, or a paid service
+
+**Ourselves.** We run the LRS and the player next to Moodle, for example in Docker:
+- the SQL LRS from Yet Analytics (open source, Apache-2.0) with PostgreSQL;
+- ADL's CATAPULT player (Apache-2.0) with MySQL.
+
+What that means for us:
+- Learner data stays on our servers.
+- We look after updates, backups, HTTPS certificates and monitoring.
+- About a day to set up. Then the same upkeep as any small service.
+
+**A paid service.** A provider runs the LRS, and often the cmi5 player too (for example Rustici's SCORM Cloud, or a hosted LRS such as Veracity or Watershed). What that means:
+- Less work for us.
+- A monthly cost that grows with learners or statements.
+- Learner data is held by the provider, in their region, under their terms. We need a data-processing agreement, and clients may need to be told.
+
+## Where learner data would be stored
+
+- **The LRS:**
+  - each learner's ID as Moodle knows it (not their name, unless Moodle adds it);
+  - when they started and left;
+  - their results and quiz answers;
+  - with detailed tracking, which slides they saw, their scenario choices and how much of each video they watched;
+  - the language they used.
+
+  The full list is in the course's Publish dialog.
+- **The player's database:** each launch (who, which course, when) and the one-time credentials.
+- **Moodle:** completion and grades, as for SCORM.
+
+## What to decide
+
+1. Ourselves or a paid service (and, if paid, which one and in which region).
+2. Who may read the LRS, and with which accounts.
+3. How long statements are kept, and how a learner's data is deleted on request.
+4. Backups for the LRS and the player's database.
+5. The web addresses for the LRS and the player, and their HTTPS certificates.
+
+Questions to the Haoua Studio team.

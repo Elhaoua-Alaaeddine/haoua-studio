@@ -332,6 +332,8 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
+**Phase 4: cmi5 and xAPI.** Started 23 Nov 2026 at the user's request. Proposed in `docs/proposals/phase-4.md` and ADR 0039 (Proposed, decision 64), with a guide for our Moodle team (`docs/guides/moodle-cmi5.md`): stages 4A to 4E, about 25 days. Waiting for the user's answers, starting with which LMS needs it first.
+
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
 **X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Its two review findings were fixed on 12 Nov (option A for both): a play/pause button with Space, and zoom that enlarges the slide.
@@ -647,3 +649,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage P and 0.3.0 accepted. The outline import dialog links to Help › AI assistants… ("Use an AI app on this PC…").
   - GitHub Actions can't start jobs (billing): both workflows are disabled, and `pnpm verify --fresh` runs every check locally at the end of each stage and before any release (ADR 0038, decision 63, `docs/ci.md`).
   - The workflows are prepared to use fewer minutes when CI returns. When the user says GitHub has reset: re-enable, run, fix the three Playwright failures of 21 Nov so they don't depend on timing or machine speed, and confirm green.
+- **23 Nov 2026 (Phase 4 proposed):**
+  - Phase 4 (cmi5 and xAPI) starts now. The proposal (`docs/proposals/phase-4.md`), ADR 0039 (Proposed, decision 64) and a one-page guide for our Moodle team are written. Nothing is built until the user answers; the first question is which LMS needs it first.
