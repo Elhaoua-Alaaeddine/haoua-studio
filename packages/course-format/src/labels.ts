@@ -28,6 +28,7 @@ export const PLAYER_LABEL_KEYS = [
   'reviewCorrect',
   'reviewIncorrect',
   'reviewUnanswered',
+  'exitCourse',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -64,6 +65,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     reviewCorrect: 'You answered this question correctly.',
     reviewIncorrect: 'Your answer to this question was incorrect.',
     reviewUnanswered: 'You didn’t answer this question.',
+    exitCourse: 'Exit course',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -92,5 +94,6 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     reviewCorrect: 'أجبت عن هذا السؤال إجابة صحيحة.',
     reviewIncorrect: 'إجابتك عن هذا السؤال غير صحيحة.',
     reviewUnanswered: 'لم تُجب عن هذا السؤال.',
+    exitCourse: 'الخروج من الدورة',
   },
 };

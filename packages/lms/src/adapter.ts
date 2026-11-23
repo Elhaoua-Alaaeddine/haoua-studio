@@ -76,8 +76,11 @@ export interface LmsAdapter {
   setCompletion(completion: CompletionStatus, success: SuccessStatus): void;
   recordInteraction(interaction: Interaction): void;
   commit(): void;
-  /** Ends the session. Calls after the first do nothing. */
-  terminate(): void;
+  /**
+   * Ends the session. Calls after the first do nothing. An adapter that sends over the network
+   * (cmi5) resolves once what was left has gone out.
+   */
+  terminate(): void | Promise<void>;
   /**
    * What happened beyond SCORM's data model (stage 4A): adapters that report more (cmi5) take
    * it; SCORM adapters leave it out, so what SCORM receives is unchanged.

@@ -714,6 +714,32 @@ export interface Course {
   background?: Layer;
   /** Only the assets the course references. */
   assets: Asset[];
+  /**
+   * Phase 4 (ADR 0039): how the package reports beyond SCORM's data model, written by Publish.
+   * Absent in the editor, the preview and packages published before Phase 4: SCORM as before.
+   */
+  tracking?: CourseTracking;
+}
+
+/** How much a course reports about a learner (ADR 0039). Standard is what SCORM reports. */
+export type ReportingLevel = 'standard' | 'detailed';
+
+/** What Publish writes into a package's course.json for cmi5 or an LRS (ADR 0039). */
+export interface CourseTracking {
+  /**
+   * The course's activity ID: `https://<TrackingDomain>/xapi/courses/<course ID>`. Slides,
+   * questions and videos are below it, by their internal IDs, never their titles.
+   */
+  courseIri: string;
+  level: ReportingLevel;
+  /** A cmi5 package: what its cmi5.xml says. */
+  cmi5?: {
+    /** CompletedAndPassed when a result slide reports; Completed, at the last slide, otherwise. */
+    moveOn: 'CompletedAndPassed' | 'Completed';
+    /** The pass mark, 0 to 1, when a result slide reports. */
+    masteryScore: number | null;
+    launchMethod: 'AnyWindow' | 'OwnWindow';
+  };
 }
 
 /** The languages a course is in (decision 59): both unless it is set to one. */

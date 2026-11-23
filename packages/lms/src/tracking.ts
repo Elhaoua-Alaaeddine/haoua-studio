@@ -1,4 +1,4 @@
-import type { Language, LocalizedText } from '@haoua/course-format';
+import type { Language, LocalizedText, ReportingLevel } from '@haoua/course-format';
 import type { Interaction } from './adapter';
 
 /**
@@ -7,7 +7,7 @@ import type { Interaction } from './adapter';
  * the time spent on each, scenario choices and video progress. Neither ever sends names, email
  * addresses, text the learner types, or device or location details.
  */
-export type ReportingLevel = 'standard' | 'detailed';
+export type { ReportingLevel };
 
 export const REPORTING_LEVELS: readonly ReportingLevel[] = ['standard', 'detailed'];
 
@@ -31,6 +31,8 @@ export type TrackingEvent =
       prompt: LocalizedText;
       choices: NamedChoice[];
     }
+  /** The learner reached the course's last slide (cmi5 completes a course with no result there). */
+  | { kind: 'reachedEnd' }
   /** The learner left a slide (another slide, or the course): how long they were on it. */
   | {
       kind: 'slideLeft';
@@ -68,7 +70,7 @@ export type TrackingEvent =
 
 /** The events only Detailed reporting sends; the rest are Standard. */
 export function isDetailed(event: TrackingEvent): boolean {
-  return event.kind !== 'answered';
+  return event.kind !== 'answered' && event.kind !== 'reachedEnd';
 }
 
 /** Whether a course at `level` reports `event`. */

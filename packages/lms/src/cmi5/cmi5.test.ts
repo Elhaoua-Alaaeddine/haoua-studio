@@ -1,0 +1,298 @@
+// @vitest-environment happy-dom
+import type { CourseTracking } from '@haoua/course-format';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Interaction } from '../adapter';
+import { CMI5 } from '../xapi/statements';
+import { Cmi5Adapter } from './adapter';
+import { FAKE, type FakeLrsOptions, fakeLrs, launchSearch } from './fake-lrs';
+import { type Cmi5Session, readLaunchParams, startCmi5 } from './launch';
+
+// Stage 4B (ADR 0039): cmi5 launch and the AU's statements, against an LMS and LRS in memory.
+
+const TRACKING: CourseTracking = {
+  courseIri: 'https://training.example/xapi/courses/course000001',
+  level: 'standard',
+  cmi5: { moveOn: 'CompletedAndPassed', masteryScore: 0.8, launchMethod: 'AnyWindow' },
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: new Date('2026-11-23T09:00:00Z') });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+async function launched(options: FakeLrsOptions = {}, tracking = TRACKING) {
+  const lrs = fakeLrs(options);
+  const session = (await startCmi5(launchSearch(), lrs.fetch)) as Cmi5Session;
+  const adapter = new Cmi5Adapter(session, tracking);
+  return { lrs, session, adapter };
+}
+
+interface Context {
+  registration?: string;
+  language?: string;
+  extensions: Record<string, unknown>;
+  contextActivities: Record<string, unknown>;
+}
+
+/** A statement's context, typed for the checks. */
+function ctx(statement: Record<string, unknown> | undefined): Context {
+  return (statement?.context ?? {}) as unknown as Context;
+}
+
+/** Lets the queue's timers and the fake's promises run. */
+async function settle(ms = 5000) {
+  await vi.advanceTimersByTimeAsync(ms);
+}
+
+const interaction: Interaction = {
+  id: 'Q01',
+  type: 'choice',
+  learnerResponse: ['Q01_B'],
+  correctResponses: [['Q01_B']],
+  responseIndexes: [1],
+  correctIndexes: [[1]],
+  result: 'correct',
+  description: 'Which one?',
+  language: 'ar',
+  timestamp: new Date('2026-11-23T09:00:05Z'),
+  latencyMs: 4200,
+  weighting: 1,
+};
+
+describe('cmi5 launch', () => {
+  it('reads the five launch parameters, or nothing when one is missing', () => {
+    expect(readLaunchParams(launchSearch())).toMatchObject({
+      endpoint: FAKE.endpoint,
+      registration: FAKE.registration,
+      activityId: FAKE.activityId,
+      actor: FAKE.actor,
+    });
+    expect(readLaunchParams(launchSearch().replace(/&registration=[^&]*/, ''))).toBeNull();
+    expect(
+      readLaunchParams('?endpoint=x&fetch=y&actor=%7B%7D&registration=r&activityId=a'),
+    ).toBeNull();
+  });
+
+  it('gets the token once by POST, then the launch data, preferences and resume document', async () => {
+    const lrs = fakeLrs({ languagePreference: 'fr-FR,ar-AE,en', audioPreference: 'off' });
+    const session = (await startCmi5(launchSearch(), lrs.fetch)) as Cmi5Session;
+    const tokenCalls = lrs.requests.filter((r) => r.url === FAKE.fetch);
+    expect(tokenCalls.map((r) => r.method)).toEqual(['POST']);
+    expect(
+      lrs.requests.slice(1).every((r) => r.headers.Authorization === `Basic ${FAKE.token}`),
+    ).toBe(true);
+    expect(
+      lrs.requests.slice(1).every((r) => r.headers['X-Experience-API-Version'] === '1.0.3'),
+    ).toBe(true);
+    expect(session.launchData.launchMode).toBe('Normal');
+    expect(session.audioPreference).toBe('off');
+    const adapter = new Cmi5Adapter(session, TRACKING);
+    // The first preferred language the course has.
+    expect(adapter.initialize().learnerLanguage).toBe('ar-AE');
+  });
+
+  it('says the session was used when the page is reloaded (the token is one-time)', async () => {
+    const lrs = fakeLrs();
+    await startCmi5(launchSearch(), lrs.fetch);
+    expect(await startCmi5(launchSearch(), lrs.fetch)).toBe('sessionUsed');
+    expect(await startCmi5('?nothing=here', lrs.fetch)).toBe('notCmi5');
+  });
+
+  it('never stores the token: not in browser storage, the resume document or an error', async () => {
+    const { lrs, adapter } = await launched();
+    adapter.initialize();
+    adapter.setResume('H1resume');
+    adapter.commit();
+    lrs.setOffline(true);
+    adapter.setScore({ raw: 90, min: 0, max: 100, scaled: 0.9 });
+    adapter.setCompletion('completed', 'passed');
+    await settle();
+    const everything = [
+      JSON.stringify([...lrs.state.values()]),
+      JSON.stringify(adapter.errors),
+      JSON.stringify({ ...localStorage }),
+      JSON.stringify({ ...sessionStorage }),
+    ].join(' ');
+    expect(everything).not.toContain(FAKE.token);
+    expect(adapter.errors.length).toBeGreaterThan(0);
+  });
+});
+
+describe('cmi5 statements', () => {
+  it('starts with initialized, ends with terminated, each with the context the LMS gave', async () => {
+    const { lrs, adapter } = await launched();
+    adapter.initialize();
+    await settle();
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual(['initialized', 'terminated']);
+    for (const statement of lrs.statements) {
+      const context = ctx(statement);
+      expect(statement.actor).toEqual(FAKE.actor);
+      expect((statement.object as { id: string }).id).toBe(FAKE.activityId);
+      expect(context.registration).toBe(FAKE.registration);
+      expect(context.extensions[CMI5.sessionId]).toBe(FAKE.sessionId);
+      expect(context.contextActivities.grouping).toEqual([{ id: FAKE.activityId }]);
+      expect(context.contextActivities.category).toEqual([{ id: CMI5.category }]);
+      expect(typeof statement.timestamp).toBe('string');
+    }
+    expect(lrs.statements[1]?.result).toMatchObject({ duration: expect.stringMatching(/^PT/) });
+    // Sent on close in a request that outlives the page.
+    expect(lrs.requests.at(-1)?.keepalive || lrs.requests.at(-2)?.keepalive).toBe(true);
+  });
+
+  it('reports a pass at once: completed then passed, with moveOn, the score and masteryScore', async () => {
+    const { lrs, adapter } = await launched({ masteryScore: 0.8 });
+    adapter.initialize();
+    adapter.setScore({ raw: 90, min: 0, max: 100, scaled: 0.9 });
+    adapter.setCompletion('completed', 'passed');
+    await settle(100);
+    expect(lrs.verbs()).toEqual(['initialized', 'completed', 'passed']);
+    const [, completed, passed] = lrs.statements;
+    expect(completed?.result).toMatchObject({ completion: true });
+    expect(ctx(completed).contextActivities.category).toEqual([
+      { id: CMI5.category },
+      { id: CMI5.moveOn },
+    ]);
+    expect(passed?.result).toMatchObject({
+      success: true,
+      score: { scaled: 0.9, raw: 90, min: 0, max: 100 },
+    });
+    expect(ctx(passed).extensions[CMI5.masteryScore]).toBe(0.8);
+  });
+
+  it('holds a fail until the session ends, and drops it when the learner passes first', async () => {
+    const failing = await launched();
+    failing.adapter.initialize();
+    failing.adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    failing.adapter.setCompletion('completed', 'failed');
+    await settle();
+    expect(failing.lrs.verbs()).toEqual(['initialized', 'completed']);
+    await failing.adapter.terminate();
+    expect(failing.lrs.verbs()).toEqual(['initialized', 'completed', 'failed', 'terminated']);
+
+    const retried = await launched();
+    retried.adapter.initialize();
+    retried.adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    retried.adapter.setCompletion('completed', 'failed');
+    retried.adapter.setScore({ raw: 100, min: 0, max: 100, scaled: 1 });
+    retried.adapter.setCompletion('completed', 'passed');
+    await retried.adapter.terminate();
+    expect(retried.lrs.verbs()).toEqual(['initialized', 'completed', 'passed', 'terminated']);
+  });
+
+  it('never sends a second completed or passed in a registration, nor failed after passed', async () => {
+    const { lrs, adapter } = await launched({
+      saved: { resume: 'H1x', completed: true, passed: true, score: 90 },
+    });
+    expect(adapter.initialize()).toMatchObject({
+      entry: 'resume',
+      held: { completed: true, passed: true, score: 90 },
+    });
+    adapter.setScore({ raw: 30, min: 0, max: 100, scaled: 0.3 });
+    adapter.setCompletion('completed', 'failed');
+    adapter.setScore({ raw: 100, min: 0, max: 100, scaled: 1 });
+    adapter.setCompletion('completed', 'passed');
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual(['initialized', 'terminated']);
+  });
+
+  it('sends no completed, passed or failed in Review or Browse; Browse leaves the resume data', async () => {
+    for (const launchMode of ['Review', 'Browse'] as const) {
+      const { lrs, adapter } = await launched({ launchMode });
+      adapter.initialize();
+      adapter.setResume('H1new');
+      adapter.setScore({ raw: 100, min: 0, max: 100, scaled: 1 });
+      adapter.setCompletion('completed', 'passed');
+      await adapter.terminate();
+      expect(lrs.verbs()).toEqual(['initialized', 'terminated']);
+      const putState = lrs.requests.some((r) => r.method === 'PUT');
+      expect(putState).toBe(launchMode === 'Review');
+    }
+  });
+
+  it('saves resume data and what was reported in the State API', async () => {
+    const { lrs, adapter } = await launched();
+    adapter.initialize();
+    adapter.setResume('H1abc');
+    adapter.setScore({ raw: 85, min: 0, max: 100, scaled: 0.85 });
+    adapter.setCompletion('completed', 'passed');
+    await settle();
+    expect(JSON.parse(lrs.state.get('haoua.resume') ?? '{}')).toEqual({
+      resume: 'H1abc',
+      completed: true,
+      passed: true,
+      score: 85,
+    });
+  });
+
+  it('completes a course with no reported result at its last slide', async () => {
+    const tracking: CourseTracking = {
+      ...TRACKING,
+      cmi5: { moveOn: 'Completed', masteryScore: null, launchMethod: 'AnyWindow' },
+    };
+    const { lrs, adapter } = await launched({ moveOn: 'Completed' }, tracking);
+    adapter.initialize();
+    adapter.track({ kind: 'reachedEnd' });
+    adapter.track({ kind: 'reachedEnd' });
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual(['initialized', 'completed', 'terminated']);
+  });
+
+  it('reports an answer in both languages, with the learner’s language', async () => {
+    const { lrs, adapter } = await launched();
+    adapter.initialize();
+    adapter.track({
+      kind: 'answered',
+      slideId: 'question0001',
+      interaction,
+      prompt: { en: 'Which one?', ar: 'أيّها؟' },
+      choices: [
+        { id: 'Q01_A', name: { en: 'This', ar: 'هذا' } },
+        { id: 'Q01_B', name: { en: 'That', ar: 'ذاك' } },
+      ],
+    });
+    await adapter.terminate();
+    const answered = lrs.statements.find((s) =>
+      String((s.verb as { id: string }).id).endsWith('answered'),
+    );
+    expect(answered?.object).toEqual({
+      id: `${TRACKING.courseIri}/questions/question0001`,
+      objectType: 'Activity',
+      definition: {
+        type: 'http://adlnet.gov/expapi/activities/cmi.interaction',
+        name: { en: 'Which one?', ar: 'أيّها؟' },
+        interactionType: 'choice',
+        choices: [
+          { id: 'Q01_A', description: { en: 'This', ar: 'هذا' } },
+          { id: 'Q01_B', description: { en: 'That', ar: 'ذاك' } },
+        ],
+        correctResponsesPattern: ['Q01_B'],
+      },
+    });
+    expect(answered?.result).toEqual({ success: true, response: 'Q01_B', duration: 'PT4.2S' });
+    const context = ctx(answered);
+    expect(context.language).toBe('ar');
+    expect(context.contextActivities.category).toBeUndefined();
+    expect(context.contextActivities.parent).toEqual([
+      { id: FAKE.activityId, objectType: 'Activity' },
+    ]);
+    expect(context.extensions[CMI5.sessionId]).toBe(FAKE.sessionId);
+  });
+
+  it('keeps statements while the connection is down and sends them, once each, when it is back', async () => {
+    const { lrs, adapter } = await launched();
+    lrs.setOffline(true);
+    adapter.initialize();
+    adapter.setScore({ raw: 90, min: 0, max: 100, scaled: 0.9 });
+    adapter.setCompletion('completed', 'passed');
+    await settle(20_000);
+    expect(lrs.statements).toHaveLength(0);
+    lrs.setOffline(false);
+    await settle(70_000);
+    expect(lrs.verbs()).toEqual(['initialized', 'completed', 'passed']);
+    const ids = lrs.statements.map((s) => s.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
