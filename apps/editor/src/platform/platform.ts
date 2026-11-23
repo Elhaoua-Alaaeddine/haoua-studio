@@ -45,7 +45,7 @@ export class MediaCancelled extends Error {
 
 export interface PublishRequest {
   courseJson: string;
-  standard: 'scorm2004' | 'scorm12';
+  standard: 'scorm2004' | 'scorm12' | 'cmi5';
   /** The .zip chosen in the save dialog. */
   output: string;
 }

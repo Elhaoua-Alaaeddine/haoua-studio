@@ -186,11 +186,18 @@ After the paste, a report lists anything that couldn't come along, such as a tri
 ## 14. Preview and publish
 
 - **Preview** (F5 from the first slide, Shift+F5 from this one) plays the course as learners see it, in either language. Its **LMS log** shows what an LMS would receive, and **As a returning learner** tests resume.
-- **Publish…** first runs the pre-publish check, which lists missing alt text, broken triggers, slides no learner can reach and more, each with a Fix link. In a course in both languages, any text missing in one of them stops publishing: its Fix link opens the translation table at that text. Preview still works meanwhile. It then makes the SCORM package:
+- **Publish…** first runs the pre-publish check, which lists missing alt text, broken triggers, slides no learner can reach and more, each with a Fix link. In a course in both languages, any text missing in one of them stops publishing: its Fix link opens the translation table at that text. Preview still works meanwhile. It then makes the package, in the standard chosen under **Advanced**:
   - **SCORM 2004** is recommended, and reports each answer with its question text in the learner's language;
-  - **SCORM 1.2** suits LMSs that report it better.
+  - **SCORM 1.2** suits LMSs that report it better;
+  - **cmi5** is for LMSs that play it, such as our Moodle with its cmi5 plugin. It reports completion, the score and each answer, with every question and choice in English and Arabic.
 
-Upload the zip to the LMS as usual.
+  A client profile's LMS standard sets the choice for that client's courses. Upload the zip to the LMS as usual.
+
+**Publishing as cmi5.**
+- **Your company's web domain.** The first time, Publish asks for it, for example `training.example.com`. cmi5 names the course, its slides and its questions with web addresses on it. Nothing has to be published there. It is kept as the company detail `TrackingDomain`, so a client profile can carry it.
+- **Opens in a new window** (under Advanced) asks the LMS to open the course in a window of its own. Otherwise the LMS decides.
+- **Exit course.** When the LMS gives the course a return address, learners find **Exit course** at the end of the menu. It saves their place and takes them back to the LMS.
+- **Opening it again.** If a learner reloads the page, the course asks them to open it again from the LMS, and they continue where they left off.
 
 ## 15. When something goes wrong
 

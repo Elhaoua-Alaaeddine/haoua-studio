@@ -8,6 +8,7 @@ import {
   LOGO_SLOTS,
   type LogoSlot,
   newId,
+  PUBLISH_STANDARDS,
   parseProfile,
   profileJson,
   readLogos,
@@ -28,6 +29,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
 import type { Platform, ProfileLogoSource } from '../platform/platform';
+import { STANDARD_NAMES, standardFrom } from '../publish/standards';
 import { ExpiryField } from '../settings/ExpiryField';
 import { FONTS } from '../settings/fonts';
 import { LANGUAGE_NAMES } from '../translation/gaps';
@@ -343,12 +345,13 @@ function ProfileForm({
           <NativeSelect
             id={standardId}
             value={profile.standard}
-            onChange={(event) =>
-              set({ standard: event.target.value === 'scorm12' ? 'scorm12' : 'scorm2004' })
-            }
+            onChange={(event) => set({ standard: standardFrom(event.target.value) })}
           >
-            <option value="scorm2004">{t('publish.scorm2004')}</option>
-            <option value="scorm12">{t('publish.scorm12')}</option>
+            {PUBLISH_STANDARDS.map((standard) => (
+              <option key={standard} value={standard}>
+                {t(STANDARD_NAMES[standard])}
+              </option>
+            ))}
           </NativeSelect>
         </label>
       </fieldset>

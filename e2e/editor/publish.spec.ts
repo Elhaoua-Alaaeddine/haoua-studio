@@ -170,3 +170,51 @@ test('a trigger left pointing at a deleted layer: Fix selects its button and ope
     'true',
   );
 });
+
+test('cmi5 is a third standard: it asks for the company’s domain, then publishes with its tracking (decision 65)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await dialog(page).getByText('Advanced').click();
+  await dialog(page).getByRole('radio', { name: /^cmi5/ }).check();
+  await expect(dialog(page)).toContainText('A cmi5 package');
+  // The domain the activity IDs are on: asked for, and Publish waits for it.
+  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
+  await expect(domain).toBeVisible();
+  await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
+  await domain.getByLabel('Domain').fill('not a domain');
+  await domain.getByRole('button', { name: 'Save' }).click();
+  await expect(domain.getByRole('alert')).toContainText('training.example.com');
+  await domain.getByLabel('Domain').fill('https://Training.Example.com/');
+  await domain.getByRole('button', { name: 'Save' }).click();
+  await expect(domain).toHaveCount(0);
+  await dialog(page)
+    .getByRole('checkbox', { name: /Opens in a new window/ })
+    .check();
+
+  await answerDialogs(page, `${PROJECTS}Phishing basics (cmi5).zip`);
+  await dialog(page).getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published to' })).toContainText(
+    '(cmi5).zip',
+  );
+  const [request] = await published(page);
+  expect(request?.standard).toBe('cmi5');
+  const course = JSON.parse(request?.courseJson ?? '{}');
+  expect(course.tracking).toEqual({
+    courseIri: `https://training.example.com/xapi/courses/${course.id}`,
+    level: 'standard',
+    cmi5: { moveOn: 'CompletedAndPassed', masteryScore: 0.8, launchMethod: 'OwnWindow' },
+  });
+
+  // The domain is a company detail now, and SCORM packages carry no tracking.
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await dialog(page).getByText('Advanced').click();
+  await dialog(page)
+    .getByRole('radio', { name: /^SCORM 2004/ })
+    .check();
+  await answerDialogs(page, `${PROJECTS}Phishing basics (SCORM 2004).zip`);
+  await dialog(page).getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'SCORM 2004' })).toBeVisible();
+  expect(JSON.parse((await published(page))[1]?.courseJson ?? '{}').tracking).toBeUndefined();
+});

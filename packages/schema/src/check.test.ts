@@ -332,6 +332,11 @@ describe('publish settings', () => {
     const { course } = newTestCourse();
     expect(course.publishSettings().standard).toBe('scorm2004');
     course.setPublishStandard('scorm12');
-    expect(course.publishSettings()).toEqual({ standard: 'scorm12', reporting: 'passedFailed' });
+    expect(course.publishSettings()).toEqual({
+      standard: 'scorm12',
+      reporting: 'passedFailed',
+      level: 'standard',
+      newWindow: false,
+    });
   });
 });

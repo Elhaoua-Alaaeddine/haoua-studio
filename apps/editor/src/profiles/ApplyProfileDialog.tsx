@@ -22,6 +22,7 @@ import {
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { describeIssue } from '../publish/issues';
+import { STANDARD_NAMES } from '../publish/standards';
 import { SlideThumbnail } from '../slides/SlideThumbnail';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { applyProfileFrom, type ListedProfile, logoUrl, useProfiles } from './profiles';
@@ -181,11 +182,7 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
                       fonts: LANGUAGES.map(
                         (l) => `${preview.settings.fonts[l]} (${t(LANGUAGE_NAMES[l])})`,
                       ).join(', '),
-                      standard: t(
-                        chosen?.profile.standard === 'scorm12'
-                          ? 'publish.scorm12'
-                          : 'publish.scorm2004',
-                      ),
+                      standard: t(STANDARD_NAMES[chosen?.profile.standard ?? 'scorm2004']),
                     })}
                   </p>
                   {contrast.length > 0 ? (

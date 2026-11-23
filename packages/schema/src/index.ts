@@ -37,6 +37,7 @@ export * from './script-import';
 export * from './states';
 export * from './templates';
 export * from './timeline';
+export * from './tracking';
 export * from './translation';
 export * from './translation-table';
 export * from './undo';

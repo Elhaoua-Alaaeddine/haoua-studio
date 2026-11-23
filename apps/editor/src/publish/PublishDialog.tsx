@@ -1,10 +1,16 @@
 import { courseLanguages } from '@haoua/course-format';
 import {
   checkCourse,
+  courseTracking,
+  DEFAULT_PUBLISH,
   fixedColourIssues,
   type Issue,
-  type PublishStandard,
+  needsTrackingDomain,
+  normaliseDomain,
+  PUBLISH_STANDARDS,
   scriptIssues,
+  TRACKING_DOMAIN_DETAIL,
+  trackingDomain,
 } from '@haoua/schema';
 import { CircleAlertIcon, CircleCheckIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
@@ -24,11 +30,7 @@ import { joinPath } from '../platform/paths';
 import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
-
-const STANDARD_NAMES: Record<PublishStandard, Parameters<typeof t>[0]> = {
-  scorm2004: 'publish.scorm2004',
-  scorm12: 'publish.scorm12',
-};
+import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 
 /**
  * Publish for LMS (stage H7): the pre-publish check, then one click. Errors must be fixed
@@ -43,7 +45,15 @@ export function PublishDialog() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const standardHelp = useId();
-  const standard = open ? course.publishSettings().standard : 'scorm2004';
+  const domainId = useId();
+  const domainHelp = useId();
+  const [domainText, setDomainText] = useState('');
+  const [domainProblem, setDomainProblem] = useState(false);
+  const settings = open ? course.publishSettings() : DEFAULT_PUBLISH;
+  const { standard } = settings;
+  // cmi5's activity IDs are on the company's domain (ADR 0039): asked for here when missing.
+  const domain = open ? trackingDomain(course.details()) : null;
+  const domainMissing = needsTrackingDomain(settings) && !domain;
   // Fixed colours are read from the document: course.json has every role resolved already.
   const issues = useMemo(
     () =>
@@ -87,17 +97,37 @@ export function PublishDialog() {
     if (target.triggersTab) editor.setSideTab('triggers');
   };
 
+  const saveDomain = () => {
+    const value = normaliseDomain(domainText);
+    setDomainProblem(!value);
+    if (!value) return;
+    editor.commit(() => {
+      const detail = course
+        .details()
+        .find((d) => d.name.toLowerCase() === TRACKING_DOMAIN_DETAIL.toLowerCase());
+      if (!detail) course.addDetail(TRACKING_DOMAIN_DETAIL, { en: value, ar: value });
+      else
+        for (const language of ['en', 'ar'] as const)
+          course.setDetailValue(detail.id, language, value);
+    });
+  };
+
   const publish = async () => {
     setProblem(null);
-    const suffix = standard === 'scorm12' ? 'SCORM 1.2' : 'SCORM 2004';
+    const suffix = STANDARD_SUFFIX[standard];
     const folder = await platform.projectsFolder().catch(() => '');
     const suggested = joinPath(folder, `${safeName(title)} (${suffix}).zip`);
     const output = await platform.pickPackageFile(suggested);
     if (!output) return;
     setBusy(true);
     try {
+      // cmi5 packages carry their tracking section; SCORM's course.json is as before.
+      const packaged =
+        domain && needsTrackingDomain(settings)
+          ? { ...current, tracking: courseTracking(current, settings, domain) }
+          : current;
       const published = await platform.publish({
-        courseJson: JSON.stringify(current),
+        courseJson: JSON.stringify(packaged),
         standard,
         output,
       });
@@ -159,7 +189,7 @@ export function PublishDialog() {
           <summary className="cursor-pointer text-sm font-medium">{t('publish.advanced')}</summary>
           <fieldset className="mt-3 grid gap-2" aria-describedby={standardHelp}>
             <legend className="mb-1 text-sm">{t('publish.standard')}</legend>
-            {(['scorm2004', 'scorm12'] as const).map((option) => (
+            {PUBLISH_STANDARDS.map((option) => (
               <label key={option} className="flex items-start gap-2 text-sm">
                 <input
                   type="radio"
@@ -170,9 +200,7 @@ export function PublishDialog() {
                 />
                 <span className="grid">
                   {t(STANDARD_NAMES[option])}
-                  <span className="text-muted-foreground text-xs">
-                    {t(option === 'scorm2004' ? 'publish.scorm2004Help' : 'publish.scorm12Help')}
-                  </span>
+                  <span className="text-muted-foreground text-xs">{t(STANDARD_HELP[option])}</span>
                 </span>
               </label>
             ))}
@@ -180,7 +208,65 @@ export function PublishDialog() {
               {t('publish.standardHelp')}
             </p>
           </fieldset>
+          {standard === 'cmi5' && (
+            <label className="mt-3 flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-0.5 size-4 accent-primary"
+                checked={settings.newWindow}
+                onChange={(event) =>
+                  editor.commit(() =>
+                    course.setPublishSettings({ newWindow: event.target.checked }),
+                  )
+                }
+              />
+              <span className="grid">
+                {t('publish.newWindow')}
+                <span className="text-muted-foreground text-xs">{t('publish.newWindowHelp')}</span>
+              </span>
+            </label>
+          )}
         </details>
+
+        {domainMissing && (
+          <section
+            aria-labelledby={`${domainId}-title`}
+            className="grid gap-2 rounded-md border border-warning p-3"
+          >
+            <h3 id={`${domainId}-title`} className="font-semibold text-sm">
+              {t('publish.domainTitle')}
+            </h3>
+            <p id={domainHelp} className="text-muted-foreground text-xs">
+              {t('publish.domainHelp')}
+            </p>
+            <div className="flex items-center gap-2">
+              <label htmlFor={domainId} className="text-sm">
+                {t('publish.domainLabel')}
+              </label>
+              <input
+                id={domainId}
+                dir="ltr"
+                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+                placeholder={t('publish.domainPlaceholder')}
+                aria-describedby={domainHelp}
+                aria-invalid={domainProblem}
+                value={domainText}
+                onChange={(event) => setDomainText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') saveDomain();
+                }}
+              />
+              <Button size="sm" variant="outline" onClick={saveDomain}>
+                {t('publish.domainSave')}
+              </Button>
+            </div>
+            {domainProblem && (
+              <p role="alert" className="text-destructive text-xs">
+                {t('publish.domainInvalid')}
+              </p>
+            )}
+          </section>
+        )}
 
         {problem && (
           <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm">
@@ -192,13 +278,19 @@ export function PublishDialog() {
           <Button variant="ghost" onClick={() => setOpen(false)}>
             {t('common.cancel')}
           </Button>
-          <Button disabled={errors.length > 0 || busy} onClick={() => void publish()}>
+          <Button
+            disabled={errors.length > 0 || busy || domainMissing}
+            onClick={() => void publish()}
+          >
             <UploadIcon aria-hidden="true" />
             {busy ? t('publish.working') : t('publish.publish')}
           </Button>
         </DialogFooter>
         {errors.length > 0 && (
           <p className="text-end text-muted-foreground text-xs">{t('publish.fixFirst')}</p>
+        )}
+        {errors.length === 0 && domainMissing && (
+          <p className="text-end text-muted-foreground text-xs">{t('publish.domainNeeded')}</p>
         )}
       </DialogContent>
     </Dialog>

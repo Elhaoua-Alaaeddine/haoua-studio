@@ -53,6 +53,7 @@ import {
   DEFAULT_TRIGGERS,
   type PublishSettings,
   type PublishStandard,
+  readStandard,
   TRUE_FALSE_CHOICES,
 } from './defaults';
 import { type Detail, isDetailName, readDetails } from './details';
@@ -407,13 +408,23 @@ export class CourseDoc {
     const stored = this.roots.settings.get('publish');
     const saved =
       stored && typeof stored === 'object' ? plain(stored as Partial<PublishSettings>) : {};
-    const standard = saved.standard === 'scorm12' ? 'scorm12' : 'scorm2004';
-    return { ...DEFAULT_PUBLISH, ...saved, standard };
+    return {
+      ...DEFAULT_PUBLISH,
+      ...saved,
+      standard: readStandard(saved.standard),
+      level: saved.level === 'detailed' ? 'detailed' : 'standard',
+      newWindow: saved.newWindow === true,
+    };
   }
 
   setPublishStandard(standard: PublishStandard): void {
+    this.setPublishSettings({ standard });
+  }
+
+  /** Changes how the course is published: its standard, cmi5's level and window (ADR 0039). */
+  setPublishSettings(change: Partial<Pick<PublishSettings, 'standard' | 'level' | 'newWindow'>>) {
     this.transact(() =>
-      this.roots.settings.set('publish', { ...this.publishSettings(), standard }),
+      this.roots.settings.set('publish', { ...this.publishSettings(), ...change }),
     );
   }
 

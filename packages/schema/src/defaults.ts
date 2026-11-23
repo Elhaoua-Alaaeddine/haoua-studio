@@ -3,6 +3,7 @@ import {
   type BoxStyle,
   type CourseSettings,
   type ObjectType,
+  type ReportingLevel,
   roleColour,
   type SlideKind,
   type TextStyle,
@@ -29,19 +30,32 @@ export const DEFAULT_SETTINGS: Omit<CourseSettings, 'labels'> = {
   },
 };
 
-/** The SCORM versions Haoua publishes; chosen at Publish, 2004 by default (decision 1). */
-export type PublishStandard = 'scorm2004' | 'scorm12';
+/** The standards Haoua publishes; chosen at Publish, SCORM 2004 by default (decision 65). */
+export type PublishStandard = 'scorm2004' | 'scorm12' | 'cmi5';
+
+export const PUBLISH_STANDARDS: readonly PublishStandard[] = ['scorm2004', 'scorm12', 'cmi5'];
 
 export interface PublishSettings {
   standard: PublishStandard;
   reporting: 'passedFailed';
+  /** How much cmi5 reports about a learner (ADR 0039): Standard unless the author chose more. */
+  level: ReportingLevel;
+  /** cmi5 only: the LMS opens the course in a new window (launchMethod OwnWindow). */
+  newWindow: boolean;
 }
 
-/** Publish defaults (decision 1). Stored with the project, not exported in course.json. */
+/** Publish defaults (decision 65). Stored with the project, not exported in course.json. */
 export const DEFAULT_PUBLISH: PublishSettings = {
   standard: 'scorm2004',
   reporting: 'passedFailed',
+  level: 'standard',
+  newWindow: false,
 };
+
+/** A stored standard, or SCORM 2004 when it isn't one Haoua knows. */
+export function readStandard(value: unknown): PublishStandard {
+  return value === 'scorm12' || value === 'cmi5' ? value : 'scorm2004';
+}
 
 // Colours are roles (ADR 0015): the course's palette decides them, and the export resolves
 // them, so a client's colours reach every new object.

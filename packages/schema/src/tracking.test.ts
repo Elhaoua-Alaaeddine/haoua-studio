@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
+import sample from './__golden__/sample-course.json';
+import { CourseDoc } from './course-doc';
+import { DEFAULT_PUBLISH } from './defaults';
+import { parseProfile } from './profile';
+import {
+  auIri,
+  courseIri,
+  courseTracking,
+  normaliseDomain,
+  TRACKING_DOMAIN_DETAIL,
+  trackingDomain,
+} from './tracking';
+
+/** A deep copy of the golden course (the schema package has no DOM types). */
+const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+
+// Stage 4B (ADR 0039): activity IDs on the company's domain, from internal IDs, and the
+// tracking section Publish writes for cmi5.
+
+describe('the tracking domain', () => {
+  it('takes a domain however it is typed, and refuses what isn’t one', () => {
+    expect(normaliseDomain('training.example.com')).toBe('training.example.com');
+    expect(normaliseDomain('  https://Training.Example.com/xapi?x=1 ')).toBe(
+      'training.example.com',
+    );
+    expect(normaliseDomain('example.ae.')).toBe('example.ae');
+    for (const bad of [
+      '',
+      'localhost',
+      'not a domain',
+      'https://',
+      '-x.example.com',
+      'ex ample.com',
+    ]) {
+      expect(normaliseDomain(bad)).toBeNull();
+    }
+  });
+
+  it('is read from the company detail TrackingDomain, whatever its case', () => {
+    const detail = (name: string, en: string, ar = '') => ({ id: 'd1', name, value: { en, ar } });
+    expect(trackingDomain([detail('ClientName', 'Acme')])).toBeNull();
+    expect(trackingDomain([detail(TRACKING_DOMAIN_DETAIL, 'https://training.example.com')])).toBe(
+      'training.example.com',
+    );
+    expect(trackingDomain([detail('trackingdomain', '', 'example.ae')])).toBe('example.ae');
+  });
+});
+
+describe('activity IDs', () => {
+  it('come from the course’s internal ID, never its title', () => {
+    const iri = courseIri('training.example.com', 'course000001');
+    expect(iri).toBe('https://training.example.com/xapi/courses/course000001');
+    expect(auIri(iri)).toBe(`${iri}/au`);
+    const renamed = copy(sample);
+    renamed.title.en = 'A new name';
+    expect(
+      courseTracking(renamed as never, DEFAULT_PUBLISH, 'training.example.com').courseIri,
+    ).toBe(courseTracking(sample as never, DEFAULT_PUBLISH, 'training.example.com').courseIri);
+  });
+});
+
+describe('the tracking section of a cmi5 package', () => {
+  const cmi5 = { ...DEFAULT_PUBLISH, standard: 'cmi5' as const };
+
+  it('is CompletedAndPassed with the pass mark as masteryScore when a result slide reports', () => {
+    const course = copy(sample) as never as Parameters<typeof courseTracking>[0];
+    course.settings.quiz.passMarkPercent = 70;
+    expect(courseTracking(course, cmi5, 'training.example.com')).toEqual({
+      courseIri: `https://training.example.com/xapi/courses/${course.id}`,
+      level: 'standard',
+      cmi5: { moveOn: 'CompletedAndPassed', masteryScore: 0.7, launchMethod: 'AnyWindow' },
+    });
+  });
+
+  it('completes at the last slide when nothing reports, and can open in its own window', () => {
+    const course = copy(sample) as never as Parameters<typeof courseTracking>[0];
+    course.slides = course.slides.filter((slide) => slide.kind !== 'result');
+    delete course.settings.quiz.reportedResultId;
+    const tracking = courseTracking(
+      course,
+      { ...cmi5, newWindow: true, level: 'detailed' },
+      'x.example',
+    );
+    expect(tracking.level).toBe('detailed');
+    expect(tracking.cmi5).toEqual({
+      moveOn: 'Completed',
+      masteryScore: null,
+      launchMethod: 'OwnWindow',
+    });
+  });
+});
+
+describe('publish settings', () => {
+  it('remember cmi5, its window and level, and read anything else as SCORM 2004', () => {
+    const course = new CourseDoc(new Y.Doc());
+    expect(course.publishSettings()).toEqual(DEFAULT_PUBLISH);
+    course.setPublishSettings({ standard: 'cmi5', newWindow: true, level: 'detailed' });
+    expect(course.publishSettings()).toMatchObject({
+      standard: 'cmi5',
+      newWindow: true,
+      level: 'detailed',
+    });
+    course.roots.settings.set('publish', { standard: 'aicc' });
+    expect(course.publishSettings().standard).toBe('scorm2004');
+  });
+
+  it('a client profile can set cmi5 as its LMS standard', () => {
+    expect(
+      parseProfile({ clientName: { en: 'Acme', ar: 'أكمي' }, standard: 'cmi5' }).standard,
+    ).toBe('cmi5');
+    expect(parseProfile({ clientName: { en: 'Acme', ar: '' }, standard: 'aicc' }).standard).toBe(
+      'scorm2004',
+    );
+  });
+});

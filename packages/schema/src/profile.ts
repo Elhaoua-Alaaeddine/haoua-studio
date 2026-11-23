@@ -8,7 +8,7 @@ import {
   type Palette,
 } from '@haoua/course-format';
 import type { CourseDoc } from './course-doc';
-import { DEFAULT_SETTINGS, type PublishStandard } from './defaults';
+import { DEFAULT_SETTINGS, type PublishStandard, readStandard } from './defaults';
 import { convertPlaceholders, isDetailName } from './details';
 import { readDate } from './media';
 import { LOCAL_ORIGIN } from './origins';
@@ -104,7 +104,7 @@ export function parseProfile(value: unknown): ClientProfile {
       en: text(fonts.en) || DEFAULT_SETTINGS.fonts.en,
       ar: text(fonts.ar) || DEFAULT_SETTINGS.fonts.ar,
     },
-    standard: kit.standard === 'scorm12' ? 'scorm12' : 'scorm2004',
+    standard: readStandard(kit.standard),
     details: Array.isArray(kit.details)
       ? kit.details.flatMap((detail) => {
           const { name, value: detailValue } = (detail ?? {}) as Record<string, unknown>;
