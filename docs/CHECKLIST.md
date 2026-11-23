@@ -284,8 +284,11 @@ Checks that need people, machines or systems we don't have yet. They come after 
 
 The full .story importer is dropped (user, 3 Nov): courses are rebuilt from their Word scripts. A smaller .story salvage tool is in the backlog until the user decides, after the timed benchmark.
 
-- [ ] cmi5/xAPI export with language maps
-- [ ] Statement design for interactions in both languages
+- [ ] 4A: one tracking layer between the player and the adapters; SCORM's calls proved unchanged for the sample, quiz, scenario and video courses
+- [ ] 4B: cmi5 as a third Publish choice and a client profile standard; `cmi5.xml`; launch with the one-time token in memory only, launch data, language preference; resume in the State API; moveOn, mastery override, Review and Browse; "Opens in a new window"; Exit course with a return address; statements queued, retried and sent on close
+- [ ] 4C: statements in both languages with the learner's language: quiz answers, slides seen with time, scenario choices, video progress; Standard and Detailed per course with the client profile's default and the list at Publish; activity IDs from internal IDs on the `TrackingDomain`
+- [ ] 4D: Docker harness with the SQL LRS, CATAPULT's Content Test Suite and player, and Moodle 4.5 and 5.3 with the cmi5 Launch Link plugin, images pinned by digest; in `pnpm verify` and the CI job for tags
+- [ ] 4E: "Also send detailed tracking to an LRS" for SCORM and cmi5 packages: a write-only key per client profile, the LMS's learner ID, the LRS never affecting the course or SCORM, unsent statements kept per learner and course (at most 500, 30 days)
 
 ## Backlog (decided later)
 

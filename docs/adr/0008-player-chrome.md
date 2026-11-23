@@ -1,7 +1,7 @@
 # 0008. Player chrome
 
 Date: 2026-10-15
-Status: Decided
+Status: Decided. One exception, ADR 0039 (user, 23 Nov 2026): a cmi5 course shows "Exit course" in the menu when the LMS gives a return address.
 
 ## Context
 

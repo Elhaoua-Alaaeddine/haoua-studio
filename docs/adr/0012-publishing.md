@@ -1,7 +1,7 @@
 # 0012. Publishing and the pre-publish check
 
 Date: 2026-10-20
-Status: Decided (the standard choice and the check rules are the user's, 19–20 Oct 2026)
+Status: Decided (the standard choice and the check rules are the user's, 19–20 Oct 2026). Its standard choice is extended by ADR 0039 (decision 65 supersedes decision 37): cmi5 is a third standard.
 
 ## Context
 

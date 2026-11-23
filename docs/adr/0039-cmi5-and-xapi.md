@@ -1,58 +1,82 @@
 # 0039. cmi5 and xAPI (Phase 4)
 
 Date: 2026-11-23
-Status: Proposed (waiting for the user's answers to `docs/proposals/phase-4.md`)
+Status: Decided (user, 23 Nov 2026, with the answers to `docs/proposals/phase-4.md`)
 
 ## Context
 
-Every course publishes SCORM today (decisions 1 and 37). A course needs cmi5 now, and the tracking it allows: quiz answers, scenario choices, slides seen, video progress and time per slide, in both languages. The learners are our clients' employees, so what is reported must be a deliberate choice that can be stated plainly. Moodle needs a plugin, a cmi5 player and an LRS to play cmi5, and many older LMSs play only SCORM.
+Every course publishes SCORM today. A course needs cmi5 now, and the tracking it allows: quiz answers, scenario choices, slides seen, video progress and time per slide, in both languages. The learners are our clients' employees, so what is reported must be a deliberate choice that can be stated plainly. Our Moodle (4.5, moving to 5.3) needs a plugin, a cmi5 player and an LRS to play cmi5. Many older LMSs play only SCORM.
 
-## Decision (proposed)
+## Decision
 
-**Opt-in.**
-- Publish keeps SCORM 1.2 and 2004 unchanged; cmi5 is a third choice under Advanced, and SCORM 2004 stays the default.
+**Opt-in, our Moodle first.**
+- Publish keeps SCORM 1.2 and 2004 unchanged; cmi5 is a third choice under Advanced, and SCORM 2004 stays the default (decision 65 supersedes decision 37).
 - A client profile's LMS standard can be cmi5, which sets the default for that client's new courses.
-- Plain xAPI (`tincan.xml`) packages are not added unless the first LMS needs them.
+- No plain xAPI (`tincan.xml`) packages for now.
+- Testing:
+  - our Moodle 4.5 and 5.3 with ADL's cmi5 Launch Link plugin;
+  - ADL's CATAPULT for conformance, which covers any client LMS that follows cmi5.
 
-**One tracking layer in the player,** between the slides and the adapters. It reports to SCORM exactly as today, to cmi5 as statements and state, and optionally to an LRS next to SCORM. Courses don't change. `course.json` gains a reporting level and, for cmi5, the window setting.
+  If the plugin doesn't work on 5.3, the user is told; it isn't patched.
+
+**One tracking layer in the player,** between the slides and the adapters.
+- It reports to SCORM exactly as today, call for call (a test compares them).
+- It reports to cmi5 as statements and state.
+- It can also report to an LRS next to SCORM.
+- Courses don't change. `course.json` gains a `tracking` section, written at Publish.
 
 **cmi5 mapping:**
-- the pass mark is `masteryScore`;
-- `moveOn` is CompletedAndPassed, sent when the reported result slide is reached;
-- AnyWindow or OwnWindow;
-- resume data goes in the State API;
-- the learner's `languagePreference` starts the course in that language (decision 7);
-- Review and Browse send no results;
-- what the LMS holds is never lowered: no second completed, no failed after passed, the best score kept.
+- **Pass mark:** the pass mark is `masteryScore` (80% is 0.8). When the LMS overrides it at launch, the player uses the LMS's value to decide pass or fail.
+- **Completion:** `moveOn` is CompletedAndPassed when a result slide reports. Completed and passed or failed are sent when that slide is reached, as SCORM reports them. A course with no reported result has `moveOn` Completed and sends completed when the learner reaches its last slide. SCORM courses without a result stay as they are.
+- **Window:** AnyWindow by default, or OwnWindow (a course setting, "Opens in a new window").
+- **Resume:** resume data goes in the xAPI State API: the same `H1` data as SCORM, with what has been sent (completed, passed, the best score).
+- **Language:** the learner's `languagePreference` (cmi5 learner preferences) is the LMS preference of decision 7.
+- **Review and Browse:** no completed, passed or failed. Browse leaves the resume data as it was.
+- **Never lowered:** no second completed, no failed after passed, the best score kept. A failed learner can try again.
+- **Leaving:** "Exit course" appears in the player's menu only in cmi5 courses, and only when the LMS gives a `returnURL`. It sends what is left and `terminated`, then goes to that address. This is decision 27's one exception.
 
-**Two reporting levels per course,** Standard by default.
-- Standard sends what SCORM sends today.
-- Detailed adds slides seen with time, scenario choices and video progress.
-- Activities are named in English and Arabic, and the learner's language is in every statement.
-- Publish shows the list of what each level sends about a learner.
+**Reporting levels:** Standard by default, Detailed per course; a client profile sets the default for its courses.
+- **Standard:** what SCORM sends today: sessions, completion, pass or fail, score and quiz answers.
+- **Detailed adds:** slides seen with the time spent on each, scenario choices and video progress.
+- **Never sent, at either level:**
+  - names or email addresses;
+  - text the learner types;
+  - device or location details beyond what cmi5 itself requires.
+- **Languages:** every activity is named in English and Arabic (language maps), and every statement records the learner's language.
+- **Shown to the author:** Publish shows the list for the level chosen.
+- **Scenario slides:** a slide is marked as a scenario by the scenario template and the script import, and the author can mark or unmark one. A click on one of its buttons that opens a layer is a scenario choice.
+
+**Activity IDs:**
+- **The domain:** IDs are on the company's own domain, kept as the company detail `TrackingDomain`. A client profile can carry it, and Publish asks for it when it is missing.
+- **The parts:** IDs come from internal IDs, never titles: `https://<domain>/xapi/courses/<course ID>`, then `/slides/<slide ID>`, `/questions/<slide ID>` and `/videos/<object ID>`. They don't change when a course is renamed or republished.
 
 **"Also send detailed tracking to an LRS",** off by default, for SCORM packages too.
-- The address and a write-only key come from the client profile.
-- The learner is identified by the LMS's learner ID, with no name.
-- An unreachable LRS never affects the course or SCORM.
+- **Where it's set:** the client profile holds the LRS address, the LMS's address and a write-only key, one key per profile so a leaked key affects only that client. The course turns it on. A course without a profile can have its own under Advanced.
+- **Identity:** the learner is the LMS's learner ID, as an account on the LMS's address. No name is sent.
+- **When the LRS can't be reached:** the course carries on, and SCORM tracking is never affected.
+- **Unsent statements:**
+  - kept in the browser per learner and course, at most 500 and none older than 30 days;
+  - deleted once sent;
+  - skipped quietly where the browser doesn't allow storage.
+- **A relay** that keeps the key out of packages waits until Haoua is sold.
 
 **Reliability:**
-- The launch token stays in memory only.
-- Statements are queued, batched and retried, each with its own ID.
-- On close, the rest and `terminated` are sent with `fetch` `keepalive`.
-- Results are sent at once.
+- The launch token stays in memory only. A reload asks the learner, in both languages, to open the course again from the LMS.
+- Statements are queued, batched and retried with growing waits, each with its own ID.
+- Completed, passed and failed are sent at once.
+- On close, what's left and `terminated` go out with `fetch` `keepalive`.
 
-**Testing:** a local Docker harness, test-only and each tool approved first:
+**Testing:** a local Docker harness, test-only and never shipped, with images pinned by digest:
 - the SQL LRS (Apache-2.0);
 - ADL's CATAPULT Content Test Suite and cmi5 player (Apache-2.0), with MySQL 8 (GPL-2.0, a test container only);
 - Moodle 4.5 and 5.3 with ADL's cmi5 Launch Link plugin.
 
-All in `pnpm verify`, and in CI on version tags.
+All of it is in `pnpm verify`, and in CI on version tags.
 
 ## Consequences
 
-- Authors for SCORM LMSs see no change, and SCORM output is proved unchanged call by call.
-- Decision 37 gains a choice (needs the user's approval). Decision 27 changes only if the user wants an Exit item for cmi5's return address.
-- Our Moodle needs a plugin, a player and an LRS before it can play cmi5 (`docs/guides/moodle-cmi5.md`). A client's LMS with built-in cmi5 needs nothing.
-- A write-only key in a package can be used to add made-up statements, but not to read any. A relay we host would avoid that, at the cost of running a service that handles learner data.
-- Detailed tracking is personal data about client employees: the reporting level is per course, Standard by default, and its list is shown at Publish.
+- Authors for SCORM LMSs see no change, and SCORM's calls are proved unchanged.
+- Our Moodle needs a plugin, a player and an LRS before it can play cmi5 (`docs/guides/moodle-cmi5.md`).
+- A write-only key in a package can add made-up statements for that client's LRS, but can't read any.
+- Detailed tracking is personal data about client employees: Standard by default, with its list shown at Publish.
+- Slides gain a scenario mark (schema version 17), and courses gain a `tracking` section at Publish.

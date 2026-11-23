@@ -151,6 +151,7 @@ Approving this plan approves this list. I'll ask before adding anything else, in
 | Player runtime | lz-string (MIT). This is the only runtime dependency |
 | Test only | scorm-again (MIT), the SCORM API in the test LMS page |
 | Rust | tauri, tauri-plugin-dialog, tauri-plugin-single-instance, serde, serde_json, thiserror, sha2, image (JPEG/PNG features only), tempfile (dev only), all MIT/Apache; zip (MIT). Later in Phase 1, for the translation table: rust_xlsxwriter (MIT/Apache) and quick-xml (MIT), approved 20 Oct in place of calamine (MIT), which drops formatting |
+| Test only, Phase 4 (approved 23 Nov) | Docker images and a Moodle plugin for the cmi5 harness, never shipped, images pinned by digest: SQL LRS (`yetanalytics/lrsql`, Apache-2.0); ADL's CATAPULT Content Test Suite and cmi5 player (Apache-2.0, built from a pinned commit); MySQL 8 (GPL-2.0, a test container only); ADL's cmi5 Launch Link Moodle plugin (`mod_cmi5launch`, Apache-2.0 LICENSE, GPL-3.0-or-later file headers), in the test Moodle only |
 | CI actions | actions/checkout, actions/setup-node, pnpm/action-setup, dtolnay/rust-toolchain, Swatinem/rust-cache (MIT) |
 | Fonts (vendored files) | Tajawal, Raleway, Montserrat woff2 + OFL.txt; Cairo, IBM Plex Sans Arabic, IBM Plex Sans, Open Sans, Lato, Titillium Web woff2 + OFL.txt (Fontsource 5.3.0, requested by the user 29 Oct). A package carries only the fonts its course uses |
 | Licences in the tree (21 Oct) | Allowed outside the player: Zlib and Unicode-3.0 (20 Oct); MPL-2.0 for cssparser, cssparser-macros, selectors, dtoa-short, option-ext (through Tauri) and lightningcss (through Tailwind and Vite); 0BSD for tslib. MPL files are never modified. `scripts/check-licences.mjs` checks the whole tree |
@@ -332,7 +333,17 @@ Stage I continues only as far as your usability and Excel results allow (21 Oct)
 
 Question banks, lightbox slides and the .story salvage tool are in the checklist's backlog; the full .story importer is dropped; cmi5/xAPI stays in Phase 4.
 
-**Phase 4: cmi5 and xAPI.** Started 23 Nov 2026 at the user's request. Proposed in `docs/proposals/phase-4.md` and ADR 0039 (Proposed, decision 64), with a guide for our Moodle team (`docs/guides/moodle-cmi5.md`): stages 4A to 4E, about 25 days. Waiting for the user's answers, starting with which LMS needs it first.
+**Phase 4: cmi5 and xAPI.** Started 23 Nov 2026 at the user's request. Proposed in `docs/proposals/phase-4.md` and ADR 0039 (Proposed, decision 64), with a guide for our Moodle team (`docs/guides/moodle-cmi5.md`): stages 4A to 4E, about 25 days. Approved 23 Nov with the user's answers (ADR 0039 and decision 64 Decided; decision 65 supersedes 37; decision 27 has one exception), built in order:
+
+**4A. Tracking layer** (about 3): between the player and the adapters; SCORM's calls proved unchanged.
+
+**4B. cmi5 publish and launch** (about 8): Publish choice and profile default; `cmi5.xml`; launch, token, launch data, language preference; resume in the State API; moveOn, mastery, Review and Browse; the window setting and Exit course; the queue and closing.
+
+**4C. Statements and the two levels** (about 5): statements in both languages; slides seen and time; scenario choices; video; Standard and Detailed, with the list at Publish.
+
+**4D. Test harness** (about 5): SQL LRS, CATAPULT and Moodle's cmi5 plugin in Docker; `pnpm verify` and the CI job for tags.
+
+**4E. Detailed tracking to an LRS, for SCORM too** (about 4): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
 
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
@@ -651,3 +662,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The workflows are prepared to use fewer minutes when CI returns. When the user says GitHub has reset: re-enable, run, fix the three Playwright failures of 21 Nov so they don't depend on timing or machine speed, and confirm green.
 - **23 Nov 2026 (Phase 4 proposed):**
   - Phase 4 (cmi5 and xAPI) starts now. The proposal (`docs/proposals/phase-4.md`), ADR 0039 (Proposed, decision 64) and a one-page guide for our Moodle team are written. Nothing is built until the user answers; the first question is which LMS needs it first.
+- **23 Nov 2026 (Phase 4 approved):**
+  - The user's answers: our Moodle first (4.5 and 5.3 with the cmi5 Launch Link plugin, reported rather than patched if it fails on 5.3) plus CATAPULT; cmi5 as a third Publish choice (decision 65 supersedes 37); no plain xAPI; Standard by default with the default in the client profile, and neither level sends names, emails, typed text, or device or location details; a write-only key per client profile, no relay yet; unsent statements kept per learner and course; Exit course only in cmi5 courses with a return address (decision 27's one exception); activity IDs on the company's domain from internal IDs; the four test tools approved, pinned by digest.
+  - Stages 4A to 4E are built in order, with `pnpm verify --fresh` at the end of each.
