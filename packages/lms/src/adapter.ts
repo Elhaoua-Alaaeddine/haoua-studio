@@ -1,4 +1,5 @@
 import type { Language } from '@haoua/course-format';
+import type { TrackingEvent } from './tracking';
 
 export type CompletionStatus = 'completed' | 'incomplete';
 export type SuccessStatus = 'passed' | 'failed' | 'unknown';
@@ -77,6 +78,11 @@ export interface LmsAdapter {
   commit(): void;
   /** Ends the session. Calls after the first do nothing. */
   terminate(): void;
+  /**
+   * What happened beyond SCORM's data model (stage 4A): adapters that report more (cmi5) take
+   * it; SCORM adapters leave it out, so what SCORM receives is unchanged.
+   */
+  track?(event: TrackingEvent): void;
 }
 
 /** Maps an LMS language preference ("ar-AE", "en", "ara") to a course language, if it is one. */

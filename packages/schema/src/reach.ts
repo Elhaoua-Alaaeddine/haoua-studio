@@ -20,7 +20,7 @@ import {
  *   only slides already visited, so it adds nothing new.
  *
  * A course is completed only when a result slide whose result is reported to the LMS submits
- * its results (lms-bridge), so a course whose reported result slide can't be reached, or
+ * its results (the player's tracker), so a course whose reported result slide can't be reached, or
  * that has none, can never be completed.
  */
 

@@ -11,30 +11,72 @@ import {
   type LmsAdapter,
   matchLanguage,
   NOTHING_HELD,
+  type TrackingEvent,
+  type TrackingSink,
 } from '@haoua/lms';
 import type { Effect } from './interpreter';
 import { decodeResume, encodeResume } from './resume';
 import type { PlayerState } from './state';
 
 /**
- * Connects the player to an LMS: starting language and saved state on launch, suspend data as
- * the learner goes, interactions and Passed/Failed results, and a safe exit: commit when the
- * page is hidden, terminate exactly once when it goes away.
+ * The tracking layer (stage 4A, ADR 0039): everything the course reports goes through here.
+ * To the LMS: starting language and saved state on launch, suspend data as the learner goes,
+ * interactions and Passed/Failed results, and a safe exit: commit when the page is hidden,
+ * terminate exactly once when it goes away. Exactly the same calls for SCORM as before the
+ * layer (tracking-golden.test.ts). Beyond that, what happened (slides left, answers with their
+ * names in both languages) goes to adapters that take it (cmi5) and to other sinks (an LRS
+ * next to SCORM, stage 4E).
  */
-export class LmsBridge {
+export class Tracker {
   private lastSaved = '';
   /** The best the LMS holds or has been told: never lowered (ADR 0006). */
   private best: HeldResult = NOTHING_HELD;
   private slideStartedAt = Date.now();
+  /** The slide the learner is on and since when, for the time spent on it. */
+  private current: { slideId: string; since: number } | null = null;
+  private ended = false;
   private readonly onPageHide = () => this.terminate();
   private readonly onVisibility = () => {
-    if (document.visibilityState === 'hidden') this.lms.commit();
+    if (document.visibilityState === 'hidden') {
+      this.lms.commit();
+      for (const sink of this.sinks) sink.flush(false);
+    }
   };
 
   constructor(
     private readonly course: Course,
     private readonly lms: LmsAdapter,
+    private readonly sinks: readonly TrackingSink[] = [],
   ) {}
+
+  /** Passes an event to the adapter, if it takes events, and to every sink. */
+  private track(event: TrackingEvent): void {
+    this.lms.track?.(event);
+    for (const sink of this.sinks) sink.track(event);
+  }
+
+  /** The learner is now on `state`'s slide: the one before it was left. */
+  private enter(state: PlayerState): void {
+    const slide = this.course.slides[state.slideIndex];
+    this.leave(state);
+    if (slide) this.current = { slideId: slide.id, since: Date.now() };
+  }
+
+  private leave(state: PlayerState): void {
+    const current = this.current;
+    if (!current) return;
+    this.current = null;
+    const slide = this.course.slides.find((s) => s.id === current.slideId);
+    if (!slide) return;
+    this.track({
+      kind: 'slideLeft',
+      slideId: slide.id,
+      title: slide.title,
+      durationMs: Date.now() - current.since,
+      language: state.language,
+      at: new Date(),
+    });
+  }
 
   /** Starts the LMS session. Returns the learner's language and any state to resume. */
   start(): { language: Language | undefined; saved: PlayerState | null } {
@@ -52,8 +94,18 @@ export class LmsBridge {
     return { language, saved };
   }
 
+  /** The course is showing its first slide, or the one it resumed on. */
+  begin(state: PlayerState): void {
+    this.lastState = state;
+    this.enter(state);
+  }
+
+  /** The latest state, for the slide left when the course closes. */
+  private lastState: PlayerState | null = null;
+
   /** Saves the state for resume when it changed; commits when the learner reaches a new slide. */
   save(state: PlayerState, previous: PlayerState): void {
+    this.lastState = state;
     const data = encodeResume(this.course, state);
     if (data !== this.lastSaved) {
       this.lms.setResume(data);
@@ -61,6 +113,7 @@ export class LmsBridge {
     }
     if (state.slideIndex !== previous.slideIndex) {
       this.slideStartedAt = Date.now();
+      this.enter(state);
       this.lms.commit();
     }
   }
@@ -68,7 +121,22 @@ export class LmsBridge {
   report(effect: Effect, state: PlayerState): void {
     if (effect.type === 'answered') {
       const interaction = this.interaction(effect, state);
-      if (interaction) this.lms.recordInteraction(interaction);
+      if (interaction) {
+        this.lms.recordInteraction(interaction);
+        const question = this.course.slides.find((s) => s.id === effect.slideId)?.question;
+        if (question) {
+          this.track({
+            kind: 'answered',
+            slideId: effect.slideId,
+            interaction,
+            prompt: question.prompt,
+            choices: question.choices.map((choice) => ({
+              id: choice.reportingId,
+              name: choice.text,
+            })),
+          });
+        }
+      }
       this.lms.commit();
     } else if (effect.type === 'resultsSubmitted' && effect.reported) {
       // The best result counts: a passed learner who retakes the quiz stays passed, and the
@@ -85,6 +153,9 @@ export class LmsBridge {
   terminate(): void {
     window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
+    if (!this.ended && this.lastState) this.leave(this.lastState);
+    this.ended = true;
+    for (const sink of this.sinks) sink.flush(true);
     this.lms.terminate();
   }
 

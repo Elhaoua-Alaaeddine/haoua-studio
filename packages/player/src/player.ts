@@ -16,7 +16,7 @@ import {
   type VideoObject,
   videoDurationMs,
 } from '@haoua/course-format';
-import { type LmsAdapter, matchLanguage } from '@haoua/lms';
+import { type LmsAdapter, matchLanguage, type TrackingSink } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { icon } from './chrome/icons';
 import { chromeNumber, label } from './chrome/labels';
@@ -52,10 +52,10 @@ import {
   playerButtonReady,
 } from './runtime/interpreter';
 import { forCourseLanguages, playableLanguage } from './runtime/languages';
-import { LmsBridge } from './runtime/lms-bridge';
 import { orderChoices, resultFor, select } from './runtime/quiz';
 import { inReview, reviewStep } from './runtime/review';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
+import { Tracker } from './runtime/tracker';
 
 export interface PlayerOptions {
   /** Starting language. Defaults to the LMS learner preference, then the course default. */
@@ -70,6 +70,11 @@ export interface PlayerOptions {
   chrome?: boolean;
   /** Where progress, score and interactions are reported. None: the course just plays. */
   lms?: LmsAdapter;
+  /**
+   * Other places that take what the course reports (stage 4A): an LRS next to SCORM (stage
+   * 4E). They only get events while there is an LMS session.
+   */
+  sinks?: readonly TrackingSink[];
   /** Random numbers in [0, 1) for shuffled choices. Defaults to Math.random; tests fix it. */
   random?: () => number;
   /** The learner's clock, for the expiry date (stage U). Defaults to the device's; tests fix it. */
@@ -195,7 +200,7 @@ export class Player {
   /** Past its expiry date (stage U): the course says so, and does nothing else. */
   readonly expired: boolean;
   private readonly chrome: Chrome | undefined;
-  private readonly lms: LmsBridge | undefined;
+  private readonly lms: Tracker | undefined;
   private readonly viewport: HTMLElement;
   private readonly stage: HTMLElement;
   private readonly resizeObserver: ResizeObserver | undefined;
@@ -216,7 +221,8 @@ export class Player {
     this.course = course;
     // An expired course never talks to the LMS, so it changes nothing the LMS holds.
     this.expired = courseExpired(course, (options.now ?? (() => new Date()))());
-    this.lms = options.lms && !this.expired ? new LmsBridge(course, options.lms) : undefined;
+    this.lms =
+      options.lms && !this.expired ? new Tracker(course, options.lms, options.sinks) : undefined;
     const launch = this.lms?.start();
     // A returning learner is asked, and continues, in the language they last used. Otherwise:
     // the LMS's learner preference, then the hosting page's language, then the course default.
@@ -437,6 +443,8 @@ export class Player {
     if (soundBlocked() === false) this.startMusic();
     this.scheduleTimeline();
     this.dispatch({ type: 'slideStart' });
+    // The tracking layer starts timing the first slide (stage 4A).
+    this.lms?.begin(this.state);
     // Save once at the start too, so the LMS has a bookmark before the first change.
     this.lms?.save(this.state, this.state);
     // The bar's play/pause button works from now on.
