@@ -37,7 +37,7 @@ One command runs everything CI runs that can run on this PC, and the checks CI c
 - Every step runs even when an earlier one fails. It ends with each step's result and time, and fails if any step failed.
 - It sets `CI=true`, as on GitHub: Playwright starts its own servers rather than reusing one from another checkout, refuses `test.only`, and keeps traces of failures.
 
-A fresh run takes about 35 to 45 minutes on this laptop, most of it Playwright and Moodle.
+On this laptop, a fresh run took about 30 minutes (23 Nov): Playwright 14, Moodle 10, Rust 2, the rest 4. The first run in a new build folder takes about 10 minutes more, while Rust builds every dependency.
 
 ## The workflows
 
