@@ -1,4 +1,5 @@
-//! The files that tell an LMS what the package is: imsmanifest.xml and the launch page.
+//! The files that tell an LMS what the package is: imsmanifest.xml or cmi5.xml, and the launch
+//! page.
 
 use crate::{SCORM_12_SCHEMA_VERSION, SCORM_2004_SCHEMA_VERSION};
 
@@ -92,6 +93,71 @@ pub fn scorm2004_manifest(identifier: &str, title: &str, files: &[String]) -> St
   </resources>
 </manifest>
 "#
+    )
+}
+
+/// One title in both languages, as cmi5's `langstring`s: each language that has text.
+fn langstrings(en: &str, ar: &str) -> String {
+    let mut out = String::new();
+    for (lang, text) in [("en", en.trim()), ("ar", ar.trim())] {
+        if !text.is_empty() {
+            out.push_str(&format!(
+                "      <langstring lang=\"{lang}\">{}</langstring>
+",
+                escape(text)
+            ));
+        }
+    }
+    if out.is_empty() {
+        out.push_str(
+            "      <langstring lang=\"en\">Haoua course</langstring>
+",
+        );
+    }
+    out
+}
+
+/// What cmi5.xml needs from course.json's `tracking` section (ADR 0039).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Cmi5Course {
+    pub title_en: String,
+    pub title_ar: String,
+    /// The course's IRI; the AU's is the same with `/au`.
+    pub course_iri: String,
+    pub move_on: String,
+    pub mastery_score: Option<f64>,
+    pub launch_method: String,
+}
+
+/// cmi5.xml (spec section 13): the course and its one AU, launched from index.html. Titles and
+/// descriptions in English and Arabic; the description is the title, as the course has no other.
+pub fn cmi5_xml(course: &Cmi5Course) -> String {
+    let names = langstrings(&course.title_en, &course.title_ar);
+    let iri = escape(&course.course_iri);
+    let mastery = course
+        .mastery_score
+        .map(|score| format!(" masteryScore=\"{score}\""))
+        .unwrap_or_default();
+    format!(
+        r#"<?xml version="1.0" encoding="utf-8"?>
+<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
+  <course id="{iri}">
+    <title>
+{names}    </title>
+    <description>
+{names}    </description>
+  </course>
+  <au id="{iri}/au" moveOn="{move_on}"{mastery} launchMethod="{launch_method}">
+    <title>
+{names}    </title>
+    <description>
+{names}    </description>
+    <url>index.html</url>
+  </au>
+</courseStructure>
+"#,
+        move_on = escape(&course.move_on),
+        launch_method = escape(&course.launch_method),
     )
 }
 

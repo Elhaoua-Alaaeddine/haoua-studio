@@ -408,6 +408,13 @@ ol.haoua-list {
   text-align: start;
 }
 
+/* cmi5's "Exit course" (ADR 0039): last, set apart from the slides. */
+.haoua-menu-exit {
+  margin-block-start: 8px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid #e5e7eb;
+}
+
 .haoua-menu .haoua-menu-item[aria-current="page"] {
   background: var(--haoua-accent-soft);
   border-color: var(--haoua-accent);

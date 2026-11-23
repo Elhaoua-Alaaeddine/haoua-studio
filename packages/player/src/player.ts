@@ -79,6 +79,13 @@ export interface PlayerOptions {
   random?: () => number;
   /** The learner's clock, for the expiry date (stage U). Defaults to the device's; tests fix it. */
   now?: () => Date;
+  /**
+   * cmi5 with a return address (ADR 0039, decision 27's one exception): the menu offers "Exit
+   * course", which ends the session and then calls this to go back to the LMS.
+   */
+  exit?: () => void;
+  /** Start with the sound off: cmi5's learner preference "audioPreference": "off". */
+  muted?: boolean;
 }
 
 export type PlayerListener = (state: PlayerState) => void;
@@ -196,7 +203,7 @@ export class Player {
   /** Voiceovers playing now; the music goes down while there are any. */
   private readonly narrating = new Set<HTMLAudioElement>();
   /** The learner's volume, 0 to 1, for voiceovers and music alike. */
-  private volumeLevel = 1;
+  private volumeLevel: number;
   /** Past its expiry date (stage U): the course says so, and does nothing else. */
   readonly expired: boolean;
   private readonly chrome: Chrome | undefined;
@@ -219,6 +226,8 @@ export class Player {
   ) {
     const course = forCourseLanguages(source);
     this.course = course;
+    // cmi5's audioPreference "off" starts the course without sound; the learner can turn it up.
+    this.volumeLevel = options.muted ? 0 : 1;
     // An expired course never talks to the LMS, so it changes nothing the LMS holds.
     this.expired = courseExpired(course, (options.now ?? (() => new Date()))());
     this.lms =
@@ -414,8 +423,20 @@ export class Player {
     }
   }
 
+  /** Whether the menu offers "Exit course" (a cmi5 launch with a return address). */
+  get canExit(): boolean {
+    return !!this.options.exit;
+  }
+
+  /** Ends the session, waits for what is left to be sent, then goes back to the LMS. */
+  async exitCourse(): Promise<void> {
+    if (!this.options.exit) return;
+    await this.lms?.terminate();
+    this.options.exit();
+  }
+
   destroy(): void {
-    this.lms?.terminate();
+    void this.lms?.terminate();
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
     document.removeEventListener('keydown', this.onPauseKey);

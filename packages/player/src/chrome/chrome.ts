@@ -339,6 +339,19 @@ export class Chrome {
       item.append(link);
       return [item];
     });
+    // cmi5 with a return address only (ADR 0039, decision 27's one exception).
+    if (this.player.canExit) {
+      const item = document.createElement('li');
+      item.className = 'haoua-menu-exit';
+      const exit = button('haoua-menu-item');
+      exit.append(icon('close'), text(label(course, state.language, 'exitCourse')));
+      exit.addEventListener('click', () => {
+        this.menu.close();
+        void this.player.exitCourse();
+      });
+      item.append(exit);
+      items.push(item);
+    }
     this.menuList.replaceChildren(...items);
   }
 }

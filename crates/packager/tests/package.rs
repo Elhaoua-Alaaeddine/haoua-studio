@@ -253,3 +253,56 @@ fn reads_id_title_and_assets_from_course_json() {
     );
     assert!(CourseInfo::from_json("not json").is_err());
 }
+
+/// A course.json with the tracking section Publish writes for cmi5 (ADR 0039).
+fn cmi5_course(tracking: &str) -> String {
+    format!(
+        r#"{{"formatVersion":1,"id":"course000001","title":{{"en":"Phishing & you","ar":"التصيّد وأنت"}},"settings":{{"fonts":{{"en":"Tajawal","ar":"Tajawal"}}}},"tracking":{tracking}}}"#
+    )
+}
+
+#[test]
+fn cmi5_package_has_its_course_structure_and_no_scorm_manifest() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Cmi5;
+    input.course_json = cmi5_course(
+        r#"{"courseIri":"https://training.example/xapi/courses/course000001","level":"standard","cmi5":{"moveOn":"CompletedAndPassed","masteryScore":0.8,"launchMethod":"AnyWindow"}}"#,
+    );
+    let files = package_files(&input).expect("package");
+    golden("cmi5.xml", &text(&files, "cmi5.xml"));
+    assert!(!files.contains_key("imsmanifest.xml"));
+    assert!(text(&files, "index.html").contains(r#"data-lms="cmi5""#));
+}
+
+#[test]
+fn cmi5_course_without_a_result_completes_and_opens_in_its_own_window() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Cmi5;
+    input.course_json = cmi5_course(
+        r#"{"courseIri":"https://training.example/xapi/courses/course000001","level":"detailed","cmi5":{"moveOn":"Completed","masteryScore":null,"launchMethod":"OwnWindow"}}"#,
+    );
+    let xml = text(&package_files(&input).expect("package"), "cmi5.xml");
+    assert!(xml.contains(r#"moveOn="Completed" launchMethod="OwnWindow""#));
+    assert!(!xml.contains("masteryScore"));
+}
+
+#[test]
+fn cmi5_package_without_tracking_says_how_to_fix_it() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Cmi5;
+    for tracking in [
+        "null",
+        r#"{"courseIri":"http://insecure.example/x","cmi5":{}}"#,
+        r#"{"courseIri":"https://training.example/x","cmi5":{"moveOn":"Passed"}}"#,
+    ] {
+        input.course_json = cmi5_course(tracking);
+        let error = package_files(&input).expect_err("no tracking");
+        assert!(matches!(error, PackageError::MissingTracking));
+        assert!(error.to_string().contains("TrackingDomain"));
+    }
+}
+
+#[test]
+fn reads_cmi5_as_a_standard() {
+    assert_eq!(Standard::parse("cmi5"), Some(Standard::Cmi5));
+}

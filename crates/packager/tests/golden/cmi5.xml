@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<courseStructure xmlns="https://w3id.org/xapi/profiles/cmi5/v1/CourseStructure.xsd">
+  <course id="https://training.example/xapi/courses/course000001">
+    <title>
+      <langstring lang="en">Phishing &amp; you</langstring>
+      <langstring lang="ar">التصيّد وأنت</langstring>
+    </title>
+    <description>
+      <langstring lang="en">Phishing &amp; you</langstring>
+      <langstring lang="ar">التصيّد وأنت</langstring>
+    </description>
+  </course>
+  <au id="https://training.example/xapi/courses/course000001/au" moveOn="CompletedAndPassed" masteryScore="0.8" launchMethod="AnyWindow">
+    <title>
+      <langstring lang="en">Phishing &amp; you</langstring>
+      <langstring lang="ar">التصيّد وأنت</langstring>
+    </title>
+    <description>
+      <langstring lang="en">Phishing &amp; you</langstring>
+      <langstring lang="ar">التصيّد وأنت</langstring>
+    </description>
+    <url>index.html</url>
+  </au>
+</courseStructure>

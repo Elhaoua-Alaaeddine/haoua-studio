@@ -1,4 +1,4 @@
-//! Builds the SCORM zip from course.json, the player bundle, the fonts and the assets.
+//! Builds the SCORM or cmi5 zip from course.json, the player bundle, the fonts and the assets.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -9,13 +9,15 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipWriter};
 
 use crate::images::compress_jpeg;
-use crate::manifest::{index_html, scorm12_manifest, scorm2004_manifest};
+use crate::manifest::{Cmi5Course, cmi5_xml, index_html, scorm12_manifest, scorm2004_manifest};
 
-/// The SCORM version a package is published for (chosen at Publish; 2004 by default).
+/// The standard a package is published for (chosen at Publish; SCORM 2004 by default,
+/// decision 65).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Standard {
     Scorm2004,
     Scorm12,
+    Cmi5,
 }
 
 impl Standard {
@@ -24,14 +26,16 @@ impl Standard {
         match self {
             Standard::Scorm2004 => "scorm2004",
             Standard::Scorm12 => "scorm12",
+            Standard::Cmi5 => "cmi5",
         }
     }
 
-    /// Reads "2004" or "1.2", as the CLI and the editor name them.
+    /// Reads "2004", "1.2" or "cmi5", as the CLI and the editor name them.
     pub fn parse(name: &str) -> Option<Self> {
         match name {
             "2004" | "scorm2004" => Some(Standard::Scorm2004),
             "1.2" | "scorm12" => Some(Standard::Scorm12),
+            "cmi5" => Some(Standard::Cmi5),
             _ => None,
         }
     }
@@ -72,6 +76,10 @@ pub enum PackageError {
     MissingAsset(String),
     #[error("The package could not be written to {path}. {reason}")]
     Write { path: String, reason: String },
+    #[error(
+        "This cmi5 package has no tracking settings. Publish it again from Haoua Studio, with the company detail TrackingDomain filled in."
+    )]
+    MissingTracking,
 }
 
 /// One file of the package: bytes the packager made or changed (course.json, the manifest, a
@@ -172,12 +180,51 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
 
     let listed: Vec<String> = files.keys().cloned().collect();
     let identifier = format!("haoua-{}", input.course_id);
-    let manifest = match input.standard {
-        Standard::Scorm2004 => scorm2004_manifest(&identifier, &input.title, &listed),
-        Standard::Scorm12 => scorm12_manifest(&identifier, &input.title, &listed),
-    };
-    files.insert("imsmanifest.xml".into(), manifest.into_bytes().into());
+    match input.standard {
+        Standard::Scorm2004 | Standard::Scorm12 => {
+            let manifest = if input.standard == Standard::Scorm2004 {
+                scorm2004_manifest(&identifier, &input.title, &listed)
+            } else {
+                scorm12_manifest(&identifier, &input.title, &listed)
+            };
+            files.insert("imsmanifest.xml".into(), manifest.into_bytes().into());
+        }
+        Standard::Cmi5 => {
+            let course = cmi5_course(&input.course_json).ok_or(PackageError::MissingTracking)?;
+            files.insert("cmi5.xml".into(), cmi5_xml(&course).into_bytes().into());
+        }
+    }
     Ok(files)
+}
+
+/// The course structure from course.json: its titles and the `tracking` section Publish wrote.
+fn cmi5_course(course_json: &str) -> Option<Cmi5Course> {
+    let course: serde_json::Value = serde_json::from_str(course_json).ok()?;
+    let tracking = &course["tracking"];
+    let iri = tracking["courseIri"].as_str()?.trim();
+    if !iri.starts_with("https://") {
+        return None;
+    }
+    let cmi5 = &tracking["cmi5"];
+    let move_on = cmi5["moveOn"].as_str().unwrap_or("CompletedAndPassed");
+    let launch_method = cmi5["launchMethod"].as_str().unwrap_or("AnyWindow");
+    let known = |value: &str, allowed: &[&str]| allowed.contains(&value);
+    if !known(move_on, &["CompletedAndPassed", "Completed"])
+        || !known(launch_method, &["AnyWindow", "OwnWindow"])
+    {
+        return None;
+    }
+    let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+    Some(Cmi5Course {
+        title_en: text(&course["title"]["en"]),
+        title_ar: text(&course["title"]["ar"]),
+        course_iri: iri.to_owned(),
+        move_on: move_on.to_owned(),
+        mastery_score: cmi5["masteryScore"]
+            .as_f64()
+            .filter(|score| (0.0..=1.0).contains(score)),
+        launch_method: launch_method.to_owned(),
+    })
 }
 
 fn is_jpeg(key: &str) -> bool {

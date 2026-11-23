@@ -1,10 +1,18 @@
 import type { Course } from '@haoua/course-format';
-import { findScorm12Api, findScorm2004Api, Scorm12Adapter, Scorm2004Adapter } from '@haoua/lms';
-import { Player } from './player';
+import {
+  Cmi5Adapter,
+  findScorm12Api,
+  findScorm2004Api,
+  type LmsAdapter,
+  Scorm12Adapter,
+  Scorm2004Adapter,
+  startCmi5,
+} from '@haoua/lms';
+import { Player, type PlayerOptions } from './player';
 import { previewLaunch } from './preview';
 import { canPlay } from './version';
 
-export type LaunchStandard = 'scorm2004' | 'scorm12' | 'none';
+export type LaunchStandard = 'scorm2004' | 'scorm12' | 'cmi5' | 'none';
 
 const MESSAGES = {
   unavailable: {
@@ -14,6 +22,11 @@ const MESSAGES = {
   tooNew: {
     en: 'This course needs a newer version of the player. Ask your training team to publish it again.',
     ar: 'تحتاج هذه الدورة إلى إصدار أحدث من المشغّل. اطلب من فريق التدريب نشرها مرة أخرى.',
+  },
+  /** cmi5's one-time token was used already: the page was reloaded (ADR 0039). */
+  sessionUsed: {
+    en: 'This course session has ended. Close it and open the course again from your LMS. You will continue where you left off.',
+    ar: 'انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت.',
   },
 } as const;
 
@@ -32,13 +45,31 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
     showMessage(root, MESSAGES.tooNew);
     return null;
   }
-  const lms =
-    standard === 'scorm2004'
-      ? new Scorm2004Adapter(findScorm2004Api(window))
-      : standard === 'scorm12'
-        ? new Scorm12Adapter(findScorm12Api(window))
-        : undefined;
-  const player = new Player(root, course, lms ? { lms } : {});
+  let lms: LmsAdapter | undefined;
+  const options: PlayerOptions = {};
+  if (standard === 'cmi5') {
+    const session = await startCmi5(window.location.search);
+    if (session === 'sessionUsed' || session === 'unavailable' || session === 'notCmi5') {
+      showMessage(root, session === 'sessionUsed' ? MESSAGES.sessionUsed : MESSAGES.unavailable);
+      return null;
+    }
+    const tracking = course.tracking ?? {
+      courseIri: session.params.activityId,
+      level: 'standard',
+      cmi5: { moveOn: 'CompletedAndPassed', masteryScore: null, launchMethod: 'AnyWindow' },
+    };
+    usePassMark(course, session.launchData.masteryScore);
+    const adapter = new Cmi5Adapter(session, tracking);
+    lms = adapter;
+    const returnUrl = adapter.returnUrl;
+    if (returnUrl) options.exit = () => window.location.assign(returnUrl);
+    if (session.audioPreference === 'off') options.muted = true;
+  } else if (standard === 'scorm2004') {
+    lms = new Scorm2004Adapter(findScorm2004Api(window));
+  } else if (standard === 'scorm12') {
+    lms = new Scorm12Adapter(findScorm12Api(window));
+  }
+  const player = new Player(root, course, lms ? { ...options, lms } : options);
   // Keep <html lang dir> and the page title in step, for screen readers and form controls.
   const syncDocument = () => {
     const language = player.currentLanguage;
@@ -50,6 +81,15 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
   syncDocument();
   player.subscribe(syncDocument);
   return player;
+}
+
+/**
+ * The LMS may set its own pass mark at launch (cmi5's masteryScore, spec 10.2.4): pass or fail
+ * then follows it. 0.7 becomes 70, not 70.00000000000001.
+ */
+export function usePassMark(course: Course, masteryScore: number | null): void {
+  if (masteryScore === null) return;
+  course.settings.quiz.passMarkPercent = Math.round(masteryScore * 10000) / 100;
 }
 
 /** The learner's language isn't known yet, so the message comes in both. */
@@ -76,7 +116,13 @@ function showMessage(root: HTMLElement, message: { en: string; ar: string }): vo
 export function autoLaunch(): void {
   const script = document.currentScript as HTMLScriptElement | null;
   const value = script?.dataset.lms;
-  if (value !== 'scorm2004' && value !== 'scorm12' && value !== 'none' && value !== 'preview') {
+  if (
+    value !== 'scorm2004' &&
+    value !== 'scorm12' &&
+    value !== 'cmi5' &&
+    value !== 'none' &&
+    value !== 'preview'
+  ) {
     return;
   }
   const start = () => {

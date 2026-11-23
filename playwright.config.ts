@@ -48,6 +48,7 @@ export default defineConfig({
         'scorm-again=node_modules/scorm-again/dist',
         'package=e2e/.output/sample-scorm2004',
         'package12=e2e/.output/sample-scorm12',
+        'package-cmi5=e2e/.output/sample-cmi5',
         // The editor's preview page, on an origin other than the editor's (ADR 0010).
         'preview=e2e/.output/preview',
       ].join(' '),

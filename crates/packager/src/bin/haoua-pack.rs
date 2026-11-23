@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use haoua_packager::{AssetFile, CourseInfo, PackageInput, Standard, package_files, write_zip};
 
-const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip> [--out-dir <folder>] [--standard 2004|1.2]";
+const USAGE: &str = "Usage: haoua-pack --course <course.json> --assets <folder> --player <folder> --fonts <folder> --out <package.zip> [--out-dir <folder>] [--standard 2004|1.2|cmi5]";
 
 fn main() -> ExitCode {
     match run() {
@@ -73,7 +73,7 @@ fn run() -> Result<String, String> {
     let standard = match standard {
         None => Standard::Scorm2004,
         Some(name) => Standard::parse(&name.to_string_lossy())
-            .ok_or_else(|| format!("--standard must be 2004 or 1.2. {USAGE}"))?,
+            .ok_or_else(|| format!("--standard must be 2004, 1.2 or cmi5. {USAGE}"))?,
     };
     let input = PackageInput {
         course_json,

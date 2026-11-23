@@ -60,6 +60,9 @@ export class Tracker {
     const slide = this.course.slides[state.slideIndex];
     this.leave(state);
     if (slide) this.current = { slideId: slide.id, since: Date.now() };
+    if (slide && state.slideIndex === this.course.slides.length - 1) {
+      this.track({ kind: 'reachedEnd' });
+    }
   }
 
   private leave(state: PlayerState): void {
@@ -150,13 +153,14 @@ export class Tracker {
     }
   }
 
-  terminate(): void {
+  /** Ends the session once; resolves when an adapter that sends over the network has sent. */
+  terminate(): Promise<void> {
     window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
     if (!this.ended && this.lastState) this.leave(this.lastState);
     this.ended = true;
     for (const sink of this.sinks) sink.flush(true);
-    this.lms.terminate();
+    return Promise.resolve(this.lms.terminate());
   }
 
   private interaction(
