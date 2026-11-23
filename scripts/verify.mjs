@@ -83,6 +83,13 @@ function cloneFresh() {
   rmSync(ROOT, { recursive: true, force: true });
   mkdirSync(VERIFY, { recursive: true });
   execFileSync('git', ['clone', '--quiet', '--no-hardlinks', HERE, ROOT], { stdio: 'inherit' });
+  // The clone's origin is this folder; GitHub's own address lets the GitHub CLI find the repo's
+  // releases (Haoua's FFmpeg build).
+  const origin = execFileSync('git', ['remote', 'get-url', 'origin'], {
+    cwd: HERE,
+    encoding: 'utf8',
+  }).trim();
+  execFileSync('git', ['remote', 'set-url', 'origin', origin], { cwd: ROOT });
   const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
     cwd: ROOT,
     encoding: 'utf8',
