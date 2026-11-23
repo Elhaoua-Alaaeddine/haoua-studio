@@ -1,20 +1,67 @@
 name: CI
 
+# Fewer minutes (docs/ci.md, 23 Nov 2026):
+# - Every push: Linux runs lint, typecheck, unit tests, Rust formatting and crate licences. Windows
+#   (whose minutes count double) runs only what needs Windows: clippy and the Rust tests (the
+#   Tauri app, the named pipe, Haoua's FFmpeg) and Playwright in Chromium, whose screenshots and
+#   layouts were made on Windows. A push that changes only documentation skips Windows.
+# - Version tags, every Monday and on demand: also Firefox, WebKit, Chrome and Edge, and the
+#   Moodle 4.5 and 5.3 harness, on Linux, where Docker runs Moodle's containers.
+# - A newer push cancels the run of the push before it. No pull_request trigger: the branch's
+#   push already ran the same commit.
+# Until GitHub Actions is available again, the workflows are disabled and `pnpm verify` runs all
+# of this locally (docs/ci.md).
+
 on:
   push:
-  pull_request:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Pushes cancel pushes; a tag, the weekly run or one started by hand is never cancelled by them.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
 
+env:
+  # The whole set: version tags, the weekly run and runs started by hand.
+  FULL: ${{ github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') }}
+
 jobs:
-  js:
-    name: Lint, typecheck, unit tests
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Documentation only: files under docs/ and Markdown files, except the AI authoring guide,
+      # which is built into the app (crates/mcp). Anything unclear counts as code.
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$FULL" = "true" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          other=$(printf '%s\n' "$files" | grep -v -E '^docs/|\.md$' || true)
+          guide=$(printf '%s\n' "$files" | grep -x 'docs/guides/ai-authoring-guide.md' || true)
+          if [ -n "$other$guide" ]; then code=true; else code=false; fi
+          echo "Changed: $(printf '%s' "$files" | wc -l) files; code: $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  js:
+    name: Lint, typecheck, unit tests, Rust formatting and licences
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -26,18 +73,25 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+      # Every crate in Cargo.lock under an approved licence (CLAUDE.md, scripts/licences.mjs).
+      - run: node scripts/check-licences.mjs --rust
 
-  rust:
-    name: Rust fmt, clippy, tests
-    # Windows only: the editor targets WebView2, and the Tauri crate joins this workspace.
+  windows:
+    name: Rust and Playwright on Windows
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: windows-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: rustfmt, clippy
+          components: clippy
       - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       # Haoua's FFmpeg build, each file checked against its recorded checksum (stage Z, ADR 0031);
       # its tests in crates/media must run here, not skip.
@@ -47,16 +101,53 @@ jobs:
       - run: cargo test --workspace
         env:
           HAOUA_REQUIRE_FFMPEG: '1'
-      # Every crate in Cargo.lock under an approved licence (CLAUDE.md, scripts/licences.mjs).
-      - run: node scripts/check-licences.mjs --rust
+      # Playwright runs even when a Rust step failed, so one run shows both.
+      - uses: pnpm/action-setup@v6
+        if: ${{ !cancelled() }}
+      - uses: actions/setup-node@v7
+        if: ${{ !cancelled() }}
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: ${{ !cancelled() }}
+      - uses: actions/cache@v6
+        if: ${{ !cancelled() }}
+        with:
+          path: ~\AppData\Local\ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.FULL }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Playwright browsers
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ "$FULL" = "true" ]; then pnpm exec playwright install chromium firefox webkit
+          else pnpm exec playwright install chromium; fi
+      # Every push: Chromium (the player, the test LMS and the editor). The whole set adds Firefox,
+      # WebKit, Chrome and Edge.
+      - name: Playwright
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          if [ "$FULL" = "true" ]; then pnpm e2e; else pnpm e2e --project=chromium; fi
+      # The Playwright setup built the player: its bundle must not contain Yjs (ADR 0001).
+      - run: node scripts/check-player-boundary.mjs --bundle
+        if: ${{ !cancelled() }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
 
-  e2e:
-    name: Player and LMS e2e (Playwright)
-    # Same OS as the team, so RTL screenshot baselines match what authors see.
-    runs-on: windows-latest
+  moodle:
+    name: Moodle 4.5 and 5.3
+    # Version tags, the weekly run and runs started by hand only. Linux: Moodle's containers are
+    # Linux containers, which Windows runners can't run.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      # The LMS tests package the sample course with the real packager (Rust).
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v6
@@ -65,17 +156,12 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - uses: actions/cache@v6
-        with:
-          path: ~\AppData\Local\ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: pnpm exec playwright install chromium firefox webkit
-      - run: pnpm e2e
-      # The Playwright setup built the player: its bundle must not contain Yjs (ADR 0001).
-      - run: node scripts/check-player-boundary.mjs --bundle
+      # The Moodle tests use Chromium (playwright.moodle.config.ts).
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:moodle all
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
-          path: playwright-report/
+          name: moodle-results
+          path: test-results/moodle/
           retention-days: 14

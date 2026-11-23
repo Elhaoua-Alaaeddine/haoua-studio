@@ -4,7 +4,7 @@
 //
 //   node scripts/check-licences.mjs          JavaScript packages, dev and test tools included
 //                                            (pnpm lint)
-//   node scripts/check-licences.mjs --rust   every crate in Cargo.lock (CI, Rust job)
+//   node scripts/check-licences.mjs --rust   every crate in Cargo.lock (CI, Linux job)
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { editorAllows } from './licences.mjs';
