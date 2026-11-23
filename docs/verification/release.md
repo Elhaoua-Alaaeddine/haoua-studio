@@ -8,6 +8,8 @@ Run before every release that goes to the team. Each step must pass; a failure s
 
 ## Automated, on the release machine
 
+Steps 2 to 5 are one command, `pnpm verify --fresh`, which runs them in a fresh clone of the release commit (`docs/ci.md`).
+
 2. `pnpm install`, then `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:rust`.
 3. `pnpm e2e`: the player in three browsers, the test LMS, and the editor.
 4. `pnpm test:app`: the real desktop app on a throwaway folder. It checks that:

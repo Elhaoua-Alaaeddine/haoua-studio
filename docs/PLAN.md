@@ -643,3 +643,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Release 0.3.0 carries stage AC's fixes and stage P. The guides in the release folder named 0.1.0 in 0.2.0; `pnpm release` and a unit test now check that they name the version being released.
   - Built and tagged v0.3.0 (from a4eea3e). First launch 1.95 s, later launches 1.06 s; the installer is 7.7 MB. A smoke test of `--mcp` in the release build found the AI-facing messages naming a Settings menu that doesn't exist, and the crate's version reported; both fixed before the build.
   - Every open item in Before team rollout and Before sharing the code is put in order in `docs/verification/final-checks.md`: first what others take time on, then the user's own checks by sitting.
+- **23 Nov 2026 (after release 0.3.0, decisions):**
+  - Stage P and 0.3.0 accepted. The outline import dialog links to Help › AI assistants… ("Use an AI app on this PC…").
+  - GitHub Actions can't start jobs (billing): both workflows are disabled, and `pnpm verify --fresh` runs every check locally at the end of each stage and before any release (ADR 0038, decision 63, `docs/ci.md`).
+  - The workflows are prepared to use fewer minutes when CI returns. When the user says GitHub has reset: re-enable, run, fix the three Playwright failures of 21 Nov so they don't depend on timing or machine speed, and confirm green.

@@ -1,0 +1,151 @@
+// `pnpm verify`: everything CI runs that can run on this PC, and the checks CI can't run, in one
+// command (docs/ci.md). Run it at the end of each stage and before any release; the pre-push hook
+// keeps running the quick checks on every push.
+//
+//   pnpm verify            in this checkout, as it is
+//   pnpm verify --fresh    in a fresh clone of this repository's HEAD, in a temp folder, so a file
+//                          missing from git fails there (the way to run it at the end of a stage)
+//
+// The steps: lint, typecheck and unit tests; Rust formatting, clippy, tests with Haoua's FFmpeg
+// and crate licences; Playwright in Chromium, Firefox, WebKit, Chrome and Edge, and the player
+// bundle's boundary; the real desktop app (`pnpm test:app`); Moodle 4.5 and 5.3. Every step runs
+// even when an earlier one fails, so one run shows everything that needs fixing.
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const HERE = resolve(import.meta.dirname, '..');
+const fresh = process.argv.includes('--fresh');
+/** The clone and its Rust build folder. The build folder is kept between runs to save time. */
+const VERIFY = join(tmpdir(), 'haoua-verify');
+const ROOT = fresh ? join(VERIFY, 'repo') : HERE;
+const GH = existsSync('C:\\Program Files\\GitHub CLI\\gh.exe')
+  ? 'C:\\Program Files\\GitHub CLI\\gh.exe'
+  : 'gh';
+
+const env = {
+  ...process.env,
+  // As on CI: Playwright starts its own servers (never one left running from another
+  // checkout), refuses test.only and keeps traces of failures.
+  CI: 'true',
+  // Haoua's FFmpeg must be there, so the media tests run rather than skip.
+  HAOUA_REQUIRE_FFMPEG: '1',
+  ...(fresh ? { CARGO_TARGET_DIR: join(VERIFY, 'target') } : {}),
+};
+
+const run = (command, args, options = {}) =>
+  spawnSync(command, args, { cwd: ROOT, env, stdio: 'inherit', shell: true, ...options }).status ===
+  0;
+
+/** Ports the test servers, the app and the Moodle sites need. */
+const PORTS = {
+  1420: 'the editor',
+  5174: 'the player',
+  5175: 'the test LMS',
+  5176: 'the editor page',
+  9223: "the app's WebView2",
+  8045: 'Moodle 4.5',
+  8053: 'Moodle 5.3',
+};
+
+const free = (port) =>
+  new Promise((done) => {
+    const server = createServer();
+    server.once('error', () => done(false));
+    server.listen(port, '127.0.0.1', () => server.close(() => done(true)));
+  });
+
+async function prerequisites() {
+  const problems = [];
+  for (const [port, what] of Object.entries(PORTS)) {
+    if (!(await free(Number(port))))
+      problems.push(`Port ${port} (${what}) is in use. Close what holds it.`);
+  }
+  if (spawnSync('docker', ['info'], { stdio: 'ignore', shell: true }).status !== 0)
+    problems.push('Docker Desktop is not running. The Moodle tests need it: start it first.');
+  if (spawnSync('cargo', ['--version'], { stdio: 'ignore', shell: true }).status !== 0)
+    problems.push('cargo is not on PATH (add %USERPROFILE%\\.cargo\\bin).');
+  if (spawnSync(GH, ['auth', 'status'], { stdio: 'ignore' }).status !== 0)
+    problems.push(
+      "The GitHub CLI isn't signed in. It fetches Haoua's FFmpeg build (gh auth login).",
+    );
+  return problems;
+}
+
+function cloneFresh() {
+  const dirty = execFileSync('git', ['status', '--porcelain'], {
+    cwd: HERE,
+    encoding: 'utf8',
+  }).trim();
+  if (dirty) console.log('Uncommitted changes are not in the fresh clone: it checks HEAD.\n');
+  rmSync(ROOT, { recursive: true, force: true });
+  mkdirSync(VERIFY, { recursive: true });
+  execFileSync('git', ['clone', '--quiet', '--no-hardlinks', HERE, ROOT], { stdio: 'inherit' });
+  const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  console.log(`Fresh clone of ${head.trim()} in ${ROOT}`);
+  return run('pnpm', ['install', '--frozen-lockfile']);
+}
+
+const STEPS = [
+  ['Lint', [['pnpm', ['lint']]]],
+  ['Typecheck', [['pnpm', ['typecheck']]]],
+  ['Unit tests', [['pnpm', ['test']]]],
+  [
+    'Rust',
+    [
+      ['cargo', ['fmt', '--all', '--check']],
+      ['cargo', ['clippy', '--workspace', '--all-targets', '--', '-D', 'warnings']],
+      ['node', ['scripts/fetch-ffmpeg.mjs']],
+      ['cargo', ['test', '--workspace']],
+      ['node', ['scripts/check-licences.mjs', '--rust']],
+    ],
+  ],
+  [
+    'Playwright, all browsers',
+    [
+      ['pnpm', ['exec', 'playwright', 'install', 'chromium', 'firefox', 'webkit']],
+      ['pnpm', ['e2e']],
+      // The e2e setup built the player: its bundle must not contain Yjs (ADR 0001).
+      ['node', ['scripts/check-player-boundary.mjs', '--bundle']],
+    ],
+  ],
+  ['Real app', [['pnpm', ['test:app']]]],
+  ['Moodle 4.5 and 5.3', [['node', ['scripts/moodle/moodle.mjs', 'test', 'all']]]],
+];
+
+const minutes = (ms) => `${(ms / 60_000).toFixed(1)} min`;
+
+const problems = await prerequisites();
+if (problems.length) {
+  console.error(`pnpm verify can't start:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+if (fresh && !cloneFresh()) {
+  console.error('pnpm install failed in the fresh clone.');
+  process.exit(1);
+}
+
+const results = [];
+for (const [name, commands] of STEPS) {
+  console.log(`\n=== ${name} ===`);
+  const started = Date.now();
+  // Within a step, a failed command stops that step; the next step still runs.
+  const passed = commands.every(([command, args]) => run(command, args));
+  results.push({ name, passed, time: Date.now() - started });
+}
+
+console.log('\n=== pnpm verify ===');
+for (const { name, passed, time } of results)
+  console.log(`${passed ? 'passed' : 'FAILED'}  ${name} (${minutes(time)})`);
+const failed = results.filter((result) => !result.passed);
+if (fresh) console.log(`\nThe clone stays in ${ROOT} until the next run.`);
+if (failed.length) {
+  console.error(`\n${failed.length} of ${results.length} steps failed.`);
+  process.exit(1);
+}
+console.log(`\nEvery step passed (${minutes(results.reduce((sum, r) => sum + r.time, 0))}).`);

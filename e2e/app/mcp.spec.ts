@@ -39,8 +39,11 @@ const { createInterface } = host.getBuiltinModule('node:readline') as {
 };
 const { join } = host.getBuiltinModule('node:path') as { join(...parts: string[]): string };
 
-/** Built by `tauri dev`, which the app tests start; paths are from the repository's root. */
-const EXE = join('target', 'debug', 'haoua-editor.exe');
+/**
+ * Built by `tauri dev`, which the app tests start; paths are from the repository's root. `pnpm
+ * verify --fresh` keeps the Rust build folder outside the clone (CARGO_TARGET_DIR).
+ */
+const EXE = join(host.env.CARGO_TARGET_DIR ?? 'target', 'debug', 'haoua-editor.exe');
 
 /** A minimal MCP client over a child process's standard input and output. */
 class TestClient {
