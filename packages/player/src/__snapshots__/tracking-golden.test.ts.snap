@@ -1,0 +1,315 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SCORM calls, unchanged by the tracking layer > a returning learner whom the LMS holds as passed 1`] = `
+[
+  [
+    "initialize",
+  ],
+  [
+    "getResume",
+  ],
+  [
+    "setScore",
+    {
+      "max": 100,
+      "min": 0,
+      "raw": 100,
+      "scaled": 1,
+    },
+  ],
+  [
+    "setCompletion",
+    "completed",
+    "passed",
+  ],
+  [
+    "commit",
+  ],
+  [
+    "terminate",
+  ],
+]
+`;
+
+exports[`SCORM calls, unchanged by the tracking layer > the quiz course: a wrong answer, a retry, then a pass 1`] = `
+[
+  [
+    "initialize",
+  ],
+  [
+    "setCompletion",
+    "incomplete",
+    "unknown",
+  ],
+  [
+    "setResume",
+    117,
+  ],
+  [
+    "setResume",
+    132,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    157,
+  ],
+  [
+    "setResume",
+    190,
+  ],
+  [
+    "recordInteraction",
+    {
+      "correctIndexes": [
+        [
+          1,
+        ],
+      ],
+      "correctResponses": [
+        [
+          "Q01_B",
+        ],
+      ],
+      "description": "What should you do?",
+      "id": "Q01",
+      "language": "en",
+      "latencyMs": "latency",
+      "learnerResponse": [
+        "Q01_C",
+      ],
+      "responseIndexes": [
+        2,
+      ],
+      "result": "incorrect",
+      "timestamp": "time",
+      "type": "choice",
+      "weighting": 1,
+    },
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    184,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    209,
+  ],
+  [
+    "setScore",
+    {
+      "max": 100,
+      "min": 0,
+      "raw": 0,
+      "scaled": 0,
+    },
+  ],
+  [
+    "setCompletion",
+    "completed",
+    "failed",
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    143,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    168,
+  ],
+  [
+    "setResume",
+    199,
+  ],
+  [
+    "recordInteraction",
+    {
+      "correctIndexes": [
+        [
+          1,
+        ],
+      ],
+      "correctResponses": [
+        [
+          "Q01_B",
+        ],
+      ],
+      "description": "What should you do?",
+      "id": "Q01",
+      "language": "en",
+      "latencyMs": "latency",
+      "learnerResponse": [
+        "Q01_B",
+      ],
+      "responseIndexes": [
+        1,
+      ],
+      "result": "correct",
+      "timestamp": "time",
+      "type": "choice",
+      "weighting": 1,
+    },
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    184,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    208,
+  ],
+  [
+    "setScore",
+    {
+      "max": 100,
+      "min": 0,
+      "raw": 100,
+      "scaled": 1,
+    },
+  ],
+  [
+    "setCompletion",
+    "completed",
+    "passed",
+  ],
+  [
+    "commit",
+  ],
+  [
+    "terminate",
+  ],
+]
+`;
+
+exports[`SCORM calls, unchanged by the tracking layer > the sample course, played to its result in English and Arabic 1`] = `
+[
+  [
+    "initialize",
+  ],
+  [
+    "setCompletion",
+    "incomplete",
+    "unknown",
+  ],
+  [
+    "setResume",
+    103,
+  ],
+  [
+    "setResume",
+    112,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    117,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    125,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    136,
+  ],
+  [
+    "setResume",
+    157,
+  ],
+  [
+    "recordInteraction",
+    {
+      "correctIndexes": [
+        [
+          2,
+        ],
+      ],
+      "correctResponses": [
+        [
+          "Q01_C",
+        ],
+      ],
+      "description": "You receive an email from "IT Support" asking you to confirm your password through a link within 24 hours. What should you do?",
+      "id": "Q01",
+      "language": "en",
+      "latencyMs": "latency",
+      "learnerResponse": [
+        "Q01_A",
+      ],
+      "responseIndexes": [
+        0,
+      ],
+      "result": "incorrect",
+      "timestamp": "time",
+      "type": "choice",
+      "weighting": 1,
+    },
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    154,
+  ],
+  [
+    "setResume",
+    155,
+  ],
+  [
+    "commit",
+  ],
+  [
+    "setResume",
+    170,
+  ],
+  [
+    "setScore",
+    {
+      "max": 100,
+      "min": 0,
+      "raw": 0,
+      "scaled": 0,
+    },
+  ],
+  [
+    "setCompletion",
+    "completed",
+    "failed",
+  ],
+  [
+    "commit",
+  ],
+  [
+    "terminate",
+  ],
+]
+`;
