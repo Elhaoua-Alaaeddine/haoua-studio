@@ -175,3 +175,17 @@ test('a client profile can rule AI assistants out of its courses', async ({ page
   await profiles.getByRole('button', { name: 'New profile' }).click();
   await expect(profiles.getByLabel('AI assistants allowed')).toBeChecked();
 });
+
+test('the outline import dialog leads to AI assistants', async ({ page }) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Import outline…' }).click();
+  const importing = page.getByRole('dialog', { name: 'Import an outline' });
+  await importing.getByRole('button', { name: 'Use an AI app on this PC…' }).click();
+  const assistants = page.getByRole('dialog', { name: 'AI assistants' });
+  await expect(assistants.getByRole('switch')).toBeVisible();
+  // Closing it goes back to the outline, still open.
+  await page.keyboard.press('Escape');
+  await expect(assistants).toHaveCount(0);
+  await expect(importing).toBeVisible();
+});

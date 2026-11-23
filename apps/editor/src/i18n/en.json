@@ -1247,6 +1247,7 @@
   "outline.pasteLabel": "The outline",
   "outline.pastePlaceholder": "Paste the assistant’s outline here…",
   "outline.openFile": "Open a file…",
+  "outline.useAiApp": "Use an AI app on this PC…",
   "outline.check": "Check",
   "outline.back": "Back",
   "outline.build": "Build {count} slides",

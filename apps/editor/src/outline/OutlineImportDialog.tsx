@@ -12,6 +12,7 @@ import {
   planOutline,
 } from '@haoua/schema';
 import { useEffect, useRef, useState } from 'react';
+import { AiAssistantsDialog } from '../ai/AiAssistantsDialog';
 import type { AppReview } from '../ai/review';
 import { Button } from '../components/ui/button';
 import {
@@ -69,6 +70,8 @@ export function OutlineImportDialog({
   const [step, setStep] = useState<Step>({ kind: 'enter' });
   const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  /** Help › AI assistants…, opened from here too (user, 23 Nov). */
+  const [assistants, setAssistants] = useState(false);
 
   const check = async () => {
     setCopied(false);
@@ -166,6 +169,15 @@ export function OutlineImportDialog({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
+              {!fromApp && (
+                <Button
+                  variant="link"
+                  className="h-auto justify-self-start p-0"
+                  onClick={() => setAssistants(true)}
+                >
+                  {t('outline.useAiApp')}
+                </Button>
+              )}
             </div>
           )}
           {step.kind === 'checked' && <Checked plan={step.plan} />}
@@ -248,6 +260,9 @@ export function OutlineImportDialog({
           )}
         </DialogFooter>
       </DialogContent>
+      {assistants && (
+        <AiAssistantsDialog platform={platform} onClose={() => setAssistants(false)} />
+      )}
     </Dialog>
   );
 }
