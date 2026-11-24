@@ -199,3 +199,75 @@ describe('detailed tracking to an LRS', () => {
     expect(server.received).toHaveLength(1);
   });
 });
+
+describe('copies of the result (24 Nov)', () => {
+  const result = (passed: boolean | null, score: number | null): TrackingEvent => ({
+    kind: 'result',
+    passed,
+    score,
+    title: { en: 'Phishing basics', ar: 'أساسيات التصيد' },
+    language: 'ar',
+    at: new Date(),
+  });
+  const verb = (s: Record<string, unknown>) =>
+    String((s.verb as { id: string }).id)
+      .split('/')
+      .pop();
+  const categories = (s: Record<string, unknown>) =>
+    (
+      (s.context as { contextActivities?: { category?: Array<{ id: string }> } }).contextActivities
+        ?.category ?? []
+    ).map((c) => c.id);
+
+  it('sends completed and passed or failed with the score, at once, each marked as a copy', async () => {
+    const server = lrs();
+    const sink = new LrsSink(TRACKING, {
+      actor: () => actor,
+      fetcher: server.fetcher,
+      store: null,
+    });
+    sink.track(result(false, 40));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(server.received.map(verb)).toEqual(['completed', 'failed']);
+    const [completed, failed] = server.received;
+    expect(completed).toMatchObject({
+      actor,
+      object: {
+        id: TRACKING.courseIri,
+        definition: {
+          type: 'http://adlnet.gov/expapi/activities/course',
+          name: { en: 'Phishing basics', ar: 'أساسيات التصيد' },
+        },
+      },
+      result: { completion: true },
+      context: { language: 'ar' },
+    });
+    expect(failed?.result).toEqual({
+      success: false,
+      completion: true,
+      score: { scaled: 0.4, raw: 40, min: 0, max: 100 },
+    });
+    for (const copy of server.received) {
+      expect(categories(copy)).toEqual(['https://training.example/xapi/categories/lms-copy']);
+    }
+    const context = completed?.context as
+      | { contextActivities?: { category?: Array<Record<string, unknown>> } }
+      | undefined;
+    const category = context?.contextActivities?.category?.[0];
+    expect(category?.definition).toMatchObject({
+      name: { en: 'Copy of the LMS record', ar: expect.any(String) },
+    });
+  });
+
+  it('sends only completed for a course completed with no result', async () => {
+    const server = lrs();
+    const sink = new LrsSink(TRACKING, {
+      actor: () => actor,
+      fetcher: server.fetcher,
+      store: null,
+    });
+    sink.track(result(null, null));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(server.received.map(verb)).toEqual(['completed']);
+  });
+});

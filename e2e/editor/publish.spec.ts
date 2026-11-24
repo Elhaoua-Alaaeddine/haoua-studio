@@ -262,6 +262,8 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   // What it sends about learners, and the LRS this course has no profile for.
   const sends = dialog(page).getByRole('region', { name: /Detailed tracking to the LRS sends/ });
   await expect(sends).toContainText('Each slide they saw');
+  await expect(sends).toContainText('Copies of whether they completed the course');
+  await expect(sends).not.toContainText('When each visit started');
   await expect(sends).toContainText('Names or email addresses');
   const fields = dialog(page).getByRole('group', { name: 'LRS for detailed tracking' });
   await fields.getByLabel('LRS address (xAPI)').fill('http://lrs.client.example/xapi/');

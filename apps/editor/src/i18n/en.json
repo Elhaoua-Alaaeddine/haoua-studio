@@ -734,6 +734,7 @@
   "reporting.sendsIdentity": "Their identity as the LMS gives it, with nothing added",
   "reporting.sendsSessions": "When each visit started and ended, and how long it lasted",
   "reporting.sendsResult": "Whether they completed the course, passed or failed, and their score",
+  "reporting.sendsCopies": "Copies of whether they completed the course, passed or failed, and their score, marked as copies: the LMS keeps the record",
   "reporting.sendsAnswers": "Each quiz answer: the choice, whether it was right, and how long it took",
   "reporting.sendsLanguage": "The language they were using",
   "reporting.sendsSlides": "Each slide they saw, and how long they spent on it",

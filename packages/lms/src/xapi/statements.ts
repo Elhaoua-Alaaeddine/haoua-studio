@@ -44,6 +44,7 @@ export const CMI5 = {
 } as const;
 
 export const ACTIVITY_TYPES = {
+  course: 'http://adlnet.gov/expapi/activities/course',
   interaction: 'http://adlnet.gov/expapi/activities/cmi.interaction',
   slide: 'http://id.tincanapi.com/activitytype/slide',
   video: 'https://w3id.org/xapi/video/activity-type/video',
@@ -181,9 +182,65 @@ export function childIri(courseIri: string, kind: 'slides' | 'questions' | 'vide
 
 const seconds = (ms: number) => Math.round(ms / 10) / 100;
 
+/**
+ * The category that marks a statement as a copy of what the LMS recorded (ADR 0039, 24 Nov),
+ * on the company's domain like the course: `https://<TrackingDomain>/xapi/categories/lms-copy`.
+ */
+export function copyCategory(courseIri: string) {
+  return {
+    id: `${courseIri.split('/xapi/')[0]}/xapi/categories/lms-copy`,
+    objectType: 'Activity',
+    definition: {
+      name: { en: 'Copy of the LMS record', ar: 'نسخة من سجل نظام إدارة التعلم' },
+      description: {
+        en: 'A copy of what the course reported to the LMS. The LMS keeps the record.',
+        ar: 'نسخة مما أبلغت به الدورة نظام إدارة التعلم. السجل المعتمد في نظام إدارة التعلم.',
+      },
+    },
+  };
+}
+
+/**
+ * Copies, for an LRS next to the LMS, of what the LMS was told about the result: completed, then
+ * passed or failed with the score when a result slide reports. Each is marked with
+ * `copyCategory`, so the client's LRS holds everything in one place without passing for the
+ * record, which the LMS keeps.
+ */
+export function copyStatements(
+  base: StatementContext,
+  event: Extract<TrackingEvent, { kind: 'result' }>,
+): Statement[] {
+  const course = {
+    id: base.courseIri,
+    objectType: 'Activity',
+    definition: { type: ACTIVITY_TYPES.course, name: languageMap(event.title, base.courseIri) },
+  };
+  const copy = (verb: keyof typeof VERBS, result: Record<string, unknown>) => {
+    const made = statement(base, verb, course, { language: event.language }, result, event.at);
+    const context = made.context as { contextActivities?: Record<string, unknown[]> };
+    const activities = context.contextActivities ?? {};
+    activities.category = [...(activities.category ?? []), copyCategory(base.courseIri)];
+    context.contextActivities = activities;
+    return made;
+  };
+  const copies = [copy('completed', { completion: true })];
+  if (event.passed !== null) {
+    const score = event.score ?? 0;
+    copies.push(
+      copy(event.passed ? 'passed' : 'failed', {
+        success: event.passed,
+        completion: true,
+        score: { scaled: score / 100, raw: Math.round(score), min: 0, max: 100 },
+      }),
+    );
+  }
+  return copies;
+}
+
 /** A tracking event as a statement ("cmi5 allowed": no cmi5 category), or null for none. */
 export function eventStatement(base: StatementContext, event: TrackingEvent): Statement | null {
-  if (event.kind === 'reachedEnd') return null;
+  // cmi5 sends its own completed, passed and failed; copies are for an LRS (copyStatements).
+  if (event.kind === 'reachedEnd' || event.kind === 'result') return null;
   if (event.kind === 'answered') {
     const { interaction } = event;
     const trueFalse = interaction.type === 'true-false';

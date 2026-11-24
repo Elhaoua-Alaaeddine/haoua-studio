@@ -38,6 +38,7 @@ export class Tracker {
   /** The slide the learner is on and since when, for the time spent on it. */
   private current: { slideId: string; since: number } | null = null;
   private ended = false;
+  private completedAtEnd = false;
   private readonly onPageHide = () => this.terminate(true);
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') {
@@ -79,6 +80,11 @@ export class Tracker {
     if (slide) this.current = { slideId: slide.id, since: Date.now() };
     if (slide && state.slideIndex === this.course.slides.length - 1) {
       this.track({ kind: 'reachedEnd' });
+      // A cmi5 course with no result completes at its last slide (ADR 0039).
+      if (this.course.tracking?.cmi5?.moveOn === 'Completed' && !this.completedAtEnd) {
+        this.completedAtEnd = true;
+        this.result(null, null, state);
+      }
     }
   }
 
@@ -169,7 +175,20 @@ export class Tracker {
       this.lms.setScore({ raw: score, min: 0, max: 100, scaled: score / 100 });
       this.lms.setCompletion('completed', passed ? 'passed' : 'failed');
       this.lms.commit();
+      this.result(passed, score, state);
     }
+  }
+
+  /** Passes on what the LMS was told about the result, for a copy in an LRS next to it. */
+  private result(passed: boolean | null, score: number | null, state: PlayerState): void {
+    this.track({
+      kind: 'result',
+      passed,
+      score,
+      title: this.course.title,
+      language: state.language,
+      at: new Date(),
+    });
   }
 
   /** On a scenario slide, the learner chose one of its options (ADR 0039). */

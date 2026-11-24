@@ -2,12 +2,12 @@ import type { CourseTracking } from '@haoua/course-format';
 import type { TrackingEvent, TrackingSink } from '../tracking';
 import { type Agent, type Statement, XapiClient } from './client';
 import { StatementQueue } from './queue';
-import { eventStatement, type StatementContext } from './statements';
+import { copyStatements, eventStatement, type StatementContext } from './statements';
 
 /**
  * "Also send detailed tracking to an LRS" (stage 4E, ADR 0039): next to SCORM (or cmi5), every
  * event the tracking layer reports goes to the client's LRS as a statement, with the client's
- * write-only key. The learner is an account on the LMS's address, named by the LMS's learner ID;
+ * write-only key, and copies of what the LMS was told about the result, marked as copies. The learner is an account on the LMS's address, named by the LMS's learner ID;
  * no name is sent. It never affects the course or SCORM: it is a separate path, and nothing here
  * throws.
  *
@@ -86,6 +86,11 @@ export class LrsSink implements TrackingSink {
   track(event: TrackingEvent): void {
     try {
       if (!this.start() || !this.base || !this.queue) return;
+      if (event.kind === 'result') {
+        // Copies of the result go at once, as cmi5 sends its own.
+        for (const copy of copyStatements(this.base, event)) this.queue.add(copy, true);
+        return;
+      }
       const statement = eventStatement(this.base, event);
       if (statement) this.queue.add(statement);
     } catch (error) {

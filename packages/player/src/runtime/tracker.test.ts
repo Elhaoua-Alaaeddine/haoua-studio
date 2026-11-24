@@ -136,6 +136,53 @@ describe('the tracking layer', () => {
 });
 
 describe('an LRS next to SCORM (stage 4E)', () => {
+  it('gives sinks what the LMS was told about the result, for a copy', () => {
+    const lms = new MockAdapter();
+    const sink = new Sink();
+    const { player, answer } = mount(lms, [sink]);
+    player.goToSlide(1);
+    answer('choiceA00001');
+    player.goToSlide(2);
+    const results = sink.events.filter((event) => event.kind === 'result');
+    expect(results).toHaveLength(1);
+    const told = lms.calls.filter((call) => call.method === 'setCompletion').at(-1);
+    expect(told?.args).toEqual(['completed', 'failed']);
+    expect(results[0]).toMatchObject({
+      passed: false,
+      score: 0,
+      title: quizCourse().title,
+      language: 'en',
+    });
+  });
+
+  it('in a cmi5 course with no result, passes on completed at the last slide, once', () => {
+    const lms = new MockAdapter();
+    const sink = new Sink();
+    const course = {
+      ...quizCourse(),
+      // The intro and the question: no result slide reports.
+      slides: quizCourse().slides.slice(0, 2),
+      tracking: {
+        courseIri: 'https://training.example/xapi/courses/course000001',
+        level: 'standard' as const,
+        cmi5: {
+          moveOn: 'Completed' as const,
+          masteryScore: null,
+          launchMethod: 'AnyWindow' as const,
+        },
+      },
+    };
+    const root = document.createElement('div');
+    document.body.append(root);
+    const player = new Player(root, course, { lms, sinks: [sink] });
+    mounted.push(player);
+    player.goToSlide(1);
+    player.goToSlide(0);
+    player.goToSlide(1);
+    const results = sink.events.filter((event) => event.kind === 'result');
+    expect(results).toEqual([expect.objectContaining({ passed: null, score: null })]);
+  });
+
   it('never changes what the LMS gets, even when the LRS side fails', () => {
     const play = (sinks: TrackingSink[]) => {
       const lms = new MockAdapter();
@@ -144,7 +191,9 @@ describe('an LRS next to SCORM (stage 4E)', () => {
       answer('choiceB00001');
       player.goToSlide(2);
       window.dispatchEvent(new Event('pagehide'));
-      return lms.calls.map((call) => [call.method, call.args.length]);
+      // The result slide reported: copies of it went to the sink's side too.
+      expect(lms.calls.some((call) => call.method === 'setScore')).toBe(true);
+      return lms.calls.map((call) => [call.method, call.args]);
     };
     const broken: TrackingSink = {
       track() {

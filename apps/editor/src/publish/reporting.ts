@@ -28,6 +28,20 @@ export const SENDS: Record<ReportingLevel, Key[]> = {
   ],
 };
 
+/**
+ * What "Also send detailed tracking to an LRS" sends (stage 4E): the Detailed events, and copies
+ * of the result, marked as copies (24 Nov). Not the visits: they stay with the LMS.
+ */
+export const LRS_SENDS: Key[] = [
+  'reporting.sendsIdentity',
+  'reporting.sendsCopies',
+  'reporting.sendsAnswers',
+  'reporting.sendsLanguage',
+  'reporting.sendsSlides',
+  'reporting.sendsScenarios',
+  'reporting.sendsVideos',
+];
+
 /** Never sent, at either level. */
 export const NEVER_SENT: Key[] = [
   'reporting.neverNames',

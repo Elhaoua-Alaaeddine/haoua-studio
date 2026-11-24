@@ -321,6 +321,15 @@ describe('cmi5 statements', () => {
     adapter.initialize();
     adapter.track({ kind: 'reachedEnd' });
     adapter.track({ kind: 'reachedEnd' });
+    // The copy for an LRS next to the LMS is not for the LMS: cmi5 sent its own.
+    adapter.track({
+      kind: 'result',
+      passed: null,
+      score: null,
+      title: { en: 'Course', ar: 'دورة' },
+      language: 'en',
+      at: new Date(),
+    });
     await adapter.terminate();
     expect(lrs.verbs()).toEqual(['initialized', 'completed', 'terminated']);
   });

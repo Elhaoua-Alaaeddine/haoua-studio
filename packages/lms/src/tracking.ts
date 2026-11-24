@@ -33,6 +33,21 @@ export type TrackingEvent =
     }
   /** The learner reached the course's last slide (cmi5 completes a course with no result there). */
   | { kind: 'reachedEnd' }
+  /**
+   * What the LMS was just told about the result: completed, and passed or failed with the score
+   * when a result slide reports (both null for a cmi5 course with no result, completed at its
+   * last slide). An LRS next to the LMS gets a copy (ADR 0039, 24 Nov); the LMS keeps the record.
+   */
+  | {
+      kind: 'result';
+      passed: boolean | null;
+      /** 0 to 100. */
+      score: number | null;
+      /** The course's title, which names the course in the copy. */
+      title: LocalizedText;
+      language: Language;
+      at: Date;
+    }
   /** The learner left a slide (another slide, or the course): how long they were on it. */
   | {
       kind: 'slideLeft';
@@ -70,7 +85,7 @@ export type TrackingEvent =
 
 /** The events only Detailed reporting sends; the rest are Standard. */
 export function isDetailed(event: TrackingEvent): boolean {
-  return event.kind !== 'answered' && event.kind !== 'reachedEnd';
+  return event.kind !== 'answered' && event.kind !== 'reachedEnd' && event.kind !== 'result';
 }
 
 /** Whether a course at `level` reports `event`. */

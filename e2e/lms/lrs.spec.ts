@@ -3,17 +3,20 @@ import { expect, type Page, type Route, test } from '../test';
 // Stage 4E (ADR 0039): "Also send detailed tracking to an LRS" with a SCORM 2004 package. The
 // packaged sample in the SCORM test LMS, its course.json given the tracking section Publish
 // would write; the client's LRS played by a route. SCORM gets what it always did; the LRS gets
-// the detailed statements, as the LMS's learner ID; an LRS that can't be reached changes nothing
-// for the learner, and what it missed is sent on the next visit.
+// the detailed statements, as the LMS's learner ID, and copies of the result marked as copies
+// (24 Nov); an LRS that can't be reached changes nothing for the learner, and what it missed is
+// sent on the next visit.
 
 const LMS = 'http://127.0.0.1:5175/harness/harness.html';
 const LRS = 'https://lrs.client.example/xapi/';
 const AUTH = 'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==';
 
 interface Statement {
-  actor: { account: { homePage: string; name: string } };
+  actor: { account: { homePage: string; name: string }; name?: string; mbox?: string };
   verb: { id: string };
   object: { id: string };
+  result?: Record<string, unknown>;
+  context?: { contextActivities?: { category?: Array<{ id: string }> } };
 }
 
 type HarnessWindow = Window & { harness: { cmi(): Record<string, unknown>; close(): void } };
@@ -86,13 +89,22 @@ test('the LRS gets the detailed statements as the LMS learner; SCORM gets its re
 
   await expect
     .poll(() => lrs.verbs(), { timeout: 15_000 })
-    .toEqual(expect.arrayContaining(['experienced', 'answered']));
+    .toEqual(expect.arrayContaining(['experienced', 'answered', 'completed', 'passed']));
   for (const statement of lrs.received) {
     expect(statement.actor.account).toEqual({
       homePage: 'https://lms.client.example',
       name: 'emp-1043',
     });
+    expect(statement.actor.name).toBeUndefined();
+    expect(statement.actor.mbox).toBeUndefined();
   }
+  // Copies of what SCORM was told, marked as copies: the LMS keeps the record.
+  const copy = 'https://training.example/xapi/categories/lms-copy';
+  const copies = lrs.received.filter((s) =>
+    s.context?.contextActivities?.category?.some((c) => c.id === copy),
+  );
+  expect(copies.map((s) => s.verb.id.split('/').pop())).toEqual(['completed', 'passed']);
+  expect(copies[1]?.result).toMatchObject({ success: true, score: { raw: 100, scaled: 1 } });
   await page.evaluate(() => (window as unknown as HarnessWindow).harness.close());
   const cmi = await page.evaluate(() => (window as unknown as HarnessWindow).harness.cmi());
   expect(cmi).toMatchObject({ completion_status: 'completed', success_status: 'passed' });

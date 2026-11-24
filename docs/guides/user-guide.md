@@ -219,7 +219,7 @@ Questions and choices are named in English and Arabic. **Scenario slides** made 
 
 **Also send detailed tracking to an LRS.** For a client whose LMS only plays SCORM but who wants the detail. Under Advanced, turn on **Also send detailed tracking to an LRS**:
 - **What still happens:** the package stays SCORM (or cmi5), and the LMS still gets completion and score as before.
-- **What else is sent:** everything Detailed sends goes to the client's LRS too, as the learner takes the course. Publish shows the list.
+- **What else is sent:** as the learner takes the course, the client's LRS gets each quiz answer, the language, the slides they saw, their scenario choices and their video progress. It also gets copies of completion, pass or fail and score, each marked as a copy (the category "Copy of the LMS record"), so the client's LRS holds everything in one place. The LMS keeps the record. Visits stay with the LMS. Publish shows the list.
 - **Who the learner is:** the learner's ID in the LMS, as an account on the LMS's address. No name is sent.
 - **Where it is set:**
   - Normally in the client's profile, under **LRS for detailed tracking**: the LRS address, a write-only key and its secret, and the LMS's address. Ask the client for a *write-only* key, one that can only add statements, because anyone who opens the package can find it. Each client has its own key.
