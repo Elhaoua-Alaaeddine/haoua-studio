@@ -66,6 +66,11 @@ export class Cmi5Adapter implements LmsAdapter {
     return this.session.launchData.launchMode === 'Normal';
   }
 
+  /** The learner as the LMS named them at launch (stage 4E sends to an LRS as the same). */
+  get actor() {
+    return this.session.params.actor;
+  }
+
   /** The return address from the LMS, if any: the player's "Exit course" goes there. */
   get returnUrl(): string | null {
     return this.session.launchData.returnURL;
@@ -154,18 +159,39 @@ export class Cmi5Adapter implements LmsAdapter {
   }
 
   /** Sends what is left and terminated, in requests that outlive the page. */
+  /** The end of the session, once it has begun. */
+  private ending: Promise<void> | null = null;
+
+  /**
+   * Ends the session: what is left, the resume document, then terminated, last. The token is for
+   * the session only (spec 8.1.2.0-2), so nothing uses it after terminated: when the learner
+   * leaves with Exit course, the page waits for the document to be saved before terminated goes;
+   * when the page is going away it can't wait, so the document goes first and terminated right
+   * after it.
+   */
   terminate(): Promise<void> {
-    if (this.terminated) return Promise.resolve();
+    if (this.ending) return this.ending;
+    this.terminated = true;
     if (this.heldFail && !this.document.passed && this.judging) {
       this.queue.add(
         cmi5Statements.judged(this.base, false, this.heldFail.score, this.heldFail.at),
       );
       this.heldFail = null;
     }
-    this.queue.add(cmi5Statements.terminated(this.base, Date.now() - this.startedAt));
-    this.terminated = true;
-    this.saveDocument(true);
-    return this.queue.flush(true);
+    const finish = () => {
+      this.queue.add(cmi5Statements.terminated(this.base, Date.now() - this.startedAt));
+      return this.queue.flush(true);
+    };
+    const leaving = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (leaving) {
+      void this.saveDocument(true);
+      this.ending = finish();
+    } else {
+      this.ending = (this.saving ?? Promise.resolve())
+        .then(() => this.saveDocument(true))
+        .then(finish);
+    }
+    return this.ending;
   }
 
   /** A save on its way to the LRS, and whether the document changed since it left. */
@@ -178,13 +204,15 @@ export class Cmi5Adapter implements LmsAdapter {
    * older document overwrite a newer one (ADL's test suite caught a second completed that way).
    * On close the latest goes at once, in a request that outlives the page.
    */
-  private saveDocument(closing = false): void {
-    if (this.session.launchData.launchMode === 'Browse') return;
+  private saveDocument(closing = false): Promise<void> {
+    if (this.session.launchData.launchMode === 'Browse') return Promise.resolve();
+    // After the session, only the closing save, which terminate() makes before terminated.
+    if (this.terminated && !closing) return Promise.resolve();
     const text = JSON.stringify(this.document);
-    if (text === this.savedDocument && !closing) return;
+    if (text === this.savedDocument && !closing) return Promise.resolve();
     if (this.saving && !closing) {
       this.saveAgain = true;
-      return;
+      return this.saving;
     }
     this.savedDocument = text;
     const document = JSON.parse(text) as ResumeDocument;
@@ -198,13 +226,15 @@ export class Cmi5Adapter implements LmsAdapter {
       .then((saved) => {
         if (!saved) this.errors.push('The LRS did not save the resume data.');
       });
-    if (closing) return;
+    if (closing) return sent;
     this.saving = sent.then(() => {
       this.saving = null;
-      if (this.saveAgain) {
+      if (this.saveAgain && !this.terminated) {
         this.saveAgain = false;
-        this.saveDocument();
+        return this.saveDocument();
       }
+      this.saveAgain = false;
     });
+    return this.saving;
   }
 }

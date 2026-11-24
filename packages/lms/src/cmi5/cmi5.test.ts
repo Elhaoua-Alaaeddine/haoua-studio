@@ -244,6 +244,28 @@ describe('cmi5 statements', () => {
     });
   });
 
+  it('saves the resume document before terminated, never after: the token ends with the session', async () => {
+    // The last save is slow; terminated must wait for it (spec 8.1.2.0-2, ADL's test suite).
+    const { lrs, adapter } = await launched({ putDelays: [10, 1500] });
+    adapter.initialize();
+    adapter.setResume('H1a');
+    adapter.commit();
+    adapter.setScore({ raw: 90, min: 0, max: 100, scaled: 0.9 });
+    adapter.setCompletion('completed', 'passed');
+    adapter.setResume('H1b');
+    const ending = adapter.terminate();
+    await settle(5000);
+    await ending;
+    expect(lrs.stored.at(-1)).toBe('terminated');
+    expect(lrs.stored.lastIndexOf('state')).toBeLessThan(lrs.stored.indexOf('terminated'));
+    expect(JSON.parse(lrs.state.get('haoua.resume') ?? '{}').resume).toBe('H1b');
+    // Nothing after the end.
+    adapter.setResume('H1c');
+    adapter.commit();
+    await settle(5000);
+    expect(lrs.stored.at(-1)).toBe('terminated');
+  });
+
   it('completes a course with no reported result at its last slide', async () => {
     const tracking: CourseTracking = {
       ...TRACKING,

@@ -49,6 +49,8 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
   const statements: Array<Record<string, unknown>> = [];
   const state = new Map<string, string>();
   const requests: Request[] = [];
+  /** What the LRS stored, in the order it stored it: "state", or a statement's verb. */
+  const stored: string[] = [];
   let tokenGiven = false;
   let offline = false;
   if (options.saved !== undefined) state.set('haoua.resume', JSON.stringify(options.saved));
@@ -86,7 +88,14 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
     const path = url.slice(FAKE.endpoint.length).split('?')[0];
     const query = new URLSearchParams(url.split('?')[1] ?? '');
     if (path === 'statements' && method === 'POST') {
-      statements.push(...(JSON.parse(body ?? '[]') as Array<Record<string, unknown>>));
+      const batch = JSON.parse(body ?? '[]') as Array<Record<string, unknown>>;
+      statements.push(...batch);
+      for (const s of batch)
+        stored.push(
+          String((s.verb as { id: string }).id)
+            .split('/')
+            .pop(),
+        );
       return json([]);
     }
     if (path === 'activities/state') {
@@ -96,6 +105,7 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
         const delay = options.putDelays?.shift() ?? 0;
         if (delay) await new Promise((done) => setTimeout(done, delay));
         state.set(id, body ?? '');
+        stored.push('state');
         return new Response(null, { status: 204 });
       }
       const value = state.get(id);
@@ -118,6 +128,7 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
     statements,
     state,
     requests,
+    stored,
     verbs: () =>
       statements.map((s) =>
         String((s.verb as { id: string }).id)
