@@ -49,3 +49,5 @@ Notes:
 ## What it found
 
 The suite found a real bug in its first run: a learner who failed and came back sent a second "completed" in the registration (rule 9.3.0.0-6). Saves to the State API went out without waiting for each other, so an older document could overwrite a newer one. They now go one at a time, and a unit test covers it.
+
+The first run from a fresh clone found a second one: the session's token was used after terminated (rule 8.1.2.0-2). The last save of the resume document could land after terminated, and a chained save could start after the end. Nothing is saved now once the session ends but the closing save. With Exit course, the page waits for it before sending terminated; when the page is going away, the save goes first. A unit test covers it, and the suite passed three runs in a row after the fix.

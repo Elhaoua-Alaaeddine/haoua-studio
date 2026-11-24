@@ -73,6 +73,14 @@ Every course publishes SCORM today. A course needs cmi5 now, and the tracking it
 
 All of it is in `pnpm verify`, and in CI on version tags.
 
+As built (stage 4D, `docs/verification/cmi5.md`):
+- **CATAPULT's build:** v1.0.8 is built with our own short Dockerfiles on base images pinned by digest. Its npm installs follow ADL's own: the player from its lockfile (except a `tar` update ADL made in `package.json` alone), and the suite's service from `package.json`, as ADL deletes that lockfile. So those two installs aren't fully locked.
+- **One address:** a proxy of ours (`scripts/cmi5/proxy.mjs`, Node's built-ins only, running in that same node image) puts the player and the suite on one address, `cmi5.localhost`, as ADL's setup does behind a web server.
+- **The Moodle plugin:** it worked unchanged on 4.5 and 5.3. Our setup clears its per-request settings cache after saving the token, and sets its "custom account homepage" to the site's address.
+- **What the suite found:** two real problems in our adapter, both fixed with unit tests:
+  - an older resume document could overwrite a newer one, so a returning learner sent a second completed;
+  - the session's token could be used after terminated.
+
 ## Consequences
 
 - Authors for SCORM LMSs see no change, and SCORM's calls are proved unchanged.
