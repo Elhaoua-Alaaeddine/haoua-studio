@@ -11,8 +11,8 @@ import { copyStatements, eventStatement, type StatementContext } from './stateme
  * write-only key, and copies of what the LMS was told about the result, marked as copies. The
  * learner is an account on the LMS's address, named by the learner ID the LMS gives (in Moodle,
  * the username, which can be an email address), or by a pseudonym made from it when the client
- * profile says so. Haoua adds no name or email, and passes on only the account. It never affects the course or SCORM: it is a separate path, and nothing here
- * throws.
+ * profile says so. Haoua adds no name or email, and passes on only the account. It never
+ * affects the course or SCORM: it is a separate path, and nothing here throws.
  *
  * Statements still unsent when the course closes are kept in the browser per learner and course
  * and sent on the next visit: at most 500, none older than 30 days, deleted once sent, and
