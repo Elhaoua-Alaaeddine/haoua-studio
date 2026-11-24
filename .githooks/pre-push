@@ -1,7 +1,11 @@
 #!/bin/sh
 # Blocks a push when lint, typecheck or unit tests fail, so a red build never reaches GitHub.
+# While CI is paused (docs/ci.md, ADR 0038), a push that changes player or app code also runs
+# the Playwright suite in Chromium.
 # It checks the working tree, so commit or stash unrelated changes first.
 set -e
+# What is being pushed, as git gives it: read now, before anything else can take stdin.
+refs=$(cat)
 echo "pre-push: lint, typecheck and unit tests"
 pnpm -s lint
 pnpm -s typecheck
@@ -13,4 +17,5 @@ fi
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -q -- -D warnings
 cargo test --workspace -q
+printf '%s\n' "$refs" | node scripts/pre-push-e2e.mjs
 echo "pre-push: all checks passed"

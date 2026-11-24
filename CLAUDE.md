@@ -38,7 +38,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.
 - The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.
-- The hook does not run Playwright. Before pushing a change to the player, the LMS layer or `e2e/`, run the whole `pnpm e2e` suite, not just the spec you touched.
+- While CI is paused, the hook also runs Playwright in Chromium when a push changes player or app code (`scripts/pre-push-e2e.mjs`). Before pushing a change to the player, the LMS layer or `e2e/`, still run the whole `pnpm e2e` suite, all three browsers, not just the spec you touched.
 - Run `pnpm test:app` before pushing a change to the preview, its protocol, the CSP or the Tauri setup.
 - While CI is paused (`docs/ci.md`, ADR 0038), run `pnpm verify --fresh` at the end of each stage and before any release. It needs Docker Desktop running.
 - Close or kill only processes you started yourself, by PID. Never match processes or windows by title.

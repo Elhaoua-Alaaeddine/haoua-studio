@@ -6,6 +6,7 @@ GitHub stopped starting this repository's jobs on 21 Nov: "recent account paymen
 
 Until GitHub Actions is available again, checks are local only:
 - **Every push:** the pre-push hook (`.githooks/pre-push`) runs lint, typecheck, unit tests, and Rust formatting, clippy and tests.
+- **A push that changes player or app code:** the hook also runs the Playwright suite in Chromium (`scripts/pre-push-e2e.mjs`, about 4 minutes). App code is `packages/`, `apps/`, `crates/`, `e2e/`, Playwright's set-up and the dependency files; a push of documentation or scripts alone skips it. The hook reads what is being pushed from git, and runs the suite when that can't be worked out.
 - **The end of each stage, and before any release:** `pnpm verify --fresh` (below).
 
 **When GitHub is back** (the user says so):
