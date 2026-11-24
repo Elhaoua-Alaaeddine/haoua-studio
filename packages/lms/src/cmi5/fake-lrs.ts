@@ -14,6 +14,8 @@ export interface FakeLrsOptions {
   saved?: unknown;
   /** How long each State API save takes before it is stored, in milliseconds, in turn. */
   putDelays?: number[];
+  /** How long each statements request takes before it is stored, in milliseconds, in turn. */
+  postDelays?: number[];
 }
 
 export const FAKE = {
@@ -88,6 +90,8 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
     const path = url.slice(FAKE.endpoint.length).split('?')[0];
     const query = new URLSearchParams(url.split('?')[1] ?? '');
     if (path === 'statements' && method === 'POST') {
+      const delay = options.postDelays?.shift() ?? 0;
+      if (delay) await new Promise((done) => setTimeout(done, delay));
       const batch = JSON.parse(body ?? '[]') as Array<Record<string, unknown>>;
       statements.push(...batch);
       for (const s of batch)

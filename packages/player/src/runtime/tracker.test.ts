@@ -106,6 +106,25 @@ describe('the tracking layer', () => {
     expect(sink.flushes).toEqual([false, false, true]);
   });
 
+  it('tells the adapter the page is going away on pagehide, so it waits for nothing', () => {
+    class Leaving extends MockAdapter {
+      readonly ends: Array<boolean | undefined> = [];
+      override terminate(leaving?: boolean): void {
+        this.ends.push(leaving);
+        super.terminate();
+      }
+    }
+    const closed = new Leaving();
+    mount(closed);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(closed.ends[0]).toBe(true);
+
+    const destroyed = new Leaving();
+    const { player } = mount(destroyed);
+    player.destroy();
+    expect(destroyed.ends[0]).toBe(false);
+  });
+
   it('leaves a SCORM adapter with only its own calls', () => {
     const lms = new MockAdapter();
     const { player, answer } = mount(lms);

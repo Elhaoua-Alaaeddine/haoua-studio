@@ -38,7 +38,7 @@ export class Tracker {
   /** The slide the learner is on and since when, for the time spent on it. */
   private current: { slideId: string; since: number } | null = null;
   private ended = false;
-  private readonly onPageHide = () => this.terminate();
+  private readonly onPageHide = () => this.terminate(true);
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') {
       this.lms.commit();
@@ -242,14 +242,17 @@ export class Tracker {
     });
   }
 
-  /** Ends the session once; resolves when an adapter that sends over the network has sent. */
-  terminate(): Promise<void> {
+  /**
+   * Ends the session once; resolves when an adapter that sends over the network has sent.
+   * `leaving` when the page is going away (pagehide): nothing after this can be waited for.
+   */
+  terminate(leaving = false): Promise<void> {
     window.removeEventListener('pagehide', this.onPageHide);
     document.removeEventListener('visibilitychange', this.onVisibility);
     if (!this.ended && this.lastState) this.leave(this.lastState);
     this.ended = true;
     this.toSinks((sink) => sink.flush(true));
-    return Promise.resolve(this.lms.terminate());
+    return Promise.resolve(this.lms.terminate(leaving));
   }
 
   private interaction(

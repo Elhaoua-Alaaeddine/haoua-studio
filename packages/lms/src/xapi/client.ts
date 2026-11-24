@@ -17,6 +17,16 @@ export type SendOutcome = 'sent' | 'retry' | 'drop';
 
 export const XAPI_VERSION = '1.0.3';
 
+/**
+ * Browsers let a page have about 64 KB of keepalive requests on their way at once. Requests sent
+ * as the page goes away need most of it, so a request sent before then is keepalive only when it
+ * is small and leaves room: if the page closes while it is on its way, it still arrives.
+ */
+export const KEEPALIVE_EARLY_BYTES = 16_000;
+const KEEPALIVE_EARLY_TOTAL = 32_000;
+/** Bytes in keepalive requests on their way now, from every client on the page (cmi5 and an LRS). */
+let keepaliveBytes = 0;
+
 export class XapiClient {
   readonly #authorization: string;
 
@@ -39,18 +49,30 @@ export class XapiClient {
     };
   }
 
-  /** Posts statements. `keepalive` lets the request finish after the page has gone. */
-  async postStatements(statements: Statement[], keepalive = false): Promise<SendOutcome> {
+  /**
+   * Posts statements. `closing` (the page is going away) always asks for a request that finishes
+   * after the page has gone; a small batch sent earlier asks for one too. The request starts
+   * before this returns: nothing is awaited first.
+   */
+  async postStatements(statements: Statement[], closing = false): Promise<SendOutcome> {
+    const body = JSON.stringify(statements);
+    const keepalive =
+      closing ||
+      (body.length <= KEEPALIVE_EARLY_BYTES &&
+        keepaliveBytes + body.length <= KEEPALIVE_EARLY_TOTAL);
+    if (keepalive) keepaliveBytes += body.length;
     try {
       const response = await this.fetcher(`${this.endpoint}statements`, {
         method: 'POST',
         headers: this.headers(true),
-        body: JSON.stringify(statements),
+        body,
         keepalive,
       });
       return outcome(response.status);
     } catch {
       return 'retry';
+    } finally {
+      if (keepalive) keepaliveBytes -= body.length;
     }
   }
 

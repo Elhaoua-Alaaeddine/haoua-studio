@@ -81,6 +81,9 @@ As built (stage 4D, `docs/verification/cmi5.md`):
   - an older resume document could overwrite a newer one, so a returning learner sent a second completed;
   - the session's token could be used after terminated.
 
+Follow-ups after Phase 4 (user, 24 Nov 2026):
+- **A held fail on close:** a learner who fails and then closes the window or tab, without passing or Exit course, still sends the fail before terminated. The player tells the adapter on pagehide that the page is going away. Nothing is waited for then: the resume document, the fail and terminated start at once in keepalive requests, the fail in the same request as terminated and before it. Before, the adapter judged this from the page being hidden. A page that went away while still visible (a closed tab in some browsers, or a link followed in the LMS around the course) waited, and the page was gone before anything was sent. Statements sent earlier go in small batches with keepalive too, so one on its way when the page closes still arrives. Exit course still waits for everything on its way before terminated.
+
 ## Consequences
 
 - Authors for SCORM LMSs see no change, and SCORM's calls are proved unchanged.

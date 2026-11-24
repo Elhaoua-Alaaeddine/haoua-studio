@@ -1,119 +1,41 @@
-import { type BrowserContext, expect, type Page, type Route, test } from '../test';
+import { type BrowserContext, expect, type Page, test } from '../test';
+import { AU, CORS, type FakeOptions, lmsServer, lmsState } from './fake-cmi5-lms.mjs';
 
 // Stage 4B (ADR 0039): the packaged sample as cmi5 (built by scripts/e2e-global-setup.mjs),
-// launched as a cmi5 LMS launches it, with the LMS and its LRS played by Playwright's routes:
-// the one-time fetch URL, the launch data, learner preferences, the State API and statements.
+// launched as a cmi5 LMS launches it, with the LMS and its LRS (fake-cmi5-lms.mjs) played by
+// Playwright's routes, or by a real server on this computer for a tab that closes.
 
 test.use({ trace: 'retain-on-failure' });
 
 const LMS = 'https://lms.example';
-const ENDPOINT = `${LMS}/xapi/`;
-const TOKEN = 'dG9rZW46c2VjcmV0';
-const AU = 'https://training.example/xapi/courses/course000001/au';
-const ACTOR = { objectType: 'Agent', account: { homePage: LMS, name: 'learner-42' } };
 const RETURN = `${LMS}/course/view`;
-
-interface FakeOptions {
-  languagePreference?: string;
-  returnURL?: string;
-  saved?: unknown;
-}
-
-type Statement = {
-  id: string;
-  verb: { id: string };
-  object: { id: string };
-  context?: { language?: string };
-  result?: Record<string, unknown>;
-};
 
 /** The LMS and LRS, as routes on the browser context so requests sent on close still arrive. */
 async function fakeLms(context: BrowserContext, options: FakeOptions = {}) {
-  const statements: Statement[] = [];
-  const state = new Map<string, string>();
-  if (options.saved) state.set('haoua.resume', JSON.stringify(options.saved));
-  let tokenGiven = false;
-  let offline = false;
-  const cors = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Experience-API-Version',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-  };
-  const json = (route: Route, value: unknown, status = 200) =>
-    route.fulfill({
-      status,
-      headers: { ...cors, 'Content-Type': 'application/json' },
-      body: JSON.stringify(value),
-    });
+  const lms = lmsState(options);
   await context.route(`${LMS}/**`, async (route) => {
     const request = route.request();
-    const url = new URL(request.url());
-    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (url.pathname === '/course/view') {
-      return route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<h1>Back in the LMS</h1>',
-      });
-    }
-    if (offline && url.pathname.startsWith('/xapi/')) return route.abort('internetdisconnected');
-    if (url.pathname === '/fetch') {
-      if (tokenGiven) return json(route, { 'error-code': '1', 'error-text': 'Already used.' });
-      tokenGiven = true;
-      return json(route, { 'auth-token': TOKEN });
-    }
-    if (request.headers().authorization !== `Basic ${TOKEN}`)
-      return route.fulfill({ status: 401, headers: cors });
-    const path = url.pathname.slice('/xapi/'.length);
-    if (path === 'statements' && request.method() === 'POST') {
-      statements.push(...(JSON.parse(request.postData() ?? '[]') as Statement[]));
-      return json(route, []);
-    }
-    if (path === 'activities/state') {
-      const id = url.searchParams.get('stateId') ?? '';
-      if (id === 'LMS.LaunchData') {
-        return json(route, {
-          contextTemplate: {
-            contextActivities: { grouping: [{ id: AU }] },
-            extensions: { 'https://w3id.org/xapi/cmi5/context/extensions/sessionid': 'session-1' },
-          },
-          launchMode: 'Normal',
-          moveOn: 'CompletedAndPassed',
-          masteryScore: 0.8,
-          ...(options.returnURL ? { returnURL: options.returnURL } : {}),
-        });
-      }
-      if (request.method() === 'PUT') {
-        state.set(id, request.postData() ?? '');
-        return route.fulfill({ status: 204, headers: cors });
-      }
-      const saved = state.get(id);
-      return saved === undefined
-        ? route.fulfill({ status: 404, headers: cors })
-        : route.fulfill({ status: 200, headers: cors, body: saved });
-    }
-    if (path === 'agents/profile') {
-      return options.languagePreference
-        ? json(route, { languagePreference: options.languagePreference, audioPreference: 'on' })
-        : route.fulfill({ status: 404, headers: cors });
-    }
-    return route.fulfill({ status: 404, headers: cors });
+    const reply = lms.answer(
+      request.method(),
+      new URL(request.url()),
+      request.headers().authorization,
+      request.postData() ?? undefined,
+    );
+    if (!reply) return route.abort('internetdisconnected');
+    return route.fulfill({
+      status: reply.status,
+      headers: { ...CORS, ...(reply.contentType ? { 'Content-Type': reply.contentType } : {}) },
+      ...(reply.body !== undefined ? { body: reply.body } : {}),
+    });
   });
-  return {
-    statements,
-    state,
-    verbs: () => statements.map((s) => s.verb.id.split('/').pop()),
-    setOffline: (value: boolean) => {
-      offline = value;
-    },
-  };
+  return { ...lms, url: LMS };
 }
 
-function launchUrl(): string {
+function launchUrl(lms = LMS): string {
   const query = new URLSearchParams({
-    endpoint: ENDPOINT,
-    fetch: `${LMS}/fetch`,
-    actor: JSON.stringify(ACTOR),
+    endpoint: `${lms}/xapi/`,
+    fetch: `${lms}/fetch`,
+    actor: JSON.stringify({ objectType: 'Agent', account: { homePage: lms, name: 'learner-42' } }),
     registration: '6fa459ea-ee8a-3ca4-894e-db77e160355e',
     activityId: AU,
   });
@@ -137,12 +59,12 @@ const WORDS = {
   },
 };
 
-async function playToResult(page: Page, language: 'en' | 'ar') {
+async function playToResult(page: Page, language: 'en' | 'ar', choice?: RegExp) {
   const words = WORDS[language];
   await page.locator('.haoua-stage').getByRole('button', { name: words.start }).click();
   await page.getByRole('button', { name: words.next }).click();
   await page.getByRole('button', { name: words.next }).click();
-  await page.getByRole('radio', { name: words.right }).check();
+  await page.getByRole('radio', { name: choice ?? words.right }).check();
   await page.getByRole('button', { name: words.submit }).click();
   await page.locator('.haoua-stage').getByRole('button', { name: words.go }).click();
 }
@@ -226,6 +148,39 @@ test('when the page goes away, what is left and terminated are sent', async ({ p
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   await expect.poll(() => lms.verbs().at(-1), { timeout: 10_000 }).toBe('terminated');
   expect(lms.verbs().filter((verb) => verb === 'terminated')).toHaveLength(1);
+});
+
+test('closing the tab after a fail still sends the fail, before terminated', async ({
+  context,
+}) => {
+  // The learner fails and closes the tab: no pass, no Exit course. cmi5 allows one of passed or
+  // failed per session, so the fail was held for a retry; it must still reach the LMS. The LMS is
+  // a real server here: Playwright's routes can't see requests from a tab that has gone.
+  // Playwright's Firefox and WebKit send nothing from a tab they close (not even a plain
+  // sendBeacon, tried 24 Nov), so there the learner leaves the page for another one, which runs
+  // the same pagehide and tears the page down the same way.
+  const lms = await lmsServer();
+  try {
+    const tab = await context.newPage();
+    await tab.goto(launchUrl(lms.url));
+    await playToResult(tab, 'en', /Reply to the email/);
+    await expect(tab.locator('.haoua-stage')).toContainText('You need 80% to pass');
+    await expect.poll(() => lms.verbs()).toContain('completed');
+    expect(lms.verbs()).not.toContain('failed');
+    if (test.info().project.name === 'chromium') await tab.close({ runBeforeUnload: true });
+    else await tab.goto('about:blank');
+    await expect.poll(() => lms.verbs().at(-1), { timeout: 10_000 }).toBe('terminated');
+    const verbs = lms.verbs();
+    expect(verbs.filter((verb) => verb === 'failed')).toHaveLength(1);
+    expect(verbs.indexOf('failed')).toBeLessThan(verbs.indexOf('terminated'));
+    expect(verbs).not.toContain('passed');
+    expect(JSON.parse(lms.state.get('haoua.resume') ?? '{}')).toMatchObject({
+      completed: true,
+      passed: false,
+    });
+  } finally {
+    await lms.close();
+  }
 });
 
 test('resumes where the learner left off, from the State API', async ({ page, context }) => {

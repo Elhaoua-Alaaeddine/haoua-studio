@@ -1,4 +1,4 @@
-import type { SendOutcome, Statement } from './client';
+import { KEEPALIVE_EARLY_BYTES, type SendOutcome, type Statement } from './client';
 
 /**
  * Statements waiting to be sent (ADR 0039): sent in order, in small batches every few seconds,
@@ -20,13 +20,18 @@ export interface QueueOptions {
   onChange?(waiting: readonly Statement[]): void;
 }
 
-/** A keepalive request may carry about 64 KB; batches sent on close stay under this. */
-const KEEPALIVE_BYTES = 60_000;
+/**
+ * A page may have about 64 KB of keepalive requests on their way; a batch sent on close stays
+ * under this, leaving room for a small one sent just before (see XapiClient).
+ */
+const KEEPALIVE_BYTES = 30_000;
 
 export class StatementQueue {
   private waiting: Statement[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sending: Promise<void> | null = null;
+  /** The IDs in the batch on its way now. */
+  private inFlight = new Set<string>();
   private failures = 0;
   private closed = false;
   private readonly interval: number;
@@ -59,7 +64,15 @@ export class StatementQueue {
     this.schedule(now ? 0 : this.interval);
   }
 
-  /** Sends what is waiting. With `closing`, everything goes in keepalive requests, once. */
+  /** Resolves when no batch is on its way, so what is sent next lands after it. */
+  idle(): Promise<void> {
+    return this.sending ?? Promise.resolve();
+  }
+
+  /**
+   * Sends what is waiting. With `closing`, everything not already on its way goes at once, in
+   * keepalive requests, once: the page may be gone before anything could be awaited.
+   */
   flush(closing = false): Promise<void> {
     if (closing) {
       this.closed = true;
@@ -93,20 +106,36 @@ export class StatementQueue {
       if (this.waiting.length) this.schedule(this.interval);
       return;
     }
-    const batch = this.waiting.slice(0, this.batchSize);
+    const batch = this.nextBatch();
     if (!batch.length) return;
+    this.inFlight = new Set(batch.map((statement) => statement.id));
     this.sending = (async () => {
       const result = await this.options.send(batch, false);
       this.settle(batch, result);
     })();
     await this.sending;
     this.sending = null;
+    this.inFlight = new Set();
     if (this.waiting.length && !this.closed) {
       const backoff = this.failures
         ? Math.min(this.maxBackoff, this.interval * 2 ** (this.failures - 1))
         : 0;
       this.schedule(backoff);
     }
+  }
+
+  /** The next statements to send: small enough to outlive the page if it closes meanwhile. */
+  private nextBatch(): Statement[] {
+    const batch: Statement[] = [];
+    let bytes = 2;
+    for (const statement of this.waiting) {
+      const size = JSON.stringify(statement).length + 1;
+      if (batch.length && (batch.length >= this.batchSize || bytes + size > KEEPALIVE_EARLY_BYTES))
+        break;
+      batch.push(statement);
+      bytes += size;
+    }
+    return batch;
   }
 
   private settle(batch: Statement[], result: SendOutcome): void {
@@ -124,13 +153,16 @@ export class StatementQueue {
     this.changed();
   }
 
-  /** Everything, in order, in keepalive-sized requests: the page is going away. */
+  /**
+   * Everything not already on its way, in order, in keepalive-sized requests, started before
+   * anything is awaited: the page is going away. A batch already on its way was small enough to
+   * outlive the page (XapiClient), so it isn't sent twice.
+   */
   private async sendAll(): Promise<void> {
-    if (this.sending) await this.sending;
     const batches: Statement[][] = [];
     let current: Statement[] = [];
     let bytes = 2;
-    for (const statement of this.waiting) {
+    for (const statement of this.waiting.filter((s) => !this.inFlight.has(s.id))) {
       const size = JSON.stringify(statement).length + 1;
       if (current.length && (bytes + size > KEEPALIVE_BYTES || current.length >= this.batchSize)) {
         batches.push(current);

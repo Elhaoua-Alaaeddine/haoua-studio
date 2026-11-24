@@ -158,18 +158,18 @@ export class Cmi5Adapter implements LmsAdapter {
     void this.queue.flush();
   }
 
-  /** Sends what is left and terminated, in requests that outlive the page. */
   /** The end of the session, once it has begun. */
   private ending: Promise<void> | null = null;
 
   /**
    * Ends the session: what is left, the resume document, then terminated, last. The token is for
    * the session only (spec 8.1.2.0-2), so nothing uses it after terminated: when the learner
-   * leaves with Exit course, the page waits for the document to be saved before terminated goes;
-   * when the page is going away it can't wait, so the document goes first and terminated right
-   * after it.
+   * leaves with Exit course, the page waits for the document to be saved, and for statements on
+   * their way, before terminated goes. When the page is going away (`leaving`: the window or tab
+   * closes) it can't wait: the document, a held fail and terminated all start at once, in
+   * keepalive requests, the fail in the same request as terminated and before it.
    */
-  terminate(): Promise<void> {
+  terminate(leaving = false): Promise<void> {
     if (this.ending) return this.ending;
     this.terminated = true;
     if (this.heldFail && !this.document.passed && this.judging) {
@@ -182,13 +182,14 @@ export class Cmi5Adapter implements LmsAdapter {
       this.queue.add(cmi5Statements.terminated(this.base, Date.now() - this.startedAt));
       return this.queue.flush(true);
     };
-    const leaving = typeof document !== 'undefined' && document.visibilityState === 'hidden';
-    if (leaving) {
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    if (leaving || hidden) {
       void this.saveDocument(true);
       this.ending = finish();
     } else {
       this.ending = (this.saving ?? Promise.resolve())
         .then(() => this.saveDocument(true))
+        .then(() => this.queue.idle())
         .then(finish);
     }
     return this.ending;

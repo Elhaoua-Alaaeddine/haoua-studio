@@ -183,6 +183,52 @@ describe('cmi5 statements', () => {
     expect(retried.lrs.verbs()).toEqual(['initialized', 'completed', 'passed', 'terminated']);
   });
 
+  it('sends a held fail before terminated when the learner closes the window after failing', async () => {
+    // The learner fails, then closes the tab at once, without passing or Exit course; the
+    // completed is still on its way (a slow LMS). Nothing can be waited for: the fail and
+    // terminated start in the same keepalive request, the fail first, before terminate()
+    // returns, whether or not the browser has marked the page hidden yet.
+    const { lrs, adapter } = await launched({ postDelays: [0, 3000] });
+    adapter.initialize();
+    await settle(100);
+    adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    adapter.setCompletion('completed', 'failed');
+    await settle(100);
+    const before = lrs.requests.length;
+    void adapter.terminate(true);
+    const closing = lrs.requests.slice(before).filter((r) => r.url.endsWith('statements'));
+    expect(closing).toHaveLength(1);
+    expect(closing[0]?.keepalive).toBe(true);
+    const sent = JSON.parse(closing[0]?.body ?? '[]') as Array<{ verb: { id: string } }>;
+    expect(sent.map((s) => s.verb.id.split('/').pop())).toEqual(['failed', 'terminated']);
+    expect(lrs.requests.slice(before).some((r) => r.method === 'PUT' && r.keepalive)).toBe(true);
+    // The completed already on its way was small enough to outlive the page, and isn't sent twice.
+    const completedRequest = lrs.requests.find((r) => r.body?.includes('/completed'));
+    expect(completedRequest?.keepalive).toBe(true);
+    await settle(5000);
+    expect(lrs.verbs().filter((verb) => verb === 'completed')).toHaveLength(1);
+    expect(lrs.verbs()).toContain('failed');
+    expect(lrs.verbs().indexOf('failed')).toBeLessThan(lrs.verbs().indexOf('terminated'));
+  });
+
+  it('with Exit course, waits for statements on their way before terminated', async () => {
+    const { lrs, adapter } = await launched({ postDelays: [0, 3000] });
+    adapter.initialize();
+    await settle(100);
+    adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    adapter.setCompletion('completed', 'failed');
+    await settle(100);
+    const ending = adapter.terminate();
+    await settle(5000);
+    await ending;
+    expect(lrs.stored.filter((entry) => entry !== 'state')).toEqual([
+      'initialized',
+      'completed',
+      'failed',
+      'terminated',
+    ]);
+  });
+
   it('never sends a second completed or passed in a registration, nor failed after passed', async () => {
     const { lrs, adapter } = await launched({
       saved: { resume: 'H1x', completed: true, passed: true, score: 90 },
