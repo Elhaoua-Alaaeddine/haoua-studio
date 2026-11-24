@@ -228,6 +228,22 @@ describe('cmi5 statements', () => {
     });
   });
 
+  it('saves one document at a time, so a slow save never overwrites a newer one', async () => {
+    // The first save takes 2 s; without waiting for it, the second would land first and the
+    // first, without completed, would overwrite it, and the next session complete again.
+    const { lrs, adapter } = await launched({ putDelays: [2000, 10, 10] });
+    adapter.initialize();
+    adapter.setResume('H1first');
+    adapter.commit();
+    adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    adapter.setCompletion('completed', 'failed');
+    await settle(5000);
+    expect(JSON.parse(lrs.state.get('haoua.resume') ?? '{}')).toMatchObject({
+      resume: 'H1first',
+      completed: true,
+    });
+  });
+
   it('completes a course with no reported result at its last slide', async () => {
     const tracking: CourseTracking = {
       ...TRACKING,

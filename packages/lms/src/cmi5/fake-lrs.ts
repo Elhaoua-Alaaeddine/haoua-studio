@@ -12,6 +12,8 @@ export interface FakeLrsOptions {
   audioPreference?: 'on' | 'off';
   /** A saved resume document from an earlier session. */
   saved?: unknown;
+  /** How long each State API save takes before it is stored, in milliseconds, in turn. */
+  putDelays?: number[];
 }
 
 export const FAKE = {
@@ -91,6 +93,8 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
       const id = query.get('stateId') ?? '';
       if (id === 'LMS.LaunchData') return json(launchData);
       if (method === 'PUT') {
+        const delay = options.putDelays?.shift() ?? 0;
+        if (delay) await new Promise((done) => setTimeout(done, delay));
         state.set(id, body ?? '');
         return new Response(null, { status: 204 });
       }

@@ -168,21 +168,43 @@ export class Cmi5Adapter implements LmsAdapter {
     return this.queue.flush(true);
   }
 
-  /** Writes our document to the State API when it changed. Browse leaves it as it was. */
+  /** A save on its way to the LRS, and whether the document changed since it left. */
+  private saving: Promise<void> | null = null;
+  private saveAgain = false;
+
+  /**
+   * Writes our document to the State API when it changed. Browse leaves it as it was. One save
+   * at a time, always the latest document: two saves in flight could land out of order and an
+   * older document overwrite a newer one (ADL's test suite caught a second completed that way).
+   * On close the latest goes at once, in a request that outlives the page.
+   */
   private saveDocument(closing = false): void {
     if (this.session.launchData.launchMode === 'Browse') return;
     const text = JSON.stringify(this.document);
-    if (text === this.savedDocument) return;
+    if (text === this.savedDocument && !closing) return;
+    if (this.saving && !closing) {
+      this.saveAgain = true;
+      return;
+    }
     this.savedDocument = text;
-    void this.session.client
+    const document = JSON.parse(text) as ResumeDocument;
+    const sent = this.session.client
       .putDocument(
         'activities/state',
         stateParams(this.session.params, RESUME_STATE_ID),
-        this.document,
+        document,
         closing,
       )
       .then((saved) => {
         if (!saved) this.errors.push('The LRS did not save the resume data.');
       });
+    if (closing) return;
+    this.saving = sent.then(() => {
+      this.saving = null;
+      if (this.saveAgain) {
+        this.saveAgain = false;
+        this.saveDocument();
+      }
+    });
   }
 }
