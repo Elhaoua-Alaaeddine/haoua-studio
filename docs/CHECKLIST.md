@@ -295,11 +295,11 @@ The full .story importer is dropped (user, 3 Nov): courses are rebuilt from thei
 
 Follow-ups after Phase 4 (user, 24 Nov):
 
-- [ ] Learner identity: what ADL's Moodle plugin and Moodle's SCORM player send, said exactly in Publish, the user guide and the Moodle team guide; pseudonyms instead of learner IDs for the LRS, per client profile
+- [x] Learner identity: what ADL's Moodle plugin and Moodle's SCORM player send, said exactly in Publish, the user guide and the Moodle team guide; pseudonyms instead of learner IDs for the LRS, per client profile (24 Nov: read from the plugin's code at 9c7d90da and Moodle's SCORM code, then checked in the Moodle harness on 4.5 and 5.3: the cmi5 actor is only the username, and an LRS build's statements carry exactly the username, `sara.ali@client.example` included; pseudonyms tested against FIPS and RFC 4231 vectors, Node's crypto, and in Publish with Find pseudonyms; `pnpm verify --fresh` passed every step)
 - [x] A held fail reaches the LMS before terminated when the learner closes the window or tab (24 Nov: the page going away is told to the adapter on pagehide, and everything starts at once in keepalive requests; tested in units and in three browsers with a real local LMS server, the tab closed in Chromium and left for another page in Firefox and WebKit, whose Playwright builds send nothing from a closed tab; the old code failed both)
-- [ ] The LRS option also sends completion, pass or fail and score, marked as copies
+- [x] The LRS option also sends completion, pass or fail and score, marked as copies (24 Nov: tested in units, in Publish's list, in three browsers in the SCORM test LMS and in Moodle 4.5 and 5.3; SCORM's calls compared with a broken LRS and without one; `pnpm verify --fresh` passed every step)
 - [x] CATAPULT's images fully reproducible: our own lockfiles, made once, committed, installed with npm ci (24 Nov: `node scripts/cmi5/cmi5.mjs lock` made them in the same node images; both images built without cache from them, and ADL's suite passed all four runs)
-- [ ] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code
+- [x] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (24 Nov: `scripts/pre-push-e2e.mjs` with unit tests; it ran on the two pushes after it, 320 and 321 passed)
 
 ## Backlog (decided later)
 
