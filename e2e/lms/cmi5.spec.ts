@@ -246,3 +246,28 @@ test('resumes where the learner left off, from the State API', async ({ page, co
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('radio', { name: /Report the email/ })).toBeVisible();
 });
+
+test('Detailed reporting sends each slide seen, with its time, in the learner’s language', async ({
+  page,
+  context,
+}) => {
+  const lms = await fakeLms(context);
+  // The same package, published at the Detailed level.
+  await page.route('**/package-cmi5/course.json', async (route) => {
+    const response = await route.fetch();
+    const course = await response.json();
+    course.tracking.level = 'detailed';
+    await route.fulfill({ response, json: course });
+  });
+  await page.goto(launchUrl());
+  await playToResult(page, 'en');
+  await expect
+    .poll(() => lms.verbs().filter((verb) => verb === 'experienced').length)
+    .toBeGreaterThanOrEqual(3);
+  const seen = lms.statements.filter((s) => s.verb.id.endsWith('experienced'));
+  expect(seen[0]?.object.id).toMatch(
+    /^https:\/\/training\.example\/xapi\/courses\/[^/]+\/slides\//,
+  );
+  expect(seen.every((s) => s.context?.language === 'en')).toBe(true);
+  expect(seen.every((s) => /^PT[\d.]+S$/.test(String(s.result?.duration)))).toBe(true);
+});

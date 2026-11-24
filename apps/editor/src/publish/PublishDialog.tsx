@@ -30,6 +30,7 @@ import { joinPath } from '../platform/paths';
 import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
+import { LEVEL_HELP, LEVEL_NAMES, NEVER_SENT, SENDS } from './reporting';
 import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 
 /**
@@ -209,6 +210,26 @@ export function PublishDialog() {
             </p>
           </fieldset>
           {standard === 'cmi5' && (
+            <fieldset className="mt-3 grid gap-2">
+              <legend className="mb-1 text-sm">{t('reporting.title')}</legend>
+              {(['standard', 'detailed'] as const).map((level) => (
+                <label key={level} className="flex items-start gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="publish-level"
+                    className="mt-0.5 size-4 accent-primary"
+                    checked={settings.level === level}
+                    onChange={() => editor.commit(() => course.setPublishSettings({ level }))}
+                  />
+                  <span className="grid">
+                    {t(LEVEL_NAMES[level])}
+                    <span className="text-muted-foreground text-xs">{t(LEVEL_HELP[level])}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+          {standard === 'cmi5' && (
             <label className="mt-3 flex items-start gap-2 text-sm">
               <input
                 type="checkbox"
@@ -227,6 +248,29 @@ export function PublishDialog() {
             </label>
           )}
         </details>
+
+        {standard === 'cmi5' && (
+          <section
+            aria-label={t('reporting.sendsTitle')}
+            data-reporting={settings.level}
+            className={`grid gap-1 rounded-md border p-3 text-sm ${settings.level === 'detailed' ? 'border-warning' : ''}`}
+          >
+            <h3 className="font-semibold text-sm">
+              {t(settings.level === 'detailed' ? 'reporting.detailedOn' : 'reporting.sendsTitle')}
+            </h3>
+            <ul className="list-disc ps-5">
+              {SENDS[settings.level].map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 font-medium text-xs">{t('reporting.neverTitle')}</p>
+            <ul className="list-disc ps-5 text-muted-foreground text-xs">
+              {NEVER_SENT.map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {domainMissing && (
           <section

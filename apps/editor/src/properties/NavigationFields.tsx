@@ -20,6 +20,7 @@ export function NavigationFields({ slide }: { slide: Slide }) {
   const { course, commit } = useEditor();
   const revisitId = useId();
   const helpId = useId();
+  const scenarioHelp = useId();
   const hidden = slide.hideButtons ?? [];
   return (
     <fieldset className="grid gap-2 border-t pt-3" data-navigation="">
@@ -71,6 +72,15 @@ export function NavigationFields({ slide }: { slide: Slide }) {
         }
       />
       <p className="text-muted-foreground text-xs">{t('navigation.buttonsHelp')}</p>
+      <CheckboxField
+        label={t('navigation.scenario')}
+        describedBy={scenarioHelp}
+        checked={slide.scenario === true}
+        onChange={(on) => commit(() => course.setSlideScenario(slide.id, on))}
+      />
+      <p id={scenarioHelp} className="text-muted-foreground text-xs">
+        {t('navigation.scenarioHelp')}
+      </p>
     </fieldset>
   );
 }

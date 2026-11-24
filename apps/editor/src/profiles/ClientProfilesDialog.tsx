@@ -87,6 +87,7 @@ function fromCourse(course: CourseDoc): ClientProfile {
     colours: course.palette(),
     fonts: { ...DEFAULT_SETTINGS.fonts, ...fonts },
     standard: course.publishSettings().standard,
+    reporting: course.publishSettings().level,
     details: details
       .filter((detail) => detail.name !== CLIENT_NAME_DETAIL)
       .map(({ name, value }) => ({ name, value })),
@@ -273,6 +274,7 @@ function ProfileForm({
   const set = (patch: Partial<ClientProfile>) =>
     onChange((now) => ({ ...now, profile: { ...now.profile, ...patch } }));
   const standardId = useId();
+  const reportingId = useId();
   const fontId = useId();
   const aiHelp = useId();
 
@@ -353,6 +355,23 @@ function ProfileForm({
               </option>
             ))}
           </NativeSelect>
+        </label>
+        <label htmlFor={reportingId} className="grid gap-1 text-xs">
+          <span className="text-muted-foreground">{t('profiles.reporting')}</span>
+          <NativeSelect
+            id={reportingId}
+            value={profile.reporting}
+            aria-describedby={`${reportingId}-help`}
+            onChange={(event) =>
+              set({ reporting: event.target.value === 'detailed' ? 'detailed' : 'standard' })
+            }
+          >
+            <option value="standard">{t('reporting.standard')}</option>
+            <option value="detailed">{t('reporting.detailed')}</option>
+          </NativeSelect>
+          <span id={`${reportingId}-help`} className="text-muted-foreground">
+            {t('profiles.reportingHelp')}
+          </span>
         </label>
       </fieldset>
 

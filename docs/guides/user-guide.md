@@ -199,6 +199,24 @@ After the paste, a report lists anything that couldn't come along, such as a tri
 - **Exit course.** When the LMS gives the course a return address, learners find **Exit course** at the end of the menu. It saves their place and takes them back to the LMS.
 - **Opening it again.** If a learner reloads the page, the course asks them to open it again from the LMS, and they continue where they left off.
 
+**How much a cmi5 course reports.** Under Advanced, choose **Standard** (the default) or **Detailed**. A client profile sets the default for that client's courses, and Publish shows the list for the level chosen. Learners are our clients' employees, so this list can go to a client as it is.
+
+Standard sends, about each learner:
+- their identity as the LMS gives it, with nothing added;
+- when each visit started and ended, and how long it lasted;
+- whether they completed the course, passed or failed, and their score;
+- each quiz answer: the choice, whether it was right, and how long it took;
+- the language they were using.
+
+Detailed also sends:
+- each slide they saw, and how long they spent on it;
+- each option they chose in a scenario;
+- how much of each video they watched, and where they paused or skipped.
+
+Never sent, at either level: names or email addresses, text the learner types, and device or location details beyond what cmi5 itself requires.
+
+Questions and choices are named in English and Arabic. **Scenario slides** made from the scenario template, or from a script's scenario, are marked already. In the slide's properties, **A scenario: report the option chosen** marks or unmarks any slide. A click on one of its buttons that opens a layer is then the learner's choice.
+
 ## 15. When something goes wrong
 
 - **Help › Copy diagnostics** copies the version, your Windows and the latest problems Haoua met. Paste them into your message to whoever supports Haoua Studio. Nothing is sent anywhere by itself.

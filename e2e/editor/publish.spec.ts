@@ -218,3 +218,34 @@ test('cmi5 is a third standard: it asks for the company’s domain, then publish
   await expect(page.getByRole('status').filter({ hasText: 'SCORM 2004' })).toBeVisible();
   expect(JSON.parse((await published(page))[1]?.courseJson ?? '{}').tracking).toBeUndefined();
 });
+
+test('a cmi5 course says what it sends about learners; Detailed is a choice with its own list (ADR 0039)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await dialog(page).getByText('Advanced').click();
+  await dialog(page).getByRole('radio', { name: /^cmi5/ }).check();
+  const sends = dialog(page).getByRole('region', { name: 'What this sends about each learner' });
+  await expect(sends).toContainText('Each quiz answer');
+  await expect(sends).toContainText('Never sent, at either level');
+  await expect(sends).toContainText('Names or email addresses');
+  await expect(sends).not.toContainText('Each slide they saw');
+
+  await dialog(page)
+    .getByRole('radio', { name: /^Detailed/ })
+    .check();
+  await expect(sends).toContainText('Detailed reporting is on');
+  await expect(sends).toContainText('Each slide they saw, and how long they spent on it');
+  await expect(sends).toContainText('Each option they chose in a scenario');
+  await expect(sends).toContainText('How much of each video they watched');
+
+  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
+  await domain.getByLabel('Domain').fill('training.example.com');
+  await domain.getByRole('button', { name: 'Save' }).click();
+  await answerDialogs(page, `${PROJECTS}Phishing basics (cmi5).zip`);
+  await dialog(page).getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published to' })).toBeVisible();
+  const [request] = await published(page);
+  expect(JSON.parse(request?.courseJson ?? '{}').tracking.level).toBe('detailed');
+});
