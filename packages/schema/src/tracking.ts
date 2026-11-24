@@ -64,9 +64,12 @@ function address(url: string): boolean {
 }
 
 /** What is missing or wrong in LRS settings, by field; empty when they can be used. */
-export function lrsProblems(lrs: LrsSettings | undefined): Array<keyof LrsSettings> {
+/** The LRS settings an author must fill in. */
+export type LrsField = 'endpoint' | 'key' | 'secret' | 'homePage';
+
+export function lrsProblems(lrs: LrsSettings | undefined): LrsField[] {
   if (!lrs) return ['endpoint', 'key', 'secret', 'homePage'];
-  const problems: Array<keyof LrsSettings> = [];
+  const problems: LrsField[] = [];
   if (!sendable(lrs.endpoint)) problems.push('endpoint');
   if (!lrs.key.trim()) problems.push('key');
   if (!lrs.secret.trim()) problems.push('secret');
@@ -148,6 +151,9 @@ export function courseTracking(
             endpoint: lrs.endpoint.trim(),
             authorization: lrsAuthorization(lrs.key, lrs.secret),
             homePage: lrs.homePage.trim().replace(/\/+$/, ''),
+            ...(lrs.pseudonyms && lrs.pseudonymSecret
+              ? { pseudonymSecret: lrs.pseudonymSecret }
+              : {}),
           },
         }
       : {}),

@@ -191,10 +191,10 @@ export function copyCategory(courseIri: string) {
     id: `${courseIri.split('/xapi/')[0]}/xapi/categories/lms-copy`,
     objectType: 'Activity',
     definition: {
-      name: { en: 'Copy of the LMS record', ar: 'نسخة من سجل نظام إدارة التعلم' },
+      name: { en: 'Copy of the LMS record', ar: 'نسخة من سجل نظام إدارة التعلّم' },
       description: {
         en: 'A copy of what the course reported to the LMS. The LMS keeps the record.',
-        ar: 'نسخة مما أبلغت به الدورة نظام إدارة التعلم. السجل المعتمد في نظام إدارة التعلم.',
+        ar: 'نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم.',
       },
     },
   };

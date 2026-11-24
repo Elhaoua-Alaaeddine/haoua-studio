@@ -34,7 +34,7 @@ import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
 import { LrsFields } from './LrsFields';
-import { LEVEL_HELP, LEVEL_NAMES, LRS_SENDS, NEVER_SENT, SENDS } from './reporting';
+import { IDENTITY, LEVEL_HELP, LEVEL_NAMES, LRS_SENDS, NEVER_SENT, SENDS } from './reporting';
 import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 
 /**
@@ -296,7 +296,10 @@ export function PublishDialog() {
           >
             <h3 className="font-semibold text-sm">{t('reporting.lrsSends')}</h3>
             <ul className="list-disc ps-5">
-              {LRS_SENDS.map((key) => (
+              {[
+                (client?.lrs ?? settings.lrs)?.pseudonyms ? IDENTITY.lrsPseudonym : IDENTITY.lrs,
+                ...LRS_SENDS,
+              ].map((key) => (
                 <li key={key}>{t(key)}</li>
               ))}
             </ul>
@@ -319,7 +322,7 @@ export function PublishDialog() {
               {t(settings.level === 'detailed' ? 'reporting.detailedOn' : 'reporting.sendsTitle')}
             </h3>
             <ul className="list-disc ps-5">
-              {SENDS[settings.level].map((key) => (
+              {[IDENTITY.cmi5, ...SENDS[settings.level]].map((key) => (
                 <li key={key}>{t(key)}</li>
               ))}
             </ul>

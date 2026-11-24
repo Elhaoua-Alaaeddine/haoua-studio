@@ -21,10 +21,11 @@ const PACKAGE = join(ROOT, 'out', 'phishing-basics-sample-scorm2004.zip');
 const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
 /**
  * More builds of the sample, in both standards: past its expiry date (ADR 0025), with a
- * multiple response question and a graded slide (stage V, ADR 0026), and with a video (stage Y,
- * ADR 0030).
+ * multiple response question and a graded slide (stage V, ADR 0026), with a video (stage Y,
+ * ADR 0030), and sending detailed tracking to the harness's LRS (stage 4E, ADR 0039).
  */
-const EXTRA = ['expired', 'quiz', 'video'].flatMap((build) =>
+const EXTRA_BUILDS = ['expired', 'quiz', 'video', 'lrs'];
+const EXTRA = EXTRA_BUILDS.flatMap((build) =>
   ['2004', '12'].map((standard) => join(ROOT, 'out', `${build}-${standard}.zip`)),
 );
 const SAMPLE_COURSE = 'packages/schema/src/__golden__/sample-course.json';
@@ -287,7 +288,9 @@ function waitForPlayer() {
 function extraPackages() {
   const out = join(ROOT, 'out');
   return existsSync(out)
-    ? readdirSync(out).filter((file) => /^(expired|quiz|video)-(2004|12)\.zip$/.test(file))
+    ? readdirSync(out).filter((file) =>
+        new RegExp(`^(${EXTRA_BUILDS.join('|')})-(2004|12)\\.zip$`).test(file),
+      )
     : [];
 }
 
@@ -320,7 +323,28 @@ function packageSample() {
   pack('expired', expired);
   pack('quiz', quizCourse(sample));
   pack('video', videoCourse(sample), videoAssets());
+  pack('lrs', lrsCourse(sample));
   packCmi5(sample);
+}
+
+/**
+ * The sample with "Also send detailed tracking to an LRS" (stage 4E), to the SQL LRS next to
+ * Moodle, as Publish would write it: what Moodle's SCORM player gives the course as the learner
+ * ID is what the LRS gets (24 Nov). The LMS address is the one an author would type, the same
+ * for 4.5 and 5.3.
+ */
+function lrsCourse(sample) {
+  const course = structuredClone(sample);
+  course.tracking = {
+    courseIri: `https://moodle.haoua.test/xapi/courses/${course.id}`,
+    level: 'standard',
+    lrs: {
+      endpoint: 'http://127.0.0.1:63380/xapi/',
+      authorization: `Basic ${Buffer.from('haoua-key:haoua-secret').toString('base64')}`,
+      homePage: 'https://moodle.haoua.test',
+    },
+  };
+  return course;
 }
 
 /** The sample as cmi5 (stage 4B), with the tracking section Publish would write. */

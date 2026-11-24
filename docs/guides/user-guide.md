@@ -202,7 +202,7 @@ After the paste, a report lists anything that couldn't come along, such as a tri
 **How much a cmi5 course reports.** Under Advanced, choose **Standard** (the default) or **Detailed**. A client profile sets the default for that client's courses, and Publish shows the list for the level chosen. Learners are our clients' employees, so this list can go to a client as it is.
 
 Standard sends, about each learner:
-- their identity as the LMS gives it, with nothing added;
+- who they are, exactly as the LMS identifies them to the course (see **Who the learner is**, below);
 - when each visit started and ended, and how long it lasted;
 - whether they completed the course, passed or failed, and their score;
 - each quiz answer: the choice, whether it was right, and how long it took;
@@ -213,14 +213,21 @@ Detailed also sends:
 - each option they chose in a scenario;
 - how much of each video they watched, and where they paused or skipped.
 
-Never sent, at either level: names or email addresses, text the learner types, and device or location details beyond what cmi5 itself requires.
+Never sent, at either level: names or email addresses beyond the identity the LMS gives, text the learner types, and device or location details beyond what cmi5 itself requires.
+
+**Who the learner is.** Haoua never adds a name or an email address of its own. The identity comes from the LMS:
+- **In cmi5,** the LMS tells the course who the learner is, and cmi5 requires the course to use that as it is. ADL's cmi5 plugin for Moodle gives the learner's **Moodle username**, as an account on the address set as the plugin's "custom account homepage". It gives no name, and no email address even with its "Identify by email" setting on. Where Moodle usernames are email addresses, the username is an email address. Another LMS may identify learners differently.
 
 Questions and choices are named in English and Arabic. **Scenario slides** made from the scenario template, or from a script's scenario, are marked already. In the slide's properties, **A scenario: report the option chosen** marks or unmarks any slide. A click on one of its buttons that opens a layer is then the learner's choice.
 
 **Also send detailed tracking to an LRS.** For a client whose LMS only plays SCORM but who wants the detail. Under Advanced, turn on **Also send detailed tracking to an LRS**:
 - **What still happens:** the package stays SCORM (or cmi5), and the LMS still gets completion and score as before.
 - **What else is sent:** as the learner takes the course, the client's LRS gets each quiz answer, the language, the slides they saw, their scenario choices and their video progress. It also gets copies of completion, pass or fail and score, each marked as a copy (the category "Copy of the LMS record"), so the client's LRS holds everything in one place. The LMS keeps the record. Visits stay with the LMS. Publish shows the list.
-- **Who the learner is:** the learner's ID in the LMS, as an account on the LMS's address. No name is sent.
+- **Who the learner is:** the learner ID the LMS gives the course, as an account on the LMS's address. Haoua adds no name or email. Moodle gives the **username**, for SCORM 1.2 and 2004 alike. Where usernames are email addresses, the LRS gets email addresses, unless the client's profile sends pseudonyms (below).
+- **Pseudonyms instead of learner IDs.** In the client's profile, under **LRS for detailed tracking**, turn on **Send pseudonyms instead of learner IDs**. The LRS then gets 32 characters for each learner, made from their learner ID with a secret the profile keeps. They are always the same for that learner and that client, so a learner's records stay together, but they don't show who it is. What that means for matching records back to employees:
+  - Only someone with the profile can do it. Under **Find pseudonyms**, paste learner IDs exactly as the LMS has them (Moodle usernames), and each gets its pseudonym. **Copy as a table** gives a list to match the LRS's records against.
+  - The secret goes in every package published with the profile, as the key does. Someone with a package and an employee's learner ID could work out their pseudonym too. Pseudonyms keep names and email addresses out of the LRS and its reports, but the records are still personal data.
+  - Records sent before pseudonyms were turned on keep the learner ID. Turning them off and on again keeps the same secret, so the pseudonyms don't change.
 - **Where it is set:**
   - Normally in the client's profile, under **LRS for detailed tracking**: the LRS address, a write-only key and its secret, and the LMS's address. Ask the client for a *write-only* key, one that can only add statements, because anyone who opens the package can find it. Each client has its own key.
   - A course without a profile can have its own under Advanced.

@@ -167,7 +167,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Try Haoua's AI connection in LM Studio with a local model (stage P): Add to LM Studio (or copy the setup into its mcp.json), confirm; ask the model to check and import an outline; nothing should leave the PC
 - [ ] cmi5 on our real Moodle (Phase 4), once our Moodle team has installed the cmi5 Launch Link plugin, a cmi5 player and an LRS (`docs/guides/moodle-cmi5.md`): publish a real course as cmi5, take it in English and Arabic, pass, fail and pass again, leave with Exit course; check the plugin shows the AU satisfied with the grade, and the LRS has the statements with every question in both languages; then the same package in SCORM Cloud
 - [ ] Detailed tracking to a client's real LRS (stage 4E): a write-only key from the client in their client profile, a SCORM package with "Also send detailed tracking to an LRS" in our LMS; check the LRS has the statements as the LMS learner ID and that the key can't read anything
-- [ ] A native speaker checks Phase 4's Arabic: الخروج من الدورة (Exit course), and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت.
+- [ ] A native speaker checks Phase 4's Arabic: الخروج من الدورة (Exit course), and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت. The LRS copies' category (24 Nov), which a client sees in their LRS: its name, نسخة من سجل نظام إدارة التعلّم (Copy of the LMS record), and its description, نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم.
 
 ## Before sharing the code
 

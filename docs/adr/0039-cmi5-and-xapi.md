@@ -84,6 +84,19 @@ As built (stage 4D, `docs/verification/cmi5.md`):
 Follow-ups after Phase 4 (user, 24 Nov 2026):
 - **A held fail on close:** a learner who fails and then closes the window or tab, without passing or Exit course, still sends the fail before terminated. The player tells the adapter on pagehide that the page is going away. Nothing is waited for then: the resume document, the fail and terminated start at once in keepalive requests, the fail in the same request as terminated and before it. Before, the adapter judged this from the page being hidden. A page that went away while still visible (a closed tab in some browsers, or a link followed in the LMS around the course) waited, and the page was gone before anything was sent. Statements sent earlier go in small batches with keepalive too, so one on its way when the page closes still arrives. Exit course still waits for everything on its way before terminated.
 - **Copies of the result in the LRS:** the LRS option also sends completion, pass or fail and score, so a client's LRS holds everything in one place. They are what the LMS was told, at the moment it was told: completed, then passed or failed with the score, about the course activity, named in both languages. Each carries the context category `https://<TrackingDomain>/xapi/categories/lms-copy`, "Copy of the LMS record" in both languages: the LMS stays the record. A cmi5 course with no result sends a copy of completed at its last slide. The copies go through the same separate path as the rest, so a failing LRS still can't affect SCORM (a test compares SCORM's calls with a broken LRS and without one). Visits (cmi5's initialized and terminated) aren't copied, and Publish's list for the LRS now says exactly what it sends.
+- **Learner identity, exactly:** Haoua never adds a name or an email address; the identity is the LMS's.
+  - In cmi5 the course uses the LMS's actor as given, as the spec requires. ADL's Moodle plugin (commit 9c7d90da) builds it from the Moodle username, as an account on its "custom account homepage". It adds no name, and no email even with "Identify by email" on: that setting only changes how the plugin looks up progress in the LRS.
+  - Moodle's SCORM player gives the username as the learner ID (`cmi.core.student_id`, `cmi.learner_id`; the same in 4.5 and 5.3). It also gives the learner's name, which Haoua never sends on.
+  - Usernames are often email addresses. The LRS option passes on only the account, even if an LMS's actor carries more.
+  - The Moodle harness checks both on 4.5 and 5.3, one learner's username being an email address.
+  - Publish, the user guide and the Moodle team guide say this in so many words.
+- **Pseudonyms for the LRS, per client profile:** "Send pseudonyms instead of learner IDs", off by default.
+  - The LRS gets HMAC-SHA-256 of the learner ID with a secret the profile keeps, as 32 hex characters. The secret is made once at random when the option is first turned on, and kept when it is turned off.
+  - The same learner gets the same pseudonym for that client, so their records stay together, and the LRS can't tell who it is.
+  - Matching back takes the profile: its "Find pseudonyms" works out the pseudonyms for a list of learner IDs, on the author's computer.
+  - The secret goes in every package published with pseudonyms on, as the write-only key does. Someone with a package and an employee's learner ID could work out their pseudonym, so the records are still personal data.
+  - Records sent earlier keep the learner ID. The HMAC is plain TypeScript in the player, because `crypto.subtle` exists only on https pages.
+  - cmi5's own statements still use the LMS's actor: the pseudonym is for the client's LRS only.
 
 ## Consequences
 

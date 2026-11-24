@@ -1,14 +1,17 @@
 import type { CourseTracking } from '@haoua/course-format';
 import type { TrackingEvent, TrackingSink } from '../tracking';
 import { type Agent, type Statement, XapiClient } from './client';
+import { pseudonym } from './pseudonym';
 import { StatementQueue } from './queue';
 import { copyStatements, eventStatement, type StatementContext } from './statements';
 
 /**
  * "Also send detailed tracking to an LRS" (stage 4E, ADR 0039): next to SCORM (or cmi5), every
  * event the tracking layer reports goes to the client's LRS as a statement, with the client's
- * write-only key, and copies of what the LMS was told about the result, marked as copies. The learner is an account on the LMS's address, named by the LMS's learner ID;
- * no name is sent. It never affects the course or SCORM: it is a separate path, and nothing here
+ * write-only key, and copies of what the LMS was told about the result, marked as copies. The
+ * learner is an account on the LMS's address, named by the learner ID the LMS gives (in Moodle,
+ * the username, which can be an email address), or by a pseudonym made from it when the client
+ * profile says so. Haoua adds no name or email, and passes on only the account. It never affects the course or SCORM: it is a separate path, and nothing here
  * throws.
  *
  * Statements still unsent when the course closes are kept in the browser per learner and course
@@ -67,9 +70,22 @@ export class LrsSink implements TrackingSink {
   private start(): boolean {
     if (this.started) return this.queue !== null;
     this.started = true;
-    const actor = this.options.actor();
-    if (!actor) return false;
+    const given = this.options.actor();
+    if (!given) return false;
     const { lrs, courseIri } = this.tracking;
+    // Only the account, even if an LMS gave more (a cmi5 actor with a name).
+    const actor: Agent = lrs.pseudonymSecret
+      ? {
+          objectType: 'Agent',
+          account: {
+            homePage: lrs.homePage,
+            name: pseudonym(lrs.pseudonymSecret, given.account.name),
+          },
+        }
+      : {
+          objectType: 'Agent',
+          account: { homePage: given.account.homePage, name: given.account.name },
+        };
     this.base = { actor, activityId: courseIri, courseIri };
     this.storeKey = `haoua.lrs.${courseIri}|${actor.account.homePage}|${actor.account.name}`;
     const client = new XapiClient(lrs.endpoint, lrs.authorization, this.options.fetcher);

@@ -13,7 +13,7 @@ const LRS_AUTH = `Basic ${btoa('haoua-key:haoua-secret')}`;
 interface Statement {
   verb: { id: string };
   object: { id: string };
-  actor: { account?: { name: string; homePage: string } };
+  actor: { account?: { name: string; homePage: string }; name?: string; mbox?: string };
   context?: { language?: string };
 }
 
@@ -94,6 +94,14 @@ test(`cmi5 in Moodle ${MOODLE_VERSION}: a learner passes, the LRS has the statem
     /^https:\/\/moodle\.haoua\.test\/xapi\/courses\/[^/]+\/questions\//,
   );
   expect(answered?.context?.language).toBe('en');
+  // Who the learner is, as the plugin gives it and the course uses it unchanged: the Moodle
+  // username on the site's address. No name, and no email, though the learner has one in Moodle
+  // and the plugin's "Identify by email" is on (its default): the launch's actor ignores it.
+  for (const statement of stored) {
+    expect(statement.actor.account).toEqual({ homePage: MOODLE_URL, name: 'cmi5en' });
+    expect(statement.actor.name).toBeUndefined();
+    expect(statement.actor.mbox).toBeUndefined();
+  }
 
   // What Moodle made of it, on the plugin's own page for the AU.
   await page.goto(`${MOODLE_URL}/course/view.php?name=HAOUA`);

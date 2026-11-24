@@ -7,12 +7,12 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
 ## What it does
 
 `pnpm test:moodle` does the following for Moodle 4.5, then 5.3, one at a time to save memory:
-1. Builds the current package both ways (decision 37): `pnpm package:sample` (SCORM 2004) and `pnpm package:sample12` (SCORM 1.2). It also builds two variants of the sample in both standards: expired on 1 January 2020 (`out/expired-2004.zip` and `out/expired-12.zip`, ADR 0025), and a quiz build with "Three warning signs" graded and a multiple response question after the multiple choice one (`out/quiz-2004.zip` and `out/quiz-12.zip`, ADR 0026).
+1. Builds the current package both ways (decision 37): `pnpm package:sample` (SCORM 2004) and `pnpm package:sample12` (SCORM 1.2). It also builds two variants of the sample in both standards: expired on 1 January 2020 (`out/expired-2004.zip` and `out/expired-12.zip`, ADR 0025), and a quiz build with "Three warning signs" graded and a multiple response question after the multiple choice one (`out/quiz-2004.zip` and `out/quiz-12.zip`, ADR 0026). An LRS build sends detailed tracking to the SQL LRS next to Moodle (`out/lrs-2004.zip` and `out/lrs-12.zip`, stage 4E).
 2. Starts Moodle with the official [moodlehq/moodle-docker](https://github.com/moodlehq/moodle-docker) setup, and installs it the first time.
 3. Sets it up with `scripts/moodle/php/setup.php`:
    - the Arabic language pack;
    - a course;
-   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, `ar1` with Arabic as profile language, `exprog`, `exppass` and `expnew` for the expired course, `quiz04` and `quiz12` for the quiz build, and `cmi5en` and `cmi5ar` (Arabic profile) for cmi5;
+   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, `ar1` with Arabic as profile language, `exprog`, `exppass` and `expnew` for the expired course, `quiz04` and `quiz12` for the quiz build, `cmi5en` and `cmi5ar` (Arabic profile) for cmi5, and `lrs04` and `sara.ali@client.example` (a username that is an email address) for the LRS build;
    - SCORM activities, all with "Display course structure in player: Hidden", "Show navigation: No" and the current window:
      - the 2004 package with "Force new attempt: No";
      - the 2004 package with "When previous attempt completed, passed or failed";
@@ -28,7 +28,8 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
    - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package;
    - `expiry.spec.ts`: the three learners open each expired build; their records stay as they were apart from Moodle's own launch time, and Moodle shows no message;
    - `quiz.spec.ts`: the quiz build played through in each standard; Moodle stores the multiple response answer as `Q03_A[,]Q03_B[,]Q03_D` (2004) and `a,b,d` (1.2), and the graded slide's as `Q02_1` and `a`, with the same right patterns;
-   - `cmi5.spec.ts`: the cmi5 build through the plugin and ADL's player: a learner passes and the LRS has initialized, answered, completed, passed and terminated, and the plugin shows the AU satisfied with a grade of 100; in Arabic, the answer is reported with the language "ar";
+   - `cmi5.spec.ts`: the cmi5 build through the plugin and ADL's player: a learner passes and the LRS has initialized, answered, completed, passed and terminated, and the plugin shows the AU satisfied with a grade of 100; in Arabic, the answer is reported with the language "ar". Every statement's actor is only the Moodle username on the site's address, with no name or email, though the learner has an email in Moodle and the plugin's "Identify by email" is on;
+   - `lrs.spec.ts`: the LRS build in each standard. The LRS gets the statements and copies of the result under exactly the username Moodle gives as the learner ID, `sara.ali@client.example` included, with no name or email. Moodle records the pass as usual;
    - `video.spec.ts`: the video build (the generated clip on slide 2, captioned in both languages, moving on when it finishes) in each standard: it plays inside Moodle's frame, its captions show in English and in Arabic, the course moves on by itself, and passes and reports as usual;
    - `zoom.spec.ts`: the browser zoomed to 200% while the course plays in Moodle's frame; the slide is twice the size on screen and scrolls, and fits again at 100% (as the admin, last, so no learner's records change).
 

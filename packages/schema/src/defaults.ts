@@ -50,13 +50,17 @@ export interface PublishSettings {
 
 /**
  * An LRS for detailed tracking next to SCORM or cmi5 (stage 4E): its xAPI address, a write-only
- * key and its secret, and the LMS's address that learners are accounts on.
+ * key and its secret, and the LMS's address that learners are accounts on. With `pseudonyms`
+ * (24 Nov), learners go to it as a pseudonym made from their learner ID with `pseudonymSecret`,
+ * made once for the profile, so records can be matched back to employees only with it.
  */
 export interface LrsSettings {
   endpoint: string;
   key: string;
   secret: string;
   homePage: string;
+  pseudonyms: boolean;
+  pseudonymSecret: string;
 }
 
 /** LRS settings from stored JSON, or nothing when they aren't there. */
@@ -69,6 +73,8 @@ export function readLrs(value: unknown): LrsSettings | undefined {
     key: text(lrs.key),
     secret: text(lrs.secret),
     homePage: text(lrs.homePage),
+    pseudonyms: lrs.pseudonyms === true,
+    pseudonymSecret: text(lrs.pseudonymSecret),
   };
 }
 

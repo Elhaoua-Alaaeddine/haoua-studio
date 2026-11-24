@@ -30,10 +30,17 @@ What that means for us:
 - A monthly cost that grows with learners or statements.
 - Learner data is held by the provider, in their region, under their terms. We need a data-processing agreement, and clients may need to be told.
 
+## Exactly what identifies a learner
+
+Haoua courses never add a name or an email address. The identity comes from Moodle:
+- **cmi5 courses:** the plugin gives each learner's **Moodle username**, as an account on the plugin's "custom account homepage", and the course must use it as given. At commit 9c7d90da it sends no name, and no email address even with "Identify by email" on: that setting only changes how the plugin looks up progress. Our tests check this on 4.5 and 5.3.
+- **SCORM courses that also send detailed tracking to an LRS:** Moodle's SCORM player gives the course the **username** as the learner ID (`cmi.core.student_id` in SCORM 1.2, `cmi.learner_id` in 2004), and the course sends that to the LRS. Moodle also gives the learner's name to SCORM courses (`student_name`, `learner_name`); Haoua never sends it on.
+- **If our usernames are email addresses** (often the case with Microsoft or Google sign-in), the LRS gets email addresses. A client profile can send a pseudonym instead to the LRS. The pseudonym is made from the username with a secret the profile keeps, and only someone with the profile can match it back to an employee.
+
 ## Where learner data would be stored
 
 - **The LRS:**
-  - each learner's ID as Moodle knows it (not their name, unless Moodle adds it);
+  - each learner's Moodle username, as above, or a pseudonym made from it;
   - when they started and left;
   - their results and quiz answers;
   - with detailed tracking, which slides they saw, their scenario choices and how much of each video they watched;

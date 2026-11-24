@@ -21,14 +21,14 @@ interface Statement {
 
 type HarnessWindow = Window & { harness: { cmi(): Record<string, unknown>; close(): void } };
 
-async function withTracking(page: Page) {
+async function withTracking(page: Page, extra: Record<string, unknown> = {}) {
   await page.route('**/package/course.json', async (route) => {
     const response = await route.fetch();
     const course = await response.json();
     course.tracking = {
       courseIri: `https://training.example/xapi/courses/${course.id}`,
       level: 'standard',
-      lrs: { endpoint: LRS, authorization: AUTH, homePage: 'https://lms.client.example' },
+      lrs: { endpoint: LRS, authorization: AUTH, homePage: 'https://lms.client.example', ...extra },
     };
     await route.fulfill({ response, json: course });
   });
@@ -108,6 +108,25 @@ test('the LRS gets the detailed statements as the LMS learner; SCORM gets its re
   await page.evaluate(() => (window as unknown as HarnessWindow).harness.close());
   const cmi = await page.evaluate(() => (window as unknown as HarnessWindow).harness.cmi());
   expect(cmi).toMatchObject({ completion_status: 'completed', success_status: 'passed' });
+});
+
+test('with pseudonyms, the LRS gets one in place of the LMS learner ID (24 Nov)', async ({
+  page,
+}) => {
+  const lrs = await clientLrs(page);
+  await withTracking(page, { pseudonymSecret: 'e2e-pseudonym-secret' });
+  const course = await launch(page);
+  await course.locator('.haoua-stage').getByRole('button', { name: 'English' }).click();
+  await course.getByRole('button', { name: 'Next' }).click();
+  await expect.poll(() => lrs.received.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  // HMAC-SHA-256 of emp-1043 with the secret, as Node's crypto works it out.
+  for (const statement of lrs.received) {
+    expect(statement.actor.account).toEqual({
+      homePage: 'https://lms.client.example',
+      name: '82a6bd26b4cc9cf9696c1ef9e1123d1c',
+    });
+  }
+  expect(JSON.stringify(lrs.received)).not.toContain('emp-1043');
 });
 
 test('while the LRS is down the course carries on, and what it missed goes on the next visit', async ({

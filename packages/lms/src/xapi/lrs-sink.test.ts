@@ -200,6 +200,45 @@ describe('detailed tracking to an LRS', () => {
   });
 });
 
+describe('who the learner is (24 Nov)', () => {
+  it('sends a pseudonym instead of the learner ID when the client profile says so', async () => {
+    const server = lrs();
+    const tracking = {
+      ...TRACKING,
+      lrs: { ...TRACKING.lrs, pseudonymSecret: 'client-a-secret' },
+    };
+    const sink = new LrsSink(tracking, {
+      actor: () => ({
+        objectType: 'Agent',
+        account: { homePage: TRACKING.lrs.homePage, name: 'sara.ali@client.example' },
+      }),
+      fetcher: server.fetcher,
+      store: null,
+    });
+    sink.track(slideLeft('slide0000002'));
+    await vi.advanceTimersByTimeAsync(5000);
+    // HMAC-SHA-256 of the learner ID with the secret, as Node's crypto works it out.
+    expect(server.received[0]?.actor).toEqual({
+      objectType: 'Agent',
+      account: { homePage: TRACKING.lrs.homePage, name: 'f81c9920d95fef831a57e0c8969638da' },
+    });
+    expect(JSON.stringify(server.received)).not.toContain('sara.ali');
+  });
+
+  it('passes on only the account, even when the LMS gave a name too', async () => {
+    const server = lrs();
+    const withName = { ...actor, name: 'Sara Ali', mbox: 'mailto:sara@client.example' };
+    const sink = new LrsSink(TRACKING, {
+      actor: () => withName,
+      fetcher: server.fetcher,
+      store: null,
+    });
+    sink.track(slideLeft('slide0000002'));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(server.received[0]?.actor).toEqual(actor);
+  });
+});
+
 describe('copies of the result (24 Nov)', () => {
   const result = (passed: boolean | null, score: number | null): TrackingEvent => ({
     kind: 'result',

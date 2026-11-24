@@ -65,6 +65,9 @@ $learners = [
     'video04' => 'en', 'video12' => 'ar',
     // The cmi5 build (stage 4D), with ADL's cmi5 Launch Link plugin.
     'cmi5en' => 'en', 'cmi5ar' => 'ar',
+    // The LRS build (stage 4E), one learner whose username is an email address, as with
+    // Microsoft or Google sign-in.
+    'lrs04' => 'en', 'sara.ali@client.example' => 'en',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);
@@ -74,7 +77,7 @@ foreach ($learners as $username => $lang) {
             'password' => 'Learner-1!',
             'firstname' => $lang === 'ar' ? 'متعلم' : 'Learner',
             'lastname' => $lang === 'ar' ? 'عربي' : strtoupper($username),
-            'email' => "{$username}@example.com",
+            'email' => str_contains($username, '@') ? $username : "{$username}@example.com",
             'lang' => $lang,
         ]);
     }

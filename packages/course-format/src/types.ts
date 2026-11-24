@@ -756,6 +756,11 @@ export interface CourseTracking {
     authorization: string;
     /** The LMS's address: learners are accounts on it, named by their learner ID. */
     homePage: string;
+    /**
+     * When the client profile sends pseudonyms (24 Nov): learners go to the LRS as HMAC-SHA-256
+     * of their learner ID with this secret, never as the ID itself.
+     */
+    pseudonymSecret?: string;
   };
 }
 

@@ -265,6 +265,9 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   await expect(sends).toContainText('Copies of whether they completed the course');
   await expect(sends).not.toContainText('When each visit started');
   await expect(sends).toContainText('Names or email addresses');
+  // Who the learner is, exactly: the LMS's learner ID, a Moodle username, maybe an email.
+  await expect(sends).toContainText('the learner ID the LMS gives the course');
+  await expect(sends).toContainText('which is an email address where usernames are emails');
   const fields = dialog(page).getByRole('group', { name: 'LRS for detailed tracking' });
   await fields.getByLabel('LRS address (xAPI)').fill('http://lrs.client.example/xapi/');
   await fields.getByLabel('Write-only key').fill('write-only-key');
@@ -276,6 +279,16 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   await fields.getByLabel('LRS address (xAPI)').fill('https://lrs.client.example/xapi/');
   await fields.getByLabel('Write-only key').click();
   await expect(fields.getByRole('alert')).toHaveCount(0);
+
+  // Pseudonyms instead of learner IDs, and finding an employee's to match records back.
+  await fields.getByRole('checkbox', { name: /Send pseudonyms instead of learner IDs/ }).check();
+  await expect(sends).toContainText('as a pseudonym made from the learner ID');
+  const find = fields.getByLabel('Find pseudonyms', { exact: true });
+  await find.fill('sara.ali@client.example\nomar@client.example\nsara.ali@client.example');
+  const table = fields.getByRole('table', { name: 'Learner IDs and their pseudonyms' });
+  await expect(table.getByRole('row')).toHaveCount(3);
+  await expect(table).toContainText('sara.ali@client.example');
+  await expect(table.getByRole('cell').nth(1)).toHaveText(/^[0-9a-f]{32}$/);
 
   const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
   await domain.getByLabel('Domain').fill('training.example.com');
@@ -290,6 +303,7 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
     endpoint: 'https://lrs.client.example/xapi/',
     authorization: 'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==',
     homePage: 'https://lms.client.example',
+    pseudonymSecret: expect.stringMatching(/^[0-9a-f]{32}$/),
   });
   expect(course.tracking.cmi5).toBeUndefined();
   expect(request?.courseJson).not.toContain('its-secret');

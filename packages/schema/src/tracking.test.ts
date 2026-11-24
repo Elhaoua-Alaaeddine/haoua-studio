@@ -153,6 +153,8 @@ describe('detailed tracking to an LRS (stage 4E)', () => {
     key: 'write-only-key',
     secret: 'its-secret',
     homePage: 'https://lms.client.example/',
+    pseudonyms: false,
+    pseudonymSecret: '',
   };
 
   it('needs an HTTPS address (or this computer), a key, its secret and the LMS’s address', () => {
@@ -161,7 +163,7 @@ describe('detailed tracking to an LRS (stage 4E)', () => {
     expect(lrsProblems({ ...lrs, endpoint: 'http://lrs.client.example/xapi/' })).toEqual([
       'endpoint',
     ]);
-    expect(lrsProblems({ endpoint: '', key: ' ', secret: '', homePage: 'lms' })).toEqual([
+    expect(lrsProblems({ ...lrs, endpoint: '', key: ' ', secret: '', homePage: 'lms' })).toEqual([
       'endpoint',
       'key',
       'secret',
@@ -206,6 +208,26 @@ describe('detailed tracking to an LRS (stage 4E)', () => {
       courseTracking(sample as never, DEFAULT_PUBLISH, 'training.example.com', { ...lrs, key: '' })
         .lrs,
     ).toBeUndefined();
+  });
+
+  it('with pseudonyms on, the package carries the profile’s pseudonym secret, never otherwise', () => {
+    const settings = { ...DEFAULT_PUBLISH, sendToLrs: true };
+    const on = { ...lrs, pseudonyms: true, pseudonymSecret: '0123456789abcdef0123456789abcdef' };
+    const domain = 'training.example.com';
+    expect(courseTracking(sample as never, settings, domain, on).lrs?.pseudonymSecret).toBe(
+      '0123456789abcdef0123456789abcdef',
+    );
+    // Off, the secret is kept in the profile for later, but not put in the package.
+    const off = { ...on, pseudonyms: false };
+    expect(courseTracking(sample as never, settings, domain, off).lrs).not.toHaveProperty(
+      'pseudonymSecret',
+    );
+    // A profile saved before pseudonyms existed reads as off.
+    const old = parseProfile({
+      clientName: { en: 'Acme', ar: '' },
+      lrs: { endpoint: lrs.endpoint, key: lrs.key, secret: lrs.secret, homePage: lrs.homePage },
+    });
+    expect(old.lrs).toMatchObject({ pseudonyms: false, pseudonymSecret: '' });
   });
 
   it('a client profile carries its LRS, and applying it gives the course its copy', () => {

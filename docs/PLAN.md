@@ -670,3 +670,9 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - cmi5 as a third Publish choice, with launch, resume, results, Review and Browse, Exit course, and statements queued and retried. Standard or Detailed reporting, with the lists shown at Publish. Scenario slides (schema 17). Detailed tracking to an LRS next to SCORM, with a write-only key per client profile.
   - ADL's cmi5 Content Test Suite and Moodle 4.5 and 5.3 with ADL's cmi5 Launch Link plugin run in Docker, in `pnpm verify` and on version tags in CI (`docs/verification/cmi5.md`). The plugin worked unchanged on both versions. The suite found two real problems in the cmi5 adapter, both fixed with unit tests: an older resume document overwriting a newer one, and the token used after terminated.
   - Phase 4's usability test is `docs/verification/phase-4-usability.md`. Its manual checks (our real Moodle, a client's LRS, the new Arabic) are in Before team rollout and `docs/verification/final-checks.md`.
+- **24 Nov 2026 (Phase 4 accepted, follow-ups):**
+  - Learner identity said exactly in Publish, the user guide and the Moodle team guide. ADL's Moodle plugin gives the course the Moodle username, with no name or email. Moodle's SCORM player gives the username as the learner ID. Usernames can be email addresses, so client profiles can send pseudonyms to the LRS instead, with Find pseudonyms to match records back (ADR 0039, decision 64).
+  - A held fail reaches the LMS before terminated when the learner closes the window or tab.
+  - The LRS option also sends copies of completion, pass or fail and score, marked as copies; the LMS keeps the record.
+  - CATAPULT's test images install with npm ci from lockfiles made once and committed, so they are fully reproducible.
+  - While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (ADR 0038, decision 63).

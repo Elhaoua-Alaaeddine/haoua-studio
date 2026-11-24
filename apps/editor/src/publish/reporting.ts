@@ -4,20 +4,18 @@ import type { t } from '../i18n';
 type Key = Parameters<typeof t>[0];
 
 /**
- * What each reporting level sends about a learner (ADR 0039), as Publish lists it. The learners
- * are our clients' employees, so the list can go to a client as it stands; the user guide
- * repeats it.
+ * What each reporting level sends about a learner (ADR 0039), as Publish lists it, after who the
+ * learner is (IDENTITY). The learners are our clients' employees, so the list can go to a client
+ * as it stands; the user guide repeats it.
  */
 export const SENDS: Record<ReportingLevel, Key[]> = {
   standard: [
-    'reporting.sendsIdentity',
     'reporting.sendsSessions',
     'reporting.sendsResult',
     'reporting.sendsAnswers',
     'reporting.sendsLanguage',
   ],
   detailed: [
-    'reporting.sendsIdentity',
     'reporting.sendsSessions',
     'reporting.sendsResult',
     'reporting.sendsAnswers',
@@ -33,7 +31,6 @@ export const SENDS: Record<ReportingLevel, Key[]> = {
  * of the result, marked as copies (24 Nov). Not the visits: they stay with the LMS.
  */
 export const LRS_SENDS: Key[] = [
-  'reporting.sendsIdentity',
   'reporting.sendsCopies',
   'reporting.sendsAnswers',
   'reporting.sendsLanguage',
@@ -41,6 +38,17 @@ export const LRS_SENDS: Key[] = [
   'reporting.sendsScenarios',
   'reporting.sendsVideos',
 ];
+
+/**
+ * Who the learner is, first in each list (24 Nov): exactly what the LMS gives, as Haoua adds no
+ * name or email. In cmi5 the course must use the LMS's actor as it is; next to the LMS, the LRS
+ * gets the LMS's learner ID, or a pseudonym made from it when the client profile says so.
+ */
+export const IDENTITY = {
+  cmi5: 'reporting.identityCmi5',
+  lrs: 'reporting.identityLrs',
+  lrsPseudonym: 'reporting.identityLrsPseudonym',
+} as const satisfies Record<string, Key>;
 
 /** Never sent, at either level. */
 export const NEVER_SENT: Key[] = [
