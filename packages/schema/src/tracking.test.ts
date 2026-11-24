@@ -4,13 +4,17 @@ import sample from './__golden__/sample-course.json';
 import { CourseDoc } from './course-doc';
 import { DEFAULT_PUBLISH } from './defaults';
 import { toCourseJson } from './export';
-import { applyProfile, parseProfile } from './profile';
+import { applyProfile, parseProfile, readClientCopy } from './profile';
 import { addScenarioSlide } from './templates';
 import { newTestCourse } from './test-utils';
 import {
   auIri,
   courseIri,
+  courseLrs,
   courseTracking,
+  lrsAuthorization,
+  lrsProblems,
+  needsTrackingDomain,
   normaliseDomain,
   TRACKING_DOMAIN_DETAIL,
   trackingDomain,
@@ -140,5 +144,82 @@ describe('scenario slides and the reporting level (stage 4C)', () => {
     expect(parseProfile({ clientName: { en: 'Acme', ar: '' } }).reporting).toBe('standard');
     applyProfile(course, profile, {});
     expect(course.publishSettings()).toMatchObject({ standard: 'cmi5', level: 'detailed' });
+  });
+});
+
+describe('detailed tracking to an LRS (stage 4E)', () => {
+  const lrs = {
+    endpoint: 'https://lrs.client.example/xapi/',
+    key: 'write-only-key',
+    secret: 'its-secret',
+    homePage: 'https://lms.client.example/',
+  };
+
+  it('needs an HTTPS address (or this computer), a key, its secret and the LMS’s address', () => {
+    expect(lrsProblems(lrs)).toEqual([]);
+    expect(lrsProblems({ ...lrs, endpoint: 'http://127.0.0.1:63380/xapi/' })).toEqual([]);
+    expect(lrsProblems({ ...lrs, endpoint: 'http://lrs.client.example/xapi/' })).toEqual([
+      'endpoint',
+    ]);
+    expect(lrsProblems({ endpoint: '', key: ' ', secret: '', homePage: 'lms' })).toEqual([
+      'endpoint',
+      'key',
+      'secret',
+      'homePage',
+    ]);
+    expect(lrsProblems(undefined)).toHaveLength(4);
+  });
+
+  it('writes the key and secret as Basic authentication, in UTF-8', () => {
+    expect(lrsAuthorization('write-only-key', 'its-secret')).toBe(
+      'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==',
+    );
+    expect(lrsAuthorization('مفتاح', 'سر')).toBe('Basic 2YXZgdiq2KfYrTrYs9ix');
+  });
+
+  it('uses the client profile’s LRS, else the course’s own, only when the author turned it on', () => {
+    const own = { ...lrs, endpoint: 'https://own.example/xapi/' };
+    const on = { ...DEFAULT_PUBLISH, sendToLrs: true, lrs: own };
+    expect(courseLrs({ ...on, sendToLrs: false }, lrs)).toBeUndefined();
+    expect(courseLrs(on, lrs)).toBe(lrs);
+    expect(courseLrs(on, undefined)).toBe(own);
+    expect(needsTrackingDomain(on)).toBe(true);
+    expect(needsTrackingDomain(DEFAULT_PUBLISH)).toBe(false);
+  });
+
+  it('a SCORM package carries the LRS in its tracking section, with no secret in the clear', () => {
+    const tracking = courseTracking(
+      sample as never,
+      { ...DEFAULT_PUBLISH, sendToLrs: true },
+      'training.example.com',
+      lrs,
+    );
+    expect(tracking.cmi5).toBeUndefined();
+    expect(tracking.lrs).toEqual({
+      endpoint: 'https://lrs.client.example/xapi/',
+      authorization: 'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==',
+      homePage: 'https://lms.client.example',
+    });
+    expect(JSON.stringify(tracking)).not.toContain('its-secret');
+    // Settings that can't be used leave the LRS out.
+    expect(
+      courseTracking(sample as never, DEFAULT_PUBLISH, 'training.example.com', { ...lrs, key: '' })
+        .lrs,
+    ).toBeUndefined();
+  });
+
+  it('a client profile carries its LRS, and applying it gives the course its copy', () => {
+    const { course } = newTestCourse();
+    const profile = parseProfile({ clientName: { en: 'Acme', ar: '' }, lrs });
+    expect(profile.lrs).toEqual(lrs);
+    expect(parseProfile({ clientName: { en: 'Acme', ar: '' } }).lrs).toBeUndefined();
+    applyProfile(course, profile, {});
+    expect(readClientCopy(course.roots.settings)?.lrs).toEqual(lrs);
+  });
+
+  it('the course remembers the switch and its own LRS', () => {
+    const { course } = newTestCourse();
+    course.setPublishSettings({ sendToLrs: true, lrs });
+    expect(course.publishSettings()).toMatchObject({ sendToLrs: true, lrs });
   });
 });

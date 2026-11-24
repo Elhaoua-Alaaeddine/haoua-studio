@@ -42,6 +42,34 @@ export interface PublishSettings {
   level: ReportingLevel;
   /** cmi5 only: the LMS opens the course in a new window (launchMethod OwnWindow). */
   newWindow: boolean;
+  /** Stage 4E: "Also send detailed tracking to an LRS", off unless the author turns it on. */
+  sendToLrs: boolean;
+  /** The course's own LRS, used when its client profile has none. */
+  lrs?: LrsSettings;
+}
+
+/**
+ * An LRS for detailed tracking next to SCORM or cmi5 (stage 4E): its xAPI address, a write-only
+ * key and its secret, and the LMS's address that learners are accounts on.
+ */
+export interface LrsSettings {
+  endpoint: string;
+  key: string;
+  secret: string;
+  homePage: string;
+}
+
+/** LRS settings from stored JSON, or nothing when they aren't there. */
+export function readLrs(value: unknown): LrsSettings | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const lrs = value as Record<string, unknown>;
+  const text = (field: unknown) => (typeof field === 'string' ? field : '');
+  return {
+    endpoint: text(lrs.endpoint),
+    key: text(lrs.key),
+    secret: text(lrs.secret),
+    homePage: text(lrs.homePage),
+  };
 }
 
 /** Publish defaults (decision 65). Stored with the project, not exported in course.json. */
@@ -50,6 +78,7 @@ export const DEFAULT_PUBLISH: PublishSettings = {
   reporting: 'passedFailed',
   level: 'standard',
   newWindow: false,
+  sendToLrs: false,
 };
 
 /** A stored standard, or SCORM 2004 when it isn't one Haoua knows. */

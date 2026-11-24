@@ -1,0 +1,123 @@
+import { expect, type Page, type Route, test } from '../test';
+
+// Stage 4E (ADR 0039): "Also send detailed tracking to an LRS" with a SCORM 2004 package. The
+// packaged sample in the SCORM test LMS, its course.json given the tracking section Publish
+// would write; the client's LRS played by a route. SCORM gets what it always did; the LRS gets
+// the detailed statements, as the LMS's learner ID; an LRS that can't be reached changes nothing
+// for the learner, and what it missed is sent on the next visit.
+
+const LMS = 'http://127.0.0.1:5175/harness/harness.html';
+const LRS = 'https://lrs.client.example/xapi/';
+const AUTH = 'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==';
+
+interface Statement {
+  actor: { account: { homePage: string; name: string } };
+  verb: { id: string };
+  object: { id: string };
+}
+
+type HarnessWindow = Window & { harness: { cmi(): Record<string, unknown>; close(): void } };
+
+async function withTracking(page: Page) {
+  await page.route('**/package/course.json', async (route) => {
+    const response = await route.fetch();
+    const course = await response.json();
+    course.tracking = {
+      courseIri: `https://training.example/xapi/courses/${course.id}`,
+      level: 'standard',
+      lrs: { endpoint: LRS, authorization: AUTH, homePage: 'https://lms.client.example' },
+    };
+    await route.fulfill({ response, json: course });
+  });
+}
+
+/** The client's LRS: stores what it gets with the right key, or is unreachable. */
+async function clientLrs(page: Page) {
+  const received: Statement[] = [];
+  let down = false;
+  const cors = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Experience-API-Version',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  };
+  await page.context().route(`${LRS}**`, async (route: Route) => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    if (down) return route.abort('internetdisconnected');
+    if (request.headers().authorization !== AUTH)
+      return route.fulfill({ status: 401, headers: cors });
+    received.push(...(JSON.parse(request.postData() ?? '[]') as Statement[]));
+    return route.fulfill({
+      status: 200,
+      headers: { ...cors, 'Content-Type': 'application/json' },
+      body: '[]',
+    });
+  });
+  return {
+    received,
+    verbs: () => received.map((s) => s.verb.id.split('/').pop()),
+    setDown(value: boolean) {
+      down = value;
+    },
+  };
+}
+
+async function launch(page: Page) {
+  const cmi = { 'cmi.learner_id': 'emp-1043' };
+  await page.goto(`${LMS}?cmi=${encodeURIComponent(JSON.stringify(cmi))}`);
+  const course = page.frameLocator('iframe');
+  await expect(course.locator('.haoua-bar')).toBeVisible();
+  return course;
+}
+
+test('the LRS gets the detailed statements as the LMS learner; SCORM gets its result as always', async ({
+  page,
+}) => {
+  const lrs = await clientLrs(page);
+  await withTracking(page);
+  const course = await launch(page);
+  await course.locator('.haoua-stage').getByRole('button', { name: 'English' }).click();
+  await course.getByRole('button', { name: 'Next' }).click();
+  await course.getByRole('button', { name: 'Next' }).click();
+  await course.getByRole('radio', { name: /Report the email/ }).check();
+  await course.getByRole('button', { name: 'Submit' }).click();
+  await course.locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  await expect(course.locator('.haoua-stage')).toContainText('Well done, you passed');
+
+  await expect
+    .poll(() => lrs.verbs(), { timeout: 15_000 })
+    .toEqual(expect.arrayContaining(['experienced', 'answered']));
+  for (const statement of lrs.received) {
+    expect(statement.actor.account).toEqual({
+      homePage: 'https://lms.client.example',
+      name: 'emp-1043',
+    });
+  }
+  await page.evaluate(() => (window as unknown as HarnessWindow).harness.close());
+  const cmi = await page.evaluate(() => (window as unknown as HarnessWindow).harness.cmi());
+  expect(cmi).toMatchObject({ completion_status: 'completed', success_status: 'passed' });
+});
+
+test('while the LRS is down the course carries on, and what it missed goes on the next visit', async ({
+  page,
+}) => {
+  const lrs = await clientLrs(page);
+  await withTracking(page);
+  lrs.setDown(true);
+  const course = await launch(page);
+  await course.locator('.haoua-stage').getByRole('button', { name: 'English' }).click();
+  await course.getByRole('button', { name: 'Next' }).click();
+  await course.getByRole('button', { name: 'Next' }).click();
+  await expect(course.getByRole('radio', { name: /Report the email/ })).toBeVisible();
+  await page.evaluate(() => (window as unknown as HarnessWindow).harness.close());
+  expect(lrs.received).toHaveLength(0);
+
+  // The next visit: the LRS is back, and the kept statements go first.
+  lrs.setDown(false);
+  await launch(page);
+  await expect
+    .poll(() => lrs.verbs().filter((verb) => verb === 'experienced').length, {
+      timeout: 20_000,
+    })
+    .toBeGreaterThanOrEqual(2);
+});

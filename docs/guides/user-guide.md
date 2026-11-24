@@ -217,6 +217,15 @@ Never sent, at either level: names or email addresses, text the learner types, a
 
 Questions and choices are named in English and Arabic. **Scenario slides** made from the scenario template, or from a script's scenario, are marked already. In the slide's properties, **A scenario: report the option chosen** marks or unmarks any slide. A click on one of its buttons that opens a layer is then the learner's choice.
 
+**Also send detailed tracking to an LRS.** For a client whose LMS only plays SCORM but who wants the detail. Under Advanced, turn on **Also send detailed tracking to an LRS**:
+- **What still happens:** the package stays SCORM (or cmi5), and the LMS still gets completion and score as before.
+- **What else is sent:** everything Detailed sends goes to the client's LRS too, as the learner takes the course. Publish shows the list.
+- **Who the learner is:** the learner's ID in the LMS, as an account on the LMS's address. No name is sent.
+- **Where it is set:**
+  - Normally in the client's profile, under **LRS for detailed tracking**: the LRS address, a write-only key and its secret, and the LMS's address. Ask the client for a *write-only* key, one that can only add statements, because anyone who opens the package can find it. Each client has its own key.
+  - A course without a profile can have its own under Advanced.
+- **When the LRS can't be reached:** the course carries on and the LMS is never affected. What the LRS missed is kept in the learner's browser (at most 500 statements, for up to 30 days) and sent on their next visit. Where the browser doesn't allow storage, it is simply not kept.
+
 ## 15. When something goes wrong
 
 - **Help › Copy diagnostics** copies the version, your Windows and the latest problems Haoua met. Paste them into your message to whoever supports Haoua Studio. Nothing is sent anywhere by itself.

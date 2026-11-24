@@ -1,13 +1,16 @@
 import { courseLanguages } from '@haoua/course-format';
 import {
   checkCourse,
+  courseLrs,
   courseTracking,
   DEFAULT_PUBLISH,
   fixedColourIssues,
   type Issue,
+  lrsProblems,
   needsTrackingDomain,
   normaliseDomain,
   PUBLISH_STANDARDS,
+  readClientCopy,
   scriptIssues,
   TRACKING_DOMAIN_DETAIL,
   trackingDomain,
@@ -30,6 +33,7 @@ import { joinPath } from '../platform/paths';
 import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
+import { LrsFields } from './LrsFields';
 import { LEVEL_HELP, LEVEL_NAMES, NEVER_SENT, SENDS } from './reporting';
 import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 
@@ -55,6 +59,10 @@ export function PublishDialog() {
   // cmi5's activity IDs are on the company's domain (ADR 0039): asked for here when missing.
   const domain = open ? trackingDomain(course.details()) : null;
   const domainMissing = needsTrackingDomain(settings) && !domain;
+  // Stage 4E: the client profile's LRS, else the course's own.
+  const client = open ? readClientCopy(course.roots.settings) : null;
+  const lrs = courseLrs(settings, client?.lrs);
+  const lrsMissing = settings.sendToLrs && lrsProblems(lrs).length > 0;
   // Fixed colours are read from the document: course.json has every role resolved already.
   const issues = useMemo(
     () =>
@@ -125,7 +133,7 @@ export function PublishDialog() {
       // cmi5 packages carry their tracking section; SCORM's course.json is as before.
       const packaged =
         domain && needsTrackingDomain(settings)
-          ? { ...current, tracking: courseTracking(current, settings, domain) }
+          ? { ...current, tracking: courseTracking(current, settings, domain, lrs) }
           : current;
       const published = await platform.publish({
         courseJson: JSON.stringify(packaged),
@@ -247,7 +255,59 @@ export function PublishDialog() {
               </span>
             </label>
           )}
+          <label className="mt-3 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-primary"
+              checked={settings.sendToLrs}
+              onChange={(event) =>
+                editor.commit(() => course.setPublishSettings({ sendToLrs: event.target.checked }))
+              }
+            />
+            <span className="grid">
+              {t('publish.sendToLrs')}
+              <span className="text-muted-foreground text-xs">{t('publish.sendToLrsHelp')}</span>
+            </span>
+          </label>
+          {settings.sendToLrs &&
+            (client?.lrs ? (
+              <p className="mt-2 text-muted-foreground text-xs">
+                {t('publish.lrsFromProfile', {
+                  client: client.name,
+                  endpoint: client.lrs.endpoint,
+                })}
+              </p>
+            ) : (
+              <div className="mt-3">
+                <LrsFields
+                  value={settings.lrs}
+                  onChange={(value) =>
+                    editor.commit(() => course.setPublishSettings({ lrs: value }))
+                  }
+                />
+              </div>
+            ))}
         </details>
+
+        {settings.sendToLrs && (
+          <section
+            aria-label={t('reporting.lrsSends')}
+            className="grid gap-1 rounded-md border border-warning p-3 text-sm"
+          >
+            <h3 className="font-semibold text-sm">{t('reporting.lrsSends')}</h3>
+            <ul className="list-disc ps-5">
+              {SENDS.detailed.map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ul>
+            <p className="mt-1 font-medium text-xs">{t('reporting.neverTitle')}</p>
+            <ul className="list-disc ps-5 text-muted-foreground text-xs">
+              {NEVER_SENT.map((key) => (
+                <li key={key}>{t(key)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {standard === 'cmi5' && (
           <section
@@ -323,7 +383,7 @@ export function PublishDialog() {
             {t('common.cancel')}
           </Button>
           <Button
-            disabled={errors.length > 0 || busy || domainMissing}
+            disabled={errors.length > 0 || busy || domainMissing || lrsMissing}
             onClick={() => void publish()}
           >
             <UploadIcon aria-hidden="true" />
@@ -335,6 +395,9 @@ export function PublishDialog() {
         )}
         {errors.length === 0 && domainMissing && (
           <p className="text-end text-muted-foreground text-xs">{t('publish.domainNeeded')}</p>
+        )}
+        {errors.length === 0 && !domainMissing && lrsMissing && (
+          <p className="text-end text-muted-foreground text-xs">{t('publish.lrsNeeded')}</p>
         )}
       </DialogContent>
     </Dialog>

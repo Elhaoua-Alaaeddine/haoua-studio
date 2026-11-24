@@ -37,13 +37,16 @@ Ask for each of these today. Most take days or weeks to come back.
    - the player labels ابدأ (Start), التسميات التوضيحية (Captions), إغلاق (Close), كتم الموسيقى (Mute music), مستوى الصوت (Volume), الموضع في الشريحة (Position in the slide), إيقاف مؤقت (Pause), تشغيل (Play);
    - the expiry message هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.;
    - the scrolling policy template's instruction text ("الصق نص السياسة هنا…");
-   - stage V's review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's sentences about several right answers and Review Quiz.
+   - stage V's review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's sentences about several right answers and Review Quiz;
+   - Phase 4's الخروج من الدورة (Exit course) and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
 10. **A colleague to review the user guide** (`out/release/0.3.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
 11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
-12. **Devices to borrow:** a clean Windows 11 PC (sitting 1), a second PC with OneDrive (sitting 8), a Mac and an iPhone or iPad (sitting 9), and a Windows 11 N edition PC if the company has one (sitting 1).
+12. **Our Moodle team: cmi5** (Phase 4). Send them `docs/guides/moodle-cmi5.md`: the plugin, a cmi5 player and an LRS, run by us or a paid service, and where learner data would be kept. Sitting 6's cmi5 check waits for it.
+13. **A client with an LRS** (stage 4E), if one wants detailed tracking: ask for a write-only key for their client profile. Sitting 6's LRS check waits for it.
+14. **Devices to borrow:** a clean Windows 11 PC (sitting 1), a second PC with OneDrive (sitting 8), a Mac and an iPhone or iPad (sitting 9), and a Windows 11 N edition PC if the company has one (sitting 1).
 
 ## Part 2: your own checks, by sitting
 
@@ -161,7 +164,7 @@ Look for, in each:
 6. **States, background and scrolling panel:** the policy panel enables the button and Next at its end, and in Arabic its scroll bar is on the left in each browser. Close the course mid-way, and it resumes on the right slide with the right states.
 7. **The sample's scenarios** in `docs/verification/scorm-checkpoint.md`.
 
-### Sitting 6: our real LMS (about 3 hours; after the test account arrives)
+### Sitting 6: our real LMS (about 3 hours, plus 1 for cmi5; after the test account arrives)
 
 The same rollout course and the client copy from sitting 2, in Chrome, Edge and Firefox, in English and Arabic.
 
@@ -175,6 +178,11 @@ The same rollout course and the client copy from sitting 2, in Chrome, Edge and 
    - A learner with progress opens the course.
    - Look for: the message in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards. Note what the LMS shows for a course that never called Initialize.
 5. **Animations and pausing** in each browser, with "Show animations" on and off.
+
+**cmi5** (Phase 4, about 1 hour; after our Moodle team has installed the plugin, player and LRS):
+- Publish the rollout course as cmi5 and take it in English and Arabic. Pass; fail and pass again; leave with Exit course.
+- Look for: the plugin shows the AU satisfied with the grade, and the LRS has the statements, every question named in both languages. Then the same package in SCORM Cloud.
+- If a client has given an LRS key: a SCORM package with "Also send detailed tracking to an LRS". Look for: the LRS has the statements as the learner's LMS ID, and the key can't read anything.
 
 ### Sitting 7: accessibility (about 3 hours, with the WCAG reviewer for the last hour)
 

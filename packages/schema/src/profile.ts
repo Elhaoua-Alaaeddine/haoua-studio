@@ -9,7 +9,13 @@ import {
   type ReportingLevel,
 } from '@haoua/course-format';
 import type { CourseDoc } from './course-doc';
-import { DEFAULT_SETTINGS, type PublishStandard, readStandard } from './defaults';
+import {
+  DEFAULT_SETTINGS,
+  type LrsSettings,
+  type PublishStandard,
+  readLrs,
+  readStandard,
+} from './defaults';
 import { convertPlaceholders, isDetailName } from './details';
 import { readDate } from './media';
 import { LOCAL_ORIGIN } from './origins';
@@ -38,6 +44,11 @@ export interface ClientProfile {
   standard: PublishStandard;
   /** Phase 4 (ADR 0039): how much this client's courses report about each learner, by default. */
   reporting: ReportingLevel;
+  /**
+   * Stage 4E: the client's LRS for detailed tracking, with a write-only key of its own, so a
+   * leaked key affects only this client.
+   */
+  lrs?: LrsSettings;
   details: Array<{ name: string; value: LocalizedText }>;
   /** Entries in the kit (`logos/client-base.png`), per slot and language. */
   logos: Partial<Record<LogoSlot, { base?: string; ar?: string }>>;
@@ -51,6 +62,12 @@ export interface ClientProfile {
    * unless the author turns it off; off, every AI tool refuses the client's projects.
    */
   aiAllowed: boolean;
+}
+
+/** `{ lrs }` when stored LRS settings are there, else nothing (stage 4E). */
+function lrsOf(value: unknown): { lrs?: LrsSettings } {
+  const lrs = readLrs(value);
+  return lrs ? { lrs } : {};
 }
 
 /** The detail a profile's client name fills. */
@@ -109,6 +126,7 @@ export function parseProfile(value: unknown): ClientProfile {
     },
     standard: readStandard(kit.standard),
     reporting: kit.reporting === 'detailed' ? 'detailed' : 'standard',
+    ...lrsOf(kit.lrs),
     details: Array.isArray(kit.details)
       ? kit.details.flatMap((detail) => {
           const { name, value: detailValue } = (detail ?? {}) as Record<string, unknown>;
@@ -145,6 +163,8 @@ export interface ClientCopy {
   version: number;
   /** Stage P: AI assistants may read or change the course (on unless the profile says not). */
   aiAllowed: boolean;
+  /** Stage 4E: the client's LRS, so Publish has it without the profile's file. */
+  lrs?: LrsSettings;
 }
 
 export function readClientCopy(settings: YEntity): ClientCopy | null {
@@ -156,6 +176,7 @@ export function readClientCopy(settings: YEntity): ClientCopy | null {
     name: text(copy.name),
     version: typeof copy.version === 'number' ? copy.version : 1,
     aiAllowed: copy.aiAllowed !== false,
+    ...lrsOf(copy.lrs),
   };
 }
 
@@ -205,6 +226,7 @@ export function applyProfile(
       name: profile.name,
       version: profile.version,
       aiAllowed: profile.aiAllowed,
+      ...(profile.lrs ? { lrs: { ...profile.lrs } } : {}),
     } satisfies ClientCopy);
 
     const report: ApplyReport = { added: [], filled: [], kept: [], missing: [] };

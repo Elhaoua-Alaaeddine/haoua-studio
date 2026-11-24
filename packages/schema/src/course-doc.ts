@@ -53,6 +53,7 @@ import {
   DEFAULT_TRIGGERS,
   type PublishSettings,
   type PublishStandard,
+  readLrs,
   readStandard,
   TRUE_FALSE_CHOICES,
 } from './defaults';
@@ -407,14 +408,17 @@ export class CourseDoc {
   /** How the course was last published: the next Publish starts from it. */
   publishSettings(): PublishSettings {
     const stored = this.roots.settings.get('publish');
-    const saved =
-      stored && typeof stored === 'object' ? plain(stored as Partial<PublishSettings>) : {};
+    const saved = (
+      stored && typeof stored === 'object' ? plain(stored as Record<string, unknown>) : {}
+    ) as Record<string, unknown>;
+    const lrs = readLrs(saved.lrs);
     return {
       ...DEFAULT_PUBLISH,
-      ...saved,
       standard: readStandard(saved.standard),
       level: saved.level === 'detailed' ? 'detailed' : 'standard',
       newWindow: saved.newWindow === true,
+      sendToLrs: saved.sendToLrs === true,
+      ...(lrs ? { lrs } : {}),
     };
   }
 
@@ -423,7 +427,11 @@ export class CourseDoc {
   }
 
   /** Changes how the course is published: its standard, cmi5's level and window (ADR 0039). */
-  setPublishSettings(change: Partial<Pick<PublishSettings, 'standard' | 'level' | 'newWindow'>>) {
+  setPublishSettings(
+    change: Partial<
+      Pick<PublishSettings, 'standard' | 'level' | 'newWindow' | 'sendToLrs' | 'lrs'>
+    >,
+  ) {
     this.transact(() =>
       this.roots.settings.set('publish', { ...this.publishSettings(), ...change }),
     );

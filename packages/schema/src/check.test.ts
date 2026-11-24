@@ -337,6 +337,7 @@ describe('publish settings', () => {
       reporting: 'passedFailed',
       level: 'standard',
       newWindow: false,
+      sendToLrs: false,
     });
   });
 });

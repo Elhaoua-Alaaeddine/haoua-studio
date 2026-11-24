@@ -29,6 +29,7 @@ import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
 import type { Platform, ProfileLogoSource } from '../platform/platform';
+import { LrsFields } from '../publish/LrsFields';
 import { STANDARD_NAMES, standardFrom } from '../publish/standards';
 import { ExpiryField } from '../settings/ExpiryField';
 import { FONTS } from '../settings/fonts';
@@ -374,6 +375,8 @@ function ProfileForm({
           </span>
         </label>
       </fieldset>
+
+      <LrsFields value={profile.lrs} onChange={(lrs) => set({ lrs })} />
 
       <ExpiryField
         value={profile.expiresOn}

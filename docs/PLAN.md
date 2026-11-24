@@ -335,15 +335,15 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **Phase 4: cmi5 and xAPI.** Started 23 Nov 2026 at the user's request. Proposed in `docs/proposals/phase-4.md` and ADR 0039 (Proposed, decision 64), with a guide for our Moodle team (`docs/guides/moodle-cmi5.md`): stages 4A to 4E, about 25 days. Approved 23 Nov with the user's answers (ADR 0039 and decision 64 Decided; decision 65 supersedes 37; decision 27 has one exception), built in order:
 
-**4A. Tracking layer** (about 3): between the player and the adapters; SCORM's calls proved unchanged.
+**4A. Tracking layer** (about 3; done 23 Nov): between the player and the adapters; SCORM's calls proved unchanged.
 
-**4B. cmi5 publish and launch** (about 8): Publish choice and profile default; `cmi5.xml`; launch, token, launch data, language preference; resume in the State API; moveOn, mastery, Review and Browse; the window setting and Exit course; the queue and closing.
+**4B. cmi5 publish and launch** (about 8; done 24 Nov): Publish choice and profile default; `cmi5.xml`; launch, token, launch data, language preference; resume in the State API; moveOn, mastery, Review and Browse; the window setting and Exit course; the queue and closing.
 
-**4C. Statements and the two levels** (about 5): statements in both languages; slides seen and time; scenario choices; video; Standard and Detailed, with the list at Publish.
+**4C. Statements and the two levels** (about 5; done 24 Nov): statements in both languages; slides seen and time; scenario choices; video; Standard and Detailed, with the list at Publish.
 
-**4D. Test harness** (about 5): SQL LRS, CATAPULT and Moodle's cmi5 plugin in Docker; `pnpm verify` and the CI job for tags.
+**4D. Test harness** (about 5; done 24 Nov; ADL's suite found two real bugs, both fixed): SQL LRS, CATAPULT and Moodle's cmi5 plugin in Docker; `pnpm verify` and the CI job for tags.
 
-**4E. Detailed tracking to an LRS, for SCORM too** (about 4): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
+**4E. Detailed tracking to an LRS, for SCORM too** (about 4; done 24 Nov): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
 
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
@@ -665,3 +665,8 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **23 Nov 2026 (Phase 4 approved):**
   - The user's answers: our Moodle first (4.5 and 5.3 with the cmi5 Launch Link plugin, reported rather than patched if it fails on 5.3) plus CATAPULT; cmi5 as a third Publish choice (decision 65 supersedes 37); no plain xAPI; Standard by default with the default in the client profile, and neither level sends names, emails, typed text, or device or location details; a write-only key per client profile, no relay yet; unsent statements kept per learner and course; Exit course only in cmi5 courses with a return address (decision 27's one exception); activity IDs on the company's domain from internal IDs; the four test tools approved, pinned by digest.
   - Stages 4A to 4E are built in order, with `pnpm verify --fresh` at the end of each.
+- **24 Nov 2026 (Phase 4 built):**
+  - Stages 4A to 4E are built, each verified with `pnpm verify --fresh`. SCORM's calls are proved unchanged by snapshots taken before the tracking layer.
+  - cmi5 as a third Publish choice, with launch, resume, results, Review and Browse, Exit course, and statements queued and retried. Standard or Detailed reporting, with the lists shown at Publish. Scenario slides (schema 17). Detailed tracking to an LRS next to SCORM, with a write-only key per client profile.
+  - ADL's cmi5 Content Test Suite and Moodle 4.5 and 5.3 with ADL's cmi5 Launch Link plugin run in Docker, in `pnpm verify` and on version tags in CI (`docs/verification/cmi5.md`). The plugin worked unchanged on both versions. The suite found two real problems in the cmi5 adapter, both fixed with unit tests: an older resume document overwriting a newer one, and the token used after terminated.
+  - Phase 4's usability test is `docs/verification/phase-4-usability.md`. Its manual checks (our real Moodle, a client's LRS, the new Arabic) are in Before team rollout and `docs/verification/final-checks.md`.

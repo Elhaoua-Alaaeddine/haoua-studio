@@ -249,3 +249,46 @@ test('a cmi5 course says what it sends about learners; Detailed is a choice with
   const [request] = await published(page);
   expect(JSON.parse(request?.courseJson ?? '{}').tracking.level).toBe('detailed');
 });
+
+test('detailed tracking to an LRS with a SCORM package: its settings, then the tracking section (stage 4E)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await dialog(page).getByText('Advanced').click();
+  await dialog(page)
+    .getByRole('checkbox', { name: /Also send detailed tracking to an LRS/ })
+    .check();
+  // What it sends about learners, and the LRS this course has no profile for.
+  const sends = dialog(page).getByRole('region', { name: /Detailed tracking to the LRS sends/ });
+  await expect(sends).toContainText('Each slide they saw');
+  await expect(sends).toContainText('Names or email addresses');
+  const fields = dialog(page).getByRole('group', { name: 'LRS for detailed tracking' });
+  await fields.getByLabel('LRS address (xAPI)').fill('http://lrs.client.example/xapi/');
+  await fields.getByLabel('Write-only key').fill('write-only-key');
+  await fields.getByLabel('Its secret').fill('its-secret');
+  await fields.getByLabel(/LMS address/).fill('https://lms.client.example');
+  await fields.getByLabel('Write-only key').click();
+  await expect(fields.getByRole('alert')).toContainText('must start with https://');
+  await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
+  await fields.getByLabel('LRS address (xAPI)').fill('https://lrs.client.example/xapi/');
+  await fields.getByLabel('Write-only key').click();
+  await expect(fields.getByRole('alert')).toHaveCount(0);
+
+  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
+  await domain.getByLabel('Domain').fill('training.example.com');
+  await domain.getByRole('button', { name: 'Save' }).click();
+  await answerDialogs(page, `${PROJECTS}Phishing basics (SCORM 2004).zip`);
+  await dialog(page).getByRole('button', { name: 'Publish…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Published to' })).toBeVisible();
+  const [request] = await published(page);
+  expect(request?.standard).toBe('scorm2004');
+  const course = JSON.parse(request?.courseJson ?? '{}');
+  expect(course.tracking.lrs).toEqual({
+    endpoint: 'https://lrs.client.example/xapi/',
+    authorization: 'Basic d3JpdGUtb25seS1rZXk6aXRzLXNlY3JldA==',
+    homePage: 'https://lms.client.example',
+  });
+  expect(course.tracking.cmi5).toBeUndefined();
+  expect(request?.courseJson).not.toContain('its-secret');
+});

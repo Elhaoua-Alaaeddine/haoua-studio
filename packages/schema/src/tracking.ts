@@ -1,5 +1,5 @@
 import { type Course, type CourseTracking, reportedResultId } from '@haoua/course-format';
-import type { PublishSettings } from './defaults';
+import type { LrsSettings, PublishSettings } from './defaults';
 import type { Detail } from './details';
 
 /**
@@ -46,7 +46,85 @@ export function auIri(course: string): string {
 
 /** Whether a package with these settings needs the tracking domain. */
 export function needsTrackingDomain(settings: PublishSettings): boolean {
-  return settings.standard === 'cmi5';
+  return settings.standard === 'cmi5' || settings.sendToLrs;
+}
+
+/** An address the course may send to: HTTPS, or this computer for tests. */
+function sendable(url: string): boolean {
+  const text = url.trim();
+  return (
+    /^https:\/\/[^\s/?#]+\.[^\s/?#]+(?::\d+)?(?:[/?#]\S*)?$/i.test(text) ||
+    /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?:[/?#]\S*)?$/i.test(text)
+  );
+}
+
+/** An LMS's address, which learners are accounts on: any http or https address. */
+function address(url: string): boolean {
+  return /^https?:\/\/[^\s/?#]+/i.test(url.trim());
+}
+
+/** What is missing or wrong in LRS settings, by field; empty when they can be used. */
+export function lrsProblems(lrs: LrsSettings | undefined): Array<keyof LrsSettings> {
+  if (!lrs) return ['endpoint', 'key', 'secret', 'homePage'];
+  const problems: Array<keyof LrsSettings> = [];
+  if (!sendable(lrs.endpoint)) problems.push('endpoint');
+  if (!lrs.key.trim()) problems.push('key');
+  if (!lrs.secret.trim()) problems.push('secret');
+  if (!address(lrs.homePage)) problems.push('homePage');
+  return problems;
+}
+
+const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** UTF-8 bytes of a text. */
+function utf8(text: string): number[] {
+  const bytes: number[] = [];
+  for (const char of text) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code < 0x80) bytes.push(code);
+    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
+    else if (code < 0x10000) {
+      bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+    } else {
+      bytes.push(
+        0xf0 | (code >> 18),
+        0x80 | ((code >> 12) & 63),
+        0x80 | ((code >> 6) & 63),
+        0x80 | (code & 63),
+      );
+    }
+  }
+  return bytes;
+}
+
+/** Base64 of bytes, as Basic authentication writes them. */
+function base64(bytes: number[]): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const [a = 0, b = 0, c = 0] = [bytes[i], bytes[i + 1], bytes[i + 2]];
+    const n = (a << 16) | (b << 8) | c;
+    out += BASE64.charAt((n >> 18) & 63) + BASE64.charAt((n >> 12) & 63);
+    out += i + 1 < bytes.length ? BASE64.charAt((n >> 6) & 63) : '=';
+    out += i + 2 < bytes.length ? BASE64.charAt(n & 63) : '=';
+  }
+  return out;
+}
+
+/** The Authorization header for a key and its secret (UTF-8, as Basic authentication asks). */
+export function lrsAuthorization(key: string, secret: string): string {
+  return `Basic ${base64(utf8(`${key.trim()}:${secret.trim()}`))}`;
+}
+
+/**
+ * The LRS a course sends detailed tracking to (stage 4E): its client profile's, so a leaked key
+ * affects only that client, or the course's own when it has no profile with one.
+ */
+export function courseLrs(
+  settings: PublishSettings,
+  profileLrs: LrsSettings | undefined,
+): LrsSettings | undefined {
+  if (!settings.sendToLrs) return undefined;
+  return profileLrs ?? settings.lrs;
 }
 
 /**
@@ -58,11 +136,21 @@ export function courseTracking(
   course: Course,
   settings: PublishSettings,
   domain: string,
+  lrs?: LrsSettings,
 ): CourseTracking {
   const reports = reportedResultId(course) !== null;
   return {
     courseIri: courseIri(domain, course.id),
     level: settings.level,
+    ...(lrs && lrsProblems(lrs).length === 0
+      ? {
+          lrs: {
+            endpoint: lrs.endpoint.trim(),
+            authorization: lrsAuthorization(lrs.key, lrs.secret),
+            homePage: lrs.homePage.trim().replace(/\/+$/, ''),
+          },
+        }
+      : {}),
     ...(settings.standard === 'cmi5'
       ? {
           cmi5: {
