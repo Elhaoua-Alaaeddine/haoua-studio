@@ -1,0 +1,147 @@
+# The cmi5 test harness (stage 4D, ADR 0039; docs/verification/cmi5.md). Test-only tools, never
+# shipped, approved by the user on 23 Nov 2026, every image pinned by digest:
+# - SQL LRS (Yet Analytics, Apache-2.0): the LRS.
+# - ADL's CATAPULT (Apache-2.0): the cmi5 player Moodle's plugin uses, and the Content Test Suite
+#   that checks our packages. Built from a pinned commit of ADL's repository with our own short
+#   Dockerfiles below, so the base images are pinned by digest. ADL's files are used as they are,
+#   at release v1.0.8 (commit 806c0baa, 20 Jan 2026). npm installs as ADL's own Dockerfiles do:
+#   the player from its lockfile, which npm install follows except for the tar update that
+#   release made in package.json alone; the test suite from package.json, as ADL deletes its
+#   lockfile (it doesn't match the code). So those two installs are not fully locked.
+# - MySQL 8 (GPL-2.0, a server in a test container only): CATAPULT's database.
+#
+# Used on its own for the Content Test Suite (project haoua-cmi5, scripts/cmi5/cmi5.mjs), and
+# with the Moodle harness, whose web server reaches the player and the LRS by these names.
+# Browsers reach only the player (it proxies the LRS for courses) and the test suite, on
+# localhost; tests read the LRS on localhost too.
+
+services:
+  lrs:
+    image: yetanalytics/lrsql@sha256:bf5661ab216d07175f6e429951bf53c79f6070d54812285ea4c208f991cf0a04 # v0.9.11
+    environment:
+      LRSQL_ADMIN_USER_DEFAULT: haoua
+      LRSQL_ADMIN_PASS_DEFAULT: haoua-test-only
+      LRSQL_API_KEY_DEFAULT: haoua-key
+      LRSQL_API_SECRET_DEFAULT: haoua-secret
+      LRSQL_DB_NAME: ":memory:"
+      LRSQL_ALLOW_ALL_ORIGINS: "true"
+    ports:
+      - "127.0.0.1:${HAOUA_LRS_PORT:-63380}:8080"
+
+  catapult-db:
+    image: mysql@sha256:3d7ae561cf6095f6aca8eb7830e1d14734227b1fb4748092f2be2cfbccf7d614 # 8.0.31
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - "${HAOUA_CMI5_SCRIPTS}/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro"
+    command:
+      - mysqld
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # CATAPULT's MySQL client doesn't speak MySQL 8's newer default authentication.
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-ucatapult", "-pquartz"]
+      interval: 3s
+      retries: 40
+
+  catapult-player:
+    build:
+      context: "https://github.com/adlnet/CATAPULT.git#806c0baaa0fa99c9cb4f398ad7eb21fc5461c6e4:player"
+      dockerfile_inline: |
+        FROM node@sha256:f9ab18e354e6855ae56ef2b290dd225c1e51a564f87584b9bd21dd651838830e
+        ENV NODE_ENV=production
+        WORKDIR /usr/src/app
+        COPY service /usr/src/app
+        COPY migrations /usr/src/app/migrations
+        RUN mkdir -p var/content && npm install --omit=dev --no-audit --no-fund && chown -R node:node /usr/src/app
+        USER node
+        EXPOSE 3398
+        CMD ["sh", "-c", "node node_modules/.bin/knex migrate:latest && node index.js"]
+    depends_on:
+      catapult-db:
+        condition: service_healthy
+      lrs:
+        condition: service_started
+    environment:
+      HOSTNAME: localhost
+      DB_HOST: catapult-db
+      DB_NAME: catapult_player
+      DB_USERNAME: catapult
+      DB_PASSWORD: quartz
+      # What the browser sees: the player on localhost, or behind scripts/cmi5/proxy.mjs under
+      # /cmi5/player with the test suite (cmi5.mjs sets these for the suite).
+      PLAYER_API_ROOT: "${HAOUA_PLAYER_ROOT:-}"
+      CONTENT_URL: "${HAOUA_PLAYER_PUBLIC:-http://localhost:63398}/content"
+      PLAYER_STANDALONE_LAUNCH_URL_BASE: "${HAOUA_PLAYER_PUBLIC:-http://localhost:63398}"
+      API_KEY: haoua-player-key
+      API_SECRET: haoua-player-secret
+      TOKEN_SECRET: haoua-player-token-secret-for-tests-only
+      LRS_ENDPOINT: "http://lrs:8080/xapi/"
+      LRS_USERNAME: haoua-key
+      LRS_PASSWORD: haoua-secret
+      LRS_XAPI_VERSION: "1.0.3"
+    ports:
+      - "127.0.0.1:${HAOUA_PLAYER_PORT:-63398}:3398"
+
+  # The player and the suite on one address, as ADL's own setup has them behind a web server:
+  # a course served by the player then reports to the suite on the same origin. Our own
+  # scripts/cmi5/proxy.mjs in the node image CATAPULT is built on. Its name, cmi5.localhost,
+  # reaches it from the other containers (a network alias) and from Chromium, which sends every
+  # *.localhost name to this computer.
+  cmi5-proxy:
+    profiles: ["cts"]
+    image: node@sha256:f9ab18e354e6855ae56ef2b290dd225c1e51a564f87584b9bd21dd651838830e
+    volumes:
+      - "${HAOUA_CMI5_SCRIPTS}/proxy.mjs:/proxy/proxy.mjs:ro"
+    command: ["node", "/proxy/proxy.mjs", "63390"]
+    environment:
+      HAOUA_PROXY_PLAYER: "catapult-player:3398"
+      HAOUA_PROXY_SUITE: "catapult-cts:3399"
+      HAOUA_PROXY_LISTEN: "0.0.0.0"
+    networks:
+      default:
+        aliases: ["cmi5.localhost"]
+    ports:
+      - "127.0.0.1:63390:63390"
+
+  catapult-cts:
+    profiles: ["cts"]
+    build:
+      context: "https://github.com/adlnet/CATAPULT.git#806c0baaa0fa99c9cb4f398ad7eb21fc5461c6e4:cts"
+      dockerfile_inline: |
+        FROM node@sha256:fb6cb918cc72869bd625940f42a7d8ae035c4e786d08187b94e8b91c6a534dfd AS client
+        WORKDIR /usr/src/app
+        COPY client /usr/src/app
+        RUN npm ci && npm run build
+        FROM node@sha256:fb6cb918cc72869bd625940f42a7d8ae035c4e786d08187b94e8b91c6a534dfd
+        ENV NODE_ENV=production
+        WORKDIR /usr/src/app
+        COPY service /usr/src/app
+        COPY migrations /usr/src/app/migrations
+        COPY --from=client /usr/src/app/dist /usr/src/app/client
+        RUN rm package-lock.json && npm install --only=production --no-audit --no-fund && chown -R node:node /usr/src/app
+        USER node
+        EXPOSE 3399
+        CMD ["sh", "-c", "node node_modules/.bin/knex migrate:latest && node index.js"]
+    depends_on:
+      catapult-db:
+        condition: service_healthy
+      catapult-player:
+        condition: service_started
+    environment:
+      HOSTNAME: localhost
+      DB_HOST: catapult-db
+      DB_NAME: catapult_cts
+      DB_USERNAME: catapult
+      DB_PASSWORD: quartz
+      PLAYER_BASE_URL: "http://catapult-player:3398${HAOUA_PLAYER_ROOT:-}"
+      PLAYER_KEY: haoua-player-key
+      PLAYER_SECRET: haoua-player-secret
+      LRS_ENDPOINT: "http://lrs:8080/xapi/"
+      LRS_USERNAME: haoua-key
+      LRS_PASSWORD: haoua-secret
+      LRS_XAPI_VERSION: "1.0.3"
+      CTS_SESSION_COOKIE_PASSWORD: haoua-cts-cookie-password-for-tests-only
+    ports:
+      - "127.0.0.1:${HAOUA_CTS_PORT:-63399}:3399"
