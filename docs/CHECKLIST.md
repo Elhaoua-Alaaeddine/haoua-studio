@@ -293,6 +293,14 @@ The full .story importer is dropped (user, 3 Nov): courses are rebuilt from thei
 - [x] 4D: Docker harness with the SQL LRS, CATAPULT's Content Test Suite and player, and Moodle 4.5 and 5.3 with the cmi5 Launch Link plugin, images pinned by digest; in `pnpm verify` and the CI job for tags (24 Nov: ADL's Content Test Suite passes four learners with no cmi5 rule broken; Moodle 4.5 and 5.3 with the plugin, ADL's player and the SQL LRS, unchanged plugin; the suite found two real bugs in the cmi5 adapter, both fixed with unit tests; `pnpm verify --fresh` passed every step; `docs/verification/cmi5.md`)
 - [x] 4E: "Also send detailed tracking to an LRS" for SCORM and cmi5 packages: a write-only key per client profile, the LMS's learner ID, the LRS never affecting the course or SCORM, unsent statements kept per learner and course (at most 500, 30 days) (24 Nov: tested in units, in Publish, and in three browsers in the SCORM test LMS with a fake client LRS: statements as the LMS learner ID, SCORM's result unchanged, statements kept while the LRS was down and sent on the next visit; a failing LRS can't change SCORM's calls; `pnpm verify --fresh` passed every step)
 
+Follow-ups after Phase 4 (user, 24 Nov):
+
+- [ ] Learner identity: what ADL's Moodle plugin and Moodle's SCORM player send, said exactly in Publish, the user guide and the Moodle team guide; pseudonyms instead of learner IDs for the LRS, per client profile
+- [x] A held fail reaches the LMS before terminated when the learner closes the window or tab (24 Nov: the page going away is told to the adapter on pagehide, and everything starts at once in keepalive requests; tested in units and in three browsers with a real local LMS server, the tab closed in Chromium and left for another page in Firefox and WebKit, whose Playwright builds send nothing from a closed tab; the old code failed both)
+- [ ] The LRS option also sends completion, pass or fail and score, marked as copies
+- [x] CATAPULT's images fully reproducible: our own lockfiles, made once, committed, installed with npm ci (24 Nov: `node scripts/cmi5/cmi5.mjs lock` made them in the same node images; both images built without cache from them, and ADL's suite passed all four runs)
+- [ ] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code
+
 ## Backlog (decided later)
 
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)

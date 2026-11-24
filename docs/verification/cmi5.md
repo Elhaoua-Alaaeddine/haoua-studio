@@ -40,7 +40,11 @@ Test-only, never shipped, approved by the user on 23 Nov 2026. Images are pinned
 | ADL's cmi5 Launch Link Moodle plugin | commit 9c7d90da (18 Mar 2026) | Apache-2.0 LICENSE file; GPL-3.0-or-later file headers |
 
 Notes:
-- **How CATAPULT is built.** Our own short Dockerfiles, with base images pinned by digest, build ADL's files unchanged. npm installs as ADL's own Dockerfiles do. The player installs from its lockfile, except for a `tar` update that v1.0.8 made in `package.json` alone. The suite's service installs from `package.json`, because ADL deletes its lockfile, which doesn't match the code. So those two installs are not fully locked.
+- **How CATAPULT is built.** Our own short Dockerfiles, with base images pinned by digest, build ADL's files unchanged. Every npm install is `npm ci` from a lockfile, so the test images are fully reproducible:
+  - the suite's web client from ADL's own lockfile;
+  - the player and the suite's service from lockfiles of ours in `scripts/cmi5/catapult`. ADL's player lockfile is behind its `package.json` (a `tar` update in v1.0.8), and ADL deletes the suite's service lockfile, which doesn't match the code.
+
+  `node scripts/cmi5/cmi5.mjs lock` made them once (24 Nov 2026), with npm in the same node images, starting from ADL's player lockfile so everything it pinned stays as it was. Run it again only to move to another CATAPULT commit.
 - **One address for the player and the suite.** ADL's setup puts both behind a web server. Ours is `scripts/cmi5/proxy.mjs`, which uses only Node's built-in modules and runs in the node image CATAPULT is built on. Its name, `cmi5.localhost`, reaches it from the other containers and from Chromium, which sends every `*.localhost` name to this computer.
 - **Two quirks of the plugin, worked around in our setup, not in the plugin:**
   - It keeps its settings in a global for the rest of a PHP request, so our one-request setup clears that global after saving the token.

@@ -4,10 +4,11 @@
 # - ADL's CATAPULT (Apache-2.0): the cmi5 player Moodle's plugin uses, and the Content Test Suite
 #   that checks our packages. Built from a pinned commit of ADL's repository with our own short
 #   Dockerfiles below, so the base images are pinned by digest. ADL's files are used as they are,
-#   at release v1.0.8 (commit 806c0baa, 20 Jan 2026). npm installs as ADL's own Dockerfiles do:
-#   the player from its lockfile, which npm install follows except for the tar update that
-#   release made in package.json alone; the test suite from package.json, as ADL deletes its
-#   lockfile (it doesn't match the code). So those two installs are not fully locked.
+#   at release v1.0.8 (commit 806c0baa, 20 Jan 2026). Every npm install is npm ci from a
+#   lockfile: the suite's client from ADL's; the player and the suite's service from our own in
+#   scripts/cmi5/catapult, made once by `node scripts/cmi5/cmi5.mjs lock` in the same node images
+#   (ADL's player lockfile is behind its package.json, and ADL deletes the suite's, which doesn't
+#   match the code). So the test images are fully reproducible.
 # - MySQL 8 (GPL-2.0, a server in a test container only): CATAPULT's database.
 #
 # Used on its own for the Content Test Suite (project haoua-cmi5, scripts/cmi5/cmi5.mjs), and
@@ -48,13 +49,16 @@ services:
   catapult-player:
     build:
       context: "https://github.com/adlnet/CATAPULT.git#806c0baaa0fa99c9cb4f398ad7eb21fc5461c6e4:player"
+      additional_contexts:
+        locks: "${HAOUA_CMI5_SCRIPTS}/catapult"
       dockerfile_inline: |
         FROM node@sha256:f9ab18e354e6855ae56ef2b290dd225c1e51a564f87584b9bd21dd651838830e
         ENV NODE_ENV=production
         WORKDIR /usr/src/app
         COPY service /usr/src/app
+        COPY --from=locks player/package-lock.json /usr/src/app/package-lock.json
         COPY migrations /usr/src/app/migrations
-        RUN mkdir -p var/content && npm install --omit=dev --no-audit --no-fund && chown -R node:node /usr/src/app
+        RUN mkdir -p var/content && npm ci --omit=dev --no-audit --no-fund && chown -R node:node /usr/src/app
         USER node
         EXPOSE 3398
         CMD ["sh", "-c", "node node_modules/.bin/knex migrate:latest && node index.js"]
@@ -109,6 +113,8 @@ services:
     profiles: ["cts"]
     build:
       context: "https://github.com/adlnet/CATAPULT.git#806c0baaa0fa99c9cb4f398ad7eb21fc5461c6e4:cts"
+      additional_contexts:
+        locks: "${HAOUA_CMI5_SCRIPTS}/catapult"
       dockerfile_inline: |
         FROM node@sha256:fb6cb918cc72869bd625940f42a7d8ae035c4e786d08187b94e8b91c6a534dfd AS client
         WORKDIR /usr/src/app
@@ -118,9 +124,10 @@ services:
         ENV NODE_ENV=production
         WORKDIR /usr/src/app
         COPY service /usr/src/app
+        COPY --from=locks cts/package-lock.json /usr/src/app/package-lock.json
         COPY migrations /usr/src/app/migrations
         COPY --from=client /usr/src/app/dist /usr/src/app/client
-        RUN rm package-lock.json && npm install --only=production --no-audit --no-fund && chown -R node:node /usr/src/app
+        RUN npm ci --only=production --no-audit --no-fund && chown -R node:node /usr/src/app
         USER node
         EXPOSE 3399
         CMD ["sh", "-c", "node node_modules/.bin/knex migrate:latest && node index.js"]

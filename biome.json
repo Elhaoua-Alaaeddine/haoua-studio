@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!crates/mcp/src/outline-names.json"]
+    "includes": ["**", "!crates/mcp/src/outline-names.json", "!scripts/cmi5/catapult"]
   },
   "formatter": {
     "indentStyle": "space",
