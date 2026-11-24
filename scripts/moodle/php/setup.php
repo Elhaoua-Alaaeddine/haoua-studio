@@ -15,7 +15,7 @@ require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/lib.php');
 require_once($CFG->dirroot . '/mod/scorm/locallib.php');
 
-[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '', 'extra' => '']);
+[$options] = cli_get_params(['package' => '', 'package12' => '', 'storyline' => '', 'extra' => '', 'cmi5' => '']);
 // More builds of the sample, comma-separated, one activity each named after the file: expired
 // (ADR 0025) and the quiz build with multiple response and a graded slide (stage V, ADR 0026).
 $extra = array_filter(explode(',', $options['extra']));
@@ -63,6 +63,8 @@ $learners = [
     'quiz04' => 'en', 'quiz12' => 'en',
     // The video build (stage Y), in each standard.
     'video04' => 'en', 'video12' => 'ar',
+    // The cmi5 build (stage 4D), with ADL's cmi5 Launch Link plugin.
+    'cmi5en' => 'en', 'cmi5ar' => 'ar',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);
@@ -211,3 +213,83 @@ foreach (['qtext', 'resp', 'right', 'result'] as $column) {
 set_user_preference('drawer-open-index', 0, get_admin());
 
 echo json_encode(['course' => (int) $course->id]) . "\n";
+
+// cmi5 (stage 4D, ADR 0039): ADL's cmi5 Launch Link plugin, configured to ADL's cmi5 player and
+// the SQL LRS next to Moodle (scripts/cmi5/compose.cmi5.yml), and an activity made again from the
+// package each run. Test-only keys. As the plugin's own setup pages do: a tenant in the player,
+// then its token.
+if ($options['cmi5'] !== '') {
+    if (!is_readable($options['cmi5'])) {
+        cli_error("The package {$options['cmi5']} can't be read.");
+    }
+    if (!core_component::get_component_directory('mod_cmi5launch')) {
+        cli_error('The cmi5 Launch Link plugin is not installed.');
+    }
+    $config = [
+        'cmi5launchplayerurl' => 'http://catapult-player:3398',
+        'cmi5launchbasicname' => 'haoua-player-key',
+        'cmi5launchbasepass' => 'haoua-player-secret',
+        'cmi5launchlrsendpoint' => 'http://lrs:8080/xapi/',
+        'cmi5launchlrsauthentication' => 1,
+        'cmi5launchlrslogin' => 'haoua-key',
+        'cmi5launchlrspass' => 'haoua-secret',
+        // Learners are accounts on this site, not on the plugin's default https://moodle.com.
+        'cmi5launchcustomacchp' => $CFG->wwwroot,
+    ];
+    foreach ($config as $name => $value) {
+        set_config($name, $value, 'cmi5launch');
+    }
+    $connectors = new \mod_cmi5launch\local\cmi5_connectors();
+    if (!get_config('cmi5launch', 'cmi5launchtenantid')) {
+        $tenant = json_decode(call_user_func($connectors->cmi5launch_get_create_tenant(), 'haoua'), true);
+        if (empty($tenant['id'])) {
+            cli_error('The cmi5 player did not make a tenant.');
+        }
+        set_config('cmi5launchtenantname', $tenant['code'], 'cmi5launch');
+        set_config('cmi5launchtenantid', $tenant['id'], 'cmi5launch');
+        echo "Made the cmi5 player's tenant.\n";
+    }
+    $token = call_user_func(
+        $connectors->cmi5launch_get_retrieve_token(),
+        get_config('cmi5launch', 'cmi5launchtenantname'),
+        get_config('cmi5launch', 'cmi5launchtenantid')
+    );
+    if (!$token) {
+        cli_error('The cmi5 player did not give a token.');
+    }
+    set_config('cmi5launchtenanttoken', $token, 'cmi5launch');
+    // The plugin keeps its settings in a global for the rest of a request. Its own setup pages
+    // are separate requests; here it is one, so the settings it read before the token are
+    // dropped, and read again with it.
+    global $cmi5launchsettings;
+    $cmi5launchsettings = null;
+
+    // Every cmi5 activity in the course goes, so each run starts with no registrations.
+    $module = $DB->get_field('modules', 'id', ['name' => 'cmi5launch'], MUST_EXIST);
+    foreach ($DB->get_records('course_modules', ['course' => $course->id, 'module' => $module]) as $old) {
+        course_delete_module($old->id);
+    }
+    $draft = file_get_unused_draft_itemid();
+    get_file_storage()->create_file_from_pathname([
+        'component' => 'user',
+        'filearea' => 'draft',
+        'contextid' => context_user::instance($USER->id)->id,
+        'itemid' => $draft,
+        'filepath' => '/',
+        'filename' => basename($options['cmi5']),
+    ], $options['cmi5']);
+    require_once($CFG->dirroot . '/course/modlib.php');
+    $info = create_module((object) [
+        'modulename' => 'cmi5launch',
+        'course' => $course->id,
+        'section' => 0,
+        'visible' => 1,
+        'cmidnumber' => 'haoua-cmi5',
+        'name' => 'Haoua sample (cmi5)',
+        'introeditor' => ['text' => '', 'format' => FORMAT_HTML, 'itemid' => 0],
+        'packagefile' => $draft,
+        'overridedefaults' => 0,
+        'cmi5multipleregs' => 0,
+    ]);
+    echo "Made the cmi5 activity (course module {$info->coursemodule}).\n";
+}

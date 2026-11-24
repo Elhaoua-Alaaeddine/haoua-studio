@@ -1,6 +1,6 @@
 # cmi5 courses on our Moodle: what to install
 
-For our Moodle team. Draft, 23 Nov 2026: it becomes final once the Phase 4 proposal is approved.
+For our Moodle team. 24 Nov 2026: Phase 4 is approved and being built; the plugin was tested with our courses on Moodle 4.5 and 5.3.
 
 Haoua Studio will be able to publish courses as **cmi5** as well as SCORM. SCORM courses keep working exactly as now, and nothing below is needed for them. cmi5 sends richer tracking (quiz answers, slides seen, video progress), but Moodle can't play it on its own.
 
@@ -8,7 +8,7 @@ Haoua Studio will be able to publish courses as **cmi5** as well as SCORM. SCORM
 
 | Part | What it does | Notes |
 | --- | --- | --- |
-| **The cmi5 Launch Link plugin** (`mod_cmi5launch`, from ADL) | Adds a "cmi5" activity: upload a package, assign it, see who completed it | Needs Moodle 4.3 or later. We will test it on 4.5 and 5.3 before you install it. |
+| **The cmi5 Launch Link plugin** (`mod_cmi5launch`, from ADL) | Adds a "cmi5" activity: upload a package, assign it, see who completed it | Needs Moodle 4.3 or later. Our tests passed with it on 4.5 and 5.3 (24 Nov 2026), at commit 9c7d90da. |
 | **A cmi5 player** | A small web service the plugin uses to launch courses and hand them their one-time credentials | ADL's CATAPULT player (Node.js with a MySQL database), or part of a paid service |
 | **A learning record store (LRS)** | Stores what courses report ("xAPI statements"). The plugin reads progress from it. | Must be on HTTPS and accept requests from the address courses are served from (CORS) |
 
@@ -42,6 +42,12 @@ What that means for us:
   The full list is in the course's Publish dialog.
 - **The player's database:** each launch (who, which course, when) and the one-time credentials.
 - **Moodle:** completion and grades, as for SCORM.
+
+## When you install it
+
+- In the plugin's settings, set **custom account homepage** to our Moodle's address. Otherwise learners are recorded as accounts on `https://moodle.com`, the plugin's default.
+- Make the player's tenant and token with the plugin's own setup pages, in that order.
+- Our tests use ADL's player at release v1.0.8.
 
 ## What to decide
 

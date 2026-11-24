@@ -29,7 +29,8 @@ One command runs everything CI runs that can run on this PC, and the checks CI c
 | Rust | `cargo fmt --check`, clippy with warnings as errors, Haoua's FFmpeg fetched and checked, `cargo test --workspace` with the FFmpeg tests required, crate licences |
 | Playwright, all browsers | Chromium, Firefox, WebKit, Chrome and Edge, then the player bundle's boundary check |
 | Real app | `pnpm test:app` (not in CI) |
-| Moodle 4.5 and 5.3 | `pnpm test:moodle all` (in CI only for version tags, weekly and on demand) |
+| cmi5 conformance | ADL's cmi5 Content Test Suite against our package in Docker (`node scripts/cmi5/cmi5.mjs test`, `docs/verification/cmi5.md`) |
+| Moodle 4.5 and 5.3 | `pnpm test:moodle all`: SCORM, and cmi5 with ADL's plugin, player and an LRS (in CI only for version tags, weekly and on demand) |
 
 - `pnpm verify` runs it in this checkout, as it is.
 - `pnpm verify --fresh` clones this repository's HEAD into `%TEMP%\haoua-verify\repo` and runs it there, so a file missing from git fails. Uncommitted changes aren't in the clone. The Rust build folder (`%TEMP%\haoua-verify\target`) is kept between runs, so later runs don't build every dependency again.
@@ -61,7 +62,7 @@ GitHub rounds each job up to whole minutes, and a Windows minute counts as two L
 | --- | --- | --- |
 | A push that changes code | Linux 1 to 2, Windows Rust 3 to 4 (×2 = 6 to 8), Windows Playwright in all browsers 16 (×2 = 32): **about 40** | Linux 3 (what changed, lint to licences), Windows Rust and Chromium about 14 (×2 = 28): **about 31** |
 | A push that changes only documentation | The same as code: **about 40** | Linux only: **about 3** |
-| A version tag, the weekly run or one started by hand | (the same as any push) | Linux 3, Windows Rust and all browsers about 20 (×2 = 40), Moodle on Linux about 20: **about 63** |
+| A version tag, the weekly run or one started by hand | (the same as any push) | Linux 3, Windows Rust and all browsers about 20 (×2 = 40), Moodle on Linux about 25 with cmi5, cmi5 conformance on Linux about 10: **about 78** |
 | Pushes that a newer push overtakes | Cancelled already | Cancelled |
 
-For a month of 60 pushes, a third of them documentation only, plus four weekly runs and one tag: about 2,400 minutes before, and about 1,600 after.
+For a month of 60 pushes, a third of them documentation only, plus four weekly runs and one tag: about 2,400 minutes before, and about 1,700 after.

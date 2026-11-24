@@ -12,14 +12,15 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
 3. Sets it up with `scripts/moodle/php/setup.php`:
    - the Arabic language pack;
    - a course;
-   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, `ar1` with Arabic as profile language, `exprog`, `exppass` and `expnew` for the expired course, and `quiz04` and `quiz12` for the quiz build;
+   - learners: `en1`–`en5`, `relno`, `relnew`, `en12`, `ar12`, `rel12` and `story` in English, `ar1` with Arabic as profile language, `exprog`, `exppass` and `expnew` for the expired course, `quiz04` and `quiz12` for the quiz build, and `cmi5en` and `cmi5ar` (Arabic profile) for cmi5;
    - SCORM activities, all with "Display course structure in player: Hidden", "Show navigation: No" and the current window:
      - the 2004 package with "Force new attempt: No";
      - the 2004 package with "When previous attempt completed, passed or failed";
      - the 1.2 package with "Force new attempt: No";
      - a Storyline export, only if one is at `private/storyline-comparison.zip` (see below);
      - each expired build, with records already in place for `exprog` (part-way through) and `exppass` (passed with 100); `expnew` has none;
-     - each quiz build.
+     - each quiz build;
+     - the sample as cmi5, with ADL's cmi5 Launch Link plugin, configured to ADL's cmi5 player and the SQL LRS, which start next to Moodle (stage 4D, `docs/verification/cmi5.md`).
 
    The activities are made again on every run, so each run starts with no attempts. That is how the current package is uploaded.
 4. Runs `e2e/moodle/` in Chromium:
@@ -27,6 +28,7 @@ It doesn't have our customisations, so "Package passes our LMS" stays unticked u
    - `scorm12.spec.ts`: English, Arabic with Try again, and relaunch after a pass followed by a worse retake, with the 1.2 package;
    - `expiry.spec.ts`: the three learners open each expired build; their records stay as they were apart from Moodle's own launch time, and Moodle shows no message;
    - `quiz.spec.ts`: the quiz build played through in each standard; Moodle stores the multiple response answer as `Q03_A[,]Q03_B[,]Q03_D` (2004) and `a,b,d` (1.2), and the graded slide's as `Q02_1` and `a`, with the same right patterns;
+   - `cmi5.spec.ts`: the cmi5 build through the plugin and ADL's player: a learner passes and the LRS has initialized, answered, completed, passed and terminated, and the plugin shows the AU satisfied with a grade of 100; in Arabic, the answer is reported with the language "ar";
    - `video.spec.ts`: the video build (the generated clip on slide 2, captioned in both languages, moving on when it finishes) in each standard: it plays inside Moodle's frame, its captions show in English and in Arabic, the course moves on by itself, and passes and reports as usual;
    - `zoom.spec.ts`: the browser zoomed to 200% while the course plays in Moodle's frame; the slide is twice the size on screen and scrolls, and fits again at 100% (as the admin, last, so no learner's records change).
 

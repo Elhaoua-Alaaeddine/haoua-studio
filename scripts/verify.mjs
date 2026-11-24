@@ -8,7 +8,8 @@
 //
 // The steps: lint, typecheck and unit tests; Rust formatting, clippy, tests with Haoua's FFmpeg
 // and crate licences; Playwright in Chromium, Firefox, WebKit, Chrome and Edge, and the player
-// bundle's boundary; the real desktop app (`pnpm test:app`); Moodle 4.5 and 5.3. Every step runs
+// bundle's boundary; the real desktop app (`pnpm test:app`); ADL's cmi5 Content Test Suite;
+// Moodle 4.5 and 5.3, SCORM and cmi5. Every step runs
 // even when an earlier one fails, so one run shows everything that needs fixing.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
@@ -48,6 +49,10 @@ const PORTS = {
   9223: "the app's WebView2",
   8045: 'Moodle 4.5',
   8053: 'Moodle 5.3',
+  63380: 'the cmi5 LRS',
+  63390: "the cmi5 test suite's address",
+  63398: 'the cmi5 player',
+  63399: 'the cmi5 test suite',
 };
 
 const free = (port) =>
@@ -122,6 +127,9 @@ const STEPS = [
     ],
   ],
   ['Real app', [['pnpm', ['test:app']]]],
+  // ADL's cmi5 Content Test Suite against our packages (stage 4D).
+  ['cmi5 conformance', [['node', ['scripts/cmi5/cmi5.mjs', 'test']]]],
+  // SCORM and, with ADL's cmi5 plugin, player and an LRS, cmi5 (stage 4D).
   ['Moodle 4.5 and 5.3', [['node', ['scripts/moodle/moodle.mjs', 'test', 'all']]]],
 ];
 

@@ -28,6 +28,18 @@ const EXTRA = ['expired', 'quiz', 'video'].flatMap((build) =>
   ['2004', '12'].map((standard) => join(ROOT, 'out', `${build}-${standard}.zip`)),
 );
 const SAMPLE_COURSE = 'packages/schema/src/__golden__/sample-course.json';
+/**
+ * cmi5 (stage 4D, ADR 0039): ADL's cmi5 Launch Link plugin at a fixed commit (18 Mar 2026),
+ * with ADL's cmi5 player and the SQL LRS from scripts/cmi5 next to Moodle. Test-only, approved by
+ * the user on 23 Nov 2026; if the plugin doesn't work on a version, we report it, we don't patch.
+ */
+const CMI5 = join(ROOT, 'scripts', 'cmi5');
+const CMI5_PLUGIN = 'https://github.com/adlnet/Moodle-mod_cmi5launch.git';
+const CMI5_PLUGIN_COMMIT = '9c7d90da44035839a239380fcc2e0c7aa6910a85';
+const PACKAGE_CMI5 = join(ROOT, 'out', 'sample-cmi5.zip');
+/** The player as browsers reach it, and the LRS as tests read it. */
+export const CMI5_PLAYER = 'http://localhost:63398';
+export const CMI5_LRS = 'http://127.0.0.1:63380/xapi/';
 /** A Storyline export to compare, if the user put one there (never committed). */
 const STORYLINE = join(ROOT, 'private', 'storyline-comparison.zip');
 
@@ -53,6 +65,8 @@ function compose(v, args, options = {}) {
   const files = ['base.yml', 'db.pgsql.yml', 'webserver.port.yml'].map((f) => join(DOCKER, f));
   files.push(join(SCRIPTS, 'compose.haoua.yml'));
   if (v.public) files.push(join(SCRIPTS, 'compose.public.yml'));
+  // The cmi5 player, its database and the LRS, on the same network as Moodle (stage 4D).
+  files.push(join(CMI5, 'compose.cmi5.yml'));
   const env = {
     ...process.env,
     COMPOSE_PROJECT_NAME: v.project,
@@ -69,6 +83,9 @@ function compose(v, args, options = {}) {
     HAOUA_MOODLE_SCRIPTS_ROOT: SCRIPTS,
     HAOUA_MOODLE_PACKAGE_DIR: join(ROOT, 'out'),
     HAOUA_MOODLE_PRIVATE_DIR: join(ROOT, 'private'),
+    HAOUA_CMI5_SCRIPTS: CMI5,
+    HAOUA_PLAYER_ROOT: '',
+    HAOUA_PLAYER_PUBLIC: CMI5_PLAYER,
   };
   const fileArgs = files.flatMap((file) => ['-f', file]);
   // Output goes to the terminal unless the caller wants it (pipe) or not at all (quiet). Docker's
@@ -200,7 +217,8 @@ function up(name) {
   compose(v, ['create', 'webserver']);
   cloneCode(v);
   writeConfig(v);
-  compose(v, ['up', '-d', 'webserver']);
+  installCmi5Plugin(v);
+  compose(v, ['up', '-d', 'webserver', 'catapult-player']);
   waitForDatabase(v);
   if (!installed(v)) {
     php(v, [
@@ -213,13 +231,19 @@ function up(name) {
       '--adminemail=admin@example.com',
     ]);
   }
-  if (![PACKAGE, PACKAGE_12, ...EXTRA].every((file) => existsSync(file))) packageSample();
+  // A plugin added since the site was installed (the cmi5 plugin) is installed here.
+  php(v, ['admin/cli/upgrade.php', '--non-interactive']);
+  if (![PACKAGE, PACKAGE_12, PACKAGE_CMI5, ...EXTRA].every((file) => existsSync(file))) {
+    packageSample();
+  }
+  waitForPlayer();
   const fileName = (file) => file.split(/[\\/]/).pop();
   php(v, [
     '/haoua/setup.php',
     `--package=/haoua-package/${fileName(PACKAGE)}`,
     `--package12=/haoua-package/${fileName(PACKAGE_12)}`,
     ...(existsSync(STORYLINE) ? [`--storyline=/haoua-private/${fileName(STORYLINE)}`] : []),
+    `--cmi5=/haoua-package/${fileName(PACKAGE_CMI5)}`,
     ...(extraPackages().length
       ? [
           `--extra=${extraPackages()
@@ -229,6 +253,34 @@ function up(name) {
       : []),
   ]);
   console.log(`Moodle ${name} is ready at http://localhost:${v.port}/ (admin / test).`);
+}
+
+/**
+ * ADL's cmi5 Launch Link plugin in the version's code volume, at its fixed commit. Moodle 5.1 and
+ * later keep plugins under public/.
+ */
+function installCmi5Plugin(v) {
+  const folder = v.public ? '/code/public/mod/cmi5launch' : '/code/mod/cmi5launch';
+  inCodeVolume(
+    v,
+    [
+      `if [ ! -d ${folder}/.git ]; then git clone --quiet ${CMI5_PLUGIN} ${folder}; fi`,
+      `cd ${folder} && git fetch --quiet origin ${CMI5_PLUGIN_COMMIT} 2>/dev/null; git checkout --quiet ${CMI5_PLUGIN_COMMIT}`,
+    ].join(' && '),
+  );
+}
+
+/** Waits until ADL's cmi5 player answers (it asks for its key: 401). */
+function waitForPlayer() {
+  for (let i = 0; i < 60; i++) {
+    const probe = spawnSync(process.execPath, [
+      '-e',
+      `fetch('${CMI5_PLAYER}/').then((r) => process.exit(r.status === 401 || r.status === 200 ? 0 : 1), () => process.exit(1))`,
+    ]);
+    if (probe.status === 0) return;
+    spawnSync(process.execPath, ['-e', 'setTimeout(() => {}, 2000)']);
+  }
+  throw new Error('The cmi5 player did not start.');
 }
 
 /** The sample's other builds in out/, each made into an activity of its own. */
@@ -268,6 +320,28 @@ function packageSample() {
   pack('expired', expired);
   pack('quiz', quizCourse(sample));
   pack('video', videoCourse(sample), videoAssets());
+  packCmi5(sample);
+}
+
+/** The sample as cmi5 (stage 4B), with the tracking section Publish would write. */
+function packCmi5(sample) {
+  const course = structuredClone(sample);
+  course.tracking = {
+    courseIri: `https://moodle.haoua.test/xapi/courses/${course.id}`,
+    level: 'standard',
+    cmi5: { moveOn: 'CompletedAndPassed', masteryScore: 0.8, launchMethod: 'AnyWindow' },
+  };
+  const json = join(ROOT, 'out', 'cmi5-course.json');
+  writeFileSync(json, JSON.stringify(course));
+  run(
+    'cargo',
+    [
+      ...['run', '-q', '-p', 'haoua-packager', '--bin', 'haoua-pack', '--'],
+      ...['--course', json, '--assets', 'samples/assets', '--player', 'packages/player/dist'],
+      ...['--fonts', 'packages/player/fonts', '--standard', 'cmi5', '--out', PACKAGE_CMI5],
+    ],
+    { cwd: ROOT },
+  );
 }
 
 /** Writes a build of the sample to out/ and packages it in both standards. */
