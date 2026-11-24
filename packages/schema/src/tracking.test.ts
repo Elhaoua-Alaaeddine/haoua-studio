@@ -3,7 +3,10 @@ import * as Y from 'yjs';
 import sample from './__golden__/sample-course.json';
 import { CourseDoc } from './course-doc';
 import { DEFAULT_PUBLISH } from './defaults';
-import { parseProfile } from './profile';
+import { toCourseJson } from './export';
+import { applyProfile, parseProfile } from './profile';
+import { addScenarioSlide } from './templates';
+import { newTestCourse } from './test-utils';
 import {
   auIri,
   courseIri,
@@ -113,5 +116,29 @@ describe('publish settings', () => {
     expect(parseProfile({ clientName: { en: 'Acme', ar: '' }, standard: 'aicc' }).standard).toBe(
       'scorm2004',
     );
+  });
+});
+
+describe('scenario slides and the reporting level (stage 4C)', () => {
+  it('the scenario template marks its slide, the author can unmark it, and the mark is exported', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = addScenarioSlide(course, null);
+    const exported = () => toCourseJson(doc).slides.find((slide) => slide.id === slideId);
+    expect(exported()?.scenario).toBe(true);
+    course.setSlideScenario(slideId, false);
+    expect(exported()?.scenario).toBeUndefined();
+  });
+
+  it('a client profile sets how much its courses report', () => {
+    const { course } = newTestCourse();
+    const profile = parseProfile({
+      clientName: { en: 'Acme', ar: '' },
+      reporting: 'detailed',
+      standard: 'cmi5',
+    });
+    expect(profile.reporting).toBe('detailed');
+    expect(parseProfile({ clientName: { en: 'Acme', ar: '' } }).reporting).toBe('standard');
+    applyProfile(course, profile, {});
+    expect(course.publishSettings()).toMatchObject({ standard: 'cmi5', level: 'detailed' });
   });
 });

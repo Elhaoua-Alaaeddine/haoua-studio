@@ -626,6 +626,11 @@ export interface Slide {
   hideButtons?: PlayerButton[];
   /** Stage W: the slide isn't listed in the player's menu. */
   hideFromMenu?: boolean;
+  /**
+   * Phase 4 (ADR 0039): a scenario. With Detailed reporting, a click on one of its buttons that
+   * opens a layer is reported as the learner's choice. The scenario template marks it.
+   */
+  scenario?: true;
 }
 
 export type SlideRevisit = 'resume' | 'reset';

@@ -133,8 +133,9 @@ describe('script segments', () => {
       'Slides can resume or reset when revisited, hide buttons and stay out of the menu',
       'Slides can hold videos with captions, and objects can have an emphasis',
       'Courses can be set to one language, and sound that went in unconverted is marked',
+      'Slides can be marked as scenarios, whose choices Detailed reporting sends',
     ]);
-    expect(readSchemaVersion(doc)).toBe(16);
+    expect(readSchemaVersion(doc)).toBe(17);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

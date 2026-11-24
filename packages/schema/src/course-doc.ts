@@ -78,6 +78,7 @@ import {
   requireEntity,
   type YEntity,
 } from './roots';
+import { writeScenario } from './scenario';
 import {
   codePrefix,
   isSegmentCode,
@@ -1240,6 +1241,14 @@ export class CourseDoc {
     this.transact(() => {
       if (slideId === BACKGROUND_ID) return;
       writeNavigation(this.slide(slideId), patch);
+    });
+  }
+
+  /** Marks a slide as a scenario, or not (ADR 0039): its choices go to Detailed reporting. */
+  setSlideScenario(slideId: string, on: boolean): void {
+    this.transact(() => {
+      if (slideId === BACKGROUND_ID) return;
+      writeScenario(this.slide(slideId), on);
     });
   }
 

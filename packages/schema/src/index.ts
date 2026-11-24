@@ -31,6 +31,7 @@ export * from './reporting-label';
 export * from './rich-text';
 export * from './roots';
 export * from './sample';
+export * from './scenario';
 export * from './script';
 export * from './script-check';
 export * from './script-import';

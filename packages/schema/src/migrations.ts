@@ -12,6 +12,7 @@ import { MIGRATION_ORIGIN } from './origins';
 import { PANELS_MIGRATION } from './panels';
 import { PATHS_MIGRATION } from './paths';
 import { getRoots } from './roots';
+import { SCENARIO_MIGRATION } from './scenario';
 import { SCRIPTS_MIGRATION } from './script';
 import { TIMELINE_MIGRATION } from './timeline';
 import { VECTORS_MIGRATION } from './vectors';
@@ -47,6 +48,7 @@ export const MIGRATIONS: readonly Migration[] = [
   NAVIGATION_MIGRATION,
   VIDEO_MIGRATION,
   LANGUAGES_MIGRATION,
+  SCENARIO_MIGRATION,
 ];
 
 export class NotACourseError extends Error {

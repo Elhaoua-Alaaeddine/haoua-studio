@@ -54,6 +54,7 @@ import {
 import { forCourseLanguages, playableLanguage } from './runtime/languages';
 import { orderChoices, resultFor, select } from './runtime/quiz';
 import { inReview, reviewStep } from './runtime/review';
+import { scenarioOptions } from './runtime/scenario';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
 import { Tracker } from './runtime/tracker';
 
@@ -335,6 +336,14 @@ export class Player {
 
   /** Feeds an event to the trigger interpreter and shows the result. */
   dispatch(event: PlayerEvent): void {
+    // A scenario's option chosen (ADR 0039): reported before the click opens its layer.
+    if (event.type === 'click' && event.target.kind === 'object' && this.lms) {
+      const slide = this.course.slides[this.state.slideIndex];
+      const options = scenarioOptions(slide);
+      const objectId = event.target.objectId;
+      const choice = options.find((option) => option.id === objectId);
+      if (slide && choice) this.lms.scenarioChoice(slide, choice, options, this.state.language);
+    }
     const result = dispatch(this.course, this.state, event);
     this.update(result.state);
     for (const effect of result.effects) this.apply(effect);
@@ -1508,6 +1517,31 @@ export class Player {
           this.applyVolumes();
         };
         element.addEventListener('playing', () => sounding(true));
+        // Video progress for Detailed reporting (ADR 0039).
+        const name =
+          object.altText.en || object.altText.ar
+            ? object.altText
+            : { en: object.name, ar: object.name };
+        const report = (action: 'played' | 'paused' | 'seeked' | 'completed' | 'time') => {
+          if (!this.started) return;
+          const length = Number.isFinite(element.duration) ? element.duration * 1000 : 0;
+          this.lms?.video(
+            { id: object.id, name },
+            action,
+            element.currentTime * 1000,
+            length,
+            this.state.language,
+          );
+        };
+        element.addEventListener('playing', () => report('played'));
+        element.addEventListener('pause', () => {
+          if (!element.ended) report('paused');
+        });
+        element.addEventListener('seeked', () => report('seeked'));
+        element.addEventListener('timeupdate', () => {
+          if (!element.seeking) report('time');
+        });
+        element.addEventListener('ended', () => report('completed'));
         const captions = object.captions[this.state.language];
         const caption = () => {
           const at = element.currentTime * 1000;

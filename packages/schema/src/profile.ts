@@ -6,6 +6,7 @@ import {
   type LocalizedText,
   type MediaRef,
   type Palette,
+  type ReportingLevel,
 } from '@haoua/course-format';
 import type { CourseDoc } from './course-doc';
 import { DEFAULT_SETTINGS, type PublishStandard, readStandard } from './defaults';
@@ -35,6 +36,8 @@ export interface ClientProfile {
   colours: Palette;
   fonts: Record<Language, string>;
   standard: PublishStandard;
+  /** Phase 4 (ADR 0039): how much this client's courses report about each learner, by default. */
+  reporting: ReportingLevel;
   details: Array<{ name: string; value: LocalizedText }>;
   /** Entries in the kit (`logos/client-base.png`), per slot and language. */
   logos: Partial<Record<LogoSlot, { base?: string; ar?: string }>>;
@@ -105,6 +108,7 @@ export function parseProfile(value: unknown): ClientProfile {
       ar: text(fonts.ar) || DEFAULT_SETTINGS.fonts.ar,
     },
     standard: readStandard(kit.standard),
+    reporting: kit.reporting === 'detailed' ? 'detailed' : 'standard',
     details: Array.isArray(kit.details)
       ? kit.details.flatMap((detail) => {
           const { name, value: detailValue } = (detail ?? {}) as Record<string, unknown>;
@@ -192,7 +196,7 @@ export function applyProfile(
   return course.transact(() => {
     for (const role of COLOUR_ROLES) course.setRoleColour(role, profile.colours[role]);
     course.updateSettings({ fonts: profile.fonts });
-    course.setPublishStandard(profile.standard);
+    course.setPublishSettings({ standard: profile.standard, level: profile.reporting });
     // The contract's end, when the profile has one; a course's own date stays otherwise.
     if (profile.expiresOn) course.setExpiresOn(profile.expiresOn);
     course.roots.settings.set('logos', JSON.parse(JSON.stringify(logos)));

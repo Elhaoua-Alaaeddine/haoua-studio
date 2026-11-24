@@ -2,8 +2,10 @@ import {
   type Course,
   LANGUAGES,
   type Language,
+  type LocalizedText,
   type Question,
   rightChoiceIds,
+  type Slide,
 } from '@haoua/course-format';
 import {
   type HeldResult,
@@ -16,6 +18,7 @@ import {
 } from '@haoua/lms';
 import type { Effect } from './interpreter';
 import { decodeResume, encodeResume } from './resume';
+import type { ScenarioOption } from './scenario';
 import type { PlayerState } from './state';
 
 /**
@@ -151,6 +154,76 @@ export class Tracker {
       this.lms.setCompletion('completed', passed ? 'passed' : 'failed');
       this.lms.commit();
     }
+  }
+
+  /** On a scenario slide, the learner chose one of its options (ADR 0039). */
+  scenarioChoice(
+    slide: Slide,
+    choice: ScenarioOption,
+    options: ScenarioOption[],
+    language: Language,
+  ): void {
+    if (this.ended) return;
+    this.track({
+      kind: 'scenarioChoice',
+      slideId: slide.id,
+      title: slide.title,
+      choice,
+      choices: options,
+      language,
+      at: new Date(),
+    });
+  }
+
+  /** What each video has shown this session: where it started playing, and the parts watched. */
+  private readonly videos = new Map<
+    string,
+    { from: number | null; watched: Array<[number, number]>; last: number }
+  >();
+
+  /** A video played, paused, was moved or finished (ADR 0039). Positions in milliseconds. */
+  video(
+    object: { id: string; name: LocalizedText },
+    action: 'played' | 'paused' | 'seeked' | 'completed' | 'time',
+    positionMs: number,
+    lengthMs: number,
+    language: Language,
+  ): void {
+    if (this.ended) return;
+    const video = this.videos.get(object.id) ?? { from: null, watched: [], last: 0 };
+    this.videos.set(object.id, video);
+    const close = (to: number) => {
+      if (video.from !== null && to > video.from) video.watched.push([video.from, to]);
+      video.from = null;
+    };
+    let fromMs: number | undefined;
+    if (action === 'time') {
+      video.last = positionMs;
+      return;
+    }
+    if (action === 'played') {
+      video.from = positionMs;
+    } else if (action === 'seeked') {
+      fromMs = video.last;
+      const playing = video.from !== null;
+      close(video.last);
+      if (playing) video.from = positionMs;
+    } else {
+      close(positionMs);
+    }
+    video.last = positionMs;
+    this.track({
+      kind: 'video',
+      action,
+      objectId: object.id,
+      name: object.name,
+      positionMs,
+      ...(fromMs !== undefined ? { fromMs } : {}),
+      lengthMs,
+      watched: video.watched.map(([a, b]) => [a, b]),
+      language,
+      at: new Date(),
+    });
   }
 
   /** Ends the session once; resolves when an adapter that sends over the network has sent. */

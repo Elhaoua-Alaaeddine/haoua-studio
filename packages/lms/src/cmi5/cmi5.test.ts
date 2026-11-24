@@ -2,6 +2,7 @@
 import type { CourseTracking } from '@haoua/course-format';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Interaction } from '../adapter';
+import type { TrackingEvent } from '../tracking';
 import { CMI5 } from '../xapi/statements';
 import { Cmi5Adapter } from './adapter';
 import { FAKE, type FakeLrsOptions, fakeLrs, launchSearch } from './fake-lrs';
@@ -294,5 +295,136 @@ describe('cmi5 statements', () => {
     expect(lrs.verbs()).toEqual(['initialized', 'completed', 'passed']);
     const ids = lrs.statements.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('reporting levels', () => {
+  const at = new Date('2026-11-23T09:01:00Z');
+  const detail: TrackingEvent[] = [
+    {
+      kind: 'slideLeft',
+      slideId: 'slide0000002',
+      title: { en: 'Signs', ar: 'العلامات' },
+      durationMs: 12_340,
+      language: 'en',
+      at,
+    },
+    {
+      kind: 'scenarioChoice',
+      slideId: 'slide0000003',
+      title: { en: 'What would you do?', ar: 'ماذا ستفعل؟' },
+      choice: { id: 'optionB00001', name: { en: 'Ignore it', ar: 'تجاهله' } },
+      choices: [
+        { id: 'optionA00001', name: { en: 'Report it', ar: 'أبلغ عنه' } },
+        { id: 'optionB00001', name: { en: 'Ignore it', ar: 'تجاهله' } },
+      ],
+      language: 'ar',
+      at,
+    },
+    {
+      kind: 'video',
+      action: 'completed',
+      objectId: 'video0000001',
+      name: { en: 'Welcome', ar: 'مرحبًا' },
+      positionMs: 60_000,
+      lengthMs: 60_000,
+      watched: [
+        [0, 10_000],
+        [40_000, 60_000],
+      ],
+      language: 'en',
+      at,
+    },
+  ];
+
+  it('Standard sends none of the detailed events', async () => {
+    const { lrs, adapter } = await launched();
+    adapter.initialize();
+    for (const event of detail) adapter.track(event);
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual(['initialized', 'terminated']);
+  });
+
+  it('Detailed sends slides seen with time, scenario choices and video progress, in both languages', async () => {
+    const { lrs, adapter } = await launched({}, { ...TRACKING, level: 'detailed' });
+    adapter.initialize();
+    for (const event of detail) adapter.track(event);
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual([
+      'initialized',
+      'experienced',
+      'answered',
+      'completed',
+      'terminated',
+    ]);
+    const [, slide, choice, video] = lrs.statements;
+    expect(slide?.object).toMatchObject({
+      id: `${TRACKING.courseIri}/slides/slide0000002`,
+      definition: {
+        type: 'http://id.tincanapi.com/activitytype/slide',
+        name: { en: 'Signs', ar: 'العلامات' },
+      },
+    });
+    expect(slide?.result).toEqual({ duration: 'PT12.3S' });
+    expect(choice?.object).toMatchObject({
+      id: `${TRACKING.courseIri}/slides/slide0000003/choice`,
+      definition: {
+        interactionType: 'choice',
+        name: { en: 'What would you do?', ar: 'ماذا ستفعل؟' },
+      },
+    });
+    // No right or wrong in a scenario.
+    expect(choice?.result).toEqual({ response: 'optionB00001' });
+    expect(ctx(choice).language).toBe('ar');
+    expect(video?.object).toMatchObject({
+      id: `${TRACKING.courseIri}/videos/video0000001`,
+      definition: {
+        type: 'https://w3id.org/xapi/video/activity-type/video',
+        name: { en: 'Welcome', ar: 'مرحبًا' },
+      },
+    });
+    expect(video?.result).toEqual({
+      completion: true,
+      extensions: {
+        'https://w3id.org/xapi/video/extensions/time': 60,
+        'https://w3id.org/xapi/video/extensions/played-segments': '0[.]10[,]40[.]60',
+        'https://w3id.org/xapi/video/extensions/progress': 0.5,
+      },
+    });
+    expect(ctx(video).extensions['https://w3id.org/xapi/video/extensions/length']).toBe(60);
+    // A video's "completed" isn't cmi5's: no cmi5 category, and the AU's completion is untouched.
+    expect(ctx(video).contextActivities.category).toBeUndefined();
+  });
+
+  it('no statement carries anything about the learner beyond the LMS’s account', async () => {
+    const { lrs, adapter } = await launched({}, { ...TRACKING, level: 'detailed' });
+    adapter.initialize();
+    for (const event of detail) adapter.track(event);
+    await adapter.terminate();
+    for (const statement of lrs.statements) {
+      expect(statement.actor).toEqual(FAKE.actor);
+      // No email, other identities, device, platform or location fields anywhere.
+      const keys: string[] = [];
+      const walk = (value: unknown) => {
+        if (value && typeof value === 'object') {
+          for (const [key, inner] of Object.entries(value)) {
+            keys.push(key);
+            walk(inner);
+          }
+        }
+      };
+      walk(statement);
+      for (const forbidden of [
+        'mbox',
+        'mbox_sha1sum',
+        'openid',
+        'platform',
+        'userAgent',
+        'location',
+        'ip',
+      ]) {
+        expect(keys).not.toContain(forbidden);
+      }
+    }
   });
 });

@@ -444,6 +444,8 @@ export function addScenarioSlide(
     const at = scaler(course);
     const title = content.title ?? { en: 'What would you do?', ar: 'ماذا ستفعل؟' };
     const slideId = course.addSlide({ title, index: insertAt(course, afterId) });
+    // Its choices go to Detailed reporting (ADR 0039).
+    course.setSlideScenario(slideId, true);
     const base = course.baseLayerId(slideId);
     addTitle(course, slideId, title.en, title.ar);
     const situation = content.situation ?? INSTRUCTIONS.situation;
