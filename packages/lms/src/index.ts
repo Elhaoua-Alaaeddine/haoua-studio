@@ -12,5 +12,6 @@ export * from './scorm2004';
 export * from './time';
 export * from './tracking';
 export * from './xapi/client';
+export * from './xapi/lrs-sink';
 export * from './xapi/queue';
 export * from './xapi/statements';

@@ -745,6 +745,18 @@ export interface CourseTracking {
     masteryScore: number | null;
     launchMethod: 'AnyWindow' | 'OwnWindow';
   };
+  /**
+   * Stage 4E: "Also send detailed tracking to an LRS", for SCORM and cmi5 packages: where, with
+   * the client profile's write-only key, and the LMS's address that learners are accounts on.
+   */
+  lrs?: {
+    /** The LRS's xAPI address. */
+    endpoint: string;
+    /** The Authorization header for the write-only key: "Basic …". */
+    authorization: string;
+    /** The LMS's address: learners are accounts on it, named by their learner ID. */
+    homePage: string;
+  };
 }
 
 /** The languages a course is in (decision 59): both unless it is set to one. */

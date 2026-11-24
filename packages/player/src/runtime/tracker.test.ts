@@ -91,7 +91,7 @@ describe('the tracking layer', () => {
     expect(left.filter((event) => event.slideId === 'question0001')).toHaveLength(1);
   });
 
-  it('gives sinks the same events, and flushes them when the page is hidden or closes', () => {
+  it('gives sinks the same events, and flushes them as the course begins, when hidden and on close', () => {
     const lms = new MockAdapter();
     const sink = new Sink();
     const { player, answer } = mount(lms, [sink]);
@@ -102,7 +102,8 @@ describe('the tracking layer', () => {
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
     window.dispatchEvent(new Event('pagehide'));
     expect(sink.events.map((event) => event.kind)).toEqual(['slideLeft', 'answered', 'slideLeft']);
-    expect(sink.flushes).toEqual([false, true]);
+    // As the course begins (to send what an earlier visit kept), when hidden, and on close.
+    expect(sink.flushes).toEqual([false, false, true]);
   });
 
   it('leaves a SCORM adapter with only its own calls', () => {
@@ -112,5 +113,28 @@ describe('the tracking layer', () => {
     answer('choiceB00001');
     expect(lms.calls.map((call) => call.method)).not.toContain('track');
     expect('track' in lms).toBe(false);
+  });
+});
+
+describe('an LRS next to SCORM (stage 4E)', () => {
+  it('never changes what the LMS gets, even when the LRS side fails', () => {
+    const play = (sinks: TrackingSink[]) => {
+      const lms = new MockAdapter();
+      const { player, answer } = mount(lms, sinks);
+      player.goToSlide(1);
+      answer('choiceB00001');
+      player.goToSlide(2);
+      window.dispatchEvent(new Event('pagehide'));
+      return lms.calls.map((call) => [call.method, call.args.length]);
+    };
+    const broken: TrackingSink = {
+      track() {
+        throw new Error('The LRS side broke');
+      },
+      flush() {
+        throw new Error('The LRS side broke');
+      },
+    };
+    expect(play([broken])).toEqual(play([]));
   });
 });

@@ -108,6 +108,10 @@ export class Scorm12Adapter implements LmsAdapter {
     };
   }
 
+  learnerId(): string | null {
+    return this.connected ? this.get('cmi.core.student_id') || null : null;
+  }
+
   getResume(): string | null {
     return this.get('cmi.suspend_data') || null;
   }

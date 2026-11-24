@@ -42,7 +42,7 @@ export class Tracker {
   private readonly onVisibility = () => {
     if (document.visibilityState === 'hidden') {
       this.lms.commit();
-      for (const sink of this.sinks) sink.flush(false);
+      this.toSinks((sink) => sink.flush(false));
     }
   };
 
@@ -55,7 +55,21 @@ export class Tracker {
   /** Passes an event to the adapter, if it takes events, and to every sink. */
   private track(event: TrackingEvent): void {
     this.lms.track?.(event);
-    for (const sink of this.sinks) sink.track(event);
+    this.toSinks((sink) => sink.track(event));
+  }
+
+  /**
+   * Calls each sink, never letting one break the LMS's own path: an LRS next to SCORM must never
+   * affect SCORM (stage 4E).
+   */
+  private toSinks(call: (sink: TrackingSink) => void): void {
+    for (const sink of this.sinks) {
+      try {
+        call(sink);
+      } catch {
+        // The sink's problem stays with the sink.
+      }
+    }
   }
 
   /** The learner is now on `state`'s slide: the one before it was left. */
@@ -103,6 +117,8 @@ export class Tracker {
   /** The course is showing its first slide, or the one it resumed on. */
   begin(state: PlayerState): void {
     this.lastState = state;
+    // Sinks start now: an LRS's statements kept from an earlier visit go at once (stage 4E).
+    this.toSinks((sink) => sink.flush(false));
     this.enter(state);
   }
 
@@ -232,7 +248,7 @@ export class Tracker {
     document.removeEventListener('visibilitychange', this.onVisibility);
     if (!this.ended && this.lastState) this.leave(this.lastState);
     this.ended = true;
-    for (const sink of this.sinks) sink.flush(true);
+    this.toSinks((sink) => sink.flush(true));
     return Promise.resolve(this.lms.terminate());
   }
 

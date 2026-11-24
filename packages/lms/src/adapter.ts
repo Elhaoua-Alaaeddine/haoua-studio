@@ -86,6 +86,12 @@ export interface LmsAdapter {
    * it; SCORM adapters leave it out, so what SCORM receives is unchanged.
    */
   track?(event: TrackingEvent): void;
+  /**
+   * The learner's ID in the LMS (SCORM's cmi.learner_id or cmi.core.student_id), for an LRS next
+   * to SCORM (stage 4E). Read only when that option is on, so SCORM's calls are otherwise
+   * unchanged. Null when there is no LMS session.
+   */
+  learnerId?(): string | null;
 }
 
 /** Maps an LMS language preference ("ar-AE", "en", "ara") to a course language, if it is one. */

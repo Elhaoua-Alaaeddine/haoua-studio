@@ -4,6 +4,7 @@ import {
   findScorm12Api,
   findScorm2004Api,
   type LmsAdapter,
+  LrsSink,
   Scorm12Adapter,
   Scorm2004Adapter,
   startCmi5,
@@ -68,6 +69,26 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
     lms = new Scorm2004Adapter(findScorm2004Api(window));
   } else if (standard === 'scorm12') {
     lms = new Scorm12Adapter(findScorm12Api(window));
+  }
+  // Stage 4E: "Also send detailed tracking to an LRS", next to SCORM or cmi5.
+  const lrs = course.tracking?.lrs;
+  if (lrs && lms && course.tracking) {
+    const adapter = lms;
+    const cmi5Actor = adapter instanceof Cmi5Adapter ? adapter.actor : null;
+    options.sinks = [
+      new LrsSink(
+        { ...course.tracking, lrs },
+        {
+          actor: () => {
+            if (cmi5Actor) return cmi5Actor;
+            const learner = adapter.learnerId?.();
+            return learner
+              ? { objectType: 'Agent', account: { homePage: lrs.homePage, name: learner } }
+              : null;
+          },
+        },
+      ),
+    ];
   }
   const player = new Player(root, course, lms ? { ...options, lms } : options);
   // Keep <html lang dir> and the page title in step, for screen readers and form controls.

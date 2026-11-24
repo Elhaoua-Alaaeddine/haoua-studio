@@ -94,6 +94,10 @@ export class Scorm2004Adapter implements LmsAdapter {
     };
   }
 
+  learnerId(): string | null {
+    return this.connected ? this.get('cmi.learner_id') || null : null;
+  }
+
   getResume(): string | null {
     return this.get('cmi.suspend_data') || null;
   }
