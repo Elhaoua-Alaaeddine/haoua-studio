@@ -94,7 +94,7 @@ export function fakeLrs(options: FakeLrsOptions = {}) {
         stored.push(
           String((s.verb as { id: string }).id)
             .split('/')
-            .pop(),
+            .pop() ?? '',
         );
       return json([]);
     }
