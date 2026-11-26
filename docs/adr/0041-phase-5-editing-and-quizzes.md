@@ -1,0 +1,61 @@
+# 0041. Phase 5: everyday editing, quizzes and new question types
+
+Date: 2026-11-26
+Status: Proposed (`docs/proposals/phase-5.md`, waiting for the user's answers)
+
+## Context
+
+The Storyline comparison (`docs/storyline-comparison.md`, 25 Nov) found that our own courses use nothing Haoua lacks. It also found that what Storyline authors and likely buyers would miss first is everyday editing and the quiz features our courses don't use.
+
+The user asked for Phase 5 in this order:
+1. everyday editing;
+2. quizzes: banks, attempt limits and time limits, with how each reports;
+3. new question types, each answerable from the keyboard, mirrored in Arabic and reported as the right SCORM interaction.
+
+## Decision (proposed)
+
+**5A, everyday editing:**
+- **Groups:** one level, a new top-level type (schema 18), with `groupId` on objects.
+- **Align and distribute,** in logical directions, applied to the language on the stage (decision 31).
+- **A format painter** that keeps colour roles.
+- **Find and replace** in both languages:
+  - Arabic matched with the verbatim check's normaliser;
+  - the translation table included;
+  - references, reporting IDs and codes untouched;
+  - the script found but not replaced.
+- **Hyperlinks in text:**
+  - per language, `https`, `mailto` or a company detail;
+  - opening in a new window, and announced to screen readers;
+  - TipTap's link extension, which comes with the approved starter kit.
+- **Tables:** a table object, its structure shared by both languages and its cells' text per language, with columns right to left in Arabic and real table markup. No new dependency.
+
+**5B, quizzes:**
+- **Question banks** in their own tab, and draw slides in the slide list. The draw is made once per attempt and kept through resume and a language switch.
+- **Attempt limits and time limits** on a result slide.
+  - Attempts are kept in the resume data within the LMS's attempt.
+  - The time limit can be extended by the learner, as WCAG 2.2.1 asks.
+- **Reporting:** the same in SCORM 1.2, SCORM 2004 and cmi5:
+  - interactions for drawn questions only;
+  - failed at the last attempt;
+  - cmi5 sends a final fail at once.
+
+  Nothing reported is ever lowered (decision 30).
+
+**5C, new question types:** drag and drop, matching, sequence, text entry and numeric.
+- **One drag engine of our own** in the player, with a keyboard way to answer (WCAG 2.5.7).
+- **Arabic:** the layout mirrors.
+- **Reported as** `matching`, `sequencing`, `fill-in` and `numeric` in each standard.
+- **Answer matching:**
+  - text entry ignores case, diacritics, tatweel and the alef, taa marbuta and yaa variants, with the normaliser moved to `@haoua/course-format`;
+  - numeric reads Arabic and Latin digits through `parseNumber` (decision 35).
+- **Typed answers** go to the LMS but never to an LRS next to it.
+
+**Questions keep coming from the Word script.** Outlines and the AI guide name the new kinds, banks and limits, read only (decision 41).
+
+## Consequences
+
+- **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.
+- **Schema 18,** for groups. Banks, tables and the question types add top-level types, so older courses need no change.
+- **New player labels** for the native speaker to check: "opens in a new window", no attempts left, time left and time ran out, extra time, drag announcements, and "Type a number".
+- **Decided rows extended, none changed:** decisions 33, 38, 41, 51 and 64.
+- **No new dependency,** unless the user chooses tables inside text boxes, which would need `@tiptap/extension-table` (MIT).

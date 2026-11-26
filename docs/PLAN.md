@@ -345,6 +345,14 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **4E. Detailed tracking to an LRS, for SCORM too** (about 4; done 24 Nov): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
 
+**Phase 5: everyday editing, quizzes and new question types.** Proposed 26 Nov 2026 from `docs/storyline-comparison.md`, in the user's order (`docs/proposals/phase-5.md`, ADR 0041 and decision 67, Proposed). Nothing is built until the user answers the proposal's twelve questions.
+
+**5A. Everyday editing** (about 6 to 8 weeks): group and ungroup, align and distribute, format painter, find and replace in both languages with the translation table, hyperlinks in text, tables.
+
+**5B. Quizzes** (about 4 to 5 weeks): question banks with a random draw, attempt limits, time limits, reported alike in SCORM 1.2, SCORM 2004 and cmi5.
+
+**5C. New question types** (about 6 to 8 weeks): drag and drop, matching, sequence, text entry and numeric, with a keyboard way to answer, an Arabic mirror and the right interaction type.
+
 **Phase 3: accessibility and media.** Proposed on 10 Nov 2026 (`docs/proposals/phase-3.md`); the user asked for the stages to be proposed and then built one at a time. Approved the same day: FFmpeg as an LGPL sidecar (a separate, unmodified executable, never linked in; its licence and source in the notices), and axe-core as a test-only MPL-2.0 exception that must never reach the editor's or the player's shipped code (the licence check enforces it). Stage P waits for the two-assistant AI test.
 
 **X. Accessibility: audit, fixes, focus and names** (about 9; done 10 Nov, ADR 0029): axe-core over every slide of the sample and the feature courses in both languages and three browsers, and the editor's screens; the fixes; a WCAG 2.2 AA review of what axe can't check; focus on slide change and layers; names in both languages; a contrast warning while editing. Its two review findings were fixed on 12 Nov (option A for both): a play/pause button with Space, and zoom that enlarges the slide.
@@ -679,4 +687,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **26 Nov 2026 (after the Storyline comparison):**
   - `docs/storyline-comparison.md` accepted. Haoua never generates audio, written down as ADR 0040 and decision 66, so text-to-speech is left out on purpose. PowerPoint import is missing and not planned, since we work from Word scripts.
   - Release 0.4.0 carries Phase 4 and its follow-ups. `docs/verification/final-checks.md` now names 0.4.0, with Phase 4's checks folded into its sittings.
-  - Phase 5 is to be proposed from the comparison, in the user's order: everyday editing, then quizzes (banks, attempt and time limits), then new question types. Nothing is built until the user answers.
+  - Phase 5 proposed from the comparison, in the user's order: everyday editing, then quizzes (banks, attempt and time limits), then new question types (`docs/proposals/phase-5.md`, ADR 0041 and decision 67, Proposed). Nothing is built until the user answers.
