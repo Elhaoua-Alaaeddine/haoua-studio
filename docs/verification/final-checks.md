@@ -1,6 +1,6 @@
 # Final checks before the team switches to Haoua
 
-Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
+Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
 
 The order:
 - **Part 1** is what other people take time on. Start all of it this week, so it runs while you do the rest.
@@ -42,7 +42,7 @@ Ask for each of these today. Most take days or weeks to come back.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
-10. **A colleague to review the user guide** (`out/release/0.3.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
+10. **A colleague to review the user guide** (`out/release/0.4.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
 11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
 12. **Our Moodle team: cmi5** (Phase 4). Send them `docs/guides/moodle-cmi5.md`: the plugin, a cmi5 player and an LRS, run by us or a paid service, and where learner data would be kept. Sitting 6's cmi5 check waits for it.
 13. **A client with an LRS** (stage 4E), if one wants detailed tracking: ask for a write-only key for their client profile. Sitting 6's LRS check waits for it.
@@ -52,9 +52,9 @@ Ask for each of these today. Most take days or weeks to come back.
 
 ### Sitting 1: installing (about 1 hour)
 
-You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.3.0/` on a USB stick or a share. A Windows N PC too, if there is one.
+You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.4.0/` on a USB stick or a share. A Windows N PC too, if there is one.
 
-1. **Install 0.3.0** on both PCs, following `installing.html` (release checklist step 9).
+1. **Install 0.4.0** on both PCs, following `installing.html` (release checklist step 9).
    - Look for: the SHA-256 matches `SHA256SUMS.txt`, and the browser and SmartScreen warnings look as the guide shows them.
    - Then: open the sample, preview it and publish it. Double-click a `.haoua` file. Use Help › Copy diagnostics, and check it pastes something readable.
    - Uninstall, and check the projects folder is still there.
@@ -63,9 +63,9 @@ You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.3.0/` on a 
    - Look for: Haoua says what to install. The recording goes in marked as not converted, and everything else works.
    - Then: open that project on a normal PC. The recording is converted, with the progress panel.
 
-### Sitting 2: the editor by hand, building the rollout course (about 3 hours, two halves)
+### Sitting 2: the editor by hand, building the rollout course (about 3.5 hours, two halves)
 
-Do this in the installed 0.3.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+Do this in the installed 0.4.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
 
 **First half: slides, movement and the timeline.**
 1. **Timeline** (stage L).
@@ -104,10 +104,16 @@ Do this in the installed 0.3.0 on your own PC, at 100%, then 125% and 150% Windo
 6. **Apply a client profile** (stage J2).
    - Make a profile in Client profiles. Apply it with its preview, read the report, undo, apply again, and publish.
    - Look for: the zip's name and the course title carry the client's name.
+   - Phase 4: in the same profile, set the LMS standard to cmi5 and the reporting level to Detailed, and fill in "LRS for detailed tracking" with the test LRS (or a client's, from Part 1). Turn on "Send pseudonyms instead of learner IDs" and paste three usernames, one of them an email address, into Find pseudonyms. Copy as a table, and paste it into Excel.
+   - Look for: applying the profile sets cmi5 and Detailed on the course; each username gets 32 characters, the same each time you paste it; the table pastes as two columns.
 7. **Make a copy for a client.**
    - Look for: the copy opens rebranded, asks for the details the profile lacks, and the original is unchanged. Keep the published copy for sitting 6.
+8. **Publishing as cmi5** (Phase 4).
+   - Mark one slide as a scenario in its properties ("A scenario: report the option chosen"), and check the scenario template's slide is marked already.
+   - Choose cmi5 under Advanced. Give the company domain when Publish asks, and turn on "Opens in a new window". Switch between Standard and Detailed.
+   - Look for: the list of what is sent changes with the level and says who the learner is; the domain is asked once and is then a company detail; with "Also send detailed tracking to an LRS" on, its own list shows the copies of the result and, with pseudonyms on, "as a pseudonym".
 
-Publish the rollout course twice, as SCORM 2004 and SCORM 1.2, with an expiry date a few days away (for sitting 6).
+Publish the rollout course three times, as SCORM 2004, SCORM 1.2 and cmi5, with an expiry date a few days away (for sitting 6). Publish the SCORM 2004 one again with "Also send detailed tracking to an LRS" on, for sitting 6.
 
 ### Sitting 3: AI assistants (about 2 hours)
 
@@ -153,7 +159,7 @@ Add these slides to the rollout course and publish it again.
 
 ### Sitting 5: SCORM Cloud (about 2 hours)
 
-You need a SCORM Cloud account, and the rollout course in both standards. Play it in Chrome, Edge and Firefox, in English and Arabic.
+You need a SCORM Cloud account, and the rollout course in all three standards. Play it in Chrome, Edge and Firefox, in English and Arabic.
 
 Look for, in each:
 1. **Animations:** fade, fly and float from each side, points one by one, a cue-point trigger, and a layer's timeline end. Motion paths and effects, and emphasis.
@@ -163,8 +169,11 @@ Look for, in each:
 5. **Quizzes:** the Interactions report, for both standards.
 6. **States, background and scrolling panel:** the policy panel enables the button and Next at its end, and in Arabic its scroll bar is on the left in each browser. Close the course mid-way, and it resumes on the right slide with the right states.
 7. **The sample's scenarios** in `docs/verification/scorm-checkpoint.md`.
+8. **cmi5** (Phase 4): the cmi5 package, which SCORM Cloud plays too.
+   - Pass; then, as a new learner, fail, close the tab without passing, and launch again to pass. Reload once mid-course.
+   - Look for: SCORM Cloud records completed and passed; the fail is recorded for the first session, closed tab and all; the reload asks, in both languages, to open the course again from the LMS; there is no Exit course unless SCORM Cloud gives a return address.
 
-### Sitting 6: our real LMS (about 3 hours, plus 1 for cmi5; after the test account arrives)
+### Sitting 6: our real LMS (about 4 hours; after the test account arrives, and for items 6 and 7 after our Moodle team has installed cmi5)
 
 The same rollout course and the client copy from sitting 2, in Chrome, Edge and Firefox, in English and Arabic.
 
@@ -178,11 +187,13 @@ The same rollout course and the client copy from sitting 2, in Chrome, Edge and 
    - A learner with progress opens the course.
    - Look for: the message in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards. Note what the LMS shows for a course that never called Initialize.
 5. **Animations and pausing** in each browser, with "Show animations" on and off.
-
-**cmi5** (Phase 4, about 1 hour; after our Moodle team has installed the plugin, player and LRS):
-- Publish the rollout course as cmi5 and take it in English and Arabic. Pass; fail and pass again; leave with Exit course.
-- Look for: the plugin shows the AU satisfied with the grade, and the LRS has the statements, every question named in both languages. Then the same package in SCORM Cloud.
-- If a client has given an LRS key: a SCORM package with "Also send detailed tracking to an LRS". Look for: the LRS has the statements as the learner's LMS ID, and the key can't read anything.
+6. **cmi5** (Phase 4), the cmi5 package from sitting 2, through the cmi5 plugin.
+   - Take it in English and Arabic. Pass; fail, close the tab, and pass in a new session; leave with Exit course.
+   - Look for: the plugin shows the AU satisfied with the grade; the LRS has the statements, every question named in both languages and the fail before its session's terminated; Exit course goes back to Moodle.
+   - Look for: each statement's learner is the Moodle username on our Moodle's address, with no name or email (`docs/guides/moodle-cmi5.md`). If the plugin's "custom account homepage" wasn't set, they show as `https://moodle.com`.
+7. **Detailed tracking to an LRS** (stage 4E), the SCORM 2004 package from sitting 2, if a client has given a write-only key, or with our own test LRS.
+   - Take it with one learner whose username is an email address, with pseudonyms off and then on.
+   - Look for: the LRS has the statements and the copies of the result, as the username with pseudonyms off, and as the pseudonym Find pseudonyms gave with them on. Moodle's own record is unchanged. The key can't read anything.
 
 ### Sitting 7: accessibility (about 3 hours, with the WCAG reviewer for the last hour)
 
@@ -197,6 +208,7 @@ You need NVDA, the rollout course on the real LMS, and a tablet for touch.
    - The visited tick (stage Q).
    - The quiz review in both languages (stage V).
    - The scrolling policy, read through, scrolled by keyboard, and by touch on the tablet (stage S).
+   - The cmi5 package (Phase 4): Exit course at the end of the menu, in both languages, and the message after a reload.
 3. **Zoom** (stage X) to 200% and 400% on the real LMS, in Chrome, Edge and Firefox.
    - Look for: slide text gets larger, and nothing needed is cut off.
 4. **WCAG review:** go through `docs/verification/wcag-2.2.md` with the reviewer. Note each criterion they disagree with.
@@ -228,9 +240,10 @@ Watch without helping, and write down the times and where each person got stuck.
 - `docs/verification/phase-1-usability.md` (Phase 1's five tasks);
 - `docs/verification/phase-1.5-usability.md`;
 - `docs/verification/phase-2-usability.md` (a policy panel, a quiz with review, the client's look, movement and sound, reusing another course);
-- `docs/verification/phase-3-usability.md` (a captioned video, recordings at even loudness with Cancel, emphasis, a course everyone can use, a format Haoua can't read).
+- `docs/verification/phase-3-usability.md` (a captioned video, recordings at even loudness with Cancel, emphasis, a course everyone can use, a format Haoua can't read);
+- `docs/verification/phase-4-usability.md` (publishing as cmi5, explaining to a client what is reported, a client profile for cmi5 and Detailed, scenario slides, detailed tracking to a client's LRS).
 
-That's 20 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
+That's 25 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
 
 Look for: the top issues each script brings up, sent to Claude Code to fix.
 

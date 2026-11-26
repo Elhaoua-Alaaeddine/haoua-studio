@@ -2,7 +2,7 @@
 
 Haoua Studio builds our security-awareness courses in English and Arabic, and publishes them for the LMS as SCORM packages. If you know Storyline, most of it will feel familiar: slides, layers, triggers, states, a timeline and a player, with Arabic built in rather than added on.
 
-This guide is for version 0.3.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
+This guide is for version 0.4.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
 
 ## 1. Projects
 
@@ -151,7 +151,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
 
 ## 11. Clients
 
-- **Client profiles** hold a client's colours, logos, fonts, LMS standard and company details. To use one:
+- **Client profiles** hold a client's colours, logos, fonts, LMS standard (SCORM 2004, SCORM 1.2 or cmi5), reporting level (Standard or Detailed), company details, and an LRS for detailed tracking if the client has one (see **Also send detailed tracking to an LRS**, in section 14). To use one:
   - **Project › Apply client profile…** rebrands the course, with a preview first and a report after;
   - **Project › Make a copy for a client…** makes a new project for that client and leaves the original as it is.
   - Profiles are `.haouakit` files in the **Client profiles** folder: `Documents\Haoua Studio\Client profiles`, or a shared folder (OneDrive or SharePoint) chosen in the Client profiles dialog. A folder still called "Brand kits" from an earlier version is renamed for you the first time it is opened.

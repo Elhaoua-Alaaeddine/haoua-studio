@@ -144,7 +144,7 @@ Checks that need people, machines or systems we don't have yet. They come after 
 - [ ] Expiry on the real LMS (stage U): a learner with progress opens an expired course; the message shows in both languages, nothing closes, and the learner's status, score and resume data are unchanged afterwards; note what the LMS shows for a course that never called Initialize (Moodle 4.5 and 5.3 show nothing and change only their own launch time, ADR 0025)
 - [ ] A native speaker checks the new Arabic player labels: كتم الموسيقى (Mute music), مستوى الصوت (Volume), الموضع في الشريحة (Position in the slide) and the expiry message, هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.
 - [ ] Quizzes by hand (stage V): a multiple response question and a graded checkbox slide built in the editor (each box with a Selected state), two result slides with the second reporting; review in English and Arabic with NVDA, then the Interactions report in the real LMS and SCORM Cloud for both standards
-- [ ] Install the latest release (0.3.0) on a clean Windows 11 machine and on a colleague's PC: the browser and SmartScreen warnings as `docs/guides/installing.md` describes them, a .haoua file opening by double-click, Help › Copy diagnostics, and uninstalling leaving the projects (release checklist step 7)
+- [ ] Install the latest release (0.4.0) on a clean Windows 11 machine and on a colleague's PC: the browser and SmartScreen warnings as `docs/guides/installing.md` describes them, a .haoua file opening by double-click, Help › Copy diagnostics, and uninstalling leaving the projects (release checklist step 7)
 - [ ] Order a code signing certificate (the user, 10 Nov: an OV certificate is being ordered; `docs/guides/code-signing.md`), then sign the next release
 - [ ] Set up Cloudflare R2 for updates (the user's choice, 10 Nov), make the update signing key, and switch updates on (`docs/guides/updates.md`); colleagues install that version by hand once
 - [ ] A colleague reviews the user guide
@@ -300,6 +300,7 @@ Follow-ups after Phase 4 (user, 24 Nov):
 - [x] The LRS option also sends completion, pass or fail and score, marked as copies (24 Nov: tested in units, in Publish's list, in three browsers in the SCORM test LMS and in Moodle 4.5 and 5.3; SCORM's calls compared with a broken LRS and without one; `pnpm verify --fresh` passed every step)
 - [x] CATAPULT's images fully reproducible: our own lockfiles, made once, committed, installed with npm ci (24 Nov: `node scripts/cmi5/cmi5.mjs lock` made them in the same node images; both images built without cache from them, and ADL's suite passed all four runs)
 - [x] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (24 Nov: `scripts/pre-push-e2e.mjs` with unit tests; it ran on the two pushes after it, 320 and 321 passed)
+- [ ] Release 0.4.0 with `pnpm release`: unsigned, updates off, with Phase 4 and its follow-ups, the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.4.0.md`); `docs/verification/final-checks.md` brought up to 0.4.0 with Phase 4's checks in its sittings
 
 ## Backlog (decided later)
 

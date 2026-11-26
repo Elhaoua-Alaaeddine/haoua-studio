@@ -676,3 +676,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The LRS option also sends copies of completion, pass or fail and score, marked as copies; the LMS keeps the record.
   - CATAPULT's test images install with npm ci from lockfiles made once and committed, so they are fully reproducible.
   - While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (ADR 0038, decision 63).
+- **26 Nov 2026 (after the Storyline comparison):**
+  - `docs/storyline-comparison.md` accepted. Haoua never generates audio, written down as ADR 0040 and decision 66, so text-to-speech is left out on purpose. PowerPoint import is missing and not planned, since we work from Word scripts.
+  - Release 0.4.0 carries Phase 4 and its follow-ups. `docs/verification/final-checks.md` now names 0.4.0, with Phase 4's checks folded into its sittings.
+  - Phase 5 is to be proposed from the comparison, in the user's order: everyday editing, then quizzes (banks, attempt and time limits), then new question types. Nothing is built until the user answers.
