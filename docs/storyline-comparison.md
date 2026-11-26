@@ -27,9 +27,9 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | | Has | Partly | Missing | Left out on purpose | Rows |
 | --- | --- | --- | --- | --- | --- |
 | All-features page | 23 | 27 | 23 | 3 | 76 |
-| New in 2025 and 2026 | 4 | 3 | 14 | 3 | 24 |
-| More from the compare page | 29 | 7 | 43 | 1 | 80 |
-| **All** | **56** | **37** | **80** | **7** | **180** |
+| New in 2025 and 2026 | 4 | 3 | 12 | 5 | 24 |
+| More from the compare page | 29 | 7 | 42 | 2 | 80 |
+| **All** | **56** | **37** | **77** | **10** | **180** |
 
 - **Our courses use nothing Haoua lacks.** That covers every feature in the inventory, as far as the courses use it. Some of those rows are Partly only because Storyline offers more than our courses use:
   - 15 entrance effects, where ours use the nine Haoua has;
@@ -40,11 +40,12 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
   The one thing used differently is scenes. Our courses use them only to hold the duplicated Arabic copy, which Haoua's one-course model replaces.
 - **The missing features are mostly what other teams would expect:**
   - question banks and the question types our courses don't use;
-  - PowerPoint import;
-  - text-to-speech;
   - screen recording;
   - everyday editing tools: grouping, aligning, format painter, find and replace, tables, hyperlinks in text;
   - Articulate's cloud services: Review, Reach and the Content Library.
+
+  PowerPoint import is missing too, and not planned (user, 26 Nov: we work from Word scripts).
+- **Left out on purpose, each by a decision:** the responsive player (decision 11), an editor interface in other languages (12), JavaScript and the AI animations built on it (16), slide masters (46), plain xAPI packages (64), translation beyond English and Arabic (24), and text-to-speech and AI voices: Haoua never generates audio (66, ADR 0040).
 - **Haoua's own strengths have no Storyline row:** one course in two languages, Arabic mirroring, script and outline import, client profiles and the translation table. Storyline still builds every Arabic course as a second copy, with English player labels (`docs/INVENTORY.md`).
 
 ## Easy authoring
@@ -82,7 +83,7 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | Enhanced color selector (palettes) | Partly | The picker offers the colour roles and fixed colours. No saved palettes | — |
 | Format painter | Missing | — | Not measured |
 | Zoom regions (zoom and pan) | Missing | — | Not measured |
-| Content importing (Storyline, PowerPoint, Studio) | Partly | Two-column Word scripts, AI-written outlines and other Haoua projects (decisions 41, 42, 52). PowerPoint isn't imported. The .story importer was dropped by the user, 3 Nov (`docs/PLAN.md`) | — |
+| Content importing (Storyline, PowerPoint, Studio) | Partly | Two-column Word scripts, AI-written outlines and other Haoua projects (decisions 41, 42, 52). PowerPoint isn't imported, and isn't planned (user, 26 Nov). The .story importer was dropped by the user, 3 Nov (`docs/PLAN.md`) | — |
 | Localized interface (5 languages) | Left out on purpose | English only for now, with every string ready for Arabic (decision 12) | — |
 | AutoRecovery | Has | Autosave and recovery from the update log after a crash | — |
 
@@ -169,7 +170,7 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | --- | --- | --- | --- | --- |
 | AI Assistant chat (audio, images, JavaScript animations) | Dec 2025 | Partly | Haoua doesn't build AI in. An AI app on the same PC can read and import outlines (decision 62), and Haoua writes a guide for any AI assistant (decision 41). It makes no audio or images | — |
 | AI-built entrance animations (JavaScript) | Dec 2025 | Left out on purpose | No JavaScript in courses: built-in actions replace it (decision 16) | — |
-| Localized text-to-speech and AI narration | Dec 2025 | Missing | No text-to-speech | — |
+| Localized text-to-speech and AI narration | Dec 2025 | Left out on purpose | Haoua never generates audio (decision 66) | — |
 | Accessibility checker (WCAG) | May 2025 | Partly | The check before publishing reports missing alt text, captions, low contrast, overflow, slides learners can't reach, and missing Arabic. It isn't organised by WCAG criterion | — |
 | AI captions for audio and video | May 2025 | Partly | Captions are made from each clip's script text (decision 45). Video captions are imported. No speech recognition | 5/5 (60 files, 1 Arabic) |
 | Exact rounded corners | May 2025 | Missing | — | — |
@@ -182,7 +183,7 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | Advanced JavaScript API | Mar 2025 | Left out on purpose | Decision 16 | 5/5 (23 JavaScript triggers, all replaced by built-ins) |
 | Set-focus trigger | Mar 2025 | Missing | Focus moves on its own: slide change, layers, feedback (decision 54) | — |
 | Math equations (LaTeX) | Feb 2025 | Missing | — | — |
-| AI voice library | Feb 2025 | Missing | Recordings come from the voice studio (decision 45) | 5/5 (studio recordings) |
+| AI voice library | Feb 2025 | Left out on purpose | Haoua never generates audio (decision 66). Recordings come from the voice studio (decision 45) | 5/5 (studio recordings) |
 | Sync timelines with audio | Apr 2026 | Has | Animations start with their script segment's clip, so the Arabic version re-times itself to the Arabic audio (decision 45) | Dry run |
 | Theme colour from an image or prompt | Apr 2026 | Missing | — | — |
 | Accessible Likert scale | Apr 2026 | Missing | No Likert questions | — |
@@ -199,7 +200,7 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | Streaming video (YouTube and others) | Missing | Videos are in the package | — |
 | Video transcripts | Missing | Captions only | — |
 | Background audio | Has | One music track, mute, lowered under voiceovers (decision 50) | 5/5 (18 JavaScript music triggers) |
-| Text-to-speech, and its captions | Missing | — | — |
+| Text-to-speech, and its captions | Left out on purpose | Haoua never generates audio (decision 66) | — |
 | Feedback masters | Partly | Quiz slides come with feedback layers from their template (decision 33) | — |
 | Focus order (tab order) | Has | Tab order per object (Properties) | — |
 | Elapsed-time variables | Missing | — | — |
@@ -236,7 +237,7 @@ Sizes for missing features are in [What to build](#what-to-build) at the end.
 | Edit or duplicate several layers at once | Missing | — | — |
 | Read-only seekbar | Has | Decision 50 | — |
 | Custom slide sizes | Has | Course settings | — |
-| Import slides from PowerPoint | Missing | — | — |
+| Import slides from PowerPoint | Missing | Not planned (user, 26 Nov: we work from Word scripts) | — |
 | Import slides from other projects and templates | Has | Copy and paste between projects; templates (decisions 39, 52) | — |
 | Font themes, design themes | Has | Client profiles (decision 40) | — |
 | Default object styles | Missing | — | — |
@@ -294,8 +295,6 @@ A likely buyer is a training team like ours, in the region, making compliance an
 | Drag and drop, matching and sequence questions | Buyers | L | One drag engine for all three, keyboard operable for WCAG 2.2 (dragging alternative, 2.5.7), mirrored in Arabic. Also covers sliders later |
 | Text entry, fill-in and numeric questions | Buyers | M | Arabic and Western digits already read as numbers (decision 35). Needs answer matching that ignores Arabic letter variants, which the verbatim check already does |
 | Hotspot questions | Buyers | S | Hotspots and grading exist; this is a question form around them |
-| Text-to-speech, Arabic included | Buyers without a voice studio; drafts for us | M | Windows' own voices work offline, Arabic among them, and need no new dependency. Cloud voices are better but send script text off the PC, so that is your call |
-| PowerPoint import | Buyers moving from slides | L | Text, pictures and layout from .pptx, as the Word importer does for scripts. Needs a library for .pptx files, which is a new dependency to approve |
 | Grouping, align and distribute, format painter, animation painter | Every author | M | Everyday editing that authors from Storyline will look for first |
 | Find and replace in course text | Every author | S | Both languages, also in the translation table |
 | Hyperlinks in text | Buyers (policy links) | S | Per language, opening in a new tab, announced to screen readers |
@@ -315,3 +314,4 @@ Also missing, but unlikely to matter to us or a likely buyer:
 - **Cheap when wanted (S each):** key-press triggers, random and elapsed-time variables, jump to time, print, a course cover.
 - **Large:** publish to video (L), and LaTeX math (M).
 - **Articulate's services:** Review, Reach and the Content Library. Haoua would need its own server or a partner for these.
+- **Not planned:** PowerPoint import (user, 26 Nov: we work from Word scripts).
