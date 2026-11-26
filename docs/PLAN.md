@@ -688,3 +688,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - `docs/storyline-comparison.md` accepted. Haoua never generates audio, written down as ADR 0040 and decision 66, so text-to-speech is left out on purpose. PowerPoint import is missing and not planned, since we work from Word scripts.
   - Release 0.4.0 carries Phase 4 and its follow-ups. `docs/verification/final-checks.md` now names 0.4.0, with Phase 4's checks folded into its sittings.
   - Phase 5 proposed from the comparison, in the user's order: everyday editing, then quizzes (banks, attempt and time limits), then new question types (`docs/proposals/phase-5.md`, ADR 0041 and decision 67, Proposed). Nothing is built until the user answers.
+- **26 Nov 2026 (release 0.4.0):**
+  - Built and tagged v0.4.0 (from 8cbf19f) after `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 1.73 to 1.76 s (2.67 s straight after the build), later launches 1.14 to 1.28 s.

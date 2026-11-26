@@ -300,7 +300,7 @@ Follow-ups after Phase 4 (user, 24 Nov):
 - [x] The LRS option also sends completion, pass or fail and score, marked as copies (24 Nov: tested in units, in Publish's list, in three browsers in the SCORM test LMS and in Moodle 4.5 and 5.3; SCORM's calls compared with a broken LRS and without one; `pnpm verify --fresh` passed every step)
 - [x] CATAPULT's images fully reproducible: our own lockfiles, made once, committed, installed with npm ci (24 Nov: `node scripts/cmi5/cmi5.mjs lock` made them in the same node images; both images built without cache from them, and ADL's suite passed all four runs)
 - [x] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (24 Nov: `scripts/pre-push-e2e.mjs` with unit tests; it ran on the two pushes after it, 320 and 321 passed)
-- [ ] Release 0.4.0 with `pnpm release`: unsigned, updates off, with Phase 4 and its follow-ups, the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.4.0.md`); `docs/verification/final-checks.md` brought up to 0.4.0 with Phase 4's checks in its sittings
+- [x] Release 0.4.0 with `pnpm release`: unsigned, updates off, with Phase 4 and its follow-ups, the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.4.0.md`); `docs/verification/final-checks.md` brought up to 0.4.0 with Phase 4's checks in its sittings (26 Nov: built from 8cbf19f and tagged v0.4.0 after `pnpm verify --fresh` passed every step: unit 839, Playwright 540 in all browsers, real app 12, cmi5 conformance 4, Moodle 4.5 and 5.3 28 each. The installer is 7.7 MB, SHA-256 1e2b3709…2b07ea. First launch 1.73 to 1.76 s on repeats, 2.67 s straight after the build; later launches 1.14 to 1.28 s)
 
 ## Backlog (decided later)
 
