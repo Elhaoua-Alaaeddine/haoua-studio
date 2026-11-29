@@ -29,6 +29,7 @@ import { t } from '../i18n';
 import { moveRestToNewSlide, moveRestToReveal, shrinkToFit } from '../text/fit';
 import { measureOverflows } from '../text/overflow';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { AlignFields } from './AlignFields';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
 import { EmphasisFields } from './EmphasisFields';
@@ -89,6 +90,8 @@ export function PropertiesPanel() {
           {t('props.many', { count: selected.length })}
         </p>
       )}
+      {/* Phase 5: align and distribute, for one object or several. */}
+      <AlignFields selected={selected} />
       {selected.length === 1 && selected[0] && (
         <ObjectProperties
           key={selected[0].id}

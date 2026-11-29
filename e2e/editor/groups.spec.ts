@@ -20,8 +20,12 @@ async function twoShapes(page: Page) {
     ['Rectangle', '100'],
     ['Ellipse', '400'],
   ] as const) {
-    await page.getByRole('button', { name: 'Shape' }).click();
-    await page.getByRole('menuitem', { name: kind }).click();
+    // Opening the menu again if a redraw closed it.
+    await expect(async () => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Shape' }).click();
+      await page.getByRole('menuitem', { name: kind }).click({ timeout: 2000 });
+    }).toPass({ timeout: 15_000 });
     const field = page.getByRole('textbox', { name: 'X', exact: true });
     await field.fill(x);
     await field.press('Enter');

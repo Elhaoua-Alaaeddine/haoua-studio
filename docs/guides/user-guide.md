@@ -67,6 +67,13 @@ Every text has an English and an Arabic version.
 - **What can't be grouped:** a group can't hold another group, a scrolling panel, or what is in one.
 - **In Arabic:** "Mirror layout for Arabic" mirrors a group with what is in it.
 
+**Align and distribute.** With objects selected, Properties shows **Align**:
+- **Start, centre and end, across:** "start" is the left edge in English and the right edge in Arabic.
+- **Top, middle and bottom, down.**
+- **What they align to:** one object aligns to the slide; two or more align to the edges of the ones selected.
+- **Distribute across or down:** three or more objects get even gaps between them, the first and last staying where they are.
+- **Per language:** everything happens in the language you are editing, as other position changes do.
+
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
 **Links in text.** Select words in a text box and press **Ctrl+K** (or the link button in the text toolbar).
