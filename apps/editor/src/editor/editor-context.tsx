@@ -1,5 +1,5 @@
 import type { Course, Language, ObjectStateName } from '@haoua/course-format';
-import type { CourseDoc, Detail, TranslationGap } from '@haoua/schema';
+import type { CourseDoc, Detail, ObjectAddress, TranslationGap } from '@haoua/schema';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
 import type { OpenedProject } from '../app/projects';
@@ -60,6 +60,16 @@ export interface Editor {
   /** The side panel's tab: properties, triggers, the quiz form of a quiz slide, or the script. */
   sideTab: SideTab;
   setSideTab(tab: SideTab): void;
+  /** Phase 5: a painter picked up from an object, given to the next one clicked. */
+  painter: Painter | null;
+  setPainter(painter: Painter | null): void;
+}
+
+/** The format or animation painter (ADR 0041); `sticky` keeps painting until Esc. */
+export interface Painter {
+  kind: 'format' | 'animation';
+  from: ObjectAddress;
+  sticky: boolean;
 }
 
 /** A button in the notice bar, such as Undo. */

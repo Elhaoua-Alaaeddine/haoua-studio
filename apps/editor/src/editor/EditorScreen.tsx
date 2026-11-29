@@ -54,6 +54,7 @@ import {
   type Editor,
   EditorProvider,
   type NoticeAction,
+  type Painter,
   type SideTab,
   type StatePreview,
 } from './editor-context';
@@ -127,6 +128,7 @@ export function EditorScreen({
   const [compareOn, setCompare] = useState(false);
   const compare = compareOn && bilingual;
   const [sideTab, setSideTab] = useState<SideTab>('properties');
+  const [painter, setPainter] = useState<Painter | null>(null);
   const [statePreview, setStatePreview] = useState<StatePreview | null>(null);
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
   const [profilesDialog, setProfilesDialog] = useState<'profiles' | 'apply' | 'copy' | null>(null);
@@ -298,6 +300,8 @@ export function EditorScreen({
     notify,
     sideTab,
     setSideTab,
+    painter,
+    setPainter,
     statePreview,
     setStatePreview,
     playhead,

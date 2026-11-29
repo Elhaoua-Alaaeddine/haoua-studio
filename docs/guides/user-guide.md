@@ -74,6 +74,12 @@ Every text has an English and an Arabic version.
 - **Distribute across or down:** three or more objects get even gaps between them, the first and last staying where they are.
 - **Per language:** everything happens in the language you are editing, as other position changes do.
 
+**Format painter and animation painter.** Select an object, then click a painter in the bar above the slide, and click the object to paint.
+- **The format painter** gives that object's look: fill, border, corners, opacity, text size and colour, states, and in each language its text's formatting and alignment. Colour roles stay roles. Links stay with their words.
+- **The animation painter** gives its entrance, exit and emphasis.
+- **Painting more than one:** double-click a painter to keep painting; Esc, or a click on empty space, stops.
+- **Inside a text box:** the text toolbar's painter picks up the formatting where the caret is, and gives it to the next words you select.
+
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
 **Links in text.** Select words in a text box and press **Ctrl+K** (or the link button in the text toolbar).

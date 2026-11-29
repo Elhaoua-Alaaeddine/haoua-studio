@@ -18,7 +18,7 @@ import {
   type SlideView,
   timedMoves,
 } from '@haoua/player/render';
-import { BACKGROUND_ID } from '@haoua/schema';
+import { BACKGROUND_ID, paintAnimations, paintFormat } from '@haoua/schema';
 import type { Editor as TextEditorInstance } from '@tiptap/react';
 import { LanguagesIcon, MinusIcon, PlusIcon } from 'lucide-react';
 import {
@@ -609,6 +609,22 @@ export function Stage() {
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     const point = toStage(event);
+    // Phase 5: a painter gives its look or movement to the object clicked; empty space stops it.
+    const { painter, setPainter } = editor;
+    if (painter) {
+      const target = pick(point);
+      if (target && target.object.id !== painter.from.objectId) {
+        const to = { slideId: slide.id, layerId, objectId: target.object.id };
+        editor.commit(() =>
+          painter.kind === 'format'
+            ? paintFormat(course, painter.from, to)
+            : paintAnimations(course, painter.from, to),
+        );
+        select([target.object.id]);
+      }
+      if (!painter.sticky || !target) setPainter(null);
+      return;
+    }
     const cropHandle = (event.target as HTMLElement).dataset.cropHandle as Handle | undefined;
     if (cropping && croppedItem && croppedItem.object.type === 'image') {
       if (cropHandle) {
@@ -762,6 +778,12 @@ export function Stage() {
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // A text box is opening and takes focus in a moment: its keys are not stage commands.
     if (!slide || editing) return;
+    // Phase 5: Escape puts a painter down.
+    if (editor.painter && event.key === 'Escape') {
+      event.preventDefault();
+      editor.setPainter(null);
+      return;
+    }
     if (cropping && (event.key === 'Escape' || event.key === 'Enter')) {
       event.preventDefault();
       setCropping(null);

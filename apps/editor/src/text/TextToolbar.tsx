@@ -20,6 +20,7 @@ import {
   LinkIcon,
   ListIcon,
   ListOrderedIcon,
+  PaintbrushIcon,
   UnderlineIcon,
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
@@ -143,6 +144,7 @@ export function TextToolbar({
         <UnderlineIcon aria-hidden="true" />
       </Toggle>
       <LinkMenu editor={editor} href={state.link} hasSelection={state.hasSelection} />
+      <TextPainter editor={editor} />
       <span className="mx-1 h-5 w-px bg-border" />
       <select
         aria-label={t('text.size')}
@@ -503,5 +505,72 @@ function TextColourMenu({ value, onPick }: { value: string; onPick(colour: strin
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
+  );
+}
+
+/** The formatting the text painter carries (Phase 5): what the toolbar sets, links aside. */
+interface PaintedMarks {
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color: string | null;
+  fontSize: string | null;
+  fontFamily: string | null;
+}
+
+/**
+ * The format painter inside a text box (Phase 5, ADR 0041): picks up the formatting where the
+ * caret or selection is, and gives it to the next words selected, by mouse or keyboard.
+ */
+function TextPainter({ editor }: { editor: Editor }) {
+  const [held, setHeld] = useState<PaintedMarks | null>(null);
+  const { notify } = useEditor();
+  useEffect(() => {
+    if (!held) return;
+    const dom = editor.view.dom;
+    const apply = () => {
+      if (editor.state.selection.empty) return;
+      let chain = editor.chain().focus();
+      chain = held.bold ? chain.setBold() : chain.unsetBold();
+      chain = held.italic ? chain.setItalic() : chain.unsetItalic();
+      chain = held.underline ? chain.setUnderline() : chain.unsetUnderline();
+      chain = held.color ? chain.setColor(held.color) : chain.unsetColor();
+      chain = held.fontSize ? chain.setFontSize(held.fontSize) : chain.unsetFontSize();
+      chain = held.fontFamily ? chain.setFontFamily(held.fontFamily) : chain.unsetFontFamily();
+      chain.run();
+      setHeld(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHeld(null);
+      else if (event.shiftKey) apply();
+    };
+    dom.addEventListener('mouseup', apply);
+    dom.addEventListener('keyup', onKey);
+    return () => {
+      dom.removeEventListener('mouseup', apply);
+      dom.removeEventListener('keyup', onKey);
+    };
+  }, [editor, held]);
+  const pickUp = () => {
+    const style = editor.getAttributes('textStyle');
+    setHeld({
+      bold: editor.isActive('bold'),
+      italic: editor.isActive('italic'),
+      underline: editor.isActive('underline'),
+      color: (style.color as string | undefined) || null,
+      fontSize: (style.fontSize as string | undefined) || null,
+      fontFamily: (style.fontFamily as string | undefined) || null,
+    });
+    notify(t('painter.textPicked'));
+  };
+  return (
+    <Toggle
+      label={t('painter.format')}
+      hint={t('painter.text')}
+      pressed={held !== null}
+      onPress={() => (held ? setHeld(null) : pickUp())}
+    >
+      <PaintbrushIcon aria-hidden="true" />
+    </Toggle>
   );
 }

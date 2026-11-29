@@ -19,6 +19,7 @@ export * from './migrations';
 export * from './order';
 export * from './origins';
 export * from './outline';
+export * from './painter';
 export * from './palette';
 export * from './panels';
 export * from './paths';
