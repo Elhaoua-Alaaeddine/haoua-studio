@@ -350,45 +350,47 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
         <ScrollTextIcon aria-hidden="true" />
         {t('insert.panel')}
       </Button>
-      {only && (
-        <>
-          <span className="mx-1 h-5 w-px bg-border" />
-          {(
-            [
-              ['format', 'painter.format', 'painter.formatHint', PaintbrushIcon],
-              ['animation', 'painter.animation', 'painter.animationHint', WandSparklesIcon],
-            ] as const
-          ).map(([kind, label, hint, Icon]) => (
-            <Button
-              key={kind}
-              size="sm"
-              variant="ghost"
-              aria-pressed={editor.painter?.kind === kind}
-              title={t(hint)}
-              onClick={() => {
-                const pick = {
-                  kind,
-                  from: { slideId: slide.id, layerId, objectId: only },
-                  sticky: false,
-                };
-                editor.setPainter(editor.painter?.kind === kind ? null : pick);
-                if (editor.painter?.kind !== kind) notify(t('painter.picked'));
-              }}
-              onDoubleClick={() =>
-                editor.setPainter({
-                  kind,
-                  from: { slideId: slide.id, layerId, objectId: only },
-                  sticky: true,
-                })
-              }
-              className={editor.painter?.kind === kind ? 'bg-accent text-primary' : undefined}
-            >
-              <Icon aria-hidden="true" />
-              {t(label)}
-            </Button>
-          ))}
-        </>
-      )}
+      {/* Always there, so selecting an object never changes the bar's height. */}
+      <>
+        <span className="mx-1 h-5 w-px bg-border" />
+        {(
+          [
+            ['format', 'painter.format', 'painter.formatHint', PaintbrushIcon],
+            ['animation', 'painter.animation', 'painter.animationHint', WandSparklesIcon],
+          ] as const
+        ).map(([kind, label, hint, Icon]) => (
+          <Button
+            key={kind}
+            disabled={!only}
+            size="sm"
+            variant="ghost"
+            aria-pressed={editor.painter?.kind === kind}
+            title={t(hint)}
+            onClick={() => {
+              const pick = {
+                kind,
+                from: { slideId: slide.id, layerId, objectId: only ?? '' },
+                sticky: false,
+              };
+              if (!only) return;
+              editor.setPainter(editor.painter?.kind === kind ? null : pick);
+              if (editor.painter?.kind !== kind) notify(t('painter.picked'));
+            }}
+            onDoubleClick={() =>
+              only &&
+              editor.setPainter({
+                kind,
+                from: { slideId: slide.id, layerId, objectId: only ?? '' },
+                sticky: true,
+              })
+            }
+            className={editor.painter?.kind === kind ? 'bg-accent text-primary' : undefined}
+          >
+            <Icon aria-hidden="true" />
+            {t(label)}
+          </Button>
+        ))}
+      </>
       {image && (
         <>
           <span className="mx-1 h-5 w-px bg-border" />
