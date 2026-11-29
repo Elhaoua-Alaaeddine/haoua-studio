@@ -1,4 +1,11 @@
-import type { Block, Inline, Paragraph, RichText, TextMarks } from '@haoua/course-format';
+import {
+  type Block,
+  followableHref,
+  type Inline,
+  type Paragraph,
+  type RichText,
+  type TextMarks,
+} from '@haoua/course-format';
 import type { ScriptNode } from './group';
 import type { ScriptLine } from './lines';
 import type { WordRun } from './word';
@@ -15,7 +22,10 @@ export interface Placeholders {
 
 const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9_]{0,63})\}/g;
 
-/** Bold, italic and underline travel; colours and highlights in a script are notes to the builder. */
+/**
+ * Bold, italic, underline and links to web pages and email travel; colours and highlights in a
+ * script are notes to the builder.
+ */
 function inlines(runs: readonly WordRun[], placeholders: Placeholders): Inline[] {
   const out: Inline[] = [];
   for (const run of runs) {
@@ -23,8 +33,16 @@ function inlines(runs: readonly WordRun[], placeholders: Placeholders): Inline[]
     if (run.bold) marks.bold = true;
     if (run.italic) marks.italic = true;
     if (run.underline) marks.underline = true;
+    const href = run.link ? followableHref(run.link) : null;
+    if (href) marks.link = { href };
     const text = (piece: string) => {
       if (!piece) return;
+      // A run whose formatting matches the one before it (a dropped link, say) joins it.
+      const last = out[out.length - 1];
+      if (last?.type === 'text' && JSON.stringify(last.marks ?? {}) === JSON.stringify(marks)) {
+        out[out.length - 1] = { ...last, text: last.text + piece };
+        return;
+      }
       out.push(
         Object.keys(marks).length
           ? { type: 'text', text: piece, marks }

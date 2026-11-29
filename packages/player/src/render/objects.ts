@@ -162,7 +162,13 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
   container.style.fontFamily = fontStack(context.font);
   container.style.fontSize = `${object.style.text.size}px`;
   container.style.color = object.style.text.color;
-  container.append(renderRichText(object.content[context.language], context));
+  // Links work in text boxes and shapes the learner doesn't click; in a button, or text with
+  // a click trigger, they would sit inside something clickable, so they show as plain text.
+  const linksWork = object.type !== 'button' && !context.clickable?.has(object.id);
+  const { newWindowLabel, ...withoutLinks } = context;
+  container.append(
+    renderRichText(object.content[context.language], linksWork ? context : withoutLinks),
+  );
   return container;
 }
 

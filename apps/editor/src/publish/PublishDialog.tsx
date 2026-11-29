@@ -68,7 +68,7 @@ export function PublishDialog() {
     () =>
       open
         ? [
-            ...checkCourse(current),
+            ...checkCourse(current, course.details()),
             ...fixedColourIssues(course.doc),
             ...scriptIssues(course.doc),
             // Stage AC: text that doesn't fit its box, measured as the player draws it.

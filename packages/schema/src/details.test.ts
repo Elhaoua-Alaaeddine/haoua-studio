@@ -2,7 +2,7 @@ import type { RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import type * as Y from 'yjs';
 import { checkCourse } from './check';
-import { convertPlaceholders } from './details';
+import { convertPlaceholders, resolveRich } from './details';
 import { toCourseJson } from './export';
 import { MIGRATION_ORIGIN } from './origins';
 import { readRichText } from './rich-text';
@@ -142,5 +142,30 @@ describe('company details', () => {
     course.addDetail('PolicyName', { en: 'Acceptable use' });
     undo.undo();
     expect(course.details()).toEqual([]);
+  });
+});
+
+describe('links to company details (Phase 5)', () => {
+  it('writes a link’s {Name} out per language, as any detail', () => {
+    const details = [
+      {
+        id: 'd1',
+        name: 'PolicyURL',
+        value: { en: 'https://client.example/policy', ar: 'https://client.example/ar/policy' },
+      },
+    ];
+    const rich: RichText = [
+      {
+        type: 'paragraph',
+        content: [{ type: 'text', text: 'policy', marks: { link: { href: '{PolicyURL}' } } }],
+      },
+    ];
+    const href = (language: 'en' | 'ar') => {
+      const [block] = resolveRich(rich, details, language);
+      const run = block?.type === 'paragraph' ? block.content[0] : undefined;
+      return run?.type === 'text' ? run.marks?.link?.href : undefined;
+    };
+    expect(href('en')).toBe('https://client.example/policy');
+    expect(href('ar')).toBe('https://client.example/ar/policy');
   });
 });

@@ -7,6 +7,7 @@ import {
   LANGUAGES,
   type Language,
   type Layer,
+  linkProblem,
   MIN_CONTRAST,
   plainText,
   type RichText,
@@ -15,8 +16,10 @@ import {
   resultQuestionIds,
   rightChoiceIds,
   type Slide,
+  textLinks,
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
+import { type Detail, resolveAddress } from './details';
 import { completionProblem, reachableSlides } from './reach';
 import { INSTRUCTIONS, TEMPLATE_LABELS } from './templates';
 import { type GapField, translationGaps } from './translation';
@@ -67,7 +70,15 @@ export type IssueCode =
   /** Stage AC: objects that sit in the same place in Arabic as in English. */
   | 'notMirrored'
   /** Stage AC: text that doesn't fit its box, in one language (measured by the editor). */
-  | 'textOverflow';
+  | 'textOverflow'
+  /** Phase 5: a link with no address, or one the player won't open (not web or email). */
+  | 'brokenLink'
+  /** Phase 5: a link to an http address, which isn't secure. */
+  | 'insecureLink'
+  /** Phase 5: links in one language's text and not the other's. */
+  | 'linkOnlyIn'
+  /** Phase 5: a link in a button or in text the learner clicks, where it can't work. */
+  | 'linkInClickable';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -92,7 +103,11 @@ export interface Issue {
 export const LARGE_PICTURE_BYTES = 2 * 1024 * 1024;
 export const LARGE_PICTURE_PIXELS = 3840;
 
-export function checkCourse(course: Course): Issue[] {
+/**
+ * `details`: the course's company details, so a link written `{PolicyURL}` is checked as the
+ * address it becomes. The editor's course has them unresolved.
+ */
+export function checkCourse(course: Course, details: readonly Detail[] = []): Issue[] {
   const issues: Issue[] = [];
   if (course.slides.length === 0) issues.push({ severity: 'error', code: 'noSlides' });
   // Reporting IDs already used by an earlier question (ADR 0003: two devices can both make Q03).
@@ -112,6 +127,7 @@ export function checkCourse(course: Course): Issue[] {
   // The course background's objects (stage Q), as a slide's.
   if (course.background) issues.push(...objectIssues(BACKGROUND_ID, course.background));
   issues.push(...placeholderIssues(course));
+  for (const slide of course.slides) issues.push(...linkIssues(course, slide, details));
   issues.push(...reachIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
@@ -654,6 +670,78 @@ function contrastIssues(slide: Slide): Issue[] {
           layerId: layer.id,
           objectId: object.id,
         });
+      }
+    }
+  }
+  return issues;
+}
+
+/** Objects the learner clicks, as the player finds them (a click trigger, or a click state). */
+function clickedObjects(slide: Slide): Set<string> {
+  const ids = new Set<string>();
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const trigger of layer.triggers) {
+      if (trigger.event.type === 'click' && trigger.event.target.kind === 'object') {
+        ids.add(trigger.event.target.objectId);
+      }
+    }
+    for (const object of layer.objects) {
+      if (object.states?.selected || object.states?.visited) ids.add(object.id);
+    }
+  }
+  return ids;
+}
+
+/**
+ * Links in slide text (Phase 5), checked on the course as learners get it, company details
+ * written out:
+ * - an address the player won't open, or none: an error (a link to `{Name}` with no such
+ *   detail stays as typed, so it shows here too);
+ * - an http address: a warning;
+ * - links in one language and not the other: a warning, for the language without;
+ * - a link in a button or in text the learner clicks, which shows as plain text: a warning.
+ */
+function linkIssues(course: Course, slide: Slide, details: readonly Detail[]): Issue[] {
+  const issues: Issue[] = [];
+  const languages = courseLanguages(course);
+  const clicked = clickedObjects(slide);
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const object of layer.objects) {
+      if (!('content' in object)) continue;
+      const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
+      const links = languages.map((language) => textLinks(object.content[language]));
+      languages.forEach((language, index) => {
+        for (const link of links[index] ?? []) {
+          const problem = linkProblem(resolveAddress(link.href, details, language));
+          if (problem === 'insecure') {
+            issues.push({
+              severity: 'warning',
+              code: 'insecureLink',
+              language,
+              detail: link.href,
+              ...at,
+            });
+          } else if (problem) {
+            issues.push({
+              severity: 'error',
+              code: 'brokenLink',
+              language,
+              detail: link.href,
+              ...at,
+            });
+          }
+        }
+      });
+      const counts = links.map((list) => list.length);
+      if (
+        counts.some((count) => count > 0) &&
+        (object.type === 'button' || clicked.has(object.id))
+      ) {
+        issues.push({ severity: 'warning', code: 'linkInClickable', ...at });
+      }
+      if (languages.length === 2 && counts[0] !== counts[1]) {
+        const fewer = (counts[0] ?? 0) < (counts[1] ?? 0) ? languages[0] : languages[1];
+        if (fewer) issues.push({ severity: 'warning', code: 'linkOnlyIn', language: fewer, ...at });
       }
     }
   }

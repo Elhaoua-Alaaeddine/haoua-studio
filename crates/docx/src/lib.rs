@@ -83,6 +83,9 @@ pub struct Run {
     /// Word's highlighter colour by name ("yellow", "green").
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub highlight: Option<String>,
+    /// Phase 5: the address the words link to, from a hyperlink or a HYPERLINK field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -145,10 +148,24 @@ pub fn read_from<R: Read + Seek>(source: R) -> Result<Document, DocxError> {
     } else {
         format!("{folder}/_rels/{file}.rels")
     };
-    let parts: Vec<(String, String)> = match read_part(&mut zip, &rels_path) {
-        Ok(xml) => relationships(&parse(&xml)?, folder),
-        Err(_) => Vec::new(),
+    let rels = match read_part(&mut zip, &rels_path) {
+        Ok(xml) => Some(parse(&xml)?),
+        Err(_) => None,
     };
+    let parts: Vec<(String, String)> = rels
+        .as_ref()
+        .map(|rels| relationships(rels, folder))
+        .unwrap_or_default();
+    // Hyperlinks' addresses by relationship ID, as written: external, so never resolved.
+    let links: HashMap<String, String> = rels
+        .as_ref()
+        .map(|rels| {
+            rels.children_named("Relationship")
+                .filter(|r| r.attr("Type").is_some_and(|t| t.ends_with("/hyperlink")))
+                .filter_map(|r| Some((r.attr("Id")?.to_string(), r.attr("Target")?.to_string())))
+                .collect()
+        })
+        .unwrap_or_default();
     let part = |suffix: &str| {
         parts
             .iter()
@@ -171,6 +188,7 @@ pub fn read_from<R: Read + Seek>(source: R) -> Result<Document, DocxError> {
     let reader = Reader {
         styles: &styles,
         numbering: &numbering,
+        links: &links,
     };
     Ok(Document {
         blocks: reader.blocks(body),
@@ -254,6 +272,7 @@ impl RunProps {
             underline: self.underline.unwrap_or(false),
             color: self.color.clone().flatten(),
             highlight: self.highlight.clone().flatten(),
+            link: None,
         }
     }
 }
@@ -412,6 +431,7 @@ impl Numbering {
 struct Reader<'a> {
     styles: &'a Styles,
     numbering: &'a Numbering,
+    links: &'a HashMap<String, String>,
 }
 
 impl Reader<'_> {
@@ -476,7 +496,7 @@ impl Reader<'_> {
             .defaults
             .then(&self.styles.run_props(style_id.as_deref()));
         let mut runs: Vec<Run> = Vec::new();
-        self.collect_runs(p, &base, &mut runs);
+        self.collect_runs(p, &base, None, &mut runs);
         Paragraph {
             style: name,
             heading,
@@ -489,8 +509,9 @@ impl Reader<'_> {
     }
 
     /// Runs anywhere in the paragraph (links, fields, tracked insertions), but not deleted
-    /// text or the paragraph's own properties.
-    fn collect_runs(&self, node: &Node, base: &RunProps, out: &mut Vec<Run>) {
+    /// text or the paragraph's own properties. Runs inside a hyperlink to an address, or a
+    /// simple HYPERLINK field, carry the address; links within the document are left out.
+    fn collect_runs(&self, node: &Node, base: &RunProps, link: Option<&str>, out: &mut Vec<Run>) {
         for child in node.elements() {
             match child.name.as_str() {
                 "pPr" | "del" | "moveFrom" | "rPr" => {}
@@ -502,10 +523,23 @@ impl Reader<'_> {
                         .then(&RunProps::read(rpr));
                     let text = run_text(child);
                     if !text.is_empty() {
-                        out.push(props.run(text));
+                        let mut run = props.run(text);
+                        run.link = link.map(String::from);
+                        out.push(run);
                     }
                 }
-                _ => self.collect_runs(child, base, out),
+                "hyperlink" => {
+                    let target = child
+                        .attr_local("id")
+                        .and_then(|id| self.links.get(id))
+                        .map(String::as_str);
+                    self.collect_runs(child, base, target.or(link), out);
+                }
+                "fldSimple" => {
+                    let target = child.attr_local("instr").and_then(hyperlink_field);
+                    self.collect_runs(child, base, target.as_deref().or(link), out);
+                }
+                _ => self.collect_runs(child, base, link, out),
             }
         }
     }
@@ -557,6 +591,18 @@ fn run_text(run: &Node) -> String {
     text
 }
 
+/// The address in a field's instruction, `HYPERLINK "https://…"`; none for other fields or
+/// a link within the document (`\\l`).
+fn hyperlink_field(instr: &str) -> Option<String> {
+    let rest = instr.trim().strip_prefix("HYPERLINK")?.trim();
+    if rest.starts_with("\\l") {
+        return None;
+    }
+    let start = rest.find('"')? + 1;
+    let end = start + rest[start..].find('"')?;
+    Some(rest[start..end].to_string())
+}
+
 /// Neighbouring runs with the same formatting become one.
 fn merge(runs: Vec<Run>) -> Vec<Run> {
     let mut out: Vec<Run> = Vec::new();
@@ -567,7 +613,8 @@ fn merge(runs: Vec<Run>) -> Vec<Run> {
                     && last.italic == run.italic
                     && last.underline == run.underline
                     && last.color == run.color
-                    && last.highlight == run.highlight =>
+                    && last.highlight == run.highlight
+                    && last.link == run.link =>
             {
                 last.text.push_str(&run.text);
             }

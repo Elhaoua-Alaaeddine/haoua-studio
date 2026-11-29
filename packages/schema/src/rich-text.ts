@@ -101,6 +101,7 @@ function marksToAttributes(marks: TextMarks | undefined): Record<string, unknown
   if (marks.bold) attributes.bold = {};
   if (marks.italic) attributes.italic = {};
   if (marks.underline) attributes.underline = {};
+  if (marks.link) attributes.link = { href: marks.link.href };
   if (marks.color !== undefined || marks.size !== undefined || marks.font !== undefined) {
     attributes.textStyle = {
       color: marks.color ?? null,
@@ -204,6 +205,8 @@ function attributesToMarks(attributes: object | undefined): TextMarks | undefine
   if (values.bold) marks.bold = true;
   if (values.italic) marks.italic = true;
   if (values.underline) marks.underline = true;
+  const link = values.link as { href?: unknown } | undefined;
+  if (link && typeof link.href === 'string') marks.link = { href: link.href };
   const style = values.textStyle;
   if (style && typeof style === 'object') {
     const { color, fontSize, fontFamily } = style as Record<string, unknown>;

@@ -37,6 +37,8 @@ export interface WordRun {
   /** `#RRGGBB`. */
   color?: string;
   highlight?: string;
+  /** Phase 5: the address the words link to in the script. */
+  link?: string;
 }
 
 export function runsText(runs: readonly WordRun[]): string {

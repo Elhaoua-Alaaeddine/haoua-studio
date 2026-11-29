@@ -35,7 +35,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 1.3.3 Sensory characteristics | Author | Nothing in the player depends on shape or position alone |
 | 1.3.4 Orientation | Pass | The stage fits either orientation |
 | 1.3.5 Identify input purpose | Not applicable | Courses don't ask for personal data |
-| 1.4.1 Use of colour | Pass | Right and wrong answers show a tick or cross and say so in words. Visited buttons show a tick and say "Visited" |
+| 1.4.1 Use of colour | Pass | Right and wrong answers show a tick or cross and say so in words. Visited buttons show a tick and say "Visited". Links are underlined, not marked by colour |
 | 1.4.2 Audio control | Pass | Music has a mute button, and music and voiceovers share a volume slider |
 | 1.4.3 Contrast (minimum) | Author | Checked three ways: axe on the sample; the pre-publish check on every text box against its fill or what it sits on; and, from stage X, a warning in Properties while editing. Text over a picture can't be measured, and stays the author's call. The player's accent colour is checked against white |
 | 1.4.4 Resize text | Pass | Zooming the browser in makes the slide larger than its window, with scrolling: at 200% it is twice the size on screen, text and all, in a window and in Moodle's frame (tested in both). The bar and captions grow too. Two limits are in "Zoom, in detail" below |
@@ -53,7 +53,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 2.4.1 Bypass blocks | Pass | The slide comes first in the Tab order and the bar is a landmark |
 | 2.4.2 Page titled | Pass | The page is titled by the course, in the learner's language (from stage X) |
 | 2.4.3 Focus order | Pass | From stage X, focus moves to the new slide when the control that had it is gone, and back to the opener when a layer closes |
-| 2.4.4 Link purpose (in context) | Author | Buttons are named by their text or alt text |
+| 2.4.4 Link purpose (in context) | Author | Buttons are named by their text or alt text. Links in slide text (Phase 5) are named by their words, which the author writes, and say "(opens in a new window)" in the learner's language |
 | 2.4.5 Multiple ways | Not applicable | A course is a process, which the criterion exempts; the menu is there when the course shows it |
 | 2.4.6 Headings and labels | Pass | The bar's controls and the menu are labelled in the learner's language |
 | 2.4.7 Focus visible | Pass | A 3 px ring on every control, tested |

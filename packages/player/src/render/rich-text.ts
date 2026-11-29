@@ -1,12 +1,13 @@
-import type {
-  Block,
-  Inline,
-  Language,
-  Numerals,
-  RichText,
-  TextMarks,
-  VariableType,
-  VariableValue,
+import {
+  type Block,
+  followableHref,
+  type Inline,
+  type Language,
+  type Numerals,
+  type RichText,
+  type TextMarks,
+  type VariableType,
+  type VariableValue,
 } from '@haoua/course-format';
 import { formatVariable, numberingFor } from './format';
 
@@ -14,6 +15,14 @@ export interface TextContext {
   language: Language;
   numerals: Numerals;
   variable(id: string): { type: VariableType; value: VariableValue } | undefined;
+  /**
+   * Phase 5: words read out after a link, "(opens in a new window)" in the learner's language.
+   * Without it (a button, or text the learner clicks), links show as plain text: a link inside
+   * something clickable can't work.
+   */
+  newWindowLabel?: string;
+  /** The editor's stage: links look like links but can't be followed. */
+  linksInert?: boolean;
 }
 
 /**
@@ -33,7 +42,23 @@ function renderBlock(block: Block, context: TextContext): HTMLElement {
     if (block.align) paragraph.style.textAlign = block.align;
     if (block.dir) paragraph.dir = block.dir;
     if (block.content.length === 0) paragraph.append(document.createElement('br'));
-    for (const inline of block.content) paragraph.append(renderInline(inline, context));
+    // Neighbouring runs with the same link are one link.
+    let open: { href: string; element: HTMLAnchorElement } | undefined;
+    for (const inline of block.content) {
+      const href = linkOf(inline, context);
+      if (href === null) {
+        open = undefined;
+        paragraph.append(renderInline(inline, context));
+        continue;
+      }
+      const current: { href: string; element: HTMLAnchorElement } =
+        open && open.href === href
+          ? open
+          : { href, element: anchor(href, context.newWindowLabel ?? '', !!context.linksInert) };
+      if (current !== open) paragraph.append(current.element);
+      open = current;
+      current.element.insertBefore(renderInline(inline, context), current.element.lastChild);
+    }
     return paragraph;
   }
   const list = document.createElement(block.type === 'orderedList' ? 'ol' : 'ul');
@@ -44,6 +69,36 @@ function renderBlock(block: Block, context: TextContext): HTMLElement {
     list.append(listItem);
   }
   return list;
+}
+
+/** Where a run's link goes, when it has one the player opens and links can work here. */
+function linkOf(inline: Inline, context: TextContext): string | null {
+  if (inline.type !== 'text' || !inline.marks?.link || context.newWindowLabel === undefined) {
+    return null;
+  }
+  return followableHref(inline.marks.link.href);
+}
+
+/**
+ * A link opens in a new window, never inside the LMS's frame, and says so to screen readers.
+ * It keeps the text's own colour, underlined (WCAG 1.4.1: not by colour alone).
+ */
+function anchor(href: string, newWindowLabel: string, inert: boolean): HTMLAnchorElement {
+  const element = document.createElement('a');
+  element.className = 'haoua-link';
+  if (!inert) {
+    element.href = href;
+    element.target = '_blank';
+    element.rel = 'noopener noreferrer';
+    // WebKit leaves links out of Tab by default (Safari's setting) but not buttons: this keeps
+    // a link reachable with Tab like every other control in the course.
+    element.tabIndex = 0;
+  }
+  const words = document.createElement('span');
+  words.className = 'haoua-visually-hidden';
+  words.textContent = ` ${newWindowLabel}`;
+  element.append(words);
+  return element;
 }
 
 function renderInline(inline: Inline, context: TextContext): Node {

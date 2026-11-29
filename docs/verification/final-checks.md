@@ -38,7 +38,7 @@ Ask for each of these today. Most take days or weeks to come back.
    - the expiry message هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.;
    - the scrolling policy template's instruction text ("الصق نص السياسة هنا…");
    - stage V's review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's sentences about several right answers and Review Quiz;
-   - Phase 4's الخروج من الدورة (Exit course) and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت. The LRS copies' category (24 Nov), which a client sees in their LRS: its name, نسخة من سجل نظام إدارة التعلّم (Copy of the LMS record), and its description, نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم.
+   - Phase 4's الخروج من الدورة (Exit course) and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت. The LRS copies' category (24 Nov), which a client sees in their LRS: its name, نسخة من سجل نظام إدارة التعلّم (Copy of the LMS record), and its description, نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم. Phase 5's: (يُفتح في نافذة جديدة) ((opens in a new window)), read out after each link.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.

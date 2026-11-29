@@ -68,6 +68,21 @@ What follows is the design, as proposed and now decided.
 
 **Questions keep coming from the Word script.** Outlines and the AI guide name the new kinds, banks and limits, read only (decision 41).
 
+## As built
+
+**5A1, hyperlinks (29 Nov):**
+- **The link mark:** a `link` mark on text runs, `{ href }`, which is TipTap's own link mark in the document.
+- **Company details:** a link to `{PolicyURL}` resolves on export like any detail, but without the direction marks a Latin value gets inside Arabic text, which would break the address.
+- **In the player:**
+  - links keep the text's own colour, underlined (WCAG 1.4.1);
+  - they carry `tabindex="0"`, since WebKit leaves links out of Tab by default but not buttons;
+  - in a button or in text the learner clicks, a link shows as plain text, and the check warns.
+- **On the stage:** links are drawn without an address, so they never open.
+- **The check** resolves company details before judging a link: the editor's course has them unresolved.
+- **Excel:** linked words are in Excel's link blue (#0563C1), underlined. A hidden Links column holds each language's addresses in order, and blue words with no address left become plain text on import.
+- **Outlines:** they show `[words](address)`. A link in the outline is kept on a part of a segment only when the script has that address; a whole segment keeps the script's own formatting and links.
+- **The Word importer** reads `w:hyperlink` relationships and simple HYPERLINK fields; links within the document are left out.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

@@ -119,6 +119,26 @@ export function describeIssue(
           return { text: t('check.placeholderText', { ...values, placeholder }), fix };
       }
     }
+    case 'brokenLink':
+      return {
+        text: t(issue.detail ? 'check.brokenLink' : 'check.emptyLink', {
+          ...values,
+          address: issue.detail ?? '',
+        }),
+        fix: issue.language ? at({ language: issue.language }) : at(),
+      };
+    case 'insecureLink':
+      return {
+        text: t('check.insecureLink', { ...values, address: issue.detail ?? '' }),
+        fix: issue.language ? at({ language: issue.language }) : at(),
+      };
+    case 'linkOnlyIn':
+      return {
+        text: t('check.linkOnlyIn', values),
+        fix: issue.language ? at({ language: issue.language }) : at(),
+      };
+    case 'linkInClickable':
+      return { text: t('check.linkInClickable', values), fix: at() };
     case 'lowContrast':
       return { text: t('check.lowContrast', { ...values, ratio: issue.detail ?? '' }), fix: at() };
     case 'lowContrastPlayer':

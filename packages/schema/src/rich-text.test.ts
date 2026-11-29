@@ -113,3 +113,26 @@ describe('rich text', () => {
     expect(readRichText(undefined)).toEqual([]);
   });
 });
+
+describe('links (Phase 5)', () => {
+  it('round-trips a link as TipTap’s link mark', () => {
+    const rich: RichText = [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Read ' },
+          {
+            type: 'text',
+            text: 'the policy',
+            marks: { bold: true, link: { href: '{PolicyURL}' } },
+          },
+        ],
+      },
+    ];
+    const target = fragment();
+    writeRichText(target, rich);
+    const text = (target.toArray()[0] as Y.XmlElement).toArray()[0] as Y.XmlText;
+    expect(JSON.stringify(text.toDelta())).toContain('"link":{"href":"{PolicyURL}"}');
+    expect(readRichText(target)).toEqual(rich);
+  });
+});

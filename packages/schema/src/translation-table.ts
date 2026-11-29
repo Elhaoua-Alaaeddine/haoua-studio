@@ -11,6 +11,7 @@ import {
   type RichText,
   type TextMarks,
   type TextStyle,
+  textLinks,
   type VariableFormat,
 } from '@haoua/course-format';
 import type { CourseDoc } from './course-doc';
@@ -166,6 +167,11 @@ export function translationRows(course: Course): TranslationRow[] {
 
 /** Variables in a cell, so translators see them and keep them. */
 export const VARIABLE_COLOUR = '#7C3AED';
+/**
+ * Linked words (Phase 5), in Excel's own hyperlink blue and underlined. Their addresses are in
+ * the hidden Links column, in order, so translators change the words and leave the addresses.
+ */
+export const LINK_COLOUR = '#0563C1';
 /** Slide pixels to Excel points. */
 const POINTS_PER_PIXEL = 0.75;
 const BLACK = '#000000';
@@ -219,8 +225,12 @@ export function richTextCell(
           text: inline.text,
           ...(marks?.bold ? { bold: true } : {}),
           ...(marks?.italic ? { italic: true } : {}),
-          ...(marks?.underline ? { underline: true } : {}),
-          ...(marks?.color ? { color: marks.color.toUpperCase() } : {}),
+          ...(marks?.link
+            ? { underline: true, color: LINK_COLOUR }
+            : {
+                ...(marks?.underline ? { underline: true } : {}),
+                ...(marks?.color ? { color: marks.color.toUpperCase() } : {}),
+              }),
         });
       } else if (inline.type === 'variable') {
         runs.push({
@@ -314,20 +324,34 @@ const TOKEN = /\{([^{}\n]+)\}/g;
 /**
  * A rich cell as the course sees it: text with bold, italic, underline and colour, and
  * `{Name}` variables. Font and size don't count (ADR 0013). A colour equal to the box's own
- * text colour, or black, or automatic, is no colour.
+ * text colour, or black, or automatic, is no colour. Words in the link colour are a link,
+ * the first stretch taking the first of `hrefs`, and so on; a stretch with no address left
+ * is plain text.
  */
-function segments(cell: SheetCell, ownColour: string): Segment[] {
+function segments(cell: SheetCell, ownColour: string, hrefs: readonly string[] = []): Segment[] {
   const own = ownColour.toUpperCase();
   const out: Segment[] = [];
+  let linkIndex = -1;
+  let inLink = false;
   for (const run of cell) {
     const colour = run.color?.toUpperCase();
+    const linked = colour === LINK_COLOUR;
+    if (linked && !inLink) linkIndex++;
+    inLink = linked;
+    const href = linked ? hrefs[linkIndex] : undefined;
     const marks: TextMarks = {
       ...(run.bold ? { bold: true } : {}),
       ...(run.italic ? { italic: true } : {}),
-      ...(run.underline ? { underline: true } : {}),
-      ...(colour && colour !== own && colour !== BLACK && colour !== VARIABLE_COLOUR
-        ? { color: colour }
-        : {}),
+      ...(linked
+        ? href !== undefined
+          ? { link: { href } }
+          : {}
+        : {
+            ...(run.underline ? { underline: true } : {}),
+            ...(colour && colour !== own && colour !== BLACK && colour !== VARIABLE_COLOUR
+              ? { color: colour }
+              : {}),
+          }),
     };
     let at = 0;
     for (const match of run.text.matchAll(TOKEN)) {
@@ -354,9 +378,45 @@ function segments(cell: SheetCell, ownColour: string): Segment[] {
 }
 
 /** What a cell says, as a string that is equal for cells that mean the same. */
-function meaning(row: TranslationRow, cell: SheetCell): string {
+function meaning(row: TranslationRow, cell: SheetCell, hrefs: readonly string[] = []): string {
   if (!row.rich) return plainFromCell(cell);
-  return JSON.stringify(segments(cell, row.style.color));
+  return JSON.stringify(segments(cell, row.style.color, hrefs));
+}
+
+/** A rich row's link addresses per language, in order (Phase 5). */
+function rowLinks(row: TranslationRow): Record<Language, string[]> {
+  return Object.fromEntries(
+    LANGUAGES.map((language) => [
+      language,
+      row.rich ? textLinks(row.value[language]).map((link) => link.href) : [],
+    ]),
+  ) as Record<Language, string[]>;
+}
+
+/** The Links column's text for a row: none without links, else the addresses as JSON. */
+function linksCell(links: Record<Language, string[]>): string {
+  return LANGUAGES.some((language) => links[language].length > 0) ? JSON.stringify(links) : '';
+}
+
+/** A Links cell back as addresses per language; nothing for a cell that isn't one. */
+function readLinksCell(text: string): Record<Language, string[]> {
+  const empty = Object.fromEntries(LANGUAGES.map((l) => [l, []])) as unknown as Record<
+    Language,
+    string[]
+  >;
+  if (text.trim() === '') return empty;
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    for (const language of LANGUAGES) {
+      const list = parsed[language];
+      empty[language] = Array.isArray(list)
+        ? list.filter((href): href is string => typeof href === 'string')
+        : [];
+    }
+  } catch {
+    // Not ours: no links.
+  }
+  return empty;
 }
 
 /** A plain cell's text: lines joined with spaces, without trailing space. */
@@ -384,6 +444,8 @@ export interface TableLabels {
   language: Record<Language, string>;
   key: string;
   exported: string;
+  /** Phase 5: the hidden column with each row's link addresses. */
+  links: string;
   /** Where a row's text is, for people: "Slide 2 · Body". */
   describe(row: TranslationRow): string;
 }
@@ -429,16 +491,22 @@ export function translationTable(
       })),
       { header: labels.key, hidden: true },
       { header: labels.exported, hidden: true },
+      { header: labels.links, hidden: true },
     ],
     rows: rows.map((row) => {
+      const links = rowLinks(row);
       const cells = LANGUAGES.map((language) => cellOf(row, language, context, format));
-      const prints = cells.map((cell) => fingerprint(meaning(row, cell)));
+      const prints = cells.map((cell, i) =>
+        fingerprint(meaning(row, cell, links[LANGUAGES[i] as Language])),
+      );
+      const linksText = linksCell(links);
       return [
         plainCell(labels.describe(row), { font: 'Calibri', variableName: context.variableName }),
         ...cells,
         [{ text: row.key }],
         // The format comes first, so an import knows how this file lays out paragraphs.
         [{ text: format === 1 ? prints.join(' ') : `v${format} ${prints.join(' ')}` }],
+        linksText === '' ? [] : [{ text: linksText }],
       ];
     }),
   };
@@ -575,6 +643,7 @@ export function planTranslationImport(
   const keyColumn = column(labels.key);
   if (keyColumn === -1) return 'notExported';
   const exportedColumn = column(labels.exported);
+  const linksColumn = column(labels.links);
   const languageColumns = LANGUAGES.map((language) => column(labels.language[language]));
 
   const current = new Map(translationRows(course).map((row) => [row.key, row]));
@@ -600,12 +669,16 @@ export function planTranslationImport(
     const format: SheetFormat =
       version === '2' ? 2 : exportedColumn === -1 || tokens.length === 0 ? SHEET_FORMAT : 1;
     const prints = version ? tokens.slice(1) : tokens;
+    const ourLinks = rowLinks(row);
+    // A file from before links has no Links column: its addresses are ours.
+    const theirLinks =
+      linksColumn === -1 ? ourLinks : readLinksCell(cellText(cells[linksColumn] ?? []));
     const rowChanges: TranslationChange[] = [];
     LANGUAGES.forEach((language, i) => {
       const at = languageColumns[i] ?? -1;
       if (at === -1) return;
-      const theirs = meaning(row, cells[at] ?? []);
-      const ours = meaning(row, cellOf(row, language, context, format));
+      const theirs = meaning(row, cells[at] ?? [], theirLinks[language]);
+      const ours = meaning(row, cellOf(row, language, context, format), ourLinks[language]);
       const base = exportedColumn === -1 ? undefined : prints[i];
       const changedInFile = base ? fingerprint(theirs) !== base : theirs !== ours;
       if (!changedInFile || theirs === ours) return;
@@ -613,7 +686,9 @@ export function planTranslationImport(
         plan.conflicts.push({ row, language });
         return;
       }
-      rowChanges.push(change(row, language, cells[at] ?? [], context, format));
+      rowChanges.push(
+        change(row, language, cells[at] ?? [], context, format, theirLinks[language]),
+      );
     });
     if (rowChanges.length === 0) continue;
     if (row.rich && !sameVariables(row, rowChanges)) {
@@ -631,6 +706,7 @@ function change(
   cell: SheetCell,
   context: ImportContext,
   format: SheetFormat,
+  hrefs: readonly string[] = [],
 ): TranslationChange {
   if (!row.rich) {
     const value = plainFromCell(cell);
@@ -647,7 +723,7 @@ function change(
   }
   const other = LANGUAGES.find((l) => l !== language) ?? language;
   const previous = row.value[language];
-  const value = richFromCell(cell, row.style, previous, row.value[other], context, format);
+  const value = richFromCell(cell, row.style, previous, row.value[other], context, format, hrefs);
   return {
     row,
     language,
@@ -710,6 +786,7 @@ function richFromCell(
   other: RichText,
   context: ImportContext,
   format: SheetFormat,
+  hrefs: readonly string[] = [],
 ): RichText {
   const formats = variableFormats(previous, other);
   const used = new Map<string, number>();
@@ -761,7 +838,7 @@ function richFromCell(
   };
 
   let blank = 0;
-  for (const line of splitLines(segments(cell, style.color))) {
+  for (const line of splitLines(segments(cell, style.color, hrefs))) {
     const empty = line.every((segment) => segment.kind === 'text' && segment.text.trim() === '');
     if (format === 1) {
       const { content, list } = read(line);

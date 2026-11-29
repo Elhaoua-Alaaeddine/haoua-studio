@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   COURSE_FORMAT_VERSION,
+  followableHref,
   type Geometry,
   hasText,
+  linkProblem,
   type MediaRef,
   plainText,
   type RichText,
   resolveGeometry,
   resolveMedia,
+  textLinks,
 } from './index';
 
 describe('course-format', () => {
@@ -89,5 +92,51 @@ describe('plainText', () => {
     expect(hasText([{ type: 'paragraph', content: [{ type: 'text', text: '  ' }] }])).toBe(false);
     expect(hasText([])).toBe(false);
     expect(hasText(rich)).toBe(true);
+  });
+});
+
+describe('links (Phase 5)', () => {
+  it('judges an address: web and email are fine, http is insecure, the rest unsupported', () => {
+    expect(linkProblem('https://example.com/policy?x=1')).toBeNull();
+    expect(linkProblem('mailto:it@example.com?subject=Help')).toBeNull();
+    expect(linkProblem('http://example.com')).toBe('insecure');
+    expect(linkProblem('  ')).toBe('empty');
+    expect(linkProblem('javascript:alert(1)')).toBe('unsupported');
+    expect(linkProblem('file:///c:/x.pdf')).toBe('unsupported');
+    expect(linkProblem('{PolicyURL}')).toBe('unsupported');
+    expect(followableHref(' https://example.com ')).toBe('https://example.com');
+    expect(followableHref('http://example.com')).toBe('http://example.com');
+    expect(followableHref('javascript:alert(1)')).toBeNull();
+  });
+
+  it('lists a text’s links in order, one per run of linked words', () => {
+    const link = (href: string) => ({ link: { href } });
+    const rich: RichText = [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'the ', marks: link('https://a.example') },
+          { type: 'text', text: 'policy', marks: { ...link('https://a.example'), bold: true } },
+          { type: 'text', text: ' and ' },
+          { type: 'text', text: 'help', marks: link('mailto:it@a.example') },
+        ],
+      },
+      {
+        type: 'bulletList',
+        items: [
+          [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: 'x', marks: link('https://b.example') }],
+            },
+          ],
+        ],
+      },
+    ];
+    expect(textLinks(rich).map((l) => l.href)).toEqual([
+      'https://a.example',
+      'mailto:it@a.example',
+      'https://b.example',
+    ]);
   });
 });

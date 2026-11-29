@@ -9,6 +9,7 @@ import {
   cellText,
   type ImportContext,
   type ImportPlan,
+  LINK_COLOUR,
   planTranslationImport,
   richTextCell,
   type SheetCell,
@@ -26,6 +27,7 @@ const LABELS = {
   language: { en: 'English', ar: 'Arabic' },
   key: 'Key',
   exported: 'Exported',
+  links: 'Links',
   describe: (row: TranslationRow) => `${row.field} ${row.slideIndex ?? ''}`.trim(),
 };
 
@@ -151,6 +153,7 @@ describe('cells', () => {
       'Arabic',
       'Key',
       'Exported',
+      'Links',
     ]);
     expect(table.columns[ARABIC]?.rightToLeft).toBe(true);
     expect(table.columns.slice(3).every((c) => c.hidden)).toBe(true);
@@ -158,6 +161,108 @@ describe('cells', () => {
     expect(cellText(title[ARABIC] ?? [])).toBe('أساسيات التصيّد الاحتيالي (نسخة تجريبية)');
     expect(title[ARABIC]?.[0]?.font).toBe('Tajawal');
     expect(cellText(title[4] ?? [])).toMatch(/^v2 [0-9a-f]{8} [0-9a-f]{8}$/);
+  });
+});
+
+describe('links (Phase 5)', () => {
+  /** The sample with a link in the first text box: an English page and an Arabic one. */
+  function linked() {
+    const { course, json } = sample();
+    const row = translationRows(json()).find((r) => r.rich && r.field === 'text');
+    if (!row?.slideId || !row.layerId || !row.objectId) throw new Error('text row');
+    const address = { slideId: row.slideId, layerId: row.layerId, objectId: row.objectId };
+    const text = (before: string, words: string, href: string): RichText => [
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: before },
+          { type: 'text', text: words, marks: { link: { href } } },
+        ],
+      },
+    ];
+    course.setRichText(address, 'en', text('Read ', 'the policy', 'https://example.com/en'));
+    course.setRichText(address, 'ar', text('اقرأ ', 'السياسة', 'https://example.com/ar'));
+    return { course, json, key: row.key };
+  }
+
+  it('writes linked words in Excel’s link blue, underlined, with the addresses in a hidden column', () => {
+    const { json, key } = linked();
+    const table = exported(json());
+    const cells = sheetRow(table, key);
+    const words = cells[ENGLISH]?.find((run) => run.text === 'the policy');
+    expect(words).toMatchObject({ color: LINK_COLOUR, underline: true });
+    expect(JSON.parse(cellText(cells[5] ?? []))).toEqual({
+      en: ['https://example.com/en'],
+      ar: ['https://example.com/ar'],
+    });
+    // Rows without links leave the column empty.
+    expect(cellText(sheetRow(table, 'courseTitle')[5] ?? [])).toBe('');
+    expect(plan(json(), table).changes).toEqual([]);
+  });
+
+  it('keeps the link on words the translator changed, and takes an address changed in the column', () => {
+    const { json, key } = linked();
+    const table = exported(json());
+    const cells = sheetRow(table, key);
+    cells[ARABIC] = [
+      { text: 'اقرأ ' },
+      { text: 'سياسة الشركة', color: LINK_COLOUR, underline: true },
+    ];
+    cells[5] = [
+      { text: JSON.stringify({ en: ['https://example.com/new'], ar: ['https://example.com/ar'] }) },
+    ];
+    const changes = plan(json(), table).changes;
+    const arabic = changes.find((c) => c.language === 'ar');
+    expect(arabic?.value).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'اقرأ ' },
+          {
+            type: 'text',
+            text: 'سياسة الشركة',
+            marks: { link: { href: 'https://example.com/ar' } },
+          },
+        ],
+      },
+    ]);
+    const english = changes.find((c) => c.language === 'en');
+    expect(english?.value).toMatchObject([
+      {
+        content: [
+          { text: 'Read ' },
+          { text: 'the policy', marks: { link: { href: 'https://example.com/new' } } },
+        ],
+      },
+    ]);
+  });
+
+  it('makes blue words with no address left plain text, and reads files from before links', () => {
+    const { json, key } = linked();
+    const table = exported(json());
+    const cells = sheetRow(table, key);
+    cells[ARABIC] = [
+      { text: 'السياسة', color: LINK_COLOUR, underline: true },
+      { text: ' و' },
+      { text: 'الدليل', color: LINK_COLOUR, underline: true },
+    ];
+    const value = plan(json(), table).changes.find((c) => c.language === 'ar')?.value as RichText;
+    expect(value).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'السياسة', marks: { link: { href: 'https://example.com/ar' } } },
+          { type: 'text', text: ' والدليل' },
+        ],
+      },
+    ]);
+
+    // A sheet exported before links has no Links column: the course's addresses stand.
+    const old = exported(json());
+    const at = old.columns.findIndex((c) => c.header === 'Links');
+    old.columns.splice(at, 1);
+    for (const row of old.rows) row.splice(at, 1);
+    expect(plan(json(), old).changes).toEqual([]);
   });
 });
 

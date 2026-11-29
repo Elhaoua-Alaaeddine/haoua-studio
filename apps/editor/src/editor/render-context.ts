@@ -51,6 +51,8 @@ export function editorRenderContext(
     textDirection: settings.textDirection[language],
     font: settings.fonts[language],
     assetUrl,
+    newWindowLabel: labels.opensInNewWindow,
+    linksInert: true,
     variable(id) {
       const builtIn = BUILT_INS[id];
       if (builtIn) return { type: builtIn.type, value: builtIn.value(language) };

@@ -341,3 +341,64 @@ describe('publish settings', () => {
     });
   });
 });
+
+describe('links (Phase 5)', () => {
+  /** The sample, with `en` and `ar` links on its first text box. */
+  function withLinks(en: string[], ar: string[]) {
+    const doc = new Y.Doc();
+    buildSampleCourse(doc);
+    const course = new CourseDoc(doc);
+    const json = toCourseJson(doc);
+    const slide = json.slides.find((s) => s.base.objects.some((o) => o.type === 'text'));
+    const object = slide?.base.objects.find((o) => o.type === 'text');
+    if (!slide || !object) throw new Error('a text box');
+    const address = { slideId: slide.id, layerId: slide.base.id, objectId: object.id };
+    const rich = (hrefs: string[]) => [
+      {
+        type: 'paragraph' as const,
+        content: hrefs.map((href, i) => ({
+          type: 'text' as const,
+          text: `link ${i} `,
+          marks: { link: { href } },
+        })),
+      },
+    ];
+    course.setRichText(address, 'en', rich(en));
+    course.setRichText(address, 'ar', rich(ar));
+    return { doc, objectId: object.id };
+  }
+  const linkCodes = (issues: Issue[]) =>
+    codes(issues).filter((code) => /Link|linkOnlyIn/.test(code));
+
+  it('blocks a link the course can’t open and warns about http', () => {
+    const { doc } = withLinks(
+      ['javascript:alert(1)', 'http://example.com'],
+      ['', 'https://example.com'],
+    );
+    expect(linkCodes(checkCourse(toCourseJson(doc)))).toEqual([
+      'error:brokenLink',
+      'error:brokenLink',
+      'warning:insecureLink',
+    ]);
+  });
+
+  it('warns about links in one language only, for the language without', () => {
+    const { doc } = withLinks(
+      ['https://example.com/a', 'https://example.com/b'],
+      ['https://example.com/a'],
+    );
+    const issues = checkCourse(toCourseJson(doc)).filter((issue) => issue.code === 'linkOnlyIn');
+    expect(issues.map((issue) => issue.language)).toEqual(['ar']);
+  });
+
+  it('checks a link to a company detail as the address it becomes', () => {
+    const { doc } = withLinks(['{PolicyURL}'], ['{PolicyURL}']);
+    const details = [
+      { id: 'd1', name: 'PolicyURL', value: { en: 'https://client.example/p', ar: 'policy page' } },
+    ];
+    const issues = checkCourse(toCourseJson(doc), details).filter((i) => i.code === 'brokenLink');
+    expect(issues.map((issue) => [issue.language, issue.detail])).toEqual([['ar', '{PolicyURL}']]);
+    // Without such a detail, the link stays as typed and can't be opened.
+    expect(codes(checkCourse(toCourseJson(doc)))).toContain('error:brokenLink');
+  });
+});

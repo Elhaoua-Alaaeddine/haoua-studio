@@ -114,3 +114,44 @@ test('lists on the stage show their numbers and bullets, as in the published cou
   const list = page.locator('.haoua-editor-stage ol.haoua-list').first();
   await expect(list).toHaveCSS('list-style-type', 'decimal');
 });
+
+test('Ctrl+K links the selected words; the stage shows the link, and Publish checks it (Phase 5)', async ({
+  page,
+}) => {
+  await openSlide(page, /^Slide 2:/);
+  const body = await stagePoint(page, 300, 250);
+  await page.mouse.dblclick(body.x, body.y);
+  await expect(editor(page)).toBeFocused();
+  // Nothing selected: the link field asks for words first.
+  await page.keyboard.press('Control+k');
+  await expect(page.getByRole('status').filter({ hasText: 'Select the words to link first' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(editor(page)).toBeFocused();
+
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+k');
+  const address = page.getByRole('textbox', { name: 'Address', exact: true });
+  await expect(address).toBeFocused();
+  await address.fill('javascript:alert(1)');
+  await expect(page.getByRole('alert')).toContainText('Use a web address starting https://');
+  await expect(page.getByRole('button', { name: 'Link', exact: true }).last()).toBeDisabled();
+  await address.fill('http://example.com/policy');
+  await expect(page.getByRole('status').filter({ hasText: 'isn’t secure' })).toBeVisible();
+  await address.fill('https://example.com/policy');
+  await address.press('Enter');
+  await expect(page.getByRole('button', { name: 'Link', exact: true }).first()).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.keyboard.press('Escape');
+
+  // The stage draws it as a link with nowhere to go.
+  const link = drawn(page, 'Phishing emails try').locator('a.haoua-link');
+  await expect(link).toHaveCount(1);
+  await expect(link).not.toHaveAttribute('href');
+  await expect(link).toHaveCSS('text-decoration-line', 'underline');
+
+  // English has a link and Arabic doesn't: Publish says so.
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('has fewer links in Arabic than in English');
+});

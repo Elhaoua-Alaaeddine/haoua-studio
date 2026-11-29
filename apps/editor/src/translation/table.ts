@@ -45,6 +45,9 @@ const LABELS: TableLabels = {
   get exported() {
     return t('translations.exportedColumn');
   },
+  get links() {
+    return t('translations.linksColumn');
+  },
   describe: describeRow,
 };
 

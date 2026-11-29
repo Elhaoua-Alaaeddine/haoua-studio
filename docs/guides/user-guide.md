@@ -62,6 +62,18 @@ Every text has an English and an Arabic version.
 
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
+**Links in text.** Select words in a text box and press **Ctrl+K** (or the link button in the text toolbar).
+- **What a link can be:** a web page (`https://…`), an email (`mailto:…`), or a company detail such as `{PolicyURL}`, so each client's copy links to its own page.
+- **Per language:** each language has its own links, so the Arabic text can go to an Arabic page.
+- **For learners:** links open in a new window, never inside the LMS, and screen readers hear "(opens in a new window)" in the learner's language.
+- **On the stage:** links show underlined but don't open.
+- **Publishing checks them:** a link with no address, or one that isn't a web page or an email, stops publishing. These are warnings:
+  - an `http://` address;
+  - fewer links in one language than in the other;
+  - a link in a button, or in text the learner clicks, where it shows as plain text.
+- **From a Word script:** the script's own links come in with it.
+- **In the translation table's Excel file:** linked words are blue and underlined, and their addresses are in a hidden "Links" column. Translators can change the words; the links stay on them.
+
 **Text that doesn't fit its box** has a dashed red outline on the slide, in the language you are editing (English and Arabic texts differ in length, so check both with F8). Properties says in which language it doesn't fit and offers three fixes: **Shrink to fit** makes the text smaller until it fits in every language, down to 12 px; **Move the rest to a reveal** keeps what fits and puts the rest on a layer that a "More" button on the slide opens; **Move the rest to a new slide** puts the rest on a copy of the slide right after it. Publishing warns about each box that doesn't fit, in each language.
 
 **Video.** Haoua plays MP4 video (H.264 with AAC sound). A video you add never covers the slide's text: it takes the layout's picture place, or a free spot, and on a layout with no picture place the slide changes to one that has it. The notice bar says so, with Undo. MOV, AVI, WMV and MKV files with H.264 inside are made MP4 as you add them, with a progress bar and Cancel; Haoua tells you when a file is in a format it can't read yet. In Properties:

@@ -38,6 +38,7 @@ import {
   PRESET_IDS,
   ROLE_IDS,
 } from './format';
+import { splitLinks, withLinks } from './links';
 import { closestPassage, findSpan, likeness } from './verbatim';
 
 /**
@@ -878,7 +879,8 @@ function findText(
   const found = {} as Record<Language, Found | null>;
   const closest = {} as Record<Language, string | null>;
   for (const language of LANGUAGES) {
-    const typed = item.typed[language];
+    // Phase 5: links as `[words](address)` come off before the words are matched.
+    const { text: typed, links } = splitLinks(item.typed[language]);
     closest[language] = null;
     found[language] = null;
     if (!typed.trim()) {
@@ -893,12 +895,15 @@ function findText(
       const span = findSpan(typed, context);
       if (!span) continue;
       const whole = span.start === 0 && span.end === context.length;
+      const exact = context.slice(span.start, span.end);
       found[language] = {
         code: segment.code,
-        exact: context.slice(span.start, span.end),
+        exact,
         context,
         ...span,
-        rich: whole ? segment.text[language] : null,
+        // The whole segment keeps its own formatting and links; a part of it keeps the links
+        // the outline copied, when the script has their addresses.
+        rich: whole ? segment.text[language] : withLinks(exact, links, segment.text[language]),
         movedFrom: source && source !== segment.code ? source : null,
       };
       break;

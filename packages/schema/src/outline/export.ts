@@ -31,6 +31,7 @@ import {
   PATH_DISTANCE,
   PATH_PARTS,
 } from './format';
+import { outlineText } from './links';
 import { findSpan } from './verbatim';
 
 /**
@@ -59,8 +60,8 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       const segments = course.segments(slide.id);
       const script = segments.map((segment) => ({
         code: segment.code,
-        en: plainText(segment.text.en),
-        ar: plainText(segment.text.ar),
+        en: outlineText(segment.text.en),
+        ar: outlineText(segment.text.ar),
       }));
       // A slide an outline graded (stage V) is still a content slide to the outline.
       const gradedByOutline = course.slide(slide.id).get('outlineGraded') === true;
@@ -351,7 +352,7 @@ function rulesOf(
 }
 
 function texts(content: Record<'en' | 'ar', RichText>): OutlineText {
-  return { en: plainText(content.en), ar: plainText(content.ar) };
+  return { en: outlineText(content.en), ar: outlineText(content.ar) };
 }
 
 /** The segment the English text is in. */

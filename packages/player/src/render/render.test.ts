@@ -200,3 +200,59 @@ describe('email addresses and links in text', () => {
     expect(element.textContent).toBe('Act within 24 hours.');
   });
 });
+
+describe('links in text (Phase 5)', () => {
+  const linked = (href: string): CourseObject =>
+    ({
+      ...textObject('body', 'x', 'y'),
+      content: {
+        en: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'Read ' },
+              { type: 'text', text: 'the ', marks: { link: { href } } },
+              { type: 'text', text: 'policy', marks: { bold: true, link: { href } } },
+            ],
+          },
+        ],
+        ar: [],
+      },
+    }) as CourseObject;
+  const withLabel = (extra: Partial<RenderContext> = {}): RenderContext => ({
+    ...context('en'),
+    newWindowLabel: '(opens in a new window)',
+    ...extra,
+  });
+
+  it('opens in a new window, one link for neighbouring runs, and says so to screen readers', () => {
+    const element = renderObject(linked('https://example.com/policy'), withLabel());
+    const links = element.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    const link = links[0];
+    expect(link?.getAttribute('href')).toBe('https://example.com/policy');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener noreferrer');
+    expect(link?.textContent).toBe('the policy (opens in a new window)');
+    expect(link?.querySelector('.haoua-visually-hidden')?.textContent).toBe(
+      ' (opens in a new window)',
+    );
+  });
+
+  it('shows links as plain text in a button, in text the learner clicks, and for unsafe addresses', () => {
+    const button = { ...linked('https://example.com'), type: 'button' } as CourseObject;
+    expect(renderObject(button, withLabel()).querySelector('a')).toBeNull();
+    const clicked = withLabel({ clickable: new Set(['body']) });
+    expect(renderObject(linked('https://example.com'), clicked).querySelector('a')).toBeNull();
+    const unsafe = renderObject(linked('javascript:alert(1)'), withLabel());
+    expect(unsafe.querySelector('a')).toBeNull();
+    expect(unsafe.textContent).toBe('Read the policy');
+  });
+
+  it('draws links on the editor’s stage without an address to follow', () => {
+    const element = renderObject(linked('https://example.com'), withLabel({ linksInert: true }));
+    const link = element.querySelector('a');
+    expect(link?.hasAttribute('href')).toBe(false);
+    expect(link?.className).toBe('haoua-link');
+  });
+});

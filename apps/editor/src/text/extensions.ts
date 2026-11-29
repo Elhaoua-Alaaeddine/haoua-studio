@@ -10,6 +10,9 @@ import { DirectionChord } from './direction-keys';
 
 export type ParagraphDirection = 'ltr' | 'rtl' | 'auto';
 
+/** Ctrl+K in a text box asks the toolbar to open its link field. */
+export const EDIT_LINK_EVENT = 'haoua:edit-link';
+
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     paragraphDirection: {
@@ -122,12 +125,17 @@ export const VariableNode = Node.create<{ label: (variableId: string) => string 
  * Ctrl+Z and Ctrl+Y in a text box use the editor's one undo history, so typing can still be
  * undone after leaving the box. Escape leaves the box.
  */
-const EditorKeys = Extension.create<{ undo(): void; redo(): void; exit(): void }>({
+const EditorKeys = Extension.create<{
+  undo(): void;
+  redo(): void;
+  exit(): void;
+  link(): void;
+}>({
   name: 'editorKeys',
   // Above Collaboration (1000), whose own Ctrl+Z would undo only within this box.
   priority: 1100,
   addOptions() {
-    return { undo: () => {}, redo: () => {}, exit: () => {} };
+    return { undo: () => {}, redo: () => {}, exit: () => {}, link: () => {} };
   },
   addKeyboardShortcuts() {
     const run = (action: () => void) => () => {
@@ -139,6 +147,7 @@ const EditorKeys = Extension.create<{ undo(): void; redo(): void; exit(): void }
       'Mod-y': run(this.options.redo),
       'Shift-Mod-z': run(this.options.redo),
       Escape: run(this.options.exit),
+      'Mod-k': run(this.options.link),
     };
   },
 });
@@ -150,12 +159,19 @@ export interface TextExtensionOptions {
   undo(): void;
   redo(): void;
   exit(): void;
+  /** Ctrl+K: open the toolbar's link field. */
+  link?(): void;
+}
+
+/** Addresses a link may hold: web, email, or `{Name}` of a company detail (Phase 5). */
+export function allowedLink(href: string): boolean {
+  return /^(https?:\/\/|mailto:)/i.test(href.trim()) || /\{[A-Za-z][A-Za-z0-9_]*\}/.test(href);
 }
 
 /**
  * Exactly what the course's rich-text format holds (ADR 0004): paragraphs with alignment and
- * direction, bold, italic, underline, size, colour, font, lists, line breaks and variables.
- * Nothing else can be typed or pasted in.
+ * direction, bold, italic, underline, size, colour, font, links, lists, line breaks and
+ * variables. Nothing else can be typed or pasted in.
  */
 export function textExtensions(options: TextExtensionOptions): Extensions {
   return [
@@ -166,7 +182,15 @@ export function textExtensions(options: TextExtensionOptions): Extensions {
       heading: false,
       horizontalRule: false,
       strike: false,
-      link: false,
+      // Phase 5: links, set from the toolbar; never followed in the editor.
+      link: {
+        openOnClick: false,
+        autolink: false,
+        linkOnPaste: false,
+        enableClickSelection: true,
+        isAllowedUri: (url) => allowedLink(url),
+        HTMLAttributes: { target: null, rel: null, class: 'haoua-link' },
+      },
       undoRedo: false,
       trailingNode: false,
     }),
@@ -182,7 +206,12 @@ export function textExtensions(options: TextExtensionOptions): Extensions {
     ParagraphDirectionExtension,
     VariableNode.configure({ label: options.variableLabel }),
     Collaboration.configure({ fragment: options.fragment }),
-    EditorKeys.configure({ undo: options.undo, redo: options.redo, exit: options.exit }),
+    EditorKeys.configure({
+      undo: options.undo,
+      redo: options.redo,
+      exit: options.exit,
+      link: options.link ?? (() => window.dispatchEvent(new Event(EDIT_LINK_EVENT))),
+    }),
   ];
 }
 

@@ -255,6 +255,43 @@ describe('planning a script import', () => {
     });
   });
 
+  it('keeps the script’s links to web pages and email, and drops other kinds (Phase 5)', () => {
+    const { slides } = plan([
+      [
+        'Slide 1: Policy',
+        'الشريحة 1: السياسة',
+        [
+          runs(
+            { text: 'Read ' },
+            { text: 'the policy', link: 'https://example.com/policy' },
+            { text: ' or the ' },
+            { text: 'file', link: 'file:///c:/policy.pdf' },
+          ),
+        ],
+        [runs({ text: 'اقرأ ' }, { text: 'السياسة', link: 'https://example.com/ar' })],
+      ],
+    ]);
+    const segment = slides[0]?.segments[0];
+    expect(segment?.text.en[0]).toEqual({
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Read ' },
+        {
+          type: 'text',
+          text: 'the policy',
+          marks: { link: { href: 'https://example.com/policy' } },
+        },
+        { type: 'text', text: ' or the file' },
+      ],
+    });
+    expect(segment?.text.ar[0]).toMatchObject({
+      content: [
+        { text: 'اقرأ ' },
+        { text: 'السياسة', marks: { link: { href: 'https://example.com/ar' } } },
+      ],
+    });
+  });
+
   it('names a question row headed only "Q2" after its question, and says which title is missing', () => {
     const { slides, issues } = plan([
       ['Slide 1: Exercise', '', [p('Answer a few questions.')], [p('أجب عن بعض الأسئلة.')]],

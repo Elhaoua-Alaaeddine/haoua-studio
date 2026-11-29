@@ -2,6 +2,7 @@ import {
   BUILT_IN_VARIABLES,
   COLOUR_ROLES,
   type DirectionOverride,
+  linkProblem,
   parseRole,
   resolveColour,
   roleColour,
@@ -16,12 +17,13 @@ import {
   BoldIcon,
   BracesIcon,
   ItalicIcon,
+  LinkIcon,
   ListIcon,
   ListOrderedIcon,
   UnderlineIcon,
 } from 'lucide-react';
 import { Popover } from 'radix-ui';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useId, useState } from 'react';
 import { ROLE_NAMES } from '../components/ColourRoleField';
 import {
   DropdownMenu,
@@ -35,6 +37,7 @@ import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
+import { EDIT_LINK_EVENT } from './extensions';
 
 const SIZES = [12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 96];
 
@@ -97,6 +100,8 @@ export function TextToolbar({
         e.isActive({ textAlign: a }),
       ),
       dir: (e.getAttributes('paragraph').dir as string | null) ?? null,
+      link: (e.getAttributes('link').href as string | undefined) ?? '',
+      hasSelection: !e.state.selection.empty,
       size: (e.getAttributes('textStyle').fontSize as string | undefined) ?? '',
       color: (e.getAttributes('textStyle').color as string | undefined) ?? '',
     }),
@@ -137,6 +142,7 @@ export function TextToolbar({
       >
         <UnderlineIcon aria-hidden="true" />
       </Toggle>
+      <LinkMenu editor={editor} href={state.link} hasSelection={state.hasSelection} />
       <span className="mx-1 h-5 w-px bg-border" />
       <select
         aria-label={t('text.size')}
@@ -288,6 +294,134 @@ export function TextToolbar({
         ))}
       </fieldset>
     </div>
+  );
+}
+
+/**
+ * A link on the selected words (Phase 5, ADR 0041): a web page, an email, or a company detail
+ * such as `{PolicyURL}`, so each client's copy links to its own page. Ctrl+K in the text opens
+ * it. In each language the text has its own links.
+ */
+function LinkMenu({
+  editor,
+  href,
+  hasSelection,
+}: {
+  editor: Editor;
+  href: string;
+  hasSelection: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(href);
+  const fieldId = useId();
+  const helpId = useId();
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(EDIT_LINK_EVENT, show);
+    return () => window.removeEventListener(EDIT_LINK_EVENT, show);
+  }, []);
+  useEffect(() => {
+    if (open) setDraft(href);
+  }, [open, href]);
+  const placeholder = /\{[A-Za-z][A-Za-z0-9_]*\}/.test(draft);
+  const problem = placeholder ? null : linkProblem(draft);
+  const canLink = hasSelection || href !== '';
+  const apply = () => {
+    if (!canLink || (problem !== null && problem !== 'insecure')) return;
+    editor.chain().focus().extendMarkRange('link').setLink({ href: draft.trim() }).run();
+    setOpen(false);
+  };
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          aria-label={t('text.link')}
+          aria-pressed={href !== ''}
+          title={t('text.linkHint')}
+          onMouseDown={(event) => event.preventDefault()}
+          className={cn(
+            'inline-flex size-8 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4',
+            href !== '' && 'bg-accent text-primary ring-1 ring-primary/40',
+          )}
+        >
+          <LinkIcon aria-hidden="true" />
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={4}
+          aria-label={t('text.link')}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            editor.commands.focus();
+          }}
+          className="z-50 grid w-80 gap-2 rounded-md border bg-popover p-3 text-popover-foreground shadow-md"
+        >
+          {!canLink ? (
+            <p role="status" className="text-sm">
+              {t('text.linkSelectFirst')}
+            </p>
+          ) : (
+            <form
+              className="grid gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                apply();
+              }}
+            >
+              <label htmlFor={fieldId} className="text-muted-foreground text-xs">
+                {t('text.linkAddress')}
+              </label>
+              <input
+                id={fieldId}
+                dir="ltr"
+                value={draft}
+                aria-describedby={helpId}
+                onChange={(event) => setDraft(event.target.value)}
+                className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              />
+              <p id={helpId} className="text-muted-foreground text-xs">
+                {t('text.linkHelp')}
+              </p>
+              {draft.trim() !== '' && problem && (
+                <p
+                  role={problem === 'insecure' ? 'status' : 'alert'}
+                  className={cn(
+                    'text-xs',
+                    problem === 'insecure' ? 'text-muted-foreground' : 'text-destructive',
+                  )}
+                >
+                  {t(`text.linkProblem.${problem}`)}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                {href !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editor.chain().focus().extendMarkRange('link').unsetLink().run();
+                      setOpen(false);
+                    }}
+                    className="h-8 rounded-md px-3 text-sm hover:bg-accent"
+                  >
+                    {t('text.linkRemove')}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  disabled={problem !== null && problem !== 'insecure'}
+                  className="h-8 rounded-md bg-primary px-3 text-primary-foreground text-sm disabled:opacity-50"
+                >
+                  {t('text.linkApply')}
+                </button>
+              </div>
+            </form>
+          )}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 

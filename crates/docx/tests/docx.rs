@@ -9,6 +9,16 @@ use zip::write::SimpleFileOptions;
 const W: &str = r#"xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main""#;
 
 fn package(document: &str, styles: Option<&str>, numbering: Option<&str>) -> Cursor<Vec<u8>> {
+    package_with(document, styles, numbering, "")
+}
+
+/// A package whose document has more relationships, such as hyperlinks.
+fn package_with(
+    document: &str,
+    styles: Option<&str>,
+    numbering: Option<&str>,
+    extra_rels: &str,
+) -> Cursor<Vec<u8>> {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
     let options = SimpleFileOptions::default();
     let mut put = |name: &str, text: &str| {
@@ -28,6 +38,7 @@ fn package(document: &str, styles: Option<&str>, numbering: Option<&str>) -> Cur
     if numbering.is_some() {
         rels.push_str(r#"<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>"#);
     }
+    rels.push_str(extra_rels);
     rels.push_str("</Relationships>");
     put("word/_rels/document.xml.rels", &rels);
     put(
@@ -295,4 +306,35 @@ fn the_script_template_reads_back_as_a_two_column_table_with_every_marker() {
     // The Arabic column reads right to left.
     let arabic = paragraphs(&table.rows[1][1])[0];
     assert!(arabic.right_to_left);
+}
+
+#[test]
+fn keeps_a_hyperlink_and_a_hyperlink_field_but_not_a_link_within_the_document() {
+    let document = r#"
+      <w:p xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+        <w:r><w:t xml:space="preserve">Read </w:t></w:r>
+        <w:hyperlink r:id="rId9"><w:r><w:t>the policy</w:t></w:r></w:hyperlink>
+        <w:r><w:t xml:space="preserve">, ask </w:t></w:r>
+        <w:fldSimple w:instr=' HYPERLINK "mailto:it@example.com" '><w:r><w:t>IT</w:t></w:r></w:fldSimple>
+        <w:hyperlink w:anchor="top"><w:r><w:t xml:space="preserve"> or go up</w:t></w:r></w:hyperlink>
+      </w:p>"#;
+    let rels = r#"<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.com/policy?a=1&amp;b=2" TargetMode="External"/>"#;
+    let doc = read_from(package_with(document, None, None, rels)).unwrap();
+    let paragraph = paragraphs(&doc.blocks)[0];
+    assert_eq!(
+        paragraph.runs,
+        vec![
+            run("Read "),
+            Run {
+                link: Some("https://example.com/policy?a=1&b=2".into()),
+                ..run("the policy")
+            },
+            run(", ask "),
+            Run {
+                link: Some("mailto:it@example.com".into()),
+                ..run("IT")
+            },
+            run(" or go up"),
+        ]
+    );
 }

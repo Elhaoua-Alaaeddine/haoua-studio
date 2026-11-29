@@ -625,6 +625,7 @@ export class Player {
       assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
       variable: (id) => this.variable(id),
+      newWindowLabel: label(this.course, this.state.language, 'opensInNewWindow'),
       ...(slide?.question
         ? {
             choices: {

@@ -34,6 +34,60 @@ export interface TextMarks {
   /** Pixels. */
   size?: number;
   font?: string;
+  /** Phase 5 (ADR 0041): the words are a link. */
+  link?: TextLink;
+}
+
+/**
+ * Where a link goes: `https://…`, `mailto:…`, or a company detail written `{PolicyURL}`, which
+ * export resolves per language like any detail, so a package only ever holds real addresses.
+ */
+export interface TextLink {
+  href: string;
+}
+
+/**
+ * What is wrong with an address a learner would follow: none, empty, a kind the player won't
+ * open, or `insecure` (http), which the check warns about but the player still opens.
+ */
+export type LinkProblem = 'empty' | 'unsupported' | 'insecure';
+
+const HTTPS = /^https:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/i;
+const HTTP = /^http:\/\/[^\s/?#]+\.[^\s/?#]+\S*$/i;
+const MAILTO = /^mailto:[^\s@?]+@[^\s@?]+\.[^\s@?]+(\?\S*)?$/i;
+
+export function linkProblem(href: string): LinkProblem | null {
+  const value = href.trim();
+  if (value === '') return 'empty';
+  if (HTTPS.test(value) || MAILTO.test(value)) return null;
+  if (HTTP.test(value)) return 'insecure';
+  return 'unsupported';
+}
+
+/** The address to open, or null for one the player won't follow (anything but web and email). */
+export function followableHref(href: string): string | null {
+  const problem = linkProblem(href);
+  return problem === null || problem === 'insecure' ? href.trim() : null;
+}
+
+/** Every link in the text, in order, one per run of linked words. */
+export function textLinks(rich: RichText): TextLink[] {
+  const links: TextLink[] = [];
+  let open: string | null = null;
+  const visit = (blocks: RichText) => {
+    for (const block of blocks) {
+      if (block.type === 'paragraph') {
+        for (const inline of block.content) {
+          const href = inline.type === 'text' ? (inline.marks?.link?.href ?? null) : null;
+          if (href !== null && href !== open) links.push({ href });
+          open = href;
+        }
+        open = null;
+      } else for (const item of block.items) visit(item);
+    }
+  };
+  visit(rich);
+  return links;
 }
 
 export interface TextRun {

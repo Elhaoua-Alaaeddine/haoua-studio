@@ -705,3 +705,11 @@ fieldset.haoua-object {
   border-style: dashed;
   border-color: var(--haoua-correct);
 }
+
+/* Links in slide text (Phase 5): the text's own colour, underlined, opening a new window. */
+.haoua-link,
+.haoua-link:visited {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

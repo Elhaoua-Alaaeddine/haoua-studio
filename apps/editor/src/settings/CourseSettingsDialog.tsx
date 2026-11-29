@@ -65,6 +65,7 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   reviewIncorrect: 'labels.reviewIncorrect',
   reviewUnanswered: 'labels.reviewUnanswered',
   exitCourse: 'labels.exitCourse',
+  opensInNewWindow: 'labels.opensInNewWindow',
 };
 
 /** Course-wide settings. Every change applies at once and can be undone. */

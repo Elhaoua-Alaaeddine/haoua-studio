@@ -66,6 +66,21 @@ export function detailText(detail: Detail, language: Language): string {
   return language === 'ar' && !ARABIC.test(value) ? `\u2066${value}\u2069` : value;
 }
 
+/**
+ * `{Name}` in a link's address (Phase 5): the detail's value as it is, without the marks that
+ * keep a Latin value in place inside Arabic text, which would break the address.
+ */
+export function resolveAddress(
+  href: string,
+  details: readonly Detail[],
+  language: Language,
+): string {
+  return href.replace(PLACEHOLDER, (whole, name: string) => {
+    const value = details.find((candidate) => candidate.name === name)?.value[language].trim();
+    return value ? value : whole;
+  });
+}
+
 /** `{Name}` in plain text, for each detail of that name. Unknown names stay as typed. */
 export function resolvePlaceholders(
   text: string,
@@ -89,7 +104,19 @@ function resolveInlines(
       const detail = details.find((candidate) => candidate.id === inline.variableId);
       out.push(detail ? { type: 'text', text: detailText(detail, language) } : inline);
     } else if (inline.type === 'text') {
-      out.push({ ...inline, text: resolvePlaceholders(inline.text, details, language) });
+      const link = inline.marks?.link;
+      out.push({
+        ...inline,
+        text: resolvePlaceholders(inline.text, details, language),
+        ...(link && inline.marks
+          ? {
+              marks: {
+                ...inline.marks,
+                link: { href: resolveAddress(link.href, details, language) },
+              },
+            }
+          : {}),
+      });
     } else {
       out.push(inline);
     }
