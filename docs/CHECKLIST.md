@@ -302,6 +302,27 @@ Follow-ups after Phase 4 (user, 24 Nov):
 - [x] While CI is paused, the pre-push hook also runs Playwright in Chromium when a push changes player or app code (24 Nov: `scripts/pre-push-e2e.mjs` with unit tests; it ran on the two pushes after it, 320 and 321 passed)
 - [x] Release 0.4.0 with `pnpm release`: unsigned, updates off, with Phase 4 and its follow-ups, the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.4.0.md`); `docs/verification/final-checks.md` brought up to 0.4.0 with Phase 4's checks in its sittings (26 Nov: built from 8cbf19f and tagged v0.4.0 after `pnpm verify --fresh` passed every step: unit 839, Playwright 540 in all browsers, real app 12, cmi5 conformance 4, Moodle 4.5 and 5.3 28 each. The installer is 7.7 MB, SHA-256 1e2b3709…2b07ea. First launch 1.73 to 1.76 s on repeats, 2.67 s straight after the build; later launches 1.14 to 1.28 s)
 
+## Phase 5: everyday editing, quizzes and new question types
+
+Approved 29 Nov 2026 (ADR 0041, decision 67; `docs/proposals/phase-5.md`). Built in this order.
+
+- [ ] 5A1: hyperlinks in text, per language (`https`, `mailto` or a company detail), opening a new window, announced to screen readers; the check, the translation table, the outline and the Word importer
+- [ ] 5A2: find and replace in both languages (Arabic matched leniently, "Exact Arabic" to turn it off), the translation table included; references, reporting IDs and codes untouched; the script found, never replaced
+- [ ] 5A3: groups, one level (schema 18), shown, hidden and animated as one, mirrored as a unit
+- [ ] 5A4: align and distribute, in logical directions, applied to the language on the stage
+- [ ] 5A5: format painter and animation painter, colour roles kept
+- [ ] 5A6: a table object: structure shared by both languages, cell text per language, columns right to left in Arabic, real table markup, cells in the translation table
+- [ ] 5B1: question banks in their own tab, draw slides, the draw kept through resume and a language switch, reported for drawn questions only
+- [ ] 5B2: attempt limits on result slides, kept in the resume data, failed reported at the last attempt
+- [ ] 5B3: time limits, the clock stopped while the course is closed, "Let learners ask for more time" on by default (WCAG 2.2.1)
+- [ ] 5C1: one drag engine with a keyboard way to answer (WCAG 2.5.7), mirrored in Arabic
+- [ ] 5C2: drag and drop questions, reported as `matching`
+- [ ] 5C3: matching questions, dragged or by drop-downs per question, reported as `matching`
+- [ ] 5C4: sequence questions, reported as `sequencing`
+- [ ] 5C5: text entry, compared ignoring case, diacritics and letter variants, reported as `fill-in` to the LMS only
+- [ ] 5C6: numeric, Arabic and Latin digits, reported as `numeric`
+- [ ] Phase 5 usability tasks in `docs/verification/final-checks.md`
+
 ## Backlog (decided later)
 
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)

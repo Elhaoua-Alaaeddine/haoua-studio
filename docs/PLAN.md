@@ -345,7 +345,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **4E. Detailed tracking to an LRS, for SCORM too** (about 4; done 24 Nov): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
 
-**Phase 5: everyday editing, quizzes and new question types.** Proposed 26 Nov 2026 from `docs/storyline-comparison.md`, in the user's order (`docs/proposals/phase-5.md`, ADR 0041 and decision 67, Proposed). Nothing is built until the user answers the proposal's twelve questions.
+**Phase 5: everyday editing, quizzes and new question types.** Proposed 26 Nov 2026 from `docs/storyline-comparison.md` (`docs/proposals/phase-5.md`). Approved 29 Nov with the user's answers (ADR 0041 and decision 67 Decided; decision 64 extended for typed answers). Built in this order: hyperlinks and find and replace first, then the rest of 5A, then 5B, then 5C, with `pnpm verify --fresh` at the end of each stage.
 
 **5A. Everyday editing** (about 6 to 8 weeks): group and ungroup, align and distribute, format painter, find and replace in both languages with the translation table, hyperlinks in text, tables.
 
@@ -690,3 +690,17 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Phase 5 proposed from the comparison, in the user's order: everyday editing, then quizzes (banks, attempt and time limits), then new question types (`docs/proposals/phase-5.md`, ADR 0041 and decision 67, Proposed). Nothing is built until the user answers.
 - **26 Nov 2026 (release 0.4.0):**
   - Built and tagged v0.4.0 (from 8cbf19f) after `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 1.73 to 1.76 s (2.67 s straight after the build), later launches 1.14 to 1.28 s.
+- **29 Nov 2026 (Phase 5 approved):**
+  - The user's answers:
+    - groups show, hide and animate as one;
+    - an animation painter with the format painter;
+    - the script found, never replaced;
+    - banks in a tab beside the slide list;
+    - a quiz's clock stops while the course is closed and resumes with the time left;
+    - "Let learners ask for more time" on by default;
+    - all or nothing for the new types;
+    - matching dragged or by drop-downs, per question;
+    - questions only from the Word script;
+    - typed answers to the LMS only (decision 64 extended);
+    - a table object.
+  - Built in order: hyperlinks, find and replace, the rest of 5A, then 5B and 5C. The Phase 5 usability tasks go into `docs/verification/final-checks.md`.

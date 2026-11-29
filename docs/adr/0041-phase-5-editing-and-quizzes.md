@@ -1,7 +1,7 @@
 # 0041. Phase 5: everyday editing, quizzes and new question types
 
 Date: 2026-11-26
-Status: Proposed (`docs/proposals/phase-5.md`, waiting for the user's answers)
+Status: Decided (user, 29 Nov 2026, with the answers to `docs/proposals/phase-5.md`)
 
 ## Context
 
@@ -12,7 +12,23 @@ The user asked for Phase 5 in this order:
 2. quizzes: banks, attempt limits and time limits, with how each reports;
 3. new question types, each answerable from the keyboard, mirrored in Arabic and reported as the right SCORM interaction.
 
-## Decision (proposed)
+## Decision
+
+**The user's answers (29 Nov):**
+1. **Groups** are also shown, hidden and animated as one, as in Storyline.
+2. **An animation painter** comes with the format painter.
+3. **Find and replace** only finds in the script, never replaces.
+4. **Question banks** live in a Question banks tab beside the slide list.
+5. **A quiz's clock stops while the course is closed** and resumes with the time left. Closing gives no real advantage, since answers can be looked up in another tab anyway, and a crash or dropped connection must never cost a learner an attempt.
+6. **"Let learners ask for more time"** is on by default. If an author turns it off, the accessibility statement says why.
+7. **Drag and drop, matching and sequence** are all or nothing, as multiple response.
+8. **Matching** is dragged or uses drop-downs, the author's choice per question.
+9. **Questions come only from the Word script.**
+10. **Typed text-entry answers** go to the LMS (SCORM and cmi5), cut to 250 characters (SCORM 2004 and cmi5) or 255 (SCORM 1.2). They never go to an LRS beyond the LMS, which gets right or wrong only. This extends decision 64, and Publish's "never sent" list, the user guide and the Moodle team guide say exactly this.
+11. **Tables** are a table object (option A), with no new dependency.
+12. **The order:** 5A starts with hyperlinks and find and replace, then the rest of 5A, then 5B, then 5C. Each stage ends with `pnpm verify --fresh`.
+
+What follows is the design, as proposed and now decided.
 
 **5A, everyday editing:**
 - **Groups:** one level, a new top-level type (schema 18), with `groupId` on objects.
@@ -33,7 +49,7 @@ The user asked for Phase 5 in this order:
 - **Question banks** in their own tab, and draw slides in the slide list. The draw is made once per attempt and kept through resume and a language switch.
 - **Attempt limits and time limits** on a result slide.
   - Attempts are kept in the resume data within the LMS's attempt.
-  - The time limit can be extended by the learner, as WCAG 2.2.1 asks.
+  - The time limit can be extended by the learner, as WCAG 2.2.1 asks, on by default. The clock stops while the course is closed.
 - **Reporting:** the same in SCORM 1.2, SCORM 2004 and cmi5:
   - interactions for drawn questions only;
   - failed at the last attempt;
