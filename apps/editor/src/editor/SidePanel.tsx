@@ -1,4 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { FindPanel } from '../find/FindPanel';
 import { t } from '../i18n';
 import { PropertiesPanel } from '../properties/PropertiesPanel';
 import { QuestionPanel } from '../quiz/QuestionPanel';
@@ -40,6 +41,9 @@ export function SidePanel() {
             </TabsTrigger>
           )}
           {!background && <TabsTrigger value="script">{t('script.title')}</TabsTrigger>}
+          <TabsTrigger value="find" title={t('find.title')}>
+            {t('find.tab')}
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="properties">
           <PropertiesPanel />
@@ -49,6 +53,9 @@ export function SidePanel() {
         </TabsContent>
         <TabsContent value="script">
           <ScriptPanel />
+        </TabsContent>
+        <TabsContent value="find" forceMount className="data-[state=inactive]:hidden">
+          <FindPanel />
         </TabsContent>
         {slide && quiz && (
           <TabsContent value="quiz">

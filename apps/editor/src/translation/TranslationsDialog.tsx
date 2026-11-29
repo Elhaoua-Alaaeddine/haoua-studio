@@ -1,9 +1,19 @@
-import { type Inline, LANGUAGES, type Language, type RichText } from '@haoua/course-format';
+import {
+  findAll,
+  type Inline,
+  LANGUAGES,
+  type Language,
+  plainText,
+  type RichText,
+} from '@haoua/course-format';
 import {
   applyTranslationImport,
+  type FindMatch,
   type FormattingChange,
+  findInCourse,
   type ImportPlan,
   planTranslationImport,
+  replaceMatches,
   richTextHasContent,
   type TranslationChange,
   type TranslationRow,
@@ -65,7 +75,20 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
   const slow = useSlowBusy(busy);
   const [problem, setProblem] = useState<string | null>(null);
   const rows = useMemo(() => (open ? translationRows(current) : []), [open, current]);
-  const shown = missingOnly ? rows.filter((row) => missing(row).length > 0) : rows;
+  // Phase 5: find in the table, and replace in the rows it shows.
+  const [query, setQuery] = useState('');
+  const [replacement, setReplacement] = useState('');
+  const shown = (missingOnly ? rows.filter((row) => missing(row).length > 0) : rows).filter(
+    (row) => query.trim() === '' || rowHas(row, query),
+  );
+  const replaceShown = () => {
+    const keys = new Set(shown.map(placeOfRow));
+    const matches = findInCourse(current, query, { languages: LANGUAGES }).filter((match) =>
+      keys.has(placeOfMatch(match)),
+    );
+    const count = editor.commit(() => replaceMatches(course, current, matches, replacement));
+    notify(t('find.replaced', { count }));
+  };
   const targetKey = target ? rows.find((row) => isTarget(row, target))?.key : undefined;
   useEffect(() => {
     if (!open || !targetKey) return;
@@ -168,6 +191,30 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                 />
                 {t('translations.missingOnly')}
               </label>
+              <Input
+                aria-label={t('translations.find')}
+                placeholder={t('translations.find')}
+                dir="auto"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="h-8 w-48"
+              />
+              <Input
+                aria-label={t('translations.replaceWith')}
+                placeholder={t('translations.replaceWith')}
+                dir="auto"
+                value={replacement}
+                onChange={(event) => setReplacement(event.target.value)}
+                className="h-8 w-40"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={query.trim() === '' || shown.length === 0}
+                onClick={replaceShown}
+              >
+                {t('translations.replaceShown')}
+              </Button>
               <span className="text-muted-foreground text-xs" role="status">
                 {slow
                   ? t('translations.working')
@@ -202,7 +249,11 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
             <div className="min-h-0 flex-1 overflow-y-auto rounded-md border">
               {shown.length === 0 ? (
                 <p className="p-4 text-muted-foreground text-sm">
-                  {rows.length === 0 ? t('translations.empty') : t('translations.noneMissing')}
+                  {rows.length === 0
+                    ? t('translations.empty')
+                    : query.trim() !== ''
+                      ? t('translations.noneFound')
+                      : t('translations.noneMissing')}
                 </p>
               ) : (
                 <table className="w-full table-fixed border-collapse text-sm">
@@ -582,4 +633,21 @@ function describeFormatting(changes: FormattingChange[]): string {
         : t(FORMATTING_WORDS[change.mark][change.change]),
     )
     .join(', ');
+}
+
+/** A row whose text, in either language, has `query` in it, matched as Find matches. */
+function rowHas(row: TranslationRow, query: string): boolean {
+  return LANGUAGES.some((language) => {
+    const text = row.rich ? plainText(row.value[language]) : row.value[language];
+    return findAll(query, text).length > 0;
+  });
+}
+
+/** Where a row's text is, as a key a find match can be compared with. */
+function placeOfRow(row: TranslationRow): string {
+  return [row.field, row.slideId, row.layerId, row.objectId, row.choiceId].join('|');
+}
+
+function placeOfMatch(match: FindMatch): string {
+  return [match.field, match.slideId, match.layerId, match.objectId, match.choiceId].join('|');
 }

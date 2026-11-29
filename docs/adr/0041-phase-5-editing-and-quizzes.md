@@ -83,6 +83,11 @@ What follows is the design, as proposed and now decided.
 - **Outlines:** they show `[words](address)`. A link in the outline is kept on a part of a segment only when the script has that address; a whole segment keeps the script's own formatting and links.
 - **The Word importer** reads `w:hyperlink` relationships and simple HYPERLINK fields; links within the document are left out.
 
+**5A2, find and replace (29 Nov):**
+- **Matching:** its own normaliser, `foldText` in `@haoua/course-format`, which 5C's text entry will use too. The verbatim check's finder drops spaces and quote marks, which is right for finding a passage in a script but too loose for find ("the cat" would match "thecat"). `foldText` keeps spaces (collapsed) and punctuation. It folds case, diacritics and tatweel, the alef forms, taa marbuta and haa, yaa and alef maksura, and Arabic-Indic and Persian digits.
+- **Matches never cross a variable or a line break.** Rich text is searched as stretches between them, so references are never broken.
+- **The panel** stays mounted while another tab shows, so a search survives a look at Properties.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

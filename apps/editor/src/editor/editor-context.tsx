@@ -68,7 +68,7 @@ export interface NoticeAction {
   run(): void;
 }
 
-export type SideTab = 'properties' | 'triggers' | 'quiz' | 'script';
+export type SideTab = 'properties' | 'triggers' | 'quiz' | 'script' | 'find';
 
 export interface StatePreview {
   objectId: string;

@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { FIND_EVENT, type FindFocus } from '../find/FindPanel';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
 import { convertUnconverted } from '../media/convert-later';
@@ -245,6 +246,14 @@ export function EditorScreen({
         // PowerPoint's keys; F5 would otherwise reload the editor.
         event.preventDefault();
         setPreview({ slideId: command === 'previewSlide' ? slideForCommands : null, language });
+      } else if (command === 'find' || command === 'replace') {
+        // Phase 5: the Find tab, with the caret in its find or replace field.
+        event.preventDefault();
+        setSideTab('find');
+        const focus: FindFocus = command;
+        requestAnimationFrame(() =>
+          window.dispatchEvent(new CustomEvent(FIND_EVENT, { detail: focus })),
+        );
       } else if (command === 'newSlide') {
         event.preventDefault();
         selectSlide(addSlideAfter(course, slideForCommands));

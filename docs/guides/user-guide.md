@@ -74,6 +74,15 @@ Every text has an English and an Arabic version.
 - **From a Word script:** the script's own links come in with it.
 - **In the translation table's Excel file:** linked words are blue and underlined, and their addresses are in a hidden "Links" column. Translators can change the words; the links stay on them.
 
+**Find and replace.** **Ctrl+F** opens the **Find** tab beside the stage, and **Ctrl+H** puts the caret in its replace field.
+- **Where it looks:** course and slide titles, text on slides and layers, alt text, answer choices, and the script.
+- **Choices:** the whole course or this slide; English, Arabic or both; match case; whole words only.
+- **Arabic** is found whatever its diacritics and tatweel, and أ إ آ ا, ة ه and ى ي count as the same letter. **Exact Arabic** turns that off.
+- **Results:** click one to go to its slide, object and language.
+- **Replacing:** **Replace** changes one result, and **Replace all** changes every one in a single step that Ctrl+Z undoes. New words take the formatting of the words they replace. Variables and company details in the text are never changed.
+- **The script** is found but never replaced, since slides are held to its words.
+- **The translation table** has its own find box: it shows only the rows with your words, and **Replace in the rows shown** changes those.
+
 **Text that doesn't fit its box** has a dashed red outline on the slide, in the language you are editing (English and Arabic texts differ in length, so check both with F8). Properties says in which language it doesn't fit and offers three fixes: **Shrink to fit** makes the text smaller until it fits in every language, down to 12 px; **Move the rest to a reveal** keeps what fits and puts the rest on a layer that a "More" button on the slide opens; **Move the rest to a new slide** puts the rest on a copy of the slide right after it. Publishing warns about each box that doesn't fit, in each language.
 
 **Video.** Haoua plays MP4 video (H.264 with AAC sound). A video you add never covers the slide's text: it takes the layout's picture place, or a free spot, and on a layout with no picture place the slide changes to one that has it. The notice bar says so, with Undo. MOV, AVI, WMV and MKV files with H.264 inside are made MP4 as you add them, with a progress bar and Cancel; Haoua tells you when a file is in a format it can't read yet. In Properties:

@@ -7,6 +7,7 @@ export const COURSE_FORMAT_VERSION = 1;
 export * from './audio';
 export * from './colours';
 export * from './digits';
+export * from './fold';
 export * from './labels';
 export * from './quiz';
 export * from './rich-text';
