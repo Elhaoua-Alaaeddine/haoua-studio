@@ -14,7 +14,9 @@ export const REVIEW_QUIZ = /review\s+(?:the\s+)?quiz|مراجعة\s+(?:الاخ�
  * - `[SCREEN]` on-screen text and `[VO]` narration, each for the lines after it;
  * - `[Q]`, `[A]`, `[B]`… and `[CORRECT] B` a question;
  * - `[SCENARIO]`, `[OPTION A]` and `[OUTCOME A]` a scenario;
- * - `[PASS] 80%` the pass mark.
+ * - `[PASS] 80%` the pass mark;
+ * - `[BANK] Name, draw 5` a question's bank (Phase 5): the bank's questions are drawn where
+ *   its first question was, 5 of them (all without a number).
  * Slides pair by order in each column; within a slide, both languages must use the same
  * markers in the same order, or the slide is kept whole and listed.
  */
@@ -30,10 +32,11 @@ export const MARKER_NAMES = [
   'OPTION',
   'OUTCOME',
   'PASS',
+  'BANK',
 ] as const;
 
 const MARKER =
-  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
+  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|BANK|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
 
 type Marker = string;
 
@@ -180,6 +183,7 @@ export function planMarked(
     let prompt: LocalizedText | null = null;
     let situation: LocalizedText | null = null;
     let correct: { en: string; ar: string } | null = null;
+    let bank: PlannedSlide['bank'] | null = null;
     for (const section of sections) {
       const words = { en: text(section.en), ar: text(section.ar) };
       if (section.marker === 'VO') segments.push(segment('text', section));
@@ -201,6 +205,8 @@ export function planMarked(
         segments.push(segment('option', section));
       } else if (section.marker.startsWith('OUTCOME')) {
         segments.push(segment('outcome', section));
+      } else if (section.marker === 'BANK') {
+        bank = bankMarker(words);
       } else if (section.marker === 'PASS') {
         const value = Number(
           (words.en || words.ar)
@@ -230,6 +236,7 @@ export function planMarked(
       slides.push({
         ...base,
         kind: 'question',
+        ...(bank ? { bank } : {}),
         question: {
           prompt,
           choices,
@@ -257,4 +264,26 @@ export function planMarked(
     }
   }
   return { slides, passMark };
+}
+
+/** Western digits for Arabic-Indic ones. */
+const western = (value: string) =>
+  value.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660));
+
+/**
+ * Phase 5: `[BANK] Phishing basics, draw 5`: the bank's name in each language, and how many
+ * questions to draw, from either language (all of them when neither gives a number).
+ */
+export function bankMarker(words: LocalizedText): NonNullable<PlannedSlide['bank']> {
+  const COUNT = /\s*[,\u060C]\s*[^,\u060C]*?([\d\u0660-\u0669]+)[^,\u060C\d]*$/;
+  const title = (value: string) => value.replace(COUNT, '').trim();
+  const count = (value: string) => {
+    const digits = value.match(COUNT)?.[1];
+    return digits ? Number(western(digits)) : null;
+  };
+  const draw = count(words.en) ?? count(words.ar);
+  return {
+    title: { en: title(words.en), ar: title(words.ar) },
+    draw: draw && draw > 0 ? draw : null,
+  };
 }

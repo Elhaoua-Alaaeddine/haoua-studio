@@ -134,7 +134,7 @@ describe('script segments', () => {
       'Slides can hold videos with captions, and objects can have an emphasis',
       'Courses can be set to one language, and sound that went in unconverted is marked',
       'Slides can be marked as scenarios, whose choices Detailed reporting sends',
-      'Objects can be grouped, and shown, hidden and animated as one; tables',
+      'Objects can be grouped, and shown, hidden and animated as one; tables; question banks',
     ]);
     expect(readSchemaVersion(doc)).toBe(18);
   });

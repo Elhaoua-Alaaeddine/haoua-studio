@@ -113,6 +113,15 @@ What follows is the design, as proposed and now decided.
 - **On the stage:** a double-click finds the cell under the pointer from the cells' rectangles (the drawn slide takes no pointer events) and opens the text editor over it.
 - **Everywhere text goes:** cells are rows of the translation table (`cell:` keys), find and replace and the publish check see them, and an outline can put a table in the place for points, each cell checked against the script.
 
+**5B1, question banks (29 Nov):**
+- **Bank slides stay in `course.slides`,** with a `bankId`, after the course's own slides, bank by bank; `course.banks` holds their titles. Anything that goes through every slide (assets, fonts, the check, the translation table, find) includes them without being told. The editor's slide list and the player leave them out. In the document they are in the `slides` map, never in `slideOrder`, and each bank has its own order.
+- **The player plays a course of its own making:** no bank slides, and each draw slide replaced by places for its questions, `<draw ID>-1`, `-2`… These IDs don't depend on what was drawn, so resume, review, "Try again" and a jump to the draw slide all find them. What each place shows is the draw, kept in the quiz state.
+- **The draw is made before the first slide shows,** again after "Try again" clears it, and saved in the resume data as each question's place among its banks' questions, two base-36 digits each. A saved draw that no longer fits a republished course is dropped and drawn again.
+- **No question is asked twice in an attempt,** even by two draws on the same bank; so no two places share object IDs.
+- **The editor's preview** names a drawn question by its place in its bank, and "Preview" from a bank question plays it first.
+- **Outlines** list banks and draw slides, read only; an outline leaves draw slides as they are, as it does questions.
+- **The Word script:** `[BANK] Name, draw N` on a question. The number can be in either language; Arabic-Indic digits are read.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

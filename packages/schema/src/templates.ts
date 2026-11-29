@@ -109,14 +109,23 @@ export function addQuestionSlide(
   course: CourseDoc,
   afterId: string | null,
   type: QuestionType,
+  /** Phase 5: a question in this bank, after `afterId` when that is one of its questions. */
+  bankId?: string,
 ): string {
   return course.transact(() => {
     const at = scaler(course);
+    const inBank = bankId ? course.bankSlideIds(bankId) : [];
     const slideId = course.addSlide({
       kind: 'question',
       questionType: type,
       title: { en: 'Question', ar: 'سؤال' },
-      index: insertAt(course, afterId),
+      ...(bankId
+        ? {
+            bankId,
+            index:
+              afterId && inBank.includes(afterId) ? inBank.indexOf(afterId) + 1 : inBank.length,
+          }
+        : { index: insertAt(course, afterId) }),
     });
     const base = course.baseLayerId(slideId);
     const prompt = course.addObject(slideId, base, {
@@ -775,6 +784,27 @@ export function addResultSlide(course: CourseDoc, afterId: string | null): strin
       actions: [{ type: 'jumpToSlide', target: { kind: 'next' } }],
     });
     course.setResultLayers(slideId, { passedLayerId: passed, failedLayerId: failed });
+    return slideId;
+  });
+}
+
+/**
+ * Phase 5 (ADR 0041): a draw slide after `afterId`, which stands where questions drawn from a
+ * bank go. It draws up to 5 from the first bank, shuffled. It has no content of its own.
+ */
+export function addDrawSlide(course: CourseDoc, afterId: string | null): string {
+  return course.transact(() => {
+    const slideId = course.addSlide({
+      title: { en: 'Questions from a bank', ar: 'أسئلة من بنك' },
+      index: insertAt(course, afterId),
+      defaultTrigger: false,
+    });
+    const bankId = course.bankIds()[0];
+    const has = bankId ? course.bankSlideIds(bankId).length : 0;
+    course.setDraw(slideId, {
+      from: bankId ? [{ bankId, count: Math.max(1, Math.min(5, has)) }] : [],
+      shuffle: true,
+    });
     return slideId;
   });
 }

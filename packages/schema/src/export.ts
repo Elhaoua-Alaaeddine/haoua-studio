@@ -17,6 +17,7 @@ import {
   type Palette,
   plainText,
   type Question,
+  type QuestionDraw,
   type QuestionType,
   type ResultSettings,
   type RichText,
@@ -33,6 +34,7 @@ import {
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 import { BACKGROUND_ID, backgroundLayer } from './background';
+import { bankField, readBanks, readDraw, slideEntities } from './banks';
 import { layerAudio, partSegments, slideSegments } from './clips';
 import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
@@ -75,7 +77,8 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
   const roots = getRoots(doc);
   const palette = readPalette(roots.settings);
   const logos = readLogos(roots.settings);
-  const slides = ordered(roots.slideOrder, roots.slides)
+  // Phase 5: bank slides come after the course's own, bank by bank.
+  const slides = slideEntities(roots)
     .map((slide) => readSlide(slide, roots))
     .map((slide) => resolveSlideColours(slide, palette))
     .map((slide) => resolveLogoSlots(slide, logos));
@@ -94,6 +97,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
       settings,
       variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
       slides,
+      ...(roots.banks.size ? { banks: readBanks(roots) } : {}),
       ...(background ? { background } : {}),
       assets: referencedAssets(
         background ? [...slides, backgroundAsSlide(background)] : slides,
@@ -363,6 +367,10 @@ function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
       : {}),
     ...(kind === 'result' && result && typeof result === 'object'
       ? { result: plain(result as ResultSettings) }
+      : {}),
+    ...bankField(roots, slide),
+    ...(kind === 'content' && readDraw(slide.get('draw'))
+      ? { draw: readDraw(slide.get('draw')) as QuestionDraw }
       : {}),
   };
 }

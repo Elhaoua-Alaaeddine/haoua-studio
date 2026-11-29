@@ -3,6 +3,7 @@ import {
   type Asset,
   BUILT_IN_VARIABLES,
   type Condition,
+  type LocalizedText,
   type Slide,
   type Trigger,
   type TriggerEvent,
@@ -14,6 +15,7 @@ import { cloneWithIds, collectEntityIds } from './clone';
 import type { CourseDoc } from './course-doc';
 import { type Detail, PLACEHOLDER, readDetails } from './details';
 import { toCourseJson } from './export';
+import { readLocalized } from './localized';
 import { getEntity, getString, requireArray, requireEntity, type YEntity } from './roots';
 import { nextSegmentCode, slideCodePrefix } from './script';
 
@@ -71,6 +73,14 @@ export class CourseClip {
     return this.doc.getArray<YEntity>('triggers').toArray();
   }
 
+  /** Phase 5: the question banks copied slides came from, with their titles. */
+  get banks(): Array<{ id: string; title: LocalizedText }> {
+    return [...this.doc.getMap<LocalizedText>('banks').entries()].map(([id, title]) => ({
+      id,
+      title,
+    }));
+  }
+
   static of(
     course: CourseDoc,
     kind: ClipKind,
@@ -109,6 +119,14 @@ export class CourseClip {
       (asset): asset is Asset =>
         !!asset && typeof asset === 'object' && used.ids.has((asset as Asset).key),
     );
+    // Phase 5: copied bank questions bring their bank's title, to paste as a bank.
+    for (const item of parts.items) {
+      const bankId = item.get('bankId');
+      const bank = typeof bankId === 'string' ? course.roots.banks.get(bankId) : undefined;
+      if (bank && typeof bankId === 'string') {
+        doc.getMap('banks').set(bankId, readLocalized(getEntity(bank, 'title')));
+      }
+    }
     const courseId = getString(course.roots.meta, 'courseId');
     return new CourseClip(kind, doc, courseId, variables, details, assets);
   }
@@ -190,7 +208,11 @@ function eventObject(event: TriggerEvent | undefined): string | null {
 }
 
 export function copySlides(course: CourseDoc, slideIds: string[]): CourseClip {
-  const ordered = course.slideIds().filter((id) => slideIds.includes(id));
+  // Bank questions (Phase 5) after the course's slides, bank by bank.
+  const ordered = [
+    ...course.slideIds(),
+    ...course.bankIds().flatMap((bankId) => course.bankSlideIds(bankId)),
+  ].filter((id) => slideIds.includes(id));
   return CourseClip.of(course, 'slides', {
     items: ordered.map((id) => course.slide(id)),
     // Their script and recordings come along (stage W).
@@ -252,6 +274,11 @@ export interface PasteOptions {
   assetKeys?: ReadonlyMap<string, string>;
   /** Objects pasted onto another slide than the one they were copied from (stage AC). */
   otherSlide?: boolean;
+  /**
+   * Phase 5: paste question slides into this bank. Without it, slides go in the slide list,
+   * bank questions included.
+   */
+  bankId?: string;
 }
 
 export interface Pasted {
@@ -581,7 +608,12 @@ export function pasteSlides(
     const added: string[] = [];
     for (const item of clip.items) {
       const id = ids.get(getString(item, 'id')) ?? course.newEntityId();
-      course.insertSlideEntity(id, cloneWithIds(item, ids) as YEntity, index++);
+      const copy = cloneWithIds(item, ids) as YEntity;
+      copy.delete('bankId');
+      if (options.bankId && getString(item, 'kind') === 'question') {
+        course.insertSlideEntity(id, copy, course.slideIds().length);
+        course.moveSlideToBank(id, options.bankId);
+      } else course.insertSlideEntity(id, copy, index++);
       added.push(id);
     }
     const remapped = (source: string) => ids.get(source) ?? source;
@@ -630,5 +662,20 @@ export function pasteLayers(
       dropBroken(course, slideId, layerId, course.triggerIds(slideId, layerId), report);
     }
     return { ids: added, report };
+  });
+}
+
+/**
+ * Phase 5: pastes copied questions as a new bank, with the title of the bank they came from
+ * (decision 52: a bank can be copied to another project). Gives back the new bank's ID.
+ */
+export function pasteBank(
+  course: CourseDoc,
+  clip: CourseClip,
+  options: PasteOptions = {},
+): Pasted & { bankId: string } {
+  return course.transact(() => {
+    const bankId = course.addBank(clip.banks[0]?.title ?? {});
+    return { ...pasteSlides(course, clip, null, { ...options, bankId }), bankId };
   });
 }

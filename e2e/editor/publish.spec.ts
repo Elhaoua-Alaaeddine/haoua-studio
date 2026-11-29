@@ -81,7 +81,7 @@ test('a question without its text or right answer blocks publishing; Fix goes to
     .click();
   await expect(dialog(page)).toBeHidden();
   await expect(slides(page).nth(4)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'Question' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Question', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );

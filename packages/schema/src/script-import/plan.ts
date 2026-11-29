@@ -42,6 +42,11 @@ export interface PlannedSlide {
   review?: boolean;
   /** `[SCREEN]` blocks of a marked script: on-screen text, one text box each. */
   screen?: Array<Record<Language, RichText>>;
+  /**
+   * Phase 5: a question's `[BANK]`: it goes in the bank of that name, which is drawn from where
+   * its first question was, `draw` questions (all when null).
+   */
+  bank?: { title: LocalizedText; draw: number | null };
 }
 
 export interface PlannedQuestion {

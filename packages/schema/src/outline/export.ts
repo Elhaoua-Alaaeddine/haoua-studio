@@ -3,6 +3,7 @@ import {
   type Condition,
   type Course,
   type CourseObject,
+  flowSlides,
   type Layer,
   plainText,
   type RichText,
@@ -56,7 +57,23 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
       : {}),
     ...(videos.length ? { videos: videos.map((video) => video.name) } : {}),
-    slides: current.slides.map((slide) => {
+    ...(current.banks?.length
+      ? {
+          banks: current.banks.map((bank) => ({
+            id: bank.id,
+            title: { ...bank.title },
+            questions: current.slides
+              .filter((slide) => slide.bankId === bank.id && slide.question)
+              .map((slide) => ({
+                id: slide.id,
+                type: slide.question?.type ?? 'multipleChoice',
+                title: { ...slide.title },
+              })),
+          })),
+        }
+      : {}),
+    // Bank questions (Phase 5) are listed with their banks, not as slides.
+    slides: flowSlides(current).map((slide) => {
       const segments = course.segments(slide.id);
       const script = segments.map((segment) => ({
         code: segment.code,
@@ -79,7 +96,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(slide.transition ? { transition: 'fade' as const } : {}),
         ...navigationOf(slide),
       };
-      if (slide.kind !== 'content' && !gradedByOutline) {
+      if ((slide.kind !== 'content' && !gradedByOutline) || slide.draw) {
         return { ...base, ...quizOf(slide, current), script };
       }
       const graded = gradedOf(slide, current, gradedByOutline);
@@ -244,14 +261,24 @@ function navigationOf(slide: Slide): Pick<OutlineSlide, 'navigation'> {
 }
 
 /** Stage V, read only: a question's kind, or what a result slide scores and reports. */
-function quizOf(slide: Slide, current: Course): Pick<OutlineSlide, 'question' | 'result'> {
+function quizOf(slide: Slide, current: Course): Pick<OutlineSlide, 'question' | 'result' | 'draw'> {
   if (slide.question) return { question: { type: slide.question.type } };
+  if (slide.draw) {
+    return {
+      draw: {
+        from: slide.draw.from.map((part) => ({ bank: part.bankId, count: part.count })),
+        shuffle: slide.draw.shuffle,
+      },
+    };
+  }
   if (!slide.result) return {};
   return {
     result: {
       questions: resultQuestionIds(current, slide.id),
       reported: reportedResultId(current) === slide.id,
       review: slide.base.triggers.some((t) => t.actions.some((a) => a.type === 'reviewQuiz')),
+      ...(slide.result.attempts ? { attempts: slide.result.attempts } : {}),
+      ...(slide.result.timeLimit ? { timeLimit: slide.result.timeLimit.minutes } : {}),
     },
   };
 }

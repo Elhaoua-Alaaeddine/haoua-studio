@@ -54,11 +54,11 @@ exports[`SCORM calls, unchanged by the tracking layer > the quiz course: a wrong
   ],
   [
     "setResume",
-    157,
+    143,
   ],
   [
     "setResume",
-    190,
+    163,
   ],
   [
     "recordInteraction",
@@ -94,14 +94,14 @@ exports[`SCORM calls, unchanged by the tracking layer > the quiz course: a wrong
   ],
   [
     "setResume",
-    184,
+    156,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    209,
+    183,
   ],
   [
     "setScore",
@@ -129,11 +129,11 @@ exports[`SCORM calls, unchanged by the tracking layer > the quiz course: a wrong
   ],
   [
     "setResume",
-    168,
+    154,
   ],
   [
     "setResume",
-    199,
+    168,
   ],
   [
     "recordInteraction",
@@ -169,14 +169,14 @@ exports[`SCORM calls, unchanged by the tracking layer > the quiz course: a wrong
   ],
   [
     "setResume",
-    184,
+    155,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    208,
+    182,
   ],
   [
     "setScore",
@@ -213,36 +213,36 @@ exports[`SCORM calls, unchanged by the tracking layer > the sample course, playe
   ],
   [
     "setResume",
-    103,
+    104,
   ],
   [
     "setResume",
-    112,
+    114,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    117,
+    118,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    125,
+    127,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    136,
+    133,
   ],
   [
     "setResume",
-    157,
+    145,
   ],
   [
     "recordInteraction",
@@ -278,18 +278,18 @@ exports[`SCORM calls, unchanged by the tracking layer > the sample course, playe
   ],
   [
     "setResume",
-    154,
+    144,
   ],
   [
     "setResume",
-    155,
+    142,
   ],
   [
     "commit",
   ],
   [
     "setResume",
-    170,
+    158,
   ],
   [
     "setScore",

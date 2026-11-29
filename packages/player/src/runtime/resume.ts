@@ -1,4 +1,5 @@
 import {
+  bankQuestions,
   type Course,
   LANGUAGES,
   type Language,
@@ -6,6 +7,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
+import { type Draws, keptDraws, playedCourse } from './draw';
 import { EMPTY_QUIZ, type QuizAnswer, type QuizResult, type QuizState } from './quiz';
 import type { PlayerState } from './state';
 
@@ -20,9 +22,16 @@ interface Saved {
   ly: string[];
   vars: Record<string, VariableValue>;
   q: {
-    /** One choice as its ID; several (multiple response, stage V) as a list. */
-    sel: Record<string, string | string[]>;
-    ans: Record<string, [string | string[], 0 | 1]>;
+    /** Before Phase 5: one choice as its ID, several as a list. Read for older data. */
+    sel?: Record<string, string | string[]>;
+    ans?: Record<string, [string | string[], 0 | 1]>;
+    /**
+     * Phase 5: the choices picked, as their places in the question's list, one base-36 digit
+     * each; left out for a question whose answer was submitted with the same choices.
+     */
+    ch?: Record<string, string>;
+    /** Phase 5: submitted answers, their choices as places, and whether right. */
+    an?: Record<string, [string, 0 | 1]>;
     /** Before stage V: the one result. Read for older data, no longer written. */
     sc?: number | null;
     ps?: 0 | 1 | null;
@@ -30,6 +39,11 @@ interface Saved {
     rs?: Record<string, [number, 0 | 1]>;
     /** Shuffled orders: each choice's place in the authored list, one base-36 digit each. */
     o?: Record<string, string>;
+    /**
+     * Phase 5: what each draw slide drew, by its ID: each question's place among its banks'
+     * questions, two base-36 digits each.
+     */
+    d?: Record<string, string>;
   };
   /** Captions on; left out while off, which saves room. */
   cc?: 1;
@@ -48,8 +62,42 @@ interface Saved {
   os?: Record<string, string>;
 }
 
-/** suspend_data for the LMS: versioned JSON, compressed to URI-safe ASCII. */
-export function encodeResume(course: Course, state: PlayerState): string {
+/** Every question a draw slide can draw, in its banks' order: what saved places count in. */
+function drawable(course: Course, drawId: string): string[] {
+  const draw = course.slides.find((slide) => slide.id === drawId)?.draw;
+  return (draw?.from ?? []).flatMap((part) =>
+    bankQuestions(course, part.bankId).map((slide) => slide.id),
+  );
+}
+
+function encodeDraws(course: Course, draws: Draws): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(draws).flatMap(([drawId, ids]) => {
+      const all = drawable(course, drawId);
+      const places = ids.map((id) => all.indexOf(id));
+      if (places.some((place) => place < 0 || place >= 36 * 36)) return [];
+      return [[drawId, places.map((place) => place.toString(36).padStart(2, '0')).join('')]];
+    }),
+  );
+}
+
+function decodeDraws(course: Course, saved: Saved['q'] | undefined): Draws {
+  const draws: Draws = {};
+  for (const [drawId, code] of Object.entries(saved?.d ?? {})) {
+    if (typeof code !== 'string' || !/^([0-9a-z]{2})+$/.test(code)) continue;
+    const all = drawable(course, drawId);
+    const ids = (code.match(/../g) ?? []).map((pair) => all[Number.parseInt(pair, 36)]);
+    if (ids.every((id): id is string => !!id)) draws[drawId] = ids;
+  }
+  return keptDraws(course, draws);
+}
+
+/**
+ * suspend_data for the LMS: versioned JSON, compressed to URI-safe ASCII. `authored` is the
+ * course as published; slides are saved as the learner plays them, draws made (Phase 5).
+ */
+export function encodeResume(authored: Course, state: PlayerState): string {
+  const course = playedCourse(authored, state.quiz.draws);
   const saved: Saved = {
     l: state.language,
     s: course.slides[state.slideIndex]?.id ?? '',
@@ -57,16 +105,20 @@ export function encodeResume(course: Course, state: PlayerState): string {
     ly: state.visibleLayers,
     vars: state.variables,
     q: {
-      sel: Object.fromEntries(
-        Object.entries(state.quiz.selected).flatMap(([slideId, ids]) =>
-          ids.length ? [[slideId, choices(ids)]] : [],
-        ),
+      // Choice IDs don't compress: places in the list take a character each (Phase 5).
+      ch: Object.fromEntries(
+        Object.entries(state.quiz.selected).flatMap(([slideId, ids]) => {
+          const answered = state.quiz.answers[slideId]?.choiceIds;
+          if (!ids.length || (answered && sameChoices(answered, ids))) return [];
+          const places = placesOf(course, slideId, ids);
+          return places === null ? [] : [[slideId, places]];
+        }),
       ),
-      ans: Object.fromEntries(
-        Object.entries(state.quiz.answers).map(([slideId, answer]) => [
-          slideId,
-          [choices(answer.choiceIds), answer.correct ? 1 : 0],
-        ]),
+      an: Object.fromEntries(
+        Object.entries(state.quiz.answers).flatMap(([slideId, answer]) => {
+          const places = placesOf(course, slideId, answer.choiceIds);
+          return places === null ? [] : [[slideId, [places, answer.correct ? 1 : 0]]];
+        }),
       ),
       rs: Object.fromEntries(
         Object.entries(state.quiz.results).map(([slideId, result]) => [
@@ -84,6 +136,8 @@ export function encodeResume(course: Course, state: PlayerState): string {
       ),
     },
   };
+  const draws = encodeDraws(authored, state.quiz.draws);
+  if (Object.keys(draws).length) saved.q.d = draws;
   if (state.captions) saved.cc = 1;
   if (state.musicMuted) saved.mm = 1;
   const played = encodePlayed(state.visited, state.played);
@@ -97,7 +151,7 @@ export function encodeResume(course: Course, state: PlayerState): string {
  * Reads suspend_data back, keeping only what still exists in the course: a republished course
  * may have lost slides, layers, variables or choices. Unreadable data means "start fresh".
  */
-export function decodeResume(course: Course, text: string | null): PlayerState | null {
+export function decodeResume(authored: Course, text: string | null): PlayerState | null {
   if (!text?.startsWith(PREFIX)) return null;
   let saved: Partial<Saved>;
   try {
@@ -106,6 +160,9 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     return null;
   }
   if (!saved || typeof saved !== 'object') return null;
+  // Phase 5: the draws first, since the slides played depend on them.
+  const draws = decodeDraws(authored, saved.q);
+  const course = playedCourse(authored, draws);
   const slideIndex = course.slides.findIndex((slide) => slide.id === saved.s);
   const slide = course.slides[slideIndex];
   if (!slide) return null;
@@ -132,7 +189,7 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
     objectVisibility: {},
     variables,
     visited,
-    quiz: readQuiz(course, saved.q),
+    quiz: { ...readQuiz(course, saved.q), draws },
     captions: saved.cc === 1,
     musicMuted: saved.mm === 1,
     played: decodePlayed(Array.isArray(saved.v) ? saved.v : [], saved.p).filter((id) =>
@@ -144,9 +201,17 @@ export function decodeResume(course: Course, text: string | null): PlayerState |
   };
 }
 
-/** Choices as saved: one as its ID, as before stage V; several as a list. */
-function choices(ids: readonly string[]): string | string[] {
-  return ids.length === 1 ? (ids[0] as string) : [...ids];
+/** Choices as their places in the question's list, one base-36 digit each (Phase 5). */
+function placesOf(course: Course, slideId: string, ids: readonly string[]): string | null {
+  const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices ?? [];
+  const places = ids.map((id) => choices.findIndex((choice) => choice.id === id));
+  return places.some((place) => place < 0 || place >= 36)
+    ? null
+    : places.map((place) => place.toString(36)).join('');
+}
+
+function sameChoices(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
 }
 
 /** The played slides as a bitset over the visited ones, in hexadecimal (stage U). */
@@ -237,9 +302,21 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
   };
   const isQuestion = (slideId: string) =>
     course.slides.some((slide) => slide.id === slideId && slide.question);
+  // Phase 5: choices saved as their places in the question's list.
+  const fromPlaces = (slideId: string, code: unknown): string[] | null => {
+    if (typeof code !== 'string' || !/^[0-9a-z]*$/.test(code)) return null;
+    const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices;
+    if (!choices) return null;
+    const ids = [...code].map((digit) => choices[Number.parseInt(digit, 36)]?.id);
+    return ids.every((id): id is string => !!id) ? ids : null;
+  };
   const selected: Record<string, string[]> = {};
   for (const [slideId, value] of Object.entries(saved.sel ?? {})) {
     const ids = kept(slideId, value);
+    if (ids?.length) selected[slideId] = ids;
+  }
+  for (const [slideId, code] of Object.entries(saved.ch ?? {})) {
+    const ids = fromPlaces(slideId, code);
     if (ids?.length) selected[slideId] = ids;
   }
   const answers: Record<string, QuizAnswer> = {};
@@ -248,6 +325,14 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     // A graded slide's answer has no choices (stage V).
     if (ids && isQuestion(slideId) && Array.isArray(entry)) {
       answers[slideId] = { choiceIds: ids, correct: entry[1] === 1 };
+    }
+  }
+  for (const [slideId, entry] of Object.entries(saved.an ?? {})) {
+    const ids = Array.isArray(entry) ? fromPlaces(slideId, entry[0]) : null;
+    if (ids && isQuestion(slideId) && Array.isArray(entry)) {
+      answers[slideId] = { choiceIds: ids, correct: entry[1] === 1 };
+      // The choices submitted are the ones picked, unless saved otherwise.
+      if (ids.length && !selected[slideId]) selected[slideId] = ids;
     }
   }
   const results: Record<string, QuizResult> = {};
@@ -280,5 +365,6 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     answers,
     order,
     results,
+    draws: {},
   };
 }

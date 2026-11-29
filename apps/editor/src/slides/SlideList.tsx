@@ -8,8 +8,9 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { courseLanguages, type Slide } from '@haoua/course-format';
+import { courseLanguages, flowSlides, type Slide } from '@haoua/course-format';
 import {
+  addDrawSlide,
   addPolicySlide,
   addQuestionSlide,
   addResultSlide,
@@ -27,6 +28,7 @@ import {
   CopyPlusIcon,
   FileIcon,
   ImageIcon,
+  LibraryIcon,
   ListChecksIcon,
   ListTodoIcon,
   MousePointerClickIcon,
@@ -37,7 +39,7 @@ import {
   Trash2Icon,
   TrophyIcon,
 } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   ContextMenu,
@@ -60,6 +62,7 @@ import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { LANGUAGE_NAMES, SHORT_NAMES, slideNeeds } from '../translation/gaps';
+import { BankPanel } from './BankPanel';
 import { SlideThumbnail } from './SlideThumbnail';
 import { addSlideAfter, deleteSlide, moveSlideBy, moveSlideOnto } from './slide-commands';
 
@@ -73,10 +76,20 @@ const THUMBNAIL_WIDTH = 176;
 export function SlideList() {
   const editor = useEditor();
   const { course, current, selectSlide, commit, setSideTab } = editor;
-  const slides = current.slides;
+  // Bank questions (Phase 5) are in the Question banks tab, not in the list.
+  const slides = flowSlides(current);
   const onBackground = editor.slideId === BACKGROUND_ID;
+  const inBank = current.slides.some((slide) => slide.id === editor.slideId && slide.bankId);
   // Slide commands don't apply to the background: new slides go at the end.
   const slideId = onBackground ? null : editor.slideId;
+  // Phase 5: the slide list or the question banks, beside each other as tabs. Selecting a bank
+  // question (from Find, or a Fix link) shows the banks.
+  const [tab, setTab] = useState<'slides' | 'banks'>(inBank ? 'banks' : 'slides');
+  useEffect(() => {
+    if (inBank) setTab('banks');
+  }, [inBank]);
+  const banks = current.banks ?? [];
+  const selected = slides.find((slide) => slide.id === slideId);
   const list = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
 
@@ -104,6 +117,7 @@ export function SlideList() {
   const addRevealAll = () =>
     selectSlide(commit(() => addRevealSlide(course, slideId, { nextAfterAll: true })));
   const addPolicy = () => selectSlide(commit(() => addPolicySlide(course, slideId)));
+  const addDraw = () => addQuiz(() => addDrawSlide(course, slideId));
   const duplicate = () => slideId && selectSlide(commit(() => course.duplicateSlide(slideId)));
   const remove = () => slideId && selectSlide(commit(() => deleteSlide(course, slideId)));
 
@@ -150,199 +164,256 @@ export function SlideList() {
       aria-label={t('slides.region')}
       className="flex w-56 shrink-0 flex-col border-e bg-muted/40"
     >
-      <div className="flex items-center gap-1 border-b p-2">
-        {/* A split button, as PowerPoint's: one click adds a blank slide, the arrow offers kinds. */}
-        <div className="flex">
-          <Button
-            size="sm"
-            variant="outline"
-            className="rounded-e-none"
-            onClick={add}
-            title={t('slides.newHint')}
+      <div role="tablist" aria-label={t('banks.tabs')} className="flex border-b text-sm">
+        {(['slides', 'banks'] as const).map((which) => (
+          <button
+            key={which}
+            type="button"
+            role="tab"
+            aria-selected={tab === which}
+            onClick={() => setTab(which)}
+            className={cn(
+              'flex-1 px-2 py-1.5 text-muted-foreground',
+              tab === which && 'border-primary border-b-2 font-medium text-foreground',
+            )}
           >
-            <PlusIcon aria-hidden="true" />
-            {t('slides.new')}
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+            {t(which === 'slides' ? 'banks.slidesTab' : 'banks.tab')}
+          </button>
+        ))}
+      </div>
+      {tab === 'banks' ? (
+        <BankPanel />
+      ) : (
+        <>
+          <div className="flex items-center gap-1 border-b p-2">
+            {/* A split button, as PowerPoint's: one click adds a blank slide, the arrow offers kinds. */}
+            <div className="flex">
               <Button
                 size="sm"
                 variant="outline"
-                className="rounded-s-none border-s-0 px-1.5"
-                aria-label={t('slides.newKinds')}
-                title={t('slides.newKinds')}
+                className="rounded-e-none"
+                onClick={add}
+                title={t('slides.newHint')}
               >
-                <ChevronDownIcon aria-hidden="true" />
+                <PlusIcon aria-hidden="true" />
+                {t('slides.new')}
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onSelect={add}>
-                <FileIcon aria-hidden="true" />
-                {t('slides.newBlank')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={addReveal}>
-                <MousePointerClickIcon aria-hidden="true" />
-                {t('slides.newReveal')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={addRevealAll}>
-                <ListChecksIcon aria-hidden="true" />
-                <span className="grid">
-                  {t('slides.newRevealAll')}
-                  <span className="text-muted-foreground text-xs">
-                    {t('slides.newRevealAllHint')}
-                  </span>
-                </span>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={addPolicy}>
-                <ScrollTextIcon aria-hidden="true" />
-                {t('slides.newPolicy')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
-                <ListChecksIcon aria-hidden="true" />
-                {t('slides.newMultipleChoice')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => addQuestion('multipleResponse')}>
-                <ListTodoIcon aria-hidden="true" />
-                {t('slides.newMultipleResponse')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => addQuestion('trueFalse')}>
-                <ToggleLeftIcon aria-hidden="true" />
-                {t('slides.newTrueFalse')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={addResult}>
-                <TrophyIcon aria-hidden="true" />
-                {t('slides.newResult')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          disabled={!slideId}
-          onClick={duplicate}
-          aria-label={t('slides.duplicate')}
-          title={t('slides.duplicateHint')}
-        >
-          <CopyIcon aria-hidden="true" />
-        </Button>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          disabled={!slideId}
-          onClick={remove}
-          aria-label={t('slides.delete')}
-          title={t('slides.deleteHint')}
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
-      </div>
-      {slides.length === 0 ? (
-        <>
-          <div role="listbox" aria-label={t('slides.list')} className="p-2 pb-0">
-            <BackgroundItem selected={onBackground} onSelect={() => selectSlide(BACKGROUND_ID)} />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-s-none border-s-0 px-1.5"
+                    aria-label={t('slides.newKinds')}
+                    title={t('slides.newKinds')}
+                  >
+                    <ChevronDownIcon aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem onSelect={add}>
+                    <FileIcon aria-hidden="true" />
+                    {t('slides.newBlank')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addReveal}>
+                    <MousePointerClickIcon aria-hidden="true" />
+                    {t('slides.newReveal')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addRevealAll}>
+                    <ListChecksIcon aria-hidden="true" />
+                    <span className="grid">
+                      {t('slides.newRevealAll')}
+                      <span className="text-muted-foreground text-xs">
+                        {t('slides.newRevealAllHint')}
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addPolicy}>
+                    <ScrollTextIcon aria-hidden="true" />
+                    {t('slides.newPolicy')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
+                    <ListChecksIcon aria-hidden="true" />
+                    {t('slides.newMultipleChoice')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => addQuestion('multipleResponse')}>
+                    <ListTodoIcon aria-hidden="true" />
+                    {t('slides.newMultipleResponse')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => addQuestion('trueFalse')}>
+                    <ToggleLeftIcon aria-hidden="true" />
+                    {t('slides.newTrueFalse')}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addDraw}>
+                    <LibraryIcon aria-hidden="true" />
+                    <span className="grid">
+                      {t('slides.newDraw')}
+                      <span className="text-muted-foreground text-xs">
+                        {t('slides.newDrawHint')}
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={addResult}>
+                    <TrophyIcon aria-hidden="true" />
+                    {t('slides.newResult')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!slideId}
+              onClick={duplicate}
+              aria-label={t('slides.duplicate')}
+              title={t('slides.duplicateHint')}
+            >
+              <CopyIcon aria-hidden="true" />
+            </Button>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!slideId}
+              onClick={remove}
+              aria-label={t('slides.delete')}
+              title={t('slides.deleteHint')}
+            >
+              <Trash2Icon aria-hidden="true" />
+            </Button>
           </div>
-          <p className="p-4 text-muted-foreground text-sm">{t('slides.empty')}</p>
-        </>
-      ) : (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={onDragEnd}
-          accessibility={{
-            announcements: announcements(slides),
-            screenReaderInstructions: { draggable: t('slides.moveInstructions') },
-          }}
-        >
-          <SortableContext items={slides.map((s) => s.id)} strategy={verticalListSortingStrategy}>
-            <ContextMenu>
-              <ContextMenuTrigger asChild>
-                <div
-                  ref={list}
-                  role="listbox"
-                  aria-label={t('slides.list')}
-                  aria-orientation="vertical"
-                  tabIndex={-1}
-                  onKeyDown={onKeyDown}
-                  className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
-                >
-                  <BackgroundItem
-                    selected={onBackground}
-                    onSelect={() => selectSlide(BACKGROUND_ID)}
-                  />
-                  {slides.map((slide, index) => (
-                    <SlideItem
-                      key={slide.id}
-                      slide={slide}
-                      index={index}
-                      selected={slide.id === slideId}
-                      onSelect={() => selectSlide(slide.id)}
-                    />
-                  ))}
-                </div>
-              </ContextMenuTrigger>
-              <ContextMenuContent
-                aria-label={t('menu.slides')}
-                // Focus goes to the slide selected now, not back to the one focused before:
-                // focusing a slide selects it, which would undo what the command picked.
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault();
-                  list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
-                }}
+          {slides.length === 0 ? (
+            <>
+              <div role="listbox" aria-label={t('slides.list')} className="p-2 pb-0">
+                <BackgroundItem
+                  selected={onBackground}
+                  onSelect={() => selectSlide(BACKGROUND_ID)}
+                />
+              </div>
+              <p className="p-4 text-muted-foreground text-sm">{t('slides.empty')}</p>
+            </>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={onDragEnd}
+              accessibility={{
+                announcements: announcements(slides),
+                screenReaderInstructions: { draggable: t('slides.moveInstructions') },
+              }}
+            >
+              <SortableContext
+                items={slides.map((s) => s.id)}
+                strategy={verticalListSortingStrategy}
               >
-                <ContextMenuItem onSelect={add}>
-                  <PlusIcon aria-hidden="true" />
-                  {t('menu.newSlide')}
-                  <ContextMenuShortcut>{KEY_NAMES.newSlide}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuItem disabled={!slideId} onSelect={duplicate}>
-                  <CopyPlusIcon aria-hidden="true" />
-                  {t('menu.duplicateSlide')}
-                  <ContextMenuShortcut>{KEY_NAMES.duplicate}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem disabled={!slideId} onSelect={() => cutSlide(editor)}>
-                  <ScissorsIcon aria-hidden="true" />
-                  {t('menu.cut')}
-                  <ContextMenuShortcut>{KEY_NAMES.cut}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuItem disabled={!slideId} onSelect={() => copySlide(editor)}>
-                  <CopyIcon aria-hidden="true" />
-                  {t('menu.copy')}
-                  <ContextMenuShortcut>{KEY_NAMES.copy}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuItem disabled={!slideId || !hasClip()} onSelect={() => paste(editor)}>
-                  <ClipboardPasteIcon aria-hidden="true" />
-                  {hasClip('objects') ? t('menu.pasteObjects') : t('menu.paste')}
-                  <ContextMenuShortcut>{KEY_NAMES.paste}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem
-                  disabled={!slideId || slides[0]?.id === slideId}
-                  onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, -1))}
-                >
-                  <ArrowUpIcon aria-hidden="true" />
-                  {t('menu.moveSlideUp')}
-                  <ContextMenuShortcut>{KEY_NAMES.moveUp}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuItem
-                  disabled={!slideId || slides.at(-1)?.id === slideId}
-                  onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, 1))}
-                >
-                  <ArrowDownIcon aria-hidden="true" />
-                  {t('menu.moveSlideDown')}
-                  <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
-                </ContextMenuItem>
-                <ContextMenuSeparator />
-                <ContextMenuItem disabled={!slideId} onSelect={remove}>
-                  <Trash2Icon aria-hidden="true" />
-                  {t('menu.deleteSlide')}
-                  <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
-                </ContextMenuItem>
-              </ContextMenuContent>
-            </ContextMenu>
-          </SortableContext>
-        </DndContext>
+                <ContextMenu>
+                  <ContextMenuTrigger asChild>
+                    <div
+                      ref={list}
+                      role="listbox"
+                      aria-label={t('slides.list')}
+                      aria-orientation="vertical"
+                      tabIndex={-1}
+                      onKeyDown={onKeyDown}
+                      className="flex flex-1 flex-col gap-2 overflow-y-auto p-2"
+                    >
+                      <BackgroundItem
+                        selected={onBackground}
+                        onSelect={() => selectSlide(BACKGROUND_ID)}
+                      />
+                      {slides.map((slide, index) => (
+                        <SlideItem
+                          key={slide.id}
+                          slide={slide}
+                          index={index}
+                          selected={slide.id === slideId}
+                          onSelect={() => selectSlide(slide.id)}
+                        />
+                      ))}
+                    </div>
+                  </ContextMenuTrigger>
+                  <ContextMenuContent
+                    aria-label={t('menu.slides')}
+                    // Focus goes to the slide selected now, not back to the one focused before:
+                    // focusing a slide selects it, which would undo what the command picked.
+                    onCloseAutoFocus={(event) => {
+                      event.preventDefault();
+                      list.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+                    }}
+                  >
+                    <ContextMenuItem onSelect={add}>
+                      <PlusIcon aria-hidden="true" />
+                      {t('menu.newSlide')}
+                      <ContextMenuShortcut>{KEY_NAMES.newSlide}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem disabled={!slideId} onSelect={duplicate}>
+                      <CopyPlusIcon aria-hidden="true" />
+                      {t('menu.duplicateSlide')}
+                      <ContextMenuShortcut>{KEY_NAMES.duplicate}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem disabled={!slideId} onSelect={() => cutSlide(editor)}>
+                      <ScissorsIcon aria-hidden="true" />
+                      {t('menu.cut')}
+                      <ContextMenuShortcut>{KEY_NAMES.cut}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem disabled={!slideId} onSelect={() => copySlide(editor)}>
+                      <CopyIcon aria-hidden="true" />
+                      {t('menu.copy')}
+                      <ContextMenuShortcut>{KEY_NAMES.copy}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={!slideId || !hasClip()}
+                      onSelect={() => paste(editor)}
+                    >
+                      <ClipboardPasteIcon aria-hidden="true" />
+                      {hasClip('objects') ? t('menu.pasteObjects') : t('menu.paste')}
+                      <ContextMenuShortcut>{KEY_NAMES.paste}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    <ContextMenuItem
+                      disabled={!slideId || slides[0]?.id === slideId}
+                      onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, -1))}
+                    >
+                      <ArrowUpIcon aria-hidden="true" />
+                      {t('menu.moveSlideUp')}
+                      <ContextMenuShortcut>{KEY_NAMES.moveUp}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    <ContextMenuItem
+                      disabled={!slideId || slides.at(-1)?.id === slideId}
+                      onSelect={() => slideId && commit(() => moveSlideBy(course, slideId, 1))}
+                    >
+                      <ArrowDownIcon aria-hidden="true" />
+                      {t('menu.moveSlideDown')}
+                      <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                    {selected?.question &&
+                      banks.map((bank) => (
+                        <ContextMenuItem
+                          key={bank.id}
+                          onSelect={() => {
+                            const id = selected.id;
+                            commit(() => course.moveSlideToBank(id, bank.id));
+                            selectSlide(id);
+                          }}
+                        >
+                          <LibraryIcon aria-hidden="true" />
+                          {t('menu.moveToBank', {
+                            bank: bank.title[editor.language] || bank.title.en || bank.title.ar,
+                          })}
+                        </ContextMenuItem>
+                      ))}
+                    <ContextMenuSeparator />
+                    <ContextMenuItem disabled={!slideId} onSelect={remove}>
+                      <Trash2Icon aria-hidden="true" />
+                      {t('menu.deleteSlide')}
+                      <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
+                    </ContextMenuItem>
+                  </ContextMenuContent>
+                </ContextMenu>
+              </SortableContext>
+            </DndContext>
+          )}
+        </>
       )}
     </aside>
   );

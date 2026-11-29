@@ -1,6 +1,7 @@
 import type { Course, Language } from '@haoua/course-format';
 import { MockAdapter, type MockCall } from '@haoua/lms';
 import { Player } from './player';
+import { authoredSlideId } from './runtime/draw';
 
 /**
  * Preview mode (ADR 0010). The editor shows its preview in a frame that loads this bundle
@@ -105,10 +106,12 @@ function play(
     // Keep <html lang dir> in step, as a published package does.
     document.documentElement.lang = language;
     document.documentElement.dir = course.settings.textDirection[language];
-    const slide = course.slides[player.currentSlideIndex];
-    if (slide && `${slide.id}/${language}` !== shown) {
-      shown = `${slide.id}/${language}`;
-      post({ type: 'slide', slideId: slide.id, language });
+    // Phase 5: the slide as played (draws made), named by the slide the author made.
+    const played = player.course.slides[player.currentSlideIndex];
+    const slideId = played ? authoredSlideId(player.snapshot.quiz.draws, played.id) : null;
+    if (slideId && `${slideId}/${language}` !== shown) {
+      shown = `${slideId}/${language}`;
+      post({ type: 'slide', slideId, language });
     }
   };
   sync();

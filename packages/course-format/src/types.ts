@@ -616,6 +616,43 @@ export interface ResultSettings {
    * the result slide before it (or the course's start) and up to this one.
    */
   questions?: string[];
+  /**
+   * Phase 5 (ADR 0041): how many tries the learner has at this quiz, 1 to 10, within the LMS's
+   * attempt. Without it, as many as they like.
+   */
+  attempts?: number;
+  /** Phase 5: a time limit for this quiz, in minutes, 1 to 120. */
+  timeLimit?: TimeLimit;
+}
+
+/**
+ * Phase 5 (ADR 0041): a quiz's time limit. The clock starts at the first question the result
+ * scores and stops while the course is closed. Ten times the limit can be asked for, 20 seconds
+ * before the end, unless the author turned that off (WCAG 2.2.1).
+ */
+export interface TimeLimit {
+  minutes: number;
+  moreTime: boolean;
+  /** Why learners can't ask for more time; the accessibility statement says it. */
+  noMoreTimeReason?: LocalizedText;
+}
+
+/**
+ * Phase 5 (ADR 0041): a draw slide's questions. When it plays, the learner gets questions drawn
+ * from banks in its place: once per attempt, again for "Try again", kept through a resume and a
+ * language switch.
+ */
+export interface QuestionDraw {
+  /** From each bank, a number of questions, or every one (null). */
+  from: Array<{ bankId: string; count: number | null }>;
+  /** Shuffle the drawn questions, or keep each bank's order. */
+  shuffle: boolean;
+}
+
+/** Phase 5 (ADR 0041): a bank of question slides, kept out of the slide flow. */
+export interface QuestionBank {
+  id: string;
+  title: LocalizedText;
 }
 
 // Slides and course ---------------------------------------------------------------------------
@@ -672,6 +709,13 @@ export interface Slide {
    * opens a layer is reported as the learner's choice. The scenario template marks it.
    */
   scenario?: true;
+  /**
+   * Phase 5 (ADR 0041): the question bank this slide belongs to. Bank slides come after the
+   * course's slides, bank by bank, and are never played in place: only drawn.
+   */
+  bankId?: string;
+  /** Phase 5: a draw slide, which stands where its drawn questions go. It has no content. */
+  draw?: QuestionDraw;
 }
 
 export type SlideRevisit = 'resume' | 'reset';
@@ -753,6 +797,8 @@ export interface Course {
   settings: CourseSettings;
   variables: Variable[];
   slides: Slide[];
+  /** Phase 5 (ADR 0041): question banks; their slides are in `slides`, with their `bankId`. */
+  banks?: QuestionBank[];
   /**
    * Stage Q. A layer shown behind every slide (unless the slide hides it): the client's logo,
    * a brand bar, a background picture. Not on a timeline.

@@ -5,6 +5,7 @@ import {
   type Condition,
   type Course,
   type CourseObject,
+  flowSlides,
   LANGUAGES,
   type LastingState,
   type Slide,
@@ -627,7 +628,7 @@ function ActionDetails({
         >
           <option value="next">{t('triggerEditor.nextSlide')}</option>
           <option value="previous">{t('triggerEditor.previousSlide')}</option>
-          {course.slides.map((s, i) => (
+          {flowSlides(course).map((s, i) => (
             <option key={s.id} value={`slide:${s.id}`}>
               {t('triggers.slideNamed', {
                 number: i + 1,

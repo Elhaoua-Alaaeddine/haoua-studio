@@ -16,6 +16,7 @@ import {
   type TrackingEvent,
   type TrackingSink,
 } from '@haoua/lms';
+import { playedCourse } from './draw';
 import type { Effect } from './interpreter';
 import { decodeResume, encodeResume } from './resume';
 import type { ScenarioOption } from './scenario';
@@ -73,12 +74,17 @@ export class Tracker {
     }
   }
 
+  /** The course as this learner plays it: their draws made (Phase 5). */
+  private played(state: PlayerState): Course {
+    return playedCourse(this.course, state.quiz.draws);
+  }
+
   /** The learner is now on `state`'s slide: the one before it was left. */
   private enter(state: PlayerState): void {
-    const slide = this.course.slides[state.slideIndex];
+    const slide = this.played(state).slides[state.slideIndex];
     this.leave(state);
     if (slide) this.current = { slideId: slide.id, since: Date.now() };
-    if (slide && state.slideIndex === this.course.slides.length - 1) {
+    if (slide && state.slideIndex === this.played(state).slides.length - 1) {
       this.track({ kind: 'reachedEnd' });
       // A cmi5 course with no result completes at its last slide (ADR 0039).
       if (this.course.tracking?.cmi5?.moveOn === 'Completed' && !this.completedAtEnd) {
@@ -92,7 +98,7 @@ export class Tracker {
     const current = this.current;
     if (!current) return;
     this.current = null;
-    const slide = this.course.slides.find((s) => s.id === current.slideId);
+    const slide = this.played(state).slides.find((s) => s.id === current.slideId);
     if (!slide) return;
     this.track({
       kind: 'slideLeft',
@@ -151,7 +157,7 @@ export class Tracker {
       const interaction = this.interaction(effect, state);
       if (interaction) {
         this.lms.recordInteraction(interaction);
-        const question = this.course.slides.find((s) => s.id === effect.slideId)?.question;
+        const question = this.played(state).slides.find((s) => s.id === effect.slideId)?.question;
         if (question) {
           this.track({
             kind: 'answered',
@@ -278,7 +284,9 @@ export class Tracker {
     effect: Extract<Effect, { type: 'answered' }>,
     state: PlayerState,
   ): Interaction | null {
-    const question = this.course.slides.find((slide) => slide.id === effect.slideId)?.question;
+    const question = this.played(state).slides.find(
+      (slide) => slide.id === effect.slideId,
+    )?.question;
     if (!question) return null;
     const answer = interactionAnswer(question, effect);
     if (!answer) return null;

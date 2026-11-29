@@ -36,7 +36,18 @@ export function describeIssue(
   >(
     key: K,
   ) => (onBackground ? (`check.${key}Background` as const) : (`check.${key}` as const));
-  const number = index + 1;
+  // Phase 5: a bank question is named by its place in its bank.
+  const bankId = slide?.bankId;
+  const bankTitle = (id: string | undefined) => {
+    const bank = course.banks?.find((candidate) => candidate.id === id);
+    return bank ? bank.title.en || bank.title.ar : '';
+  };
+  const number: number | string = bankId
+    ? t('check.bankSlide', {
+        n: course.slides.filter((s) => s.bankId === bankId).indexOf(slide) + 1,
+        bank: bankTitle(bankId),
+      })
+    : index + 1;
   const object = [slide?.base, ...(slide?.layers ?? [])]
     .flatMap((layer) => layer?.objects ?? [])
     .find((candidate) => candidate.id === issue.objectId);
@@ -139,6 +150,22 @@ export function describeIssue(
       };
     case 'linkInClickable':
       return { text: t('check.linkInClickable', values), fix: at() };
+    case 'drawNoBank':
+      return { text: t('check.drawNoBank', values), fix: at() };
+    case 'drawTooMany': {
+      const [asked, has] = (issue.detail ?? '').split('/');
+      return {
+        text: t('check.drawTooMany', {
+          ...values,
+          bank: bankTitle(issue.bankId),
+          asked: asked ?? '',
+          has: has ?? '',
+        }),
+        fix: at(),
+      };
+    }
+    case 'emptyBank':
+      return { text: t('check.emptyBank', { bank: bankTitle(issue.bankId) }), fix: null };
     case 'lowContrast':
       return { text: t('check.lowContrast', { ...values, ratio: issue.detail ?? '' }), fix: at() };
     case 'lowContrastPlayer':

@@ -1,4 +1,4 @@
-import { courseLanguages, LANGUAGES, type Language } from '@haoua/course-format';
+import { courseLanguages, drawSize, LANGUAGES, type Language } from '@haoua/course-format';
 import {
   type ApplyReport,
   BACKGROUND_ID,
@@ -213,6 +213,9 @@ export function EditorScreen({
       ? slideId
       : (current.slides[0]?.id ?? null);
   const onBackground = shownSlideId === BACKGROUND_ID;
+  // Phase 5: a draw slide shows nothing itself; the bar above the stage says what it does.
+  const drawSlide = current.slides.find((slide) => slide.id === shownSlideId)?.draw;
+  const drawn = drawSlide ? drawSize(current, drawSlide) : null;
   // Previewing or adding a slide from the background starts from the first slide.
   const slideForCommands = onBackground ? null : shownSlideId;
 
@@ -442,6 +445,15 @@ export function EditorScreen({
                 className="shrink-0 border-b bg-amber-100 px-4 py-1.5 font-medium text-amber-950 text-sm dark:bg-amber-900 dark:text-amber-50"
               >
                 {t('background.banner')}
+              </p>
+            )}
+            {drawn !== null && (
+              <p
+                role="status"
+                data-draw-banner=""
+                className="shrink-0 border-b bg-sky-100 px-4 py-1.5 font-medium text-sky-950 text-sm dark:bg-sky-900 dark:text-sky-50"
+              >
+                {t(drawn === 1 ? 'draw.stage.one' : 'draw.stage.other', { count: drawn })}
               </p>
             )}
             <div className="flex min-h-0 flex-1">

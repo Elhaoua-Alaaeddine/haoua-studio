@@ -1,9 +1,11 @@
 import {
   BUILT_IN_VARIABLES,
+  bankQuestions,
   type Course,
   type CourseObject,
   contrastRatio,
   courseLanguages,
+  flowSlides,
   LANGUAGES,
   type Language,
   type Layer,
@@ -78,7 +80,13 @@ export type IssueCode =
   /** Phase 5: links in one language's text and not the other's. */
   | 'linkOnlyIn'
   /** Phase 5: a link in a button or in text the learner clicks, where it can't work. */
-  | 'linkInClickable';
+  | 'linkInClickable'
+  /** Phase 5: a draw slide that draws from no bank, or from one that was deleted. */
+  | 'drawNoBank'
+  /** Phase 5: draws asking a bank for more questions than it has (detail: asked/has). */
+  | 'drawTooMany'
+  /** Phase 5: a question bank with no questions. */
+  | 'emptyBank';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -93,6 +101,8 @@ export interface Issue {
   choiceId?: string;
   /** Phase 5: a table cell, as `<row ID>:<column ID>`. */
   cellId?: string;
+  /** Phase 5: a question bank. */
+  bankId?: string;
   /**
    * For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the
    * text; for placeholderText: the placeholder; for duplicateReportingId: the ID; for
@@ -111,7 +121,7 @@ export const LARGE_PICTURE_PIXELS = 3840;
  */
 export function checkCourse(course: Course, details: readonly Detail[] = []): Issue[] {
   const issues: Issue[] = [];
-  if (course.slides.length === 0) issues.push({ severity: 'error', code: 'noSlides' });
+  if (flowSlides(course).length === 0) issues.push({ severity: 'error', code: 'noSlides' });
   // Reporting IDs already used by an earlier question (ADR 0003: two devices can both make Q03).
   const seenQuestionIds = new Set<string>();
 
@@ -131,6 +141,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
   issues.push(...placeholderIssues(course));
   for (const slide of course.slides) issues.push(...linkIssues(course, slide, details));
   issues.push(...reachIssues(course));
+  issues.push(...bankIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
   if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
@@ -170,7 +181,8 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
     if (tooBig) issues.push({ severity: 'warning', code: 'largePicture', detail: asset.name });
   }
 
-  const questions = course.slides.filter((slide) => slide.question);
+  // Phase 5: a draw slide stands for its questions; bank questions are scored through draws.
+  const questions = flowSlides(course).filter((slide) => slide.question || slide.draw);
   // A course with questions and no result slide is reported as one that can't be completed
   // (reachIssues), so noResultSlide is no longer raised.
   if (questions.length > 0 && course.slides.some((slide) => slide.kind === 'result')) {
@@ -246,7 +258,9 @@ export function notMirroredCount(course: Course, slide: Slide): number {
  * Slides no learner can get to, and a course the LMS can never record as completed (stage AC).
  * Both are errors: the course would come out wrong.
  */
-function reachIssues(course: Course): Issue[] {
+function reachIssues(authored: Course): Issue[] {
+  // Phase 5: bank slides are never reached in place; their draw slides are.
+  const course = { ...authored, slides: flowSlides(authored) };
   if (course.slides.length === 0) return [];
   const reached = reachableSlides(course);
   const inFlow = reachableSlides(course, { menu: false });
@@ -836,6 +850,44 @@ function duplicateIdIssues(slide: Slide, seenQuestionIds: Set<string>): Issue[] 
       });
     }
     seenChoiceIds.add(choice.reportingId);
+  }
+  return issues;
+}
+
+/**
+ * Phase 5: draws and banks. A draw needs a bank; draws together can't ask a bank for more
+ * questions than it has; an empty bank is likely unfinished.
+ */
+function bankIssues(course: Course): Issue[] {
+  const issues: Issue[] = [];
+  const banks = new Set((course.banks ?? []).map((bank) => bank.id));
+  const asked = new Map<string, number>();
+  for (const slide of flowSlides(course)) {
+    const draw = slide.draw;
+    if (!draw) continue;
+    if (draw.from.length === 0 || draw.from.some((part) => !banks.has(part.bankId))) {
+      issues.push({ severity: 'error', code: 'drawNoBank', slideId: slide.id });
+      continue;
+    }
+    for (const part of draw.from) {
+      const has = bankQuestions(course, part.bankId).length;
+      const total = (asked.get(part.bankId) ?? 0) + (part.count ?? has);
+      asked.set(part.bankId, total);
+      if (has > 0 && total > has) {
+        issues.push({
+          severity: 'error',
+          code: 'drawTooMany',
+          slideId: slide.id,
+          bankId: part.bankId,
+          detail: `${total}/${has}`,
+        });
+      }
+    }
+  }
+  for (const bank of course.banks ?? []) {
+    if (bankQuestions(course, bank.id).length === 0) {
+      issues.push({ severity: 'warning', code: 'emptyBank', bankId: bank.id });
+    }
   }
   return issues;
 }

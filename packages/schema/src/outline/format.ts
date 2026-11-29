@@ -104,7 +104,19 @@ export interface OutlineSlide {
    * Read only (stage V): a result slide's questions (by slide "id"), whether its result goes
    * to the LMS, and whether it has a Review quiz button.
    */
-  result?: { questions: string[]; reported: boolean; review: boolean };
+  result?: {
+    questions: string[];
+    reported: boolean;
+    review: boolean;
+    /** Phase 5: the tries a learner has, and the time limit in minutes. */
+    attempts?: number;
+    timeLimit?: number;
+  };
+  /**
+   * Read only (Phase 5): a draw slide, where learners get questions drawn from banks: from
+   * each bank (by "id" in "banks"), a number of questions or all of them (null).
+   */
+  draw?: { from: Array<{ bank: string; count: number | null }>; shuffle: boolean };
   /** Read only: the slide's script, so an assistant has its words and codes. */
   script?: Array<{ code: string; en: string; ar: string }>;
   /**
@@ -180,6 +192,15 @@ export interface Outline {
     seekbar?: 'free' | 'afterPlayed';
     expiresOn?: string;
   };
+  /**
+   * Read only (Phase 5): question banks, kept out of the slides, with their questions' slide
+   * IDs and kinds. Draw slides ask some of them.
+   */
+  banks?: Array<{
+    id: string;
+    title: OutlineText;
+    questions: Array<{ id: string; type: string; title: OutlineText }>;
+  }>;
   /** Read only (stage T): the course's variables, for "next" and "onVariableChange". */
   variables?: Array<{ name: string; type: 'boolean' | 'number' | 'text' }>;
   /** Read only (stage Y): the videos in the project, by file name, for a slide's "video". */

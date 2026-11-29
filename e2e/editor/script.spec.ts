@@ -187,7 +187,7 @@ test('a new project from a Word script: what it adds first, then a report with G
 
   // The question came in with its answers and the right one.
   await slides(page).nth(3).click();
-  await page.getByRole('tab', { name: 'Question' }).click();
+  await page.getByRole('tab', { name: 'Question', exact: true }).click();
   const choiceB = page.locator('[data-question-panel]').getByRole('group', { name: 'Choice B' });
   await expect(choiceB.getByLabel('Text in English')).toHaveValue('correct-horse-battery-staple');
   await expect(choiceB.getByRole('radio', { name: 'Right answer' })).toBeChecked();

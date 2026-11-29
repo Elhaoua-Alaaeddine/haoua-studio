@@ -27,6 +27,12 @@ export interface CourseRoots {
   /** The course background's objects and their order (stage Q). */
   backgroundObjects: Y.Map<YEntity>;
   backgroundOrder: Y.Array<string>;
+  /**
+   * Phase 5 (ADR 0041): question banks, by ID, each with its title and its slides' order. Bank
+   * slides are in `slides`, with a `bankId`, and never in `slideOrder`.
+   */
+  banks: Y.Map<YEntity>;
+  bankOrder: Y.Array<string>;
 }
 
 export function getRoots(doc: Y.Doc): CourseRoots {
@@ -45,6 +51,8 @@ export function getRoots(doc: Y.Doc): CourseRoots {
     clips: doc.getMap('clips'),
     backgroundObjects: doc.getMap('backgroundObjects'),
     backgroundOrder: doc.getArray('backgroundOrder'),
+    banks: doc.getMap('banks'),
+    bankOrder: doc.getArray('bankOrder'),
   };
 }
 

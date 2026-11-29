@@ -113,3 +113,52 @@ export function quizCourse(): Course {
   };
   return { ...course, slides: [intro, question, result] };
 }
+
+/**
+ * Phase 5: an intro, a draw slide drawing 2 of a bank's 3 questions, and a result slide; then
+ * the bank's questions (Q10, Q11, Q12, B right in each), after the course's slides.
+ */
+export function bankCourse(): Course {
+  const quiz = quizCourse();
+  const [intro, question, result] = quiz.slides as [Slide, Slide, Slide];
+  const banked = [10, 11, 12].map((n): Slide => {
+    const id = (name: string) => `${name}${n}`.padEnd(12, '0');
+    const own = <T extends { id: string }>(item: T) => ({ ...item, id: id(item.id.slice(0, 8)) });
+    const source = question.question as NonNullable<Slide['question']>;
+    return {
+      ...question,
+      id: id('bankq'),
+      title: { en: `Question ${n}`, ar: `سؤال ${n}` },
+      bankId: 'bank00000001',
+      base: { ...question.base, id: id('bbase') },
+      layers: question.layers.map(own),
+      question: {
+        ...source,
+        reportingId: `Q${n}`,
+        choices: source.choices.map((choice) => ({
+          ...own(choice),
+          reportingId: choice.reportingId.replace('Q01', `Q${n}`),
+        })),
+        correctChoiceId: id('choiceB0'),
+        feedback: {
+          correctLayerId: id('correct0'),
+          incorrectLayerId: id('incorrec'),
+        },
+      },
+    };
+  });
+  const draw: Slide = {
+    id: 'draw00000001',
+    kind: 'content',
+    title: { en: 'Draw', ar: 'سحب' },
+    durationMs: 1000,
+    base: { id: 'dbase0000001', name: '', objects: [], triggers: [] },
+    layers: [],
+    draw: { from: [{ bankId: 'bank00000001', count: 2 }], shuffle: false },
+  };
+  return {
+    ...quiz,
+    slides: [intro, draw, result, ...banked],
+    banks: [{ id: 'bank00000001', title: { en: 'Basics', ar: 'الأساسيات' } }],
+  };
+}

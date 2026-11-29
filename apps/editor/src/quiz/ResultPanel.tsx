@@ -1,4 +1,6 @@
 import {
+  drawSize,
+  flowSlides,
   type ResultSettings,
   reportedResultId,
   resultQuestionIds,
@@ -19,7 +21,12 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
   const { course, current, commit, language } = useEditor();
   const { passMarkPercent, allowRetry } = current.settings.quiz;
   const scored = resultQuestionIds(current, slide.id);
-  const questions = current.slides.filter((candidate) => candidate.question);
+  // Phase 5: a draw slide stands for the questions it draws; bank questions aren't listed.
+  const flow = flowSlides(current);
+  const questions = flow.filter((candidate) => candidate.question || candidate.draw);
+  const counted = questions
+    .filter((question) => scored.includes(question.id))
+    .reduce((sum, question) => sum + (question.draw ? drawSize(current, question.draw) : 1), 0);
   const several = current.slides.filter((candidate) => candidate.result).length > 1;
   const reported = reportedResultId(current) === slide.id;
   const choose = (questionId: string, on: boolean) =>
@@ -35,7 +42,7 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
     <div data-result-panel="">
       <FieldGroup title={t('quiz.resultSlide')}>
         <p className="text-sm">
-          {t('quiz.resultSummary', { questions: scored.length, passMark: passMarkPercent })}
+          {t('quiz.resultSummary', { questions: counted, passMark: passMarkPercent })}
         </p>
         {several && (
           <p className="text-muted-foreground text-xs">
@@ -53,9 +60,10 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
         {questions.map((question) => (
           <CheckboxField
             key={question.id}
-            label={t('quiz.questionSlide', {
-              number: current.slides.indexOf(question) + 1,
+            label={t(question.draw ? 'quiz.drawSlide' : 'quiz.questionSlide', {
+              number: flow.indexOf(question) + 1,
               title: question.title[language] || question.title.en,
+              count: question.draw ? drawSize(current, question.draw) : 1,
             })}
             checked={scored.includes(question.id)}
             onChange={(on) => choose(question.id, on)}

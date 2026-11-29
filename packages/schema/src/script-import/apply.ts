@@ -1,6 +1,7 @@
 import { LANGUAGES, type LocalizedText, type RichText } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
 import {
+  addDrawSlide,
   addQuestionSlide,
   addResultSlide,
   addScenarioSlide,
@@ -35,8 +36,35 @@ export function applyScriptPlan(
   return course.transact(() => {
     let previous = afterId ?? course.slideIds().at(-1) ?? null;
     const ids: string[] = [];
+    // Phase 5: banks by name, with the draw slide that stands where the first question was.
+    const banks = new Map<string, { bankId: string; drawId: string }>();
     for (const slide of plan.slides) {
       const id = addPlannedSlide(course, slide, previous);
+      if (slide.kind === 'question' && slide.bank) {
+        const name = (slide.bank.title.en || slide.bank.title.ar).toLowerCase();
+        let bank = banks.get(name);
+        if (!bank) {
+          const bankId = course.addBank(slide.bank.title);
+          const drawId = addDrawSlide(course, id);
+          course.setDraw(drawId, {
+            from: [{ bankId, count: slide.bank.draw }],
+            shuffle: true,
+          });
+          bank = { bankId, drawId };
+          banks.set(name, bank);
+          ids.push(drawId);
+          previous = drawId;
+        } else if (slide.bank.draw !== null) {
+          course.setDraw(bank.drawId, {
+            from: [{ bankId: bank.bankId, count: slide.bank.draw }],
+            shuffle: true,
+          });
+        }
+        course.moveSlideToBank(id, bank.bankId);
+        for (const segment of slide.segments) course.addSegment(id, segment);
+        ids.push(id);
+        continue;
+      }
       const added = slide.segments.map((segment) => course.addSegment(id, segment));
       if (slide.kind === 'scenario') {
         // Each outcome is heard on its option's layer, in order.

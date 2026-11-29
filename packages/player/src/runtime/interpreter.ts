@@ -6,6 +6,7 @@ import {
   type Course,
   type CourseObject,
   courseLanguages,
+  drawnSlideId,
   type LastingState,
   type Layer,
   reportedResultId,
@@ -437,6 +438,16 @@ function withObjectState(state: PlayerState, objectId: string, next: LastingStat
 }
 
 /** Moves to a slide; out-of-range targets do nothing. Arriving resets the slide's layers. */
+/**
+ * A slide's place in the course as played. A jump to a draw slide (Phase 5) goes to its first
+ * drawn question.
+ */
+function slideIndexOf(course: Course, slideId: string): number {
+  const index = course.slides.findIndex((slide) => slide.id === slideId);
+  if (index >= 0) return index;
+  return course.slides.findIndex((slide) => slide.id === drawnSlideId(slideId, 1));
+}
+
 export function jump(
   course: Course,
   state: PlayerState,
@@ -447,7 +458,7 @@ export function jump(
       ? state.slideIndex + 1
       : target.kind === 'previous'
         ? state.slideIndex - 1
-        : course.slides.findIndex((slide) => slide.id === target.slideId);
+        : slideIndexOf(course, target.slideId);
   const slide = course.slides[index];
   if (!slide || index === state.slideIndex) return state;
   // Review (stage V) lasts while the learner stays on the reviewed questions.

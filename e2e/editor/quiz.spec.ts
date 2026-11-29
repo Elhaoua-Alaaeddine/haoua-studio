@@ -35,7 +35,7 @@ test('a multiple-choice question: write the choices in both languages and pick t
   // After the sample's question, with the next reporting ID, open on its form.
   await expect(slides(page)).toHaveCount(6);
   await expect(slides(page).nth(4)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tab', { name: 'Question' })).toHaveAttribute(
+  await expect(page.getByRole('tab', { name: 'Question', exact: true })).toHaveAttribute(
     'aria-selected',
     'true',
   );
@@ -130,7 +130,7 @@ test('reporting IDs: renaming the question carries its choices; bad IDs are expl
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await page.getByRole('tab', { name: 'Question' }).click();
+  await page.getByRole('tab', { name: 'Question', exact: true }).click();
   await form(page).getByText('Reporting IDs (advanced)').click();
   const questionId = form(page).getByLabel('Question ID');
   await expect(questionId).toHaveValue('Q01');
@@ -178,7 +178,7 @@ test('feedback layers are picked from the slide, and a deleted one is forgotten'
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await page.getByRole('tab', { name: 'Question' }).click();
+  await page.getByRole('tab', { name: 'Question', exact: true }).click();
   const whenRight = form(page).getByLabel('When the answer is right, show');
   await expect(whenRight.locator('option:checked')).toHaveText('Correct');
   await page.getByRole('option', { name: /^Correct,/ }).click();
@@ -312,5 +312,5 @@ test('a graded slide: any slide scored by conditions, reported by the ones that 
 
   // And back to a plain slide.
   await graded.getByRole('button', { name: 'Stop grading this slide' }).click();
-  await expect(page.getByRole('tab', { name: 'Question' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Question', exact: true })).toHaveCount(0);
 });

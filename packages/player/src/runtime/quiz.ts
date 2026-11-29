@@ -1,11 +1,13 @@
 import {
   type Course,
   choicesAreRight,
+  drawOfSlide,
   type Question,
   reportedResultId,
   resultQuestionIds,
   type Slide,
 } from '@haoua/course-format';
+import type { Draws } from './draw';
 
 export interface QuizAnswer {
   /** The choices submitted: one, or several for multiple response; none on a graded slide. */
@@ -32,6 +34,11 @@ export interface QuizState {
   order: Record<string, string[]>;
   /** Submitted results, by result slide ID. */
   results: Record<string, QuizResult>;
+  /**
+   * Phase 5: what each draw slide drew this attempt, by its ID: kept for resume and across a
+   * language switch, new after a retry.
+   */
+  draws: Draws;
 }
 
 export const EMPTY_QUIZ: QuizState = {
@@ -39,6 +46,7 @@ export const EMPTY_QUIZ: QuizState = {
   answers: {},
   order: {},
   results: {},
+  draws: {},
 };
 
 /**
@@ -157,11 +165,14 @@ export function clearResult(course: Course, quiz: QuizState, resultId: string | 
   const keep = <T>(record: Record<string, T>) =>
     Object.fromEntries(Object.entries(record).filter(([id]) => !cleared.has(id)));
   const { [resultId ?? '']: _gone, ...results } = quiz.results;
+  // A draw whose questions start again draws again (Phase 5).
+  const redraw = new Set([...cleared].map(drawOfSlide).filter((id) => id !== null));
   return {
     selected: keep(quiz.selected),
     answers: keep(quiz.answers),
     order: keep(quiz.order),
     results,
+    draws: Object.fromEntries(Object.entries(quiz.draws).filter(([id]) => !redraw.has(id))),
   };
 }
 

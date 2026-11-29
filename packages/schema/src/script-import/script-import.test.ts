@@ -681,6 +681,50 @@ describe('importing a script that uses the writing convention', () => {
     expect(results?.kind).toBe('result');
   });
 
+  it('puts questions marked [BANK] in that bank, drawn where its first question was', () => {
+    const question = (n: number, bank: [string, string]): Array<[WordBlock[], WordBlock[]]> => [
+      [[p(`[SLIDE] Q${n}`)], [p(`[SLIDE] س${n}`)]],
+      [
+        [p(`[Q] Question ${n}?`), p('[A] Yes'), p('[B] No'), p('[CORRECT] B'), p(bank[0])],
+        [p(`[Q] سؤال ${n}؟`), p('[A] نعم'), p('[B] لا'), p('[CORRECT] B'), p(bank[1])],
+      ],
+    ];
+    const result = planScriptImport(
+      marked([
+        [[p('[SLIDE] Intro')], [p('[SLIDE] مقدمة')]],
+        [[p('[VO] Welcome.')], [p('[VO] أهلاً.')]],
+        ...question(1, ['[BANK] Phishing basics', '[BANK] أساسيات التصيّد']),
+        ...question(2, ['[BANK] Phishing basics, draw 2', '[BANK] أساسيات التصيّد، اسحب ٢']),
+        ...question(3, ['[BANK] Phishing basics', '[BANK] أساسيات التصيّد']),
+        [
+          [p('[SLIDE] Results'), p('[PASS] 80%')],
+          [p('[SLIDE] النتائج'), p('[PASS] 80%')],
+        ],
+      ]),
+    );
+    expect(result.issues).toEqual([]);
+    expect(result.slides[2]?.bank).toEqual({
+      title: { en: 'Phishing basics', ar: 'أساسيات التصيّد' },
+      draw: 2,
+    });
+    const { course, doc } = newTestCourse();
+    applyScriptPlan(course, result);
+    const json = toCourseJson(doc);
+    const [bank] = json.banks ?? [];
+    expect(bank?.title).toEqual({ en: 'Phishing basics', ar: 'أساسيات التصيّد' });
+    expect(course.slideIds().map((id) => json.slides.find((s) => s.id === id)?.draw ?? id)).toEqual(
+      [
+        course.slideIds()[0],
+        { from: [{ bankId: bank?.id, count: 2 }], shuffle: true },
+        course.slideIds()[2],
+      ],
+    );
+    expect(course.bankSlideIds(bank?.id ?? '')).toHaveLength(3);
+    expect(
+      course.segments(course.bankSlideIds(bank?.id ?? '')[0] ?? '').map((s) => s.kind),
+    ).toEqual(['question', 'choice', 'choice']);
+  });
+
   it('keeps a slide whole when the languages use different markers, and lists it', () => {
     const result = planScriptImport(
       marked([

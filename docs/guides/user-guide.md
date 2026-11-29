@@ -171,6 +171,14 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   The **Question** tab sets the right answer, the feedback layers, points and the reporting IDs the LMS sees.
 - **Result slides** score the questions since the result slide before them, or the ones you tick in the **Result** tab. A course can have several. Only one sends the score to the LMS: the last, unless Course settings › Quiz chooses another. Learners who fail can **Try again**, if the course allows it.
 - **Review quiz** on a result slide takes learners back through their answers. Course settings › Quiz › "Show the right answers in review" also marks the right answers they missed.
+- **Question banks.** The **Question banks** tab beside the slide list holds banks of questions kept out of the slide list.
+  - **Making one:** **New bank**, then add questions to it. Edit a bank's questions on the stage like any slide. A question in the slide list moves into a bank with right-click › Move to the bank; the arrow beside a bank's question moves it back to the slide list.
+  - **Asking them:** **More kinds of slide › Questions from a bank** adds a draw slide where the questions go. Its **Draw** tab sets how many come from each bank (or all of them), from one bank or several, and whether they are shuffled.
+  - **For learners:** each attempt draws again; a returning learner, or one who switches language, keeps the same questions. No question is asked twice in one attempt.
+  - **Scoring:** a result slide scores the drawn questions as if they were in the draw slide's place. The LMS hears about the questions asked only, each by its own reporting ID.
+  - **Publishing checks:** a draw asking a bank for more questions than it has, or a draw with no bank, stops publishing; an empty bank is a warning.
+  - **Copying:** **Copy bank**, then **Paste as a new bank**, also in another project. **Paste here** pastes copied questions into a bank.
+  - **From a Word script:** `[BANK] Phishing basics, draw 5` on a question puts it in that bank, and learners get 5 of the bank's questions where its first question was.
 
 ## 9. Navigation and the player
 

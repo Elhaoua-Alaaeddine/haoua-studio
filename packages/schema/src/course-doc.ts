@@ -25,6 +25,7 @@ import {
   type ObjectStateName,
   type Palette,
   plainText,
+  type QuestionDraw,
   type QuestionType,
   type Rect,
   type ResultSettings,
@@ -36,6 +37,7 @@ import {
   type SlideTransition,
   type StateLook,
   type TextStyle,
+  type TimeLimit,
   type TimelineRange,
   type TriggerEvent,
   type VariableType,
@@ -135,6 +137,8 @@ export interface SlideInit {
   questionType?: QuestionType;
   /** Start with the kind's default trigger, as Storyline does. Defaults to true. */
   defaultTrigger?: boolean;
+  /** Phase 5: the question bank it goes in, at `index` of the bank's slides. */
+  bankId?: string;
 }
 
 export type RectInit = Pick<Rect, 'x' | 'y' | 'width' | 'height'> & { rotation?: number };
@@ -655,8 +659,137 @@ export class CourseDoc {
 
   // Slides ------------------------------------------------------------------------------------
 
+  /** The course's slides in order; bank slides (Phase 5) aren't among them. */
   slideIds(): string[] {
-    return orderedIds(this.roots.slideOrder, this.roots.slides);
+    return orderedIds(this.roots.slideOrder, this.roots.slides).filter((id) => !this.bankOf(id));
+  }
+
+  // Question banks (Phase 5, ADR 0041) ---------------------------------------------------------
+
+  bankIds(): string[] {
+    return orderedIds(this.roots.bankOrder, this.roots.banks);
+  }
+
+  /** The bank a slide is in, or null for a slide of the course. */
+  bankOf(slideId: string): string | null {
+    const bankId = this.roots.slides.get(slideId)?.get('bankId');
+    return typeof bankId === 'string' && this.roots.banks.has(bankId) ? bankId : null;
+  }
+
+  private bank(bankId: string): YEntity {
+    const bank = this.roots.banks.get(bankId);
+    if (!bank) throw new Error('That question bank no longer exists. It may have been deleted.');
+    return bank;
+  }
+
+  /** A bank's slides, in its order. */
+  bankSlideIds(bankId: string): string[] {
+    const order = this.roots.banks.get(bankId)?.get('slideOrder');
+    if (!(order instanceof Y.Array)) return [];
+    const listed = (order as Y.Array<string>)
+      .toArray()
+      .filter((id, i, all) => all.indexOf(id) === i && this.bankOf(id) === bankId);
+    const missing = [...this.roots.slides.keys()]
+      .filter((id) => this.bankOf(id) === bankId && !listed.includes(id))
+      .sort();
+    return [...listed, ...missing];
+  }
+
+  addBank(title: Partial<LocalizedText> = {}): string {
+    return this.transact(() => {
+      const id = this.createId();
+      const bank = new Y.Map<unknown>();
+      this.roots.banks.set(id, bank);
+      bank.set('id', id);
+      bank.set('title', localizedMap(title));
+      bank.set('slideOrder', new Y.Array<string>());
+      this.roots.bankOrder.push([id]);
+      return id;
+    });
+  }
+
+  setBankTitle(bankId: string, language: Language, title: string): void {
+    this.transact(() =>
+      requireEntity(this.bank(bankId), 'title', 'bank title').set(language, title),
+    );
+  }
+
+  moveBank(bankId: string, toIndex: number): void {
+    this.transact(() => moveId(this.roots.bankOrder, this.roots.banks, bankId, toIndex));
+  }
+
+  /** Deletes a bank with its questions. Draws from it are left for the check to point out. */
+  removeBank(bankId: string): void {
+    this.transact(() => {
+      for (const slideId of this.bankSlideIds(bankId)) this.removeSlide(slideId);
+      this.roots.banks.delete(bankId);
+      removeId(this.roots.bankOrder, bankId);
+    });
+  }
+
+  /** Puts `slideId` at `index` of a bank's order (appended when omitted). */
+  private placeInBank(bankId: string, slideId: string, index?: number): void {
+    const order = requireArray(this.bank(bankId), 'slideOrder', 'bank order') as Y.Array<string>;
+    const others = this.bankSlideIds(bankId).filter((id) => id !== slideId);
+    const at = Math.min(index ?? others.length, others.length);
+    order.delete(0, order.length);
+    order.push([...others.slice(0, at), slideId, ...others.slice(at)]);
+  }
+
+  /**
+   * Moves a slide into a bank, at `index` of its slides (appended when omitted), or back into
+   * the course (`bankId` null) at `index` of the slide list. Only question slides go in a bank.
+   */
+  moveSlideToBank(slideId: string, bankId: string | null, index?: number): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (bankId !== null && getString(slide, 'kind') !== 'question') {
+        throw new Error('Only question slides go in a question bank.');
+      }
+      const from = this.bankOf(slideId);
+      if (from) removeId(requireArray(this.bank(from), 'slideOrder', 'bank order'), slideId);
+      else removeId(this.roots.slideOrder, slideId);
+      if (bankId === null) {
+        slide.delete('bankId');
+        if (index === undefined) this.roots.slideOrder.push([slideId]);
+        else moveId(this.roots.slideOrder, this.roots.slides, slideId, index);
+        return;
+      }
+      slide.set('bankId', bankId);
+      this.placeInBank(bankId, slideId, index);
+    });
+  }
+
+  /** A draw slide's questions: from which banks, how many, shuffled or not. */
+  setDraw(slideId: string, draw: QuestionDraw): void {
+    this.transact(() => this.slide(slideId).set('draw', plain(draw)));
+  }
+
+  /** A result slide's attempts allowed and time limit (Phase 5); null for none. */
+  setResultLimits(
+    slideId: string,
+    limits: { attempts?: number | null; timeLimit?: TimeLimit | null },
+  ): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      const result = slide.get('result');
+      if (getString(slide, 'kind') !== 'result' || !result || typeof result !== 'object') {
+        throw new Error('This slide is not a result slide.');
+      }
+      const next: ResultSettings = { ...(result as ResultSettings) };
+      if (limits.attempts === null) delete next.attempts;
+      else if (limits.attempts !== undefined) {
+        next.attempts = Math.min(10, Math.max(1, Math.round(limits.attempts)));
+      }
+      if (limits.timeLimit === null) delete next.timeLimit;
+      else if (limits.timeLimit !== undefined) {
+        next.timeLimit = {
+          ...limits.timeLimit,
+          minutes: Math.min(120, Math.max(1, Math.round(limits.timeLimit.minutes))),
+        };
+      }
+      slide.set('result', plain(next));
+    });
   }
 
   slide(slideId: string): YEntity {
@@ -683,7 +816,10 @@ export class CourseDoc {
       if (kind === 'question')
         this.attachQuestion(slide, id, init.questionType ?? 'multipleChoice');
       if (kind === 'result') slide.set('result', { passedLayerId: null, failedLayerId: null });
-      if (init.index === undefined) this.roots.slideOrder.push([id]);
+      if (init.bankId) {
+        slide.set('bankId', init.bankId);
+        this.placeInBank(init.bankId, id, init.index);
+      } else if (init.index === undefined) this.roots.slideOrder.push([id]);
       else moveId(this.roots.slideOrder, this.roots.slides, id, init.index);
       if (init.defaultTrigger ?? true) {
         this.addTrigger(id, this.baseLayerId(id), plain(DEFAULT_TRIGGERS[kind]));
@@ -709,6 +845,8 @@ export class CourseDoc {
       if (slideId === BACKGROUND_ID) throw new Error("The course background can't be deleted.");
       for (const segmentId of this.segmentIds(slideId)) this.removeSegment(segmentId);
       for (const clip of this.clips(slideId)) this.roots.clips.delete(clip.id);
+      const bankId = this.bankOf(slideId);
+      if (bankId) removeId(requireArray(this.bank(bankId), 'slideOrder', 'bank order'), slideId);
       this.roots.slides.delete(slideId);
       removeId(this.roots.slideOrder, slideId);
     });
@@ -724,11 +862,19 @@ export class CourseDoc {
       const source = this.slide(slideId);
       const ids = new Map(collectEntityIds(source).map((id) => [id, this.createId()]));
       const id = ids.get(slideId) ?? this.createId();
-      this.insertSlideEntity(
-        id,
-        cloneWithIds(source, ids) as YEntity,
-        this.slideIds().indexOf(slideId) + 1,
-      );
+      const bankId = this.bankOf(slideId);
+      if (bankId) {
+        // Phase 5: a bank question's copy stays in its bank, right after it.
+        const at = this.bankSlideIds(bankId).indexOf(slideId) + 1;
+        this.roots.slides.set(id, cloneWithIds(source, ids) as YEntity);
+        this.placeInBank(bankId, id, at);
+      } else {
+        this.insertSlideEntity(
+          id,
+          cloneWithIds(source, ids) as YEntity,
+          this.slideIds().indexOf(slideId) + 1,
+        );
+      }
       this.renumberQuestion(id);
       return id;
     });

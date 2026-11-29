@@ -243,8 +243,9 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     const kind = course.slide(slideId).get('kind');
     // A slide an outline graded (stage V) is still the outline's to change.
     const gradedByOutline = course.slide(slideId).get('outlineGraded') === true;
-    if ((kind === 'question' && !gradedByOutline) || kind === 'result') {
-      // Questions and results keep what the script import made of them.
+    const drawSlide = course.slide(slideId).get('draw') !== undefined;
+    if ((kind === 'question' && !gradedByOutline) || kind === 'result' || drawSlide) {
+      // Questions, results and draw slides (Phase 5) keep what the script import made of them.
       plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
       return;
     }

@@ -37,7 +37,7 @@ test('the editor: slides, stage, layers, timeline and each side tab', async ({ p
   await page.keyboard.press('Tab');
   await clean(page, 'an object’s properties');
   await page.getByRole('option', { name: /^Slide 4:/ }).click();
-  await page.getByRole('tab', { name: 'Question' }).click();
+  await page.getByRole('tab', { name: 'Question', exact: true }).click();
   await clean(page, 'question');
   await page.getByRole('option', { name: /^Slide 5:/ }).click();
   await page.getByRole('tab', { name: 'Result' }).click();

@@ -1,5 +1,6 @@
 import type { Course, Slide } from '@haoua/course-format';
 import { type Interaction, MockAdapter } from '@haoua/lms';
+import { compressToEncodedURIComponent } from 'lz-string';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Player, type PlayerOptions } from './player';
 import { quizCourse } from './quiz-course';
@@ -327,6 +328,7 @@ describe('resume', () => {
         answers: { question0001: { choiceIds: ['choiceB00001'], correct: true } },
         order: { question0001: ['choiceC00001', 'choiceA00001', 'choiceB00001'] },
         results: {},
+        draws: {},
       },
     };
   }
@@ -338,6 +340,29 @@ describe('resume', () => {
     expect(encoded).toMatch(/^H1[\x21-\x7e]+$/);
     expect(encoded.length).toBeLessThan(400);
     expect(decodeResume(course, encoded)).toEqual(state);
+  });
+
+  it('still reads resume data saved before Phase 5, with choices as their IDs', () => {
+    const course = quizCourse();
+    const old = {
+      l: 'ar',
+      s: 'question0001',
+      v: ['slide0000001', 'question0001'],
+      ly: [],
+      vars: {},
+      q: {
+        sel: { question0001: 'choiceB00001' },
+        ans: { question0001: ['choiceB00001', 1] },
+      },
+    };
+    const restored = decodeResume(
+      course,
+      `H1${compressToEncodedURIComponent(JSON.stringify(old))}`,
+    );
+    expect(restored?.quiz.selected).toEqual({ question0001: ['choiceB00001'] });
+    expect(restored?.quiz.answers).toEqual({
+      question0001: { choiceIds: ['choiceB00001'], correct: true },
+    });
   });
 
   it('keeps only what still exists after the course was republished', () => {

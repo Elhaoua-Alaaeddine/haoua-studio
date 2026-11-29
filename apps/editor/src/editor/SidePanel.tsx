@@ -2,6 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs'
 import { FindPanel } from '../find/FindPanel';
 import { t } from '../i18n';
 import { PropertiesPanel } from '../properties/PropertiesPanel';
+import { DrawPanel } from '../quiz/DrawPanel';
 import { QuestionPanel } from '../quiz/QuestionPanel';
 import { ResultPanel } from '../quiz/ResultPanel';
 import { ScriptPanel } from '../script/ScriptPanel';
@@ -18,7 +19,13 @@ export function SidePanel() {
   const slide = editedSlide(current, slideId);
   // The course background has no triggers, timeline or script: only its properties.
   const background = isBackground(slideId);
-  const quiz = slide?.question ? 'question' : slide?.result ? 'result' : null;
+  const quiz = slide?.question
+    ? 'question'
+    : slide?.result
+      ? 'result'
+      : slide?.draw
+        ? 'draw'
+        : null;
   // The quiz tab exists on quiz slides only; elsewhere it falls back to Properties.
   const shown = background || (sideTab === 'quiz' && !quiz) ? 'properties' : sideTab;
 
@@ -37,7 +44,13 @@ export function SidePanel() {
           {!background && <TabsTrigger value="triggers">{t('triggers.title')}</TabsTrigger>}
           {quiz && (
             <TabsTrigger value="quiz">
-              {t(quiz === 'question' ? 'quiz.questionTab' : 'quiz.resultTab')}
+              {t(
+                quiz === 'question'
+                  ? 'quiz.questionTab'
+                  : quiz === 'draw'
+                    ? 'draw.tab'
+                    : 'quiz.resultTab',
+              )}
             </TabsTrigger>
           )}
           {!background && <TabsTrigger value="script">{t('script.title')}</TabsTrigger>}
@@ -61,6 +74,7 @@ export function SidePanel() {
           <TabsContent value="quiz">
             {slide.question && <QuestionPanel slide={slide} question={slide.question} />}
             {slide.result && <ResultPanel slide={slide} result={slide.result} />}
+            {slide.draw && <DrawPanel slide={slide} draw={slide.draw} />}
           </TabsContent>
         )}
       </Tabs>

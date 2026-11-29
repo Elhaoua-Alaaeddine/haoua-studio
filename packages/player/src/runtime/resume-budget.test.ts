@@ -1,6 +1,7 @@
 import type { Course, CourseObject, Slide, Variable } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { testCourse, textObject } from '../test-course';
+import { makeDraws, playedCourse } from './draw';
 import { decodeResume, encodeResume } from './resume';
 import type { PlayerState } from './state';
 
@@ -135,6 +136,7 @@ function fullestState(course: Course): PlayerState {
       results: Object.fromEntries(
         course.slides.filter((s) => s.result).map((s) => [s.id, { score: 100, passed: true }]),
       ),
+      draws: {},
     },
   };
 }
@@ -150,5 +152,54 @@ describe('resume data budget', () => {
     expect(data).toMatch(/^[\x20-\x7e]+$/);
     expect(data.length).toBeLessThan(SCORM_12_LIMIT);
     expect(decodeResume(course, data)).toEqual(state);
+  });
+});
+
+describe('resume data budget with question banks (Phase 5)', () => {
+  it('still fits with 20 questions drawn from a bank of 60, all answered', () => {
+    const id = ids(11);
+    const course = biggestCourse();
+    const template = course.slides.find((slide) => slide.question) as Slide;
+    const bank: Slide[] = Array.from({ length: 60 }, (_, n) => {
+      const question = template.question as NonNullable<Slide['question']>;
+      const choices = question.choices.map((choice) => ({ ...choice, id: id() }));
+      return {
+        ...template,
+        id: id(),
+        bankId: 'bank00000001',
+        base: { ...template.base, id: id() },
+        layers: template.layers.map((layer) => ({ ...layer, id: id() })),
+        question: {
+          ...question,
+          reportingId: `B${String(n).padStart(2, '0')}`,
+          choices,
+          correctChoiceIds: choices.slice(0, 2).map((choice) => choice.id),
+        },
+      };
+    });
+    const draw: Slide = {
+      id: id(),
+      kind: 'content',
+      title: { en: 'Draw', ar: 'سحب' },
+      durationMs: 1000,
+      base: { id: id(), name: '', objects: [], triggers: [] },
+      layers: [],
+      draw: { from: [{ bankId: 'bank00000001', count: 20 }], shuffle: true },
+    };
+    const withBank: Course = {
+      ...course,
+      slides: [draw, ...course.slides, ...bank],
+      banks: [{ id: 'bank00000001', title: { en: 'Bank', ar: 'بنك' } }],
+    };
+    let seed = 3;
+    const draws = makeDraws(withBank, {}, () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    });
+    const state = fullestState(playedCourse(withBank, draws));
+    const full = { ...state, quiz: { ...state.quiz, draws } };
+    const data = encodeResume(withBank, full);
+    expect(data.length).toBeLessThan(SCORM_12_LIMIT);
+    expect(decodeResume(withBank, data)).toEqual(full);
   });
 });

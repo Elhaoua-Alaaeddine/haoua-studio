@@ -41,6 +41,7 @@ import {
   syncChoices,
 } from './render/slide';
 import { applyLook, currentLook, type PassingState, watchPointer } from './render/states';
+import { makeDraws, playedCourse, startingSlide } from './runtime/draw';
 import { hostPageLanguage } from './runtime/host-language';
 import {
   clickableObjects,
@@ -217,8 +218,16 @@ export class Player {
     this.fit();
   };
 
-  /** The course as it plays: a one-language course without its other language (decision 59). */
-  readonly course: Course;
+  /** The course as published, but for a one-language course's other language (decision 59). */
+  private readonly authored: Course;
+
+  /**
+   * The course as it plays: a one-language course without its other language (decision 59),
+   * with no bank slides, and its draw slides replaced by what this attempt drew (Phase 5).
+   */
+  get course(): Course {
+    return playedCourse(this.authored, this.state.quiz.draws);
+  }
 
   constructor(
     readonly root: HTMLElement,
@@ -226,7 +235,7 @@ export class Player {
     private readonly options: PlayerOptions = {},
   ) {
     const course = forCourseLanguages(source);
-    this.course = course;
+    this.authored = course;
     // cmi5's audioPreference "off" starts the course without sound; the learner can turn it up.
     this.volumeLevel = options.muted ? 0 : 1;
     // An expired course never talks to the LMS, so it changes nothing the LMS holds.
@@ -243,12 +252,13 @@ export class Player {
       matchLanguage(hostPageLanguage(window), LANGUAGES) ??
       undefined;
     const playable = playableLanguage(course, language);
-    this.state = this.withOrder(
-      initialState(course, {
-        ...(playable ? { language: playable } : {}),
-        ...(options.slideId ? { slideId: options.slideId } : {}),
-      }),
-    );
+    // Phase 5: draws are made first, since the slides played depend on them.
+    const draws = makeDraws(course, {}, options.random ?? Math.random);
+    const first = initialState(playedCourse(course, draws), {
+      ...(playable ? { language: playable } : {}),
+      ...(options.slideId ? { slideId: startingSlide(course, draws, options.slideId) } : {}),
+    });
+    this.state = this.withOrder({ ...first, quiz: { ...first.quiz, draws } });
 
     root.classList.add('haoua-player');
     // The course's accent (a client's brand colour, stage J2); the stylesheet's otherwise.
@@ -493,8 +503,12 @@ export class Player {
 
   /** The current question's choices get their order before the slide is drawn. */
   private withOrder(state: PlayerState): PlayerState {
-    const slide = this.course.slides[state.slideIndex];
-    const quiz = orderChoices(state.quiz, slide, this.options.random ?? Math.random);
+    const random = this.options.random ?? Math.random;
+    // Phase 5: a draw "Try again" cleared draws again before anything shows.
+    const draws = makeDraws(this.authored, state.quiz.draws, random);
+    const drawn = draws === state.quiz.draws ? state.quiz : { ...state.quiz, draws };
+    const slide = playedCourse(this.authored, draws).slides[state.slideIndex];
+    const quiz = orderChoices(drawn, slide, random);
     return quiz === state.quiz ? state : { ...state, quiz };
   }
 

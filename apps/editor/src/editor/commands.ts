@@ -4,6 +4,7 @@ import {
   copyObjects,
   copySlides,
   type PasteReport,
+  pasteBank,
   pasteLayers,
   pasteObjects,
   pasteSlides,
@@ -171,7 +172,14 @@ async function bringFiles(
  * From another project, its pictures and recordings come too, and the paste report says what
  * was merged, changed or couldn't be kept.
  */
-export async function paste(editor: Editor): Promise<void> {
+export async function paste(
+  editor: Editor,
+  /**
+   * Phase 5: slides go into this bank (questions only), or into a new bank named after the one
+   * they were copied from. Without it, into the bank of the slide being edited, if any.
+   */
+  into?: { bankId: string } | 'newBank',
+): Promise<void> {
   const { course, slideId, layerId, select, selectSlide, selectLayer, commit } = editor;
   if (!clipboard) return;
   const held = clipboard;
@@ -180,7 +188,16 @@ export async function paste(editor: Editor): Promise<void> {
   const options = { assetKeys };
   let report: PasteReport;
   if (held.clip.kind === 'slides') {
-    const pasted = commit(() => pasteSlides(course, held.clip, slideId, options));
+    const bankId =
+      into && into !== 'newBank' ? into.bankId : slideId ? course.bankOf(slideId) : null;
+    const pasted = commit(() =>
+      into === 'newBank'
+        ? pasteBank(course, held.clip, options)
+        : pasteSlides(course, held.clip, bankId ? null : slideId, {
+            ...options,
+            ...(bankId ? { bankId } : {}),
+          }),
+    );
     report = pasted.report;
     const last = pasted.ids.at(-1);
     if (last) selectSlide(last);
@@ -250,6 +267,20 @@ export function copySlide(editor: Editor): boolean {
   if (!slideId) return false;
   hold(editor, copySlides(course, [slideId]), slideId, '');
   return true;
+}
+
+/** Phase 5: copies a bank's questions, with its title, to paste as a bank anywhere. */
+export function copyBank(editor: Editor, bankId: string): boolean {
+  const { course } = editor;
+  const ids = course.bankSlideIds(bankId);
+  if (!ids.length) return false;
+  hold(editor, copySlides(course, ids), ids[0] as string, '');
+  return true;
+}
+
+/** Phase 5: what was copied came from a question bank, so it can be pasted as one. */
+export function hasBankClip(): boolean {
+  return !!clipboard && clipboard.clip.kind === 'slides' && clipboard.clip.banks.length > 0;
 }
 
 export function cutSlide(editor: Editor): void {

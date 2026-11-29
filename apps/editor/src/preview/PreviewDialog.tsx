@@ -1,4 +1,4 @@
-import { LANGUAGES, type Language } from '@haoua/course-format';
+import { flowSlides, LANGUAGES, type Language } from '@haoua/course-format';
 import type { Score } from '@haoua/lms';
 import { PREVIEW_RESUME_LIMIT, type PreviewMessage, type PreviewStart } from '@haoua/player';
 import { HistoryIcon, PencilIcon, RotateCcwIcon, SkipBackIcon, XIcon } from 'lucide-react';
@@ -93,9 +93,15 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
   const send = () => {
     const target = frame.current;
     if (!target?.contentWindow) return;
+    // Phase 5: from a bank question, that question plays first, then the course.
+    const banked = current.slides.find((s) => s.id === run.slideId && s.bankId);
+    const unbanked = banked ? (({ bankId: _bank, ...rest }) => rest)(banked) : null;
+    const course = unbanked
+      ? { ...current, slides: [unbanked, ...current.slides.filter((s) => s.id !== unbanked.id)] }
+      : current;
     const message: PreviewStart = {
       type: 'start',
-      course: current,
+      course,
       language: run.language,
       slideId: run.slideId,
       assets: platform.previewAssets(current.assets.map((asset) => asset.key)),
@@ -155,8 +161,18 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
     restart(event.shiftKey ? 'here' : 'first');
   };
 
-  const shownIndex = shown ? current.slides.findIndex((s) => s.id === shown.slideId) : -1;
-  const shownSlide = current.slides[shownIndex];
+  const shownSlide = shown ? current.slides.find((s) => s.id === shown.slideId) : undefined;
+  // Phase 5: a drawn question is named by its place in its bank.
+  const bank = current.banks?.find((candidate) => candidate.id === shownSlide?.bankId);
+  const shownNumber: number | string =
+    shownSlide && bank
+      ? t('check.bankSlide', {
+          n: current.slides.filter((s) => s.bankId === bank.id).indexOf(shownSlide) + 1,
+          bank: bank.title[shown?.language ?? 'en'] || bank.title.en || bank.title.ar,
+        })
+      : shownSlide
+        ? flowSlides(current).indexOf(shownSlide) + 1
+        : 0;
 
   return (
     <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
@@ -173,7 +189,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
             {shownSlide && shown && (
               <span dir="auto" className="truncate text-muted-foreground text-sm">
                 {t('preview.showing', {
-                  number: shownIndex + 1,
+                  number: shownNumber,
                   title:
                     shownSlide.title[shown.language] ||
                     shownSlide.title.en ||
