@@ -60,6 +60,13 @@ Every text has an English and an Arabic version.
 - a Logo, which shows the client's logo from their profile;
 - a Scrolling panel.
 
+**Groups.** Select two or more objects and press **Ctrl+G** (or right-click › Group).
+- **Together:** the group moves, resizes, shows, hides and animates as one. Triggers can show or hide it, and it has its own row on the timeline, with an entrance and an exit.
+- **One member:** a click on a member selects the whole group. Double-click a member to select it on its own, for example to edit its text.
+- **Ungrouping:** **Ctrl+Shift+G** ungroups, and the objects stay where they are.
+- **What can't be grouped:** a group can't hold another group, a scrolling panel, or what is in one.
+- **In Arabic:** "Mirror layout for Arabic" mirrors a group with what is in it.
+
 **Properties** shows the selected object's position and size, look and colours, animations and alt text. Give every picture, video, icon and hotspot alt text in both languages, or mark it decorative: screen readers read it to learners.
 
 **Links in text.** Select words in a text box and press **Ctrl+K** (or the link button in the text toolbar).

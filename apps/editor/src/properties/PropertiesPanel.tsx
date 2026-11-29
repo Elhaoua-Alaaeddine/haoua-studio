@@ -48,6 +48,7 @@ const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   illustration: 'props.typeIllustration',
   panel: 'props.typePanel',
   video: 'props.typeVideo',
+  group: 'props.typeGroup',
 };
 
 const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
@@ -454,7 +455,10 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
         </FieldGroup>
       )}
 
-      <FieldGroup title={t('props.accessibility')}>
+      {object.type === 'group' && (
+        <p className="px-3 text-muted-foreground text-xs">{t('group.help')}</p>
+      )}
+      <FieldGroup title={t('props.accessibility')} hidden={object.type === 'group'}>
         {LANGUAGES.map((lang: Language) => (
           <TextField
             key={lang}

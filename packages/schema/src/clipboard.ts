@@ -157,8 +157,15 @@ export function copyObjects(
   layerId: string,
   objectIds: string[],
 ): CourseClip {
+  // A group comes with its members (Phase 5).
+  const all = course.objectIds(slideId, layerId);
+  const wanted = new Set(objectIds);
+  for (const id of all) {
+    const groupId = course.object(slideId, layerId, id).get('groupId');
+    if (typeof groupId === 'string' && wanted.has(groupId)) wanted.add(id);
+  }
   // Keep the stacking order of the slide, whatever order they were picked in.
-  const ordered = course.objectIds(slideId, layerId).filter((id) => objectIds.includes(id));
+  const ordered = all.filter((id) => wanted.has(id));
   const copied = new Set(ordered);
   // Their own triggers come along, as in Storyline: the ones that start from them.
   const triggers = course.triggerIds(slideId, layerId).flatMap((id) => {
@@ -503,6 +510,14 @@ export function pasteObjects(
       const panel = copy.get('panelId');
       if (typeof panel === 'string' && !objects.has(panel) && !added.includes(panel)) {
         copy.delete('panelId');
+      }
+      // Out of a group that didn't come along (Phase 5).
+      const group = copy.get('groupId');
+      const groupComes = clip.items.some(
+        (other) => (ids.get(getString(other, 'id')) ?? '') === group,
+      );
+      if (typeof group === 'string' && !objects.has(group) && !groupComes) {
+        copy.delete('groupId');
       }
       objects.set(id, copy);
       order.push([id]);

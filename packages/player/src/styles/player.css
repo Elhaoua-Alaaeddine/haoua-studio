@@ -713,3 +713,11 @@ fieldset.haoua-object {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+/* Groups (Phase 5): no look of their own; their members, inside, take the clicks. */
+.haoua-group {
+  pointer-events: none;
+}
+.haoua-group > * {
+  pointer-events: auto;
+}

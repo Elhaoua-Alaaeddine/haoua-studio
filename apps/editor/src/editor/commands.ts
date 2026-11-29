@@ -8,6 +8,7 @@ import {
   pasteObjects,
   pasteSlides,
 } from '@haoua/schema';
+import { t } from '../i18n';
 import { deleteSlide } from '../slides/slide-commands';
 import type { Editor } from './editor-context';
 
@@ -85,10 +86,51 @@ export function deleteSelection(editor: Editor): void {
   if (!slideId || selection.length === 0) return;
   commit(() =>
     course.transact(() => {
-      for (const objectId of selection) course.removeObject({ slideId, layerId, objectId });
+      for (const objectId of selection) {
+        // A group's members go with it (Phase 5): skip one already gone.
+        if (course.hasObject({ slideId, layerId, objectId })) {
+          course.removeObject({ slideId, layerId, objectId });
+        }
+      }
     }),
   );
   select([]);
+}
+
+/**
+ * Groups the selected objects (Phase 5, ADR 0041): the group is then selected. Says why when
+ * they can't be grouped.
+ */
+export function groupSelection(editor: Editor): void {
+  const { course, slideId, layerId, selection, select, commit, notify } = editor;
+  if (!slideId || selection.length < 2) {
+    notify(t('group.needTwo'), 'problem');
+    return;
+  }
+  try {
+    select([commit(() => course.groupObjects(slideId, layerId, selection))]);
+  } catch {
+    notify(t('group.cant'), 'problem');
+  }
+}
+
+/** Ungroups each selected group; its members are then selected. */
+export function ungroupSelection(editor: Editor): void {
+  const { course, slideId, layerId, selection, select, commit, current } = editor;
+  if (!slideId) return;
+  const slide = current.slides.find((s) => s.id === slideId);
+  const layer = slide ? [slide.base, ...slide.layers].find((l) => l.id === layerId) : undefined;
+  const groups = selection.filter(
+    (id) => layer?.objects.find((o) => o.id === id)?.type === 'group',
+  );
+  if (groups.length === 0) return;
+  const members = layer?.objects.filter((o) => o.groupId && groups.includes(o.groupId)) ?? [];
+  commit(() =>
+    course.transact(() => {
+      for (const objectId of groups) course.ungroup({ slideId, layerId, objectId });
+    }),
+  );
+  select(members.map((o) => o.id));
 }
 
 export function cutSelection(editor: Editor): void {

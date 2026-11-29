@@ -42,7 +42,9 @@ import {
   cutSelection,
   deleteSelection,
   duplicateSelection,
+  groupSelection,
   paste,
+  ungroupSelection,
 } from '../editor/commands';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
@@ -179,6 +181,8 @@ export function Stage() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [guides, setGuides] = useState<Guide[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  // Phase 5: the group whose members a double-click opened, so a click picks a member.
+  const [entered, setEntered] = useState<string | null>(null);
   const [textEditor, setTextEditor] = useState<TextEditorInstance | null>(null);
   const [text, setText] = useState(textModules);
   // Editing before the chunk has come (the first moments after opening): it loads now.
@@ -200,8 +204,18 @@ export function Stage() {
     const panels = new Map(
       objects.flatMap((object) => (object.type === 'panel' ? [[object.id, object] as const] : [])),
     );
+    const groups = new Map(
+      objects.flatMap((object, index) =>
+        object.type === 'group' ? [[object.id, index] as const] : [],
+      ),
+    );
     const list = objects.map((object, index): Item & { order: number } => {
       const rect = resolveGeometry(object.geometry, language);
+      // A group's members are drawn just above it, in their order (Phase 5).
+      const groupIndex = object.groupId ? groups.get(object.groupId) : undefined;
+      if (groupIndex !== undefined) {
+        return { object, rect, order: groupIndex + (index + 1) / (objects.length + 1) };
+      }
       const panel = object.panelId ? panels.get(object.panelId) : undefined;
       if (!panel || object.type === 'panel') return { object, rect, order: index };
       const frame = resolveGeometry(panel.geometry, language);
@@ -222,22 +236,50 @@ export function Stage() {
     });
     return list.sort((a, b) => a.order - b.order).map(({ order: _order, ...item }) => item);
   }, [layer, language, panelScroll]);
-  /** What is under a point: an object in a panel only where the panel shows it. */
-  const pick = useCallback(
+  /** What is under a point, before groups: an object in a panel only where the panel shows it. */
+  const pickObject = useCallback(
     (point: Point) =>
       hitTest(
-        items.filter((item) => !item.panel || contains(item.panel.rect, point)),
+        items.filter(
+          (item) =>
+            item.object.type !== 'group' && (!item.panel || contains(item.panel.rect, point)),
+        ),
         point,
       ),
     [items],
   );
+  /** What a click picks: a group for one of its members, unless that group was opened. */
+  const pick = useCallback(
+    (point: Point) => {
+      const hit = pickObject(point);
+      const groupId = hit?.object.groupId;
+      if (!hit || !groupId || groupId === entered) return hit;
+      return items.find((item) => item.object.id === groupId) ?? hit;
+    },
+    [items, pickObject, entered],
+  );
   /** How far up an object shows because its panel is scrolled: added back when it is stored. */
   const scrollOf = (id: string) => items.find((item) => item.object.id === id)?.panel?.scroll ?? 0;
-  /** Objects moving with a moved panel aren't moved again themselves. */
+  /** Objects moving with a moved panel or group aren't moved again themselves. */
   const insideMoved = (id: string, moved: ReadonlySet<string>) => {
-    const panelId = items.find((item) => item.object.id === id)?.panel?.id;
-    return panelId !== undefined && moved.has(panelId);
+    const item = items.find((candidate) => candidate.object.id === id);
+    const panelId = item?.panel?.id;
+    const groupId = item?.object.groupId;
+    return (
+      (panelId !== undefined && moved.has(panelId)) || (groupId !== undefined && moved.has(groupId))
+    );
   };
+  /** A group's members, shown moving with it while it is dragged. */
+  const membersOf = (ids: readonly string[]) =>
+    items.filter((item) => item.object.groupId && ids.includes(item.object.groupId));
+  // Leaving the opened group: when nothing in it is selected any more.
+  useEffect(() => {
+    if (!entered) return;
+    const inside = selection.some(
+      (id) => items.find((item) => item.object.id === id)?.object.groupId === entered,
+    );
+    if (!inside) setEntered(null);
+  }, [entered, selection, items]);
 
   useEffect(() => {
     const element = area.current;
@@ -505,13 +547,20 @@ export function Stage() {
         : drag?.kind === 'resize'
           ? new Map([[drag.id, drag.preview]])
           : new Map<string, Box>();
+    // A group's members are drawn inside it (Phase 5): placed from its corner, as it moves.
+    const groupBoxes = new Map(
+      items
+        .filter((item) => item.object.type === 'group')
+        .map((item) => [item.object.id, previews.get(item.object.id) ?? item.rect] as const),
+    );
     for (const { object, rect, panel } of items) {
       const element = view.objects.get(object.id);
       if (!element) continue;
       const box = previews.get(object.id) ?? rect;
+      const group = object.groupId ? groupBoxes.get(object.groupId) : undefined;
       // Inside a panel, an object is placed from the panel's inner corner, in its content.
-      element.style.left = `${box.x - (panel?.inner.x ?? 0)}px`;
-      element.style.top = `${box.y + (panel?.scroll ?? 0) - (panel?.inner.y ?? 0)}px`;
+      element.style.left = `${box.x - (group?.x ?? 0) - (panel?.inner.x ?? 0)}px`;
+      element.style.top = `${box.y - (group?.y ?? 0) + (panel?.scroll ?? 0) - (panel?.inner.y ?? 0)}px`;
       element.style.width = `${box.width}px`;
       element.style.height = `${box.height}px`;
     }
@@ -532,7 +581,15 @@ export function Stage() {
   const rectOf = (id: string) => items.find((item) => item.object.id === id)?.rect;
 
   const onDoubleClick = (event: { clientX: number; clientY: number }) => {
-    const hit = pick(toStage(event));
+    const point = toStage(event);
+    // A double-click on a group opens it and picks the member under the pointer (Phase 5).
+    const member = pickObject(point);
+    if (member?.object.groupId && member.object.groupId !== entered) {
+      setEntered(member.object.groupId);
+      select([member.object.id]);
+      return;
+    }
+    const hit = pick(point);
     if (hit && hasText(hit.object)) startEditing(hit.object.id);
   };
 
@@ -593,8 +650,10 @@ export function Stage() {
     }
     select(next);
     if (!next.includes(id)) return;
+    // A group's members are shown moving with it (Phase 5).
+    const moving = [...next, ...membersOf(next).map((item) => item.object.id)];
     const originals = new Map(
-      next.flatMap((sid) => {
+      moving.flatMap((sid) => {
         const rect = rectOf(sid);
         return rect ? [[sid, rect as Box] as const] : [];
       }),
@@ -782,6 +841,8 @@ export function Stage() {
       sendBackward: () => arrange(editor, 'backward'),
       bringToFront: () => arrange(editor, 'front'),
       sendToBack: () => arrange(editor, 'back'),
+      group: () => groupSelection(editor),
+      ungroup: () => ungroupSelection(editor),
     };
     const action = command ? actions[command] : undefined;
     if (!action) return false;

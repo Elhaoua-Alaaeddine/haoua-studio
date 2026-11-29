@@ -1,4 +1,10 @@
-import type { CourseObject, Layer, Slide } from '@haoua/course-format';
+import {
+  type CourseObject,
+  type Language,
+  type Layer,
+  resolveGeometry,
+  type Slide,
+} from '@haoua/course-format';
 import { type RenderContext, renderObject } from './objects';
 import { placeInPanels } from './panels';
 
@@ -57,13 +63,46 @@ function renderLayer(layer: Layer, context: RenderContext, view: SlideView): HTM
   for (const { element: objectElement } of [...rendered].sort(byTabOrder)) {
     element.append(objectElement);
   }
-  // Objects in scrolling panels move inside them (stage S).
+  // Objects in scrolling panels move inside them (stage S), and objects in groups inside
+  // their groups (Phase 5).
   const own = new Map(rendered.map(({ object, element: e }) => [object.id, e]));
+  placeInGroups(layer, own, context.language);
   for (const [id, end] of placeInPanels(layer, own, context.language)) {
     view.panelEnds ??= new Map();
     view.panelEnds.set(id, end);
   }
   return element;
+}
+
+/**
+ * Moves each group's members into its element, placed from its top-left, in their tab order,
+ * so showing, hiding and animating the group does it to them all (Phase 5).
+ */
+function placeInGroups(
+  layer: Layer,
+  objects: ReadonlyMap<string, HTMLElement>,
+  language: Language,
+): void {
+  const groups = new Map(
+    layer.objects.flatMap((object) =>
+      object.type === 'group' ? [[object.id, object] as const] : [],
+    ),
+  );
+  const members = layer.objects
+    .map((object, zIndex) => ({ object, zIndex }))
+    .filter(({ object }) => object.groupId && groups.has(object.groupId))
+    .sort(byTabOrder);
+  for (const { object } of members) {
+    const group = groups.get(object.groupId ?? '');
+    const element = group ? objects.get(group.id) : undefined;
+    const child = objects.get(object.id);
+    if (!group || !element || !child) continue;
+    const frame = resolveGeometry(group.geometry, language);
+    const rect = resolveGeometry(object.geometry, language);
+    child.style.left = `${rect.x - frame.x}px`;
+    child.style.top = `${rect.y - frame.y}px`;
+    element.append(child);
+  }
 }
 
 /** Objects with an explicit tab order come first, in that order; the rest keep z-order. */

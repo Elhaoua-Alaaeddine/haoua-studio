@@ -88,6 +88,14 @@ What follows is the design, as proposed and now decided.
 - **Matches never cross a variable or a line break.** Rich text is searched as stretches between them, so references are never broken.
 - **The panel** stays mounted while another tab shows, so a search survives a look at Properties.
 
+**5A3, groups (29 Nov):**
+- **A group is an object of its own kind** (`type: 'group'`), as a scrolling panel is, rather than a separate top-level type. So its timeline, entrance and exit, "hidden at start", show and hide triggers, copy, paste and delete all use what objects already have. Its members carry `groupId`. Schema 18 is a marker, with nothing to migrate.
+- **Geometry:** the group's geometry is its members' bounds in each language, kept up to date. Moving the group moves them, and resizing it scales them from its top-left. A member moved alone reshapes its group.
+- **Stacking:** grouping puts the members right under the group, where the topmost of them was. Arranging the group takes them along.
+- **Deleting:** deleting the group deletes its members. A group left with one member is ungrouped.
+- **In the player:** members are drawn inside the group's element, placed from its corner, so hiding or animating it does it to them. A group is never hidden from screen readers.
+- **On the stage:** a click on a member picks its group; a double-click opens the group and picks the member.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

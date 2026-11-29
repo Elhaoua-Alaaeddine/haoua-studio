@@ -29,7 +29,9 @@ export type Command =
   | 'previewFromStart'
   | 'previewSlide'
   | 'find'
-  | 'replace';
+  | 'replace'
+  | 'group'
+  | 'ungroup';
 
 export interface KeyInput {
   key: string;
@@ -67,6 +69,8 @@ const BINDINGS: Binding[] = [
   { code: 'BracketRight', ctrl: true, shift: true, command: 'bringToFront' },
   { code: 'BracketLeft', ctrl: true, shift: true, command: 'sendToBack' },
   { key: 'Delete', command: 'delete' },
+  { code: 'KeyG', ctrl: true, command: 'group' },
+  { code: 'KeyG', ctrl: true, shift: true, command: 'ungroup' },
   { code: 'KeyF', ctrl: true, command: 'find' },
   { code: 'KeyH', ctrl: true, command: 'replace' },
   { key: 'F5', command: 'previewFromStart' },
@@ -146,6 +150,7 @@ export const SHORTCUT_LIST: Array<{
       ['Delete', 'keys.deleteObjects'],
       ['Ctrl+] / Ctrl+[', 'keys.forwardBackward'],
       ['Ctrl+Shift+] / Ctrl+Shift+[', 'keys.frontBack'],
+      ['Ctrl+G / Ctrl+Shift+G', 'keys.group'],
       ['Ctrl+Plus / Ctrl+Minus / Ctrl+0', 'keys.zoom'],
       ['Alt', 'keys.noSnap'],
     ],
@@ -173,6 +178,8 @@ export const KEY_NAMES: Partial<Record<Command, string>> = {
   sendBackward: 'Ctrl+[',
   bringToFront: 'Ctrl+Shift+]',
   sendToBack: 'Ctrl+Shift+[',
+  group: 'Ctrl+G',
+  ungroup: 'Ctrl+Shift+G',
   moveUp: 'Alt+↑',
   moveDown: 'Alt+↓',
 };

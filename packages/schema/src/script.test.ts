@@ -134,8 +134,9 @@ describe('script segments', () => {
       'Slides can hold videos with captions, and objects can have an emphasis',
       'Courses can be set to one language, and sound that went in unconverted is marked',
       'Slides can be marked as scenarios, whose choices Detailed reporting sends',
+      'Objects can be grouped, and shown, hidden and animated as one',
     ]);
-    expect(readSchemaVersion(doc)).toBe(17);
+    expect(readSchemaVersion(doc)).toBe(18);
   });
 
   it('numbers codes from the highest under the prefix, skipping any in use', () => {

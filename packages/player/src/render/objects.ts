@@ -66,7 +66,8 @@ export function renderObject(object: CourseObject, context: RenderContext): HTML
   element.style.width = `${rect.width}px`;
   element.style.height = `${rect.height}px`;
   if (rect.rotation) element.style.transform = `rotate(${rect.rotation}deg)`;
-  if (object.decorative) element.setAttribute('aria-hidden', 'true');
+  // A group is never hidden from screen readers: its members are inside it.
+  if (object.decorative && object.type !== 'group') element.setAttribute('aria-hidden', 'true');
   if (object.hiddenAtStart) element.hidden = true;
   if (context.clickable?.has(object.id)) {
     element.classList.add('haoua-clickable');
@@ -84,6 +85,9 @@ export function renderObject(object: CourseObject, context: RenderContext): HTML
 
 function createElement(object: CourseObject, context: RenderContext): HTMLElement {
   switch (object.type) {
+    case 'group':
+      // No look of its own: its members are moved inside it (Phase 5).
+      return document.createElement('div');
     case 'text': {
       const box = document.createElement('div');
       applyBox(box, object.style);

@@ -108,7 +108,7 @@ const PLAIN_BOX: BoxStyle = {
 };
 
 export const DEFAULT_STYLES: Record<
-  Exclude<ObjectType, 'image' | 'hotspot' | 'icon' | 'illustration' | 'video'>,
+  Exclude<ObjectType, 'image' | 'hotspot' | 'icon' | 'illustration' | 'video' | 'group'>,
   BoxStyle
 > = {
   text: PLAIN_BOX,

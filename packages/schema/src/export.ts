@@ -378,13 +378,24 @@ function readLayerOf(
   };
 }
 
-/** A `panelId` names a panel on the same layer (stage S); one that doesn't is dropped. */
+/**
+ * A `panelId` names a panel on the same layer (stage S), and a `groupId` a group (Phase 5);
+ * one that doesn't is dropped.
+ */
 function inPanels(objects: CourseObject[]): CourseObject[] {
   const panels = new Set(objects.filter((o) => o.type === 'panel').map((o) => o.id));
+  const groups = new Set(objects.filter((o) => o.type === 'group').map((o) => o.id));
   return objects.map((object) => {
-    if (!object.panelId || (panels.has(object.panelId) && object.type !== 'panel')) return object;
-    const { panelId: _gone, ...rest } = object;
-    return rest as CourseObject;
+    let out = object;
+    if (out.panelId && !(panels.has(out.panelId) && out.type !== 'panel')) {
+      const { panelId: _gone, ...rest } = out;
+      out = rest as CourseObject;
+    }
+    if (out.groupId && !(groups.has(out.groupId) && out.type !== 'group')) {
+      const { groupId: _gone, ...rest } = out;
+      out = rest as CourseObject;
+    }
+    return out;
   });
 }
 
@@ -471,6 +482,9 @@ function readObject(object: YEntity): CourseObject[] {
     ...(typeof object.get('panelId') === 'string'
       ? { panelId: object.get('panelId') as string }
       : {}),
+    ...(typeof object.get('groupId') === 'string'
+      ? { groupId: object.get('groupId') as string }
+      : {}),
   };
   const shape = (
     getString(object, 'shape', 'rectangle') === 'ellipse' ? 'ellipse' : 'rectangle'
@@ -487,6 +501,8 @@ function readObject(object: YEntity): CourseObject[] {
       return [{ ...common, type: 'choiceList', style: readStyle(object, 'choiceList') }];
     case 'panel':
       return [{ ...common, type: 'panel', style: readStyle(object, 'panel') }];
+    case 'group':
+      return [{ ...common, type: 'group' }];
     case 'image': {
       const fit = getString(object, 'fit', 'contain');
       const crop = object.get('crop');

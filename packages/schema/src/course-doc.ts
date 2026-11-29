@@ -152,6 +152,8 @@ interface ObjectInitBase {
   hiddenAtStart?: boolean;
   /** Stage S: the scrolling panel it sits in. */
   panelId?: string;
+  /** Phase 5: the group it is in. */
+  groupId?: string;
 }
 
 interface TextInit {
@@ -166,6 +168,7 @@ export type ObjectInit = ObjectInitBase &
     | ({ type: 'shape'; shape?: ShapeKind } & TextInit)
     | { type: 'choiceList'; style?: StyleInit }
     | { type: 'panel'; style?: StyleInit }
+    | { type: 'group' }
     | {
         type: 'image';
         media: MediaRef;
@@ -1459,6 +1462,7 @@ export class CourseDoc {
       object.set('animations', new Y.Array());
       object.set('hiddenAtStart', init.hiddenAtStart ?? false);
       if (init.panelId && init.type !== 'panel') object.set('panelId', init.panelId);
+      if (init.groupId && init.type !== 'group') object.set('groupId', init.groupId);
 
       switch (init.type) {
         case 'text':
@@ -1483,6 +1487,8 @@ export class CourseDoc {
           break;
         case 'panel':
           object.set('style', mergeStyle(DEFAULT_STYLES.panel, init.style));
+          break;
+        case 'group':
           break;
         case 'image':
           object.set('media', new Y.Map<unknown>(Object.entries(plain(init.media))));
@@ -1535,22 +1541,41 @@ export class CourseDoc {
         back: 0,
       }[where];
       if (target !== index) moveId(order, objects, address.objectId, target);
+      // A group's members stay right under it, in their order (Phase 5).
+      if (getString(this.objectAt(address), 'type') === 'group') {
+        const members = this.groupMembers(address);
+        for (const id of members) {
+          const now = orderedIds(order, objects);
+          moveId(order, objects, id, now.indexOf(address.objectId));
+        }
+      }
     });
   }
 
   removeObject(address: ObjectAddress): void {
+    this.removeOne(address, true);
+  }
+
+  /** `tidy`: a group left with one member is ungrouped (not when the group itself is going). */
+  private removeOne(address: ObjectAddress, tidy: boolean): void {
     this.transact(() => {
       const layer = this.layer(address.slideId, address.layerId);
-      // A scrolling panel goes with what is in it, as in Storyline (stage S).
-      if (getString(this.objectAt(address), 'type') === 'panel') {
+      // A scrolling panel, or a group (Phase 5), goes with what is in it, as in Storyline.
+      const type = getString(this.objectAt(address), 'type');
+      const key = type === 'panel' ? 'panelId' : type === 'group' ? 'groupId' : null;
+      if (key) {
         for (const id of this.objectIds(address.slideId, address.layerId)) {
           const inside = this.object(address.slideId, address.layerId, id);
-          if (inside.get('panelId') === address.objectId)
-            this.removeObject({ ...address, objectId: id });
+          if (inside.get(key) === address.objectId) {
+            this.removeOne({ ...address, objectId: id }, false);
+          }
         }
       }
+      const groupId = this.objectAt(address).get('groupId');
       requireEntity(layer, 'objects', 'objects').delete(address.objectId);
       removeId(requireArray(layer, 'objectOrder', 'object order'), address.objectId);
+      // A group left with fewer than two members goes, leaving its last one loose.
+      if (tidy && typeof groupId === 'string') this.tidyGroup({ ...address, objectId: groupId });
     });
   }
 
@@ -1561,6 +1586,11 @@ export class CourseDoc {
   editGeometry(address: ObjectAddress, language: Language, changed: Partial<Rect>): void {
     this.transact(() => {
       const object = this.objectAt(address);
+      // A group's members move and scale with it; a member moved alone reshapes its group.
+      if (getString(object, 'type') === 'group') {
+        this.editGroupGeometry(address, language, changed);
+        return;
+      }
       // A scrolling panel takes what is in it along (stage S).
       const before =
         getString(object, 'type') === 'panel' &&
@@ -1578,6 +1608,10 @@ export class CourseDoc {
       }
       if (Object.keys(base).length) this.setGeometry(address, base);
       if (Object.keys(override).length) this.setGeometry(address, override, language);
+      const groupId = object.get('groupId');
+      if (typeof groupId === 'string' && this.hasObject({ ...address, objectId: groupId })) {
+        this.fitGroup({ ...address, objectId: groupId });
+      }
       if (!before) return;
       const dx = (changed.x ?? before.x) - before.x;
       const dy = (changed.y ?? before.y) - before.y;
@@ -1592,6 +1626,157 @@ export class CourseDoc {
         });
       }
     });
+  }
+
+  /** The IDs of a group's members, in stacking order. */
+  groupMembers(address: ObjectAddress): string[] {
+    return this.objectIds(address.slideId, address.layerId).filter(
+      (id) => this.object(address.slideId, address.layerId, id).get('groupId') === address.objectId,
+    );
+  }
+
+  /**
+   * Groups objects (Phase 5, ADR 0041): at least two on one layer, none already in a group, a
+   * group, or in or being a scrolling panel. The group goes where the topmost of them was, with
+   * the members right under it in their order, so the stage and the player stack them alike.
+   * Returns the group's ID.
+   */
+  groupObjects(slideId: string, layerId: string, objectIds: readonly string[]): string {
+    return this.transact(() => {
+      const order = this.objectIds(slideId, layerId);
+      const members = order.filter((id) => objectIds.includes(id));
+      if (members.length < 2) throw new Error('A group needs at least two objects.');
+      for (const id of members) {
+        const object = this.object(slideId, layerId, id);
+        const type = getString(object, 'type');
+        if (type === 'group' || object.get('groupId')) throw new Error("Groups can't be nested.");
+        if (type === 'panel' || object.get('panelId')) {
+          throw new Error("Scrolling panels and what is in them can't be grouped.");
+        }
+      }
+      const used = new Set(order.map((id) => getString(this.object(slideId, layerId, id), 'name')));
+      let n = 1;
+      while (used.has(`Group ${n}`)) n++;
+      const top = Math.max(...members.map((id) => order.indexOf(id)));
+      const groupId = this.addObject(slideId, layerId, {
+        type: 'group',
+        name: `Group ${n}`,
+        rect: { x: 0, y: 0, width: 1, height: 1 },
+      });
+      for (const id of members) this.object(slideId, layerId, id).set('groupId', groupId);
+      // The members, then the group, where the topmost member was.
+      const layerEntity = this.layer(slideId, layerId);
+      const objects = requireEntity(layerEntity, 'objects', 'objects');
+      const objectOrder = requireArray<string>(layerEntity, 'objectOrder', 'object order');
+      const at = top - members.length + 1;
+      [...members, groupId].forEach((id, k) => {
+        moveId(objectOrder, objects, id, at + k);
+      });
+      this.fitGroup({ slideId, layerId, objectId: groupId });
+      return groupId;
+    });
+  }
+
+  /** Ungroups: the members stay where they are, loose, and the group goes. */
+  ungroup(address: ObjectAddress): void {
+    this.transact(() => {
+      for (const id of this.groupMembers(address)) {
+        this.object(address.slideId, address.layerId, id).delete('groupId');
+      }
+      const layer = this.layer(address.slideId, address.layerId);
+      requireEntity(layer, 'objects', 'objects').delete(address.objectId);
+      removeId(requireArray(layer, 'objectOrder', 'object order'), address.objectId);
+    });
+  }
+
+  /** A group with fewer than two members left is ungrouped. */
+  private tidyGroup(address: ObjectAddress): void {
+    if (
+      !getEntity(
+        requireEntity(this.layer(address.slideId, address.layerId), 'objects', 'objects'),
+        address.objectId,
+      )
+    )
+      return;
+    if (this.groupMembers(address).length < 2) this.ungroup(address);
+    else this.fitGroup(address);
+  }
+
+  /** The group's geometry, in each language, made its members' bounds. */
+  fitGroup(address: ObjectAddress): void {
+    const members = this.groupMembers(address).map((id) =>
+      readGeometry(this.object(address.slideId, address.layerId, id)),
+    );
+    if (members.length === 0) return;
+    const bounds = (language: Language) => {
+      const rects = members.map((geometry) => resolveGeometry(geometry, language));
+      const x = Math.min(...rects.map((r) => r.x));
+      const y = Math.min(...rects.map((r) => r.y));
+      return {
+        x,
+        y,
+        width: Math.max(...rects.map((r) => r.x + r.width)) - x,
+        height: Math.max(...rects.map((r) => r.y + r.height)) - y,
+      };
+    };
+    const geometry = requireEntity(this.objectAt(address), 'geometry', 'object geometry');
+    const en = bounds('en');
+    geometry.set('base', { ...en, rotation: 0 });
+    const ar = bounds('ar');
+    const differs = (['x', 'y', 'width', 'height'] as const).filter((key) => ar[key] !== en[key]);
+    if (differs.length) geometry.set('ar', Object.fromEntries(differs.map((k) => [k, ar[k]])));
+    else geometry.delete('ar');
+  }
+
+  /**
+   * A group moved or resized while editing `language`: each member moves by as much, or scales
+   * from the group's top-left by as much, and the group fits around them again.
+   */
+  private editGroupGeometry(
+    address: ObjectAddress,
+    language: Language,
+    changed: Partial<Rect>,
+  ): void {
+    const before = resolveGeometry(readGeometry(this.objectAt(address)), language);
+    const after = { ...before, ...changed };
+    const sx = before.width > 0 ? after.width / before.width : 1;
+    const sy = before.height > 0 ? after.height / before.height : 1;
+    for (const id of this.groupMembers(address)) {
+      const member = { ...address, objectId: id };
+      const rect = resolveGeometry(readGeometry(this.objectAt(member)), language);
+      const next: Partial<Rect> = {
+        x: Math.round(after.x + (rect.x - before.x) * sx),
+        y: Math.round(after.y + (rect.y - before.y) * sy),
+      };
+      if (sx !== 1) next.width = Math.round(rect.width * sx);
+      if (sy !== 1) next.height = Math.round(rect.height * sy);
+      this.editMemberGeometry(member, language, next);
+    }
+    this.fitGroup(address);
+  }
+
+  /** A member's own edit, without fitting its group each time. */
+  private editMemberGeometry(address: ObjectAddress, language: Language, changed: Partial<Rect>) {
+    const object = this.objectAt(address);
+    const geometry = requireEntity(object, 'geometry', 'object geometry');
+    const own = geometry.get(language);
+    const overridden = own && typeof own === 'object' ? Object.keys(own) : [];
+    const base: Partial<Rect> = {};
+    const override: Partial<Rect> = {};
+    for (const [key, value] of Object.entries(changed) as Array<[keyof Rect, number]>) {
+      if (overridden.includes(key)) override[key] = value;
+      else base[key] = value;
+    }
+    if (Object.keys(base).length) this.setGeometry(address, base);
+    if (Object.keys(override).length) this.setGeometry(address, override, language);
+  }
+
+  /** True when the object is on that layer. */
+  hasObject(address: ObjectAddress): boolean {
+    return !!getEntity(
+      requireEntity(this.layer(address.slideId, address.layerId), 'objects', 'objects'),
+      address.objectId,
+    );
   }
 
   objectAt(address: ObjectAddress): YEntity {

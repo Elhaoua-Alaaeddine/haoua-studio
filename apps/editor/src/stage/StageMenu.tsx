@@ -6,10 +6,12 @@ import {
   ClipboardPasteIcon,
   CopyIcon,
   CopyPlusIcon,
+  GroupIcon,
   PencilIcon,
   ScissorsIcon,
   SquareDashedMousePointerIcon,
   Trash2Icon,
+  UngroupIcon,
 } from 'lucide-react';
 import { useRef } from 'react';
 import {
@@ -24,8 +26,10 @@ import {
   cutSelection,
   deleteSelection,
   duplicateSelection,
+  groupSelection,
   hasClip,
   paste,
+  ungroupSelection,
 } from '../editor/commands';
 import { useEditor } from '../editor/editor-context';
 import { KEY_NAMES } from '../editor/shortcuts';
@@ -41,6 +45,13 @@ interface StageMenuProps {
 export function StageMenu({ onEditText, onSelectAll }: StageMenuProps) {
   const editor = useEditor();
   const selected = editor.selection.length > 0;
+  const slide = editor.current.slides.find((s) => s.id === editor.slideId);
+  const layer = slide
+    ? [slide.base, ...slide.layers].find((l) => l.id === editor.layerId)
+    : undefined;
+  const groupSelected = editor.selection.some(
+    (id) => layer?.objects.find((o) => o.id === id)?.type === 'group',
+  );
   // Focus goes back to the stage when the menu closes, unless a text box was opened.
   const toText = useRef(false);
   return (
@@ -91,6 +102,20 @@ export function StageMenu({ onEditText, onSelectAll }: StageMenuProps) {
         <Trash2Icon aria-hidden="true" />
         {t('menu.delete')}
         <ContextMenuShortcut>{KEY_NAMES.delete}</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuItem
+        disabled={editor.selection.length < 2}
+        onSelect={() => groupSelection(editor)}
+      >
+        <GroupIcon aria-hidden="true" />
+        {t('menu.group')}
+        <ContextMenuShortcut>{KEY_NAMES.group}</ContextMenuShortcut>
+      </ContextMenuItem>
+      <ContextMenuItem disabled={!groupSelected} onSelect={() => ungroupSelection(editor)}>
+        <UngroupIcon aria-hidden="true" />
+        {t('menu.ungroup')}
+        <ContextMenuShortcut>{KEY_NAMES.ungroup}</ContextMenuShortcut>
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuItem disabled={!selected} onSelect={() => arrange(editor, 'front')}>

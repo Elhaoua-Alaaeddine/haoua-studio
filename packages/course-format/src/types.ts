@@ -242,6 +242,12 @@ interface ObjectBase {
    * coordinates, so moving the panel moves it, and it scrolls with the panel's content.
    */
   panelId?: string;
+  /**
+   * Phase 5 (ADR 0041): the group this object is in, by ID. Its geometry stays in slide
+   * coordinates; the player draws it inside the group, so showing, hiding and animating the
+   * group does it to all its members.
+   */
+  groupId?: string;
   /** Stage AA: an effect played while it shows. */
   emphasis?: Emphasis;
 }
@@ -390,7 +396,17 @@ export interface PanelObject extends ObjectBase {
   style: BoxStyle;
 }
 
+/**
+ * A group (Phase 5, ADR 0041): one level, around the objects that name it as their `groupId`.
+ * It has no look of its own; its geometry is its members' bounds, and its timeline, entrance
+ * and exit, visibility and triggers' show and hide apply to them all.
+ */
+export interface GroupObject extends ObjectBase {
+  type: 'group';
+}
+
 export type CourseObject =
+  | GroupObject
   | TextObject
   | ShapeObject
   | ButtonObject
