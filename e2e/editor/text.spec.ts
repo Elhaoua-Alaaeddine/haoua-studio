@@ -124,7 +124,9 @@ test('Ctrl+K links the selected words; the stage shows the link, and Publish che
   await expect(editor(page)).toBeFocused();
   // Nothing selected: the link field asks for words first.
   await page.keyboard.press('Control+k');
-  await expect(page.getByRole('status').filter({ hasText: 'Select the words to link first' })).toBeVisible();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Select the words to link first' }),
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(editor(page)).toBeFocused();
 
