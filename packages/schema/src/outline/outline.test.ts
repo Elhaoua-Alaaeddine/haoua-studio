@@ -973,3 +973,73 @@ describe('a reveal made from a slide’s script (stage AC)', () => {
     expect(revealOutline(course, slideId)).toEqual({ problem: 'noHeadings' });
   });
 });
+
+describe('a table in an outline (Phase 5, 5A6)', () => {
+  it('builds a table from the script, cell by cell, and exports it back', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      table: {
+        rows: [
+          [
+            { en: 'Why it matters', ar: 'لماذا يهم ذلك', source: codes[3] },
+            {
+              en: 'Hover over "links" first.',
+              ar: 'مرر المؤشر فوق "الروابط" أولا.',
+              source: codes[2],
+            },
+          ],
+          [
+            { en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] },
+            {
+              en: 'One click can let attackers in.',
+              ar: 'نقرة واحدة قد تدخل المهاجمين.',
+              source: codes[4],
+            },
+          ],
+        ],
+      },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    applyOutline(course, plan, assets);
+    const slide = toCourseJson(doc).slides.find((s) => s.id === slideId);
+    const table = slide?.base.objects.find((o) => o.type === 'table');
+    if (table?.type !== 'table') throw new Error('no table');
+    expect(table.rows).toHaveLength(2);
+    expect(table.columns).toHaveLength(2);
+    expect(table.header.row).toBe(true);
+    expect(plainText(table.rows[1]?.cells[1]?.content.ar ?? [])).toBe(
+      'نقرة واحدة قد تُدخل المهاجمين.',
+    );
+    expect(plainText(table.rows[0]?.cells[1]?.content.en ?? [])).toBe('Hover over “links” first.');
+    const exported = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(exported?.table?.rows.map((row) => row.map((cell) => cell.en))).toEqual([
+      ['Why it matters', 'Hover over “links” first.'],
+      ['Check the sender.', 'One click can let attackers in.'],
+    ]);
+    expect(exported?.points).toBeUndefined();
+  });
+
+  it('says what is wrong with a table: uneven rows, or a table and points together', () => {
+    const { slideId, context } = scripted();
+    const cell = { en: 'Why it matters', ar: 'لماذا يهم ذلك' };
+    const uneven = planOutline(
+      outline({ id: slideId, layout: 'titleAndBody', table: { rows: [[cell, cell], [cell]] } }),
+      context,
+    );
+    expect(uneven.problems.map((p) => p.text).join('\n')).toMatch(/same number of cells \(2\)/);
+    const both = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        points: [cell],
+        table: { rows: [[cell]] },
+      }),
+      context,
+    );
+    expect(both.problems.map((p) => p.text).join('\n')).toMatch(/a table or points, not both/);
+  });
+});

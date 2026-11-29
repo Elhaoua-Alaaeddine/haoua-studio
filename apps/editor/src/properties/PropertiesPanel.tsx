@@ -36,6 +36,7 @@ import { EmphasisFields } from './EmphasisFields';
 import { NavigationFields } from './NavigationFields';
 import { PathFields } from './PathFields';
 import { StateFields } from './StateFields';
+import { TableFields } from './TableFields';
 import { VideoFields } from './VideoFields';
 
 const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
@@ -50,6 +51,7 @@ const TYPE_NAMES: Record<CourseObject['type'], Parameters<typeof t>[0]> = {
   panel: 'props.typePanel',
   video: 'props.typeVideo',
   group: 'props.typeGroup',
+  table: 'props.typeTable',
 };
 
 const GEOMETRY_FIELDS: Array<[keyof Rect, Parameters<typeof t>[0], string]> = [
@@ -450,6 +452,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       {(object.type === 'button' || object.type === 'shape' || object.type === 'text') &&
         address.slideId !== BACKGROUND_ID && <StateFields object={object} address={address} />}
       {object.type === 'video' && <VideoFields object={object} address={address} />}
+      {object.type === 'table' && <TableFields object={object} address={address} />}
       {object.type === 'icon' && <IconFields object={object} address={address} />}
       {object.type === 'illustration' && <IllustrationFields object={object} address={address} />}
       {object.type === 'hotspot' && !style && (

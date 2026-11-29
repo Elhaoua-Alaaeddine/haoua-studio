@@ -23,6 +23,8 @@ export interface TranslationGap {
   slideId?: string;
   objectId?: string;
   choiceId?: string;
+  /** Phase 5: a table cell. */
+  cellId?: string;
 }
 
 function other(language: Language): Language {
@@ -53,6 +55,14 @@ function objectGaps(object: CourseObject, slideId: string): TranslationGap[] {
   if (object.type === 'text' || object.type === 'shape' || object.type === 'button') {
     for (const missing of lacking((l) => richTextHasContent(object.content[l]))) {
       gaps.push({ field: 'text', missing, ...at });
+    }
+  }
+  // Phase 5: a table cell with text in one language only.
+  if (object.type === 'table') {
+    for (const cell of object.rows.flatMap((row) => row.cells)) {
+      for (const missing of lacking((l) => richTextHasContent(cell.content[l]))) {
+        gaps.push({ field: 'text', missing, ...at, cellId: cell.id });
+      }
     }
   }
   if (!object.decorative) {

@@ -169,6 +169,7 @@ export type ObjectInit = ObjectInitBase &
     | { type: 'choiceList'; style?: StyleInit }
     | { type: 'panel'; style?: StyleInit }
     | { type: 'group' }
+    | { type: 'table'; rows?: number; columns?: number; style?: StyleInit }
     | {
         type: 'image';
         media: MediaRef;
@@ -1490,6 +1491,24 @@ export class CourseDoc {
           break;
         case 'group':
           break;
+        case 'table': {
+          object.set('style', mergeStyle(DEFAULT_STYLES.table, init.style));
+          object.set('header', { row: true, column: false });
+          object.set('headerFill', null);
+          const rows = Y.Array.from(Array.from({ length: init.rows ?? 3 }, () => this.createId()));
+          const columns = Y.Array.from(
+            Array.from({ length: init.columns ?? 3 }, () => this.createId()),
+          );
+          object.set('rowOrder', rows);
+          object.set('columnOrder', columns);
+          object.set('columnWidths', new Y.Map<number>(columns.toArray().map((id) => [id, 1])));
+          const cells = new Y.Map<Y.Map<unknown>>();
+          for (const row of rows.toArray()) {
+            for (const column of columns.toArray()) cells.set(`${row}:${column}`, newCell());
+          }
+          object.set('cells', cells);
+          break;
+        }
         case 'image':
           object.set('media', new Y.Map<unknown>(Object.entries(plain(init.media))));
           object.set('fit', init.fit ?? 'contain');
@@ -1769,6 +1788,87 @@ export class CourseDoc {
     }
     if (Object.keys(base).length) this.setGeometry(address, base);
     if (Object.keys(override).length) this.setGeometry(address, override, language);
+  }
+
+  // Tables (Phase 5) --------------------------------------------------------------------------
+
+  /** A table cell's text in one language, by its `<row ID>:<column ID>`. */
+  cellFragment(address: ObjectAddress, cellId: string, language: Language): Y.XmlFragment {
+    const cell = requireEntity(this.objectAt(address), 'cells', 'table cells').get(cellId);
+    if (!(cell instanceof Y.Map)) throw new Error('That table cell no longer exists.');
+    const fragment = (cell.get('content') as Y.Map<unknown>).get(language);
+    if (!(fragment instanceof Y.XmlFragment)) throw new Error('That table cell has no text.');
+    return fragment;
+  }
+
+  setCellText(address: ObjectAddress, cellId: string, language: Language, rich: RichText): void {
+    this.transact(() => writeRichText(this.cellFragment(address, cellId, language), rich));
+  }
+
+  /**
+   * Gives the table `rows` rows and `columns` columns, adding or taking away at the end. Text in
+   * cells that stay is kept; a new column takes an even share of the width.
+   */
+  resizeTable(address: ObjectAddress, rows: number, columns: number): void {
+    this.transact(() => {
+      const table = this.objectAt(address);
+      const rowOrder = requireArray<string>(table, 'rowOrder', 'table rows');
+      const columnOrder = requireArray<string>(table, 'columnOrder', 'table columns');
+      const widths = requireEntity(table, 'columnWidths', 'table widths') as Y.Map<number>;
+      const cells = requireEntity(table, 'cells', 'table cells') as Y.Map<Y.Map<unknown>>;
+      const wanted = {
+        rows: Math.max(1, Math.min(20, rows)),
+        columns: Math.max(1, Math.min(8, columns)),
+      };
+      while (columnOrder.length > wanted.columns) {
+        const id = columnOrder.get(columnOrder.length - 1);
+        columnOrder.delete(columnOrder.length - 1, 1);
+        widths.delete(id);
+        for (const row of rowOrder.toArray()) cells.delete(`${row}:${id}`);
+      }
+      while (rowOrder.length > wanted.rows) {
+        const id = rowOrder.get(rowOrder.length - 1);
+        rowOrder.delete(rowOrder.length - 1, 1);
+        for (const column of columnOrder.toArray()) cells.delete(`${id}:${column}`);
+      }
+      while (columnOrder.length < wanted.columns) {
+        const id = this.createId();
+        columnOrder.push([id]);
+        const shares = [...widths.values()];
+        widths.set(id, shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : 1);
+        for (const row of rowOrder.toArray()) cells.set(`${row}:${id}`, newCell());
+      }
+      while (rowOrder.length < wanted.rows) {
+        const id = this.createId();
+        rowOrder.push([id]);
+        for (const column of columnOrder.toArray()) cells.set(`${id}:${column}`, newCell());
+      }
+    });
+  }
+
+  /** Sets a column's share of the table's width. */
+  setColumnWidth(address: ObjectAddress, columnId: string, share: number): void {
+    this.transact(() => {
+      const widths = requireEntity(this.objectAt(address), 'columnWidths', 'table widths');
+      widths.set(columnId, Math.max(0.1, share));
+    });
+  }
+
+  /** Whether the first row, and the first column, are headers; and the headers' fill. */
+  setTableHeader(
+    address: ObjectAddress,
+    header: Partial<{ row: boolean; column: boolean }>,
+    headerFill?: string | null,
+  ): void {
+    this.transact(() => {
+      const table = this.objectAt(address);
+      const current = (table.get('header') ?? { row: true, column: false }) as {
+        row: boolean;
+        column: boolean;
+      };
+      table.set('header', { ...current, ...header });
+      if (headerFill !== undefined) table.set('headerFill', headerFill);
+    });
   }
 
   /** True when the object is on that layer. */
@@ -2364,6 +2464,13 @@ export class CourseDoc {
     }
     return `Q${String(highest + 1).padStart(2, '0')}`;
   }
+}
+
+/** A table cell: its text in each language. */
+function newCell(): Y.Map<unknown> {
+  return new Y.Map<unknown>([
+    ['content', new Y.Map(LANGUAGES.map((language) => [language, new Y.XmlFragment()]))],
+  ]);
 }
 
 function contentFragment(object: YEntity, language: Language): Y.XmlFragment {

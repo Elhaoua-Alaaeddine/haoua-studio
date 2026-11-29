@@ -45,6 +45,12 @@ export interface OutlineSlide {
   /** Under a section title. */
   subtitle?: OutlineText & { source?: string };
   points?: OutlinePoint[];
+  /**
+   * Phase 5. A table in the layout's place for points, instead of points: rows of cells, each
+   * copied from the slide's script like any on-screen text. "header": the first row is a
+   * header (true unless false). The same rows and columns in both languages.
+   */
+  table?: { header?: boolean; rows: Array<Array<OutlineText & { source?: string }>> };
   /** The second column of "titleTwoColumns". */
   secondColumn?: OutlinePoint[];
   /** An illustration from the library, by ID, in the layout's picture slot. */

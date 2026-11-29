@@ -112,6 +112,20 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       const title = textOf(one('title'));
       const subtitle = textOf(one('subtitle'));
       const points = pointsOf(slide.base, (object) => role(slide.base.id, object.id), segments);
+      // Phase 5: an outline-built table, its cells as rows.
+      const tableObject = one('table');
+      const table =
+        tableObject?.type === 'table'
+          ? {
+              ...(tableObject.header.row ? {} : { header: false }),
+              rows: tableObject.rows.map((row) =>
+                row.cells.map((cell) => ({
+                  ...texts(cell.content),
+                  ...sourceOf(cell.content, segments),
+                })),
+              ),
+            }
+          : undefined;
       const illustration = one('illustration');
       // Stage Y: the video in the picture's place, by its file's name.
       const placed = one('video');
@@ -200,6 +214,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(title ? { title } : {}),
         ...(subtitle ? { subtitle } : {}),
         ...(points.length ? { points } : {}),
+        ...(table ? { table } : {}),
         ...(illustration?.type === 'illustration'
           ? { illustration: illustration.illustration.id }
           : {}),

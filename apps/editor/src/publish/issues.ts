@@ -203,6 +203,7 @@ export function describeIssue(
           ...(issue.slideId && !onBackground ? { slideId: issue.slideId } : {}),
           ...(issue.objectId ? { objectId: issue.objectId } : {}),
           ...(issue.choiceId ? { choiceId: issue.choiceId } : {}),
+          ...(issue.cellId ? { cellId: issue.cellId } : {}),
           ...(issue.language ? { language: issue.language } : {}),
         },
       });

@@ -422,6 +422,43 @@ function buildSlide(
     if (ids.length === 1 && ids[0]) slots[slot] = ids[0];
   }
 
+  // Phase 5: a table in the place for points, its cells from the script.
+  const cells = planned.texts.filter((text) => text.role === 'cell' && text.cell);
+  const tableRect = at(pointSlot);
+  if (cells.length && tableRect) {
+    const rows = Math.max(...cells.map((text) => (text.cell?.[0] ?? 0) + 1));
+    const columns = Math.max(...cells.map((text) => (text.cell?.[1] ?? 0) + 1));
+    const id = course.addObject(slideId, base, {
+      type: 'table',
+      name: 'Table',
+      rect: tableRect,
+      geometryOverrides: mirrored(course, tableRect),
+      rows,
+      columns,
+    });
+    mark(course, slideId, base, id, 'table');
+    const address = { slideId, layerId: base, objectId: id };
+    if (outline.table?.header === false) course.setTableHeader(address, { row: false });
+    const json = course.objectAt(address);
+    const rowIds = (json.get('rowOrder') as { toArray(): string[] }).toArray();
+    const columnIds = (json.get('columnOrder') as { toArray(): string[] }).toArray();
+    const ready = cells.filter(usable);
+    claimSegments(course, slideId, ready, null);
+    for (const text of cells) {
+      const [r, c] = text.cell ?? [0, 0];
+      const cellId = `${rowIds[r]}:${columnIds[c]}`;
+      if (!usable(text)) {
+        record(text, base, null);
+        continue;
+      }
+      for (const language of LANGUAGES) {
+        course.setCellText(address, cellId, language, richOf(text, language));
+      }
+      record(text, base, id);
+    }
+    slots[pointSlot] = id;
+  }
+
   // The illustration.
   const pictureSlot = layout === 'pictureAndText' ? 'picture' : 'illustration';
   const pictureRect = at(pictureSlot);

@@ -645,9 +645,16 @@ function rowHas(row: TranslationRow, query: string): boolean {
 
 /** Where a row's text is, as a key a find match can be compared with. */
 function placeOfRow(row: TranslationRow): string {
-  return [row.field, row.slideId, row.layerId, row.objectId, row.choiceId].join('|');
+  return [row.field, row.slideId, row.layerId, row.objectId, row.choiceId, row.cellId].join('|');
 }
 
 function placeOfMatch(match: FindMatch): string {
-  return [match.field, match.slideId, match.layerId, match.objectId, match.choiceId].join('|');
+  return [
+    match.field,
+    match.slideId,
+    match.layerId,
+    match.objectId,
+    match.choiceId,
+    match.cellId,
+  ].join('|');
 }

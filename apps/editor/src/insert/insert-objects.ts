@@ -4,7 +4,14 @@ import { t } from '../i18n';
 import type { Box } from '../stage/geometry';
 import type { Size } from '../stage/pictures';
 
-export type InsertKind = 'text' | 'rectangle' | 'ellipse' | 'button' | 'hotspot' | 'panel';
+export type InsertKind =
+  | 'text'
+  | 'rectangle'
+  | 'ellipse'
+  | 'button'
+  | 'hotspot'
+  | 'panel'
+  | 'table';
 
 const SIZES: Record<InsertKind, Size> = {
   text: { width: 480, height: 100 },
@@ -13,6 +20,7 @@ const SIZES: Record<InsertKind, Size> = {
   button: { width: 220, height: 64 },
   hotspot: { width: 200, height: 120 },
   panel: { width: 640, height: 360 },
+  table: { width: 720, height: 220 },
 };
 
 const NAMES: Record<InsertKind, Parameters<typeof t>[0]> = {
@@ -22,6 +30,7 @@ const NAMES: Record<InsertKind, Parameters<typeof t>[0]> = {
   button: 'insert.nameButton',
   hotspot: 'insert.nameHotspot',
   panel: 'insert.namePanel',
+  table: 'insert.nameTable',
 };
 
 /** New objects already in the same spot step down and right by this much. */
@@ -95,6 +104,8 @@ function initFor(kind: InsertKind, name: string, rect: Box): ObjectInit {
       return { type: 'hotspot', name, rect };
     case 'panel':
       return { type: 'panel', name, rect };
+    case 'table':
+      return { type: 'table', name, rect, rows: 3, columns: 3 };
   }
 }
 

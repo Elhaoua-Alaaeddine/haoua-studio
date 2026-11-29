@@ -721,3 +721,16 @@ fieldset.haoua-object {
 .haoua-group > * {
   pointer-events: auto;
 }
+
+/* Tables (Phase 5): a real table filling its box; rows grow with their text. */
+.haoua-table-box {
+  overflow: hidden;
+}
+.haoua-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.haoua-table th {
+  font-weight: 700;
+}

@@ -256,3 +256,48 @@ describe('links in text (Phase 5)', () => {
     expect(link?.className).toBe('haoua-link');
   });
 });
+
+describe('tables (Phase 5)', () => {
+  const cell = (id: string, en: string, ar: string) => ({
+    id,
+    content: { en: text(en), ar: text(ar) },
+  });
+  const table = {
+    ...textObject('table1', '', ''),
+    type: 'table',
+    columns: [
+      { id: 'c1', width: 1 },
+      { id: 'c2', width: 3 },
+    ],
+    rows: [
+      { id: 'r1', cells: [cell('r1:c1', 'Who', 'من'), cell('r1:c2', 'Phone', 'الهاتف')] },
+      { id: 'r2', cells: [cell('r2:c1', 'IT', 'الدعم'), cell('r2:c2', '1234', '١٢٣٤')] },
+    ],
+    header: { row: true, column: true },
+    headerFill: '#EEEEEE',
+  } as unknown as CourseObject;
+
+  it('is a real table, its header row and column marked, columns sized by their shares', () => {
+    const element = renderObject(table, context('en'));
+    const grid = element.querySelector('table');
+    expect(grid?.dir).toBe('ltr');
+    const headers = [...element.querySelectorAll('th')].map((th) => [
+      th.textContent,
+      th.getAttribute('scope'),
+    ]);
+    expect(headers).toEqual([
+      ['Who', 'col'],
+      ['Phone', 'col'],
+      ['IT', 'row'],
+    ]);
+    expect(element.querySelector('td')?.textContent).toBe('1234');
+    const widths = [...element.querySelectorAll('col')].map((col) => col.style.width);
+    expect(widths).toEqual(['25%', '75%']);
+  });
+
+  it('runs right to left in Arabic, with the Arabic text', () => {
+    const element = renderObject(table, context('ar'));
+    expect(element.querySelector('table')?.dir).toBe('rtl');
+    expect(element.querySelector('th')?.textContent).toBe('من');
+  });
+});

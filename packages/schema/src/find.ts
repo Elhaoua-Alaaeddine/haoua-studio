@@ -38,6 +38,8 @@ export interface FindMatch {
   choiceId?: string;
   /** The script segment, for a match in the script. */
   segmentId?: string;
+  /** Phase 5: a table cell, as `<row ID>:<column ID>`. */
+  cellId?: string;
   /** For rich text: which stretch of text, in reading order (see `stretches`). */
   stretch?: number;
   /** The text the match is in, and where in it. */
@@ -112,6 +114,13 @@ export function findInCourse(
         for (const object of layer.objects) {
           const at = { language, slideId: slide.id, layerId: layer.id, objectId: object.id };
           if ('content' in object) rich(object.content[language], { field: 'text', ...at });
+          if (object.type === 'table') {
+            for (const row of object.rows) {
+              for (const cell of row.cells) {
+                rich(cell.content[language], { field: 'text', ...at, cellId: cell.id });
+              }
+            }
+          }
           plain(object.altText[language], { field: 'altText', ...at });
         }
       }
@@ -228,6 +237,7 @@ function placeKey(match: FindMatch): string {
     match.layerId,
     match.objectId,
     match.choiceId,
+    match.cellId,
   ].join('|');
 }
 
@@ -261,12 +271,23 @@ export function replaceMatches(
         const slide = current.slides.find((s) => s.id === slideId);
         const layer = slide ? [slide.base, ...slide.layers].find((l) => l.id === layerId) : null;
         const found = layer?.objects.find((o) => o.id === objectId);
-        if (!found || !('content' in found)) continue;
-        let text = found.content[language];
+        const cellId = first.cellId;
+        const cell =
+          cellId && found?.type === 'table'
+            ? found.rows.flatMap((row) => row.cells).find((c) => c.id === cellId)
+            : undefined;
+        const source = cell
+          ? cell.content[language]
+          : found && 'content' in found
+            ? found.content[language]
+            : null;
+        if (!source) continue;
+        let text = source;
         for (const match of ordered) {
           text = replaceInRich(text, match.stretch ?? 0, match.start, match.end, replacement);
         }
-        course.setRichText({ slideId, layerId, objectId }, language, text);
+        if (cellId) course.setCellText({ slideId, layerId, objectId }, cellId, language, text);
+        else course.setRichText({ slideId, layerId, objectId }, language, text);
         count += ordered.length;
         continue;
       }

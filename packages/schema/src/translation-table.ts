@@ -72,6 +72,10 @@ interface RowPlace {
   choiceId?: string;
   /** 0-based position of the choice in its question. */
   choiceIndex?: number;
+  /** Phase 5: a table cell, as `<row ID>:<column ID>`, with its row and column from 0. */
+  cellId?: string;
+  cellRow?: number;
+  cellColumn?: number;
 }
 
 /** Rich text of a text box, shape or button, with the box's own text style. */
@@ -134,6 +138,25 @@ export function translationRows(course: Course): TranslationRow[] {
             value: object.content,
             style: object.style.text,
             ...place,
+          });
+        }
+        // Phase 5: each table cell with text is a row of its own.
+        if (object.type === 'table') {
+          object.rows.forEach((row, cellRow) => {
+            row.cells.forEach((cell, cellColumn) => {
+              if (!LANGUAGES.some((language) => richTextHasContent(cell.content[language]))) return;
+              rows.push({
+                key: `cell:${address}:${cell.id}`,
+                field: 'text',
+                rich: true,
+                value: cell.content,
+                style: object.style.text,
+                ...place,
+                cellId: cell.id,
+                cellRow,
+                cellColumn,
+              });
+            });
           });
         }
         const hasAlt = LANGUAGES.some((language) => object.altText[language].trim() !== '');
@@ -961,6 +984,7 @@ export function applyTranslationImport(course: CourseDoc, changes: TranslationCh
       } else if (slideId && layerId && objectId) {
         const address = { slideId, layerId, objectId };
         if (row.field === 'altText') course.setAltText(address, language, value as string);
+        else if (row.cellId) course.setCellText(address, row.cellId, language, value as RichText);
         else course.setRichText(address, language, value as RichText);
       }
     }

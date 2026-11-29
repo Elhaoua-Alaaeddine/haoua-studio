@@ -26,6 +26,7 @@ import {
   type Slide,
   type SlideKind,
   type SlideTransition,
+  type TableObject,
   type Trigger,
   type Variable,
   type VariableType,
@@ -45,6 +46,7 @@ import { readPalette } from './palette';
 import { readPaths, readTransition } from './paths';
 import { readLogos } from './profile';
 import { readContent, readGeometry, readMedia, readTextDirection } from './read';
+import { readRichText } from './rich-text';
 import {
   getArray,
   getBoolean,
@@ -212,6 +214,19 @@ function resolveSlideColours(slide: Slide, palette: Palette): Slide {
       resolved.content = Object.fromEntries(
         LANGUAGES.map((language) => [language, resolveMarks(content[language], palette)]),
       ) as Record<Language, RichText>;
+    }
+    // Phase 5: a table's header fill and its cells' text colours.
+    if (resolved.type === 'table') {
+      resolved.headerFill = resolveColour(resolved.headerFill, palette);
+      resolved.rows = resolved.rows.map((row) => ({
+        ...row,
+        cells: row.cells.map((cell) => ({
+          ...cell,
+          content: Object.fromEntries(
+            LANGUAGES.map((language) => [language, resolveMarks(cell.content[language], palette)]),
+          ) as Record<Language, RichText>,
+        })),
+      }));
     }
     return resolved;
   };
@@ -503,6 +518,8 @@ function readObject(object: YEntity): CourseObject[] {
       return [{ ...common, type: 'panel', style: readStyle(object, 'panel') }];
     case 'group':
       return [{ ...common, type: 'group' }];
+    case 'table':
+      return [{ ...common, type: 'table', ...readTable(object) }];
     case 'image': {
       const fit = getString(object, 'fit', 'contain');
       const crop = object.get('crop');
@@ -699,3 +716,48 @@ function referencedAssets(
     return asset && typeof asset === 'object' ? [plain(asset as Asset)] : [];
   });
 }
+
+/** A table's rows, columns and cells (Phase 5): cells missing from the map read as empty. */
+function readTable(object: YEntity): Omit<TableObject, keyof ObjectBaseOf | 'type'> {
+  const order = (key: string) => {
+    const list = object.get(key);
+    return list instanceof Y.Array ? (list.toArray() as string[]) : [];
+  };
+  const rowIds = order('rowOrder');
+  const columnIds = order('columnOrder');
+  const widths = getEntity(object, 'columnWidths');
+  const cells = getEntity(object, 'cells');
+  const header = object.get('header') as { row?: unknown; column?: unknown } | undefined;
+  const fill = object.get('headerFill');
+  return {
+    columns: columnIds.map((id) => {
+      const width = widths?.get(id);
+      return { id, width: typeof width === 'number' && width > 0 ? width : 1 };
+    }),
+    rows: rowIds.map((rowId) => ({
+      id: rowId,
+      cells: columnIds.map((columnId) => {
+        const id = `${rowId}:${columnId}`;
+        const cell = cells?.get(id);
+        const content = cell instanceof Y.Map ? (cell.get('content') as Y.Map<unknown>) : null;
+        return {
+          id,
+          content: Object.fromEntries(
+            LANGUAGES.map((language) => {
+              const fragment = content?.get(language);
+              return [language, fragment instanceof Y.XmlFragment ? readRichText(fragment) : []];
+            }),
+          ) as Record<Language, RichText>,
+        };
+      }),
+    })),
+    header: { row: header?.row !== false, column: header?.column === true },
+    style: readStyle(object, 'table'),
+    headerFill: typeof fill === 'string' ? fill : null,
+  };
+}
+
+type ObjectBaseOf = Omit<
+  TableObject,
+  'type' | 'columns' | 'rows' | 'header' | 'style' | 'headerFill'
+>;

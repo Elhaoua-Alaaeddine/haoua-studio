@@ -7,6 +7,8 @@ export interface TranslationTarget {
   slideId?: string;
   objectId?: string;
   choiceId?: string;
+  /** Phase 5: a table cell. */
+  cellId?: string;
   /** The language still to write. */
   language?: Language;
 }
@@ -28,13 +30,14 @@ export function onOpenTranslationTable(listener: (target: TranslationTarget) => 
 
 /** True when the row is the one the target names. */
 export function isTarget(
-  row: { field: string; slideId?: string; objectId?: string; choiceId?: string },
+  row: { field: string; slideId?: string; objectId?: string; choiceId?: string; cellId?: string },
   target: TranslationTarget,
 ): boolean {
   return (
     row.field === target.field &&
     (row.slideId ?? null) === (target.slideId ?? null) &&
     (row.objectId ?? null) === (target.objectId ?? null) &&
-    (row.choiceId ?? null) === (target.choiceId ?? null)
+    (row.choiceId ?? null) === (target.choiceId ?? null) &&
+    (row.cellId ?? null) === (target.cellId ?? null)
   );
 }

@@ -21,6 +21,14 @@ export function describeRow(row: TranslationRow): string {
         letter: String.fromCharCode(65 + (row.choiceIndex ?? 0)),
       });
     default:
+      if (row.cellId) {
+        return t('translations.cell', {
+          slide,
+          object,
+          row: (row.cellRow ?? 0) + 1,
+          column: (row.cellColumn ?? 0) + 1,
+        });
+      }
       return row.layerName
         ? t('translations.textOnLayer', { slide, object, layer: row.layerName })
         : t('translations.text', { slide, object });

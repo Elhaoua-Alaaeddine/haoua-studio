@@ -157,6 +157,21 @@ export function resolveDetails(course: Course, details: readonly Detail[]): Cour
         LANGUAGES.map((language) => [language, resolveRich(content[language], details, language)]),
       ) as Record<Language, RichText>;
     }
+    // Phase 5: company details in table cells.
+    if (resolved.type === 'table') {
+      resolved.rows = resolved.rows.map((row) => ({
+        ...row,
+        cells: row.cells.map((cell) => ({
+          ...cell,
+          content: Object.fromEntries(
+            LANGUAGES.map((language) => [
+              language,
+              resolveRich(cell.content[language], details, language),
+            ]),
+          ) as Record<Language, RichText>,
+        })),
+      }));
+    }
     return resolved;
   };
   const labels = Object.fromEntries(

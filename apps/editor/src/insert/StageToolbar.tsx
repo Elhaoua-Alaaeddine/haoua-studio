@@ -17,6 +17,7 @@ import {
   SquareDashedIcon,
   SquareIcon,
   StarIcon,
+  TableIcon,
   TypeIcon,
   WandSparklesIcon,
 } from 'lucide-react';
@@ -349,6 +350,10 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       <Button size="sm" variant="ghost" onClick={() => add('panel')} title={t('insert.panelHint')}>
         <ScrollTextIcon aria-hidden="true" />
         {t('insert.panel')}
+      </Button>
+      <Button size="sm" variant="ghost" onClick={() => add('table')} title={t('insert.tableHint')}>
+        <TableIcon aria-hidden="true" />
+        {t('insert.table')}
       </Button>
       {/* Always there, so selecting an object never changes the bar's height. */}
       <>

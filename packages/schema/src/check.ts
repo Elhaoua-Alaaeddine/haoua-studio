@@ -91,6 +91,8 @@ export interface Issue {
   layerId?: string;
   objectId?: string;
   choiceId?: string;
+  /** Phase 5: a table cell, as `<row ID>:<column ID>`. */
+  cellId?: string;
   /**
    * For largePicture: the asset; for brokenTrigger: what it points at; for templateText: the
    * text; for placeholderText: the placeholder; for duplicateReportingId: the ID; for
@@ -150,6 +152,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
       ...(layerId ? { layerId } : {}),
       ...(gap.objectId ? { objectId: gap.objectId } : {}),
       ...(gap.choiceId ? { choiceId: gap.choiceId } : {}),
+      ...(gap.cellId ? { cellId: gap.cellId } : {}),
     });
   }
 
@@ -707,9 +710,16 @@ function linkIssues(course: Course, slide: Slide, details: readonly Detail[]): I
   const clicked = clickedObjects(slide);
   for (const layer of [slide.base, ...slide.layers]) {
     for (const object of layer.objects) {
-      if (!('content' in object)) continue;
+      // Phase 5: a table's links are its cells'.
+      const texts = (language: Language) =>
+        object.type === 'table'
+          ? object.rows.flatMap((row) => row.cells.map((cell) => cell.content[language]))
+          : 'content' in object
+            ? [object.content[language]]
+            : [];
+      if (!('content' in object) && object.type !== 'table') continue;
       const at = { slideId: slide.id, layerId: layer.id, objectId: object.id };
-      const links = languages.map((language) => textLinks(object.content[language]));
+      const links = languages.map((language) => texts(language).flatMap((text) => textLinks(text)));
       languages.forEach((language, index) => {
         for (const link of links[index] ?? []) {
           const problem = linkProblem(resolveAddress(link.href, details, language));

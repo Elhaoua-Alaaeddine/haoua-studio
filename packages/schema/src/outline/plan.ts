@@ -75,7 +75,9 @@ export type TextRole =
   | 'secondColumn'
   | 'button'
   | 'layerPoint'
-  | 'confirm';
+  | 'confirm'
+  /** Phase 5: a table cell. */
+  | 'cell';
 
 export interface PlannedOutlineText {
   role: TextRole;
@@ -90,6 +92,8 @@ export interface PlannedOutlineText {
   icon?: string;
   colour?: OutlinePoint['colour'];
   object?: string;
+  /** Phase 5: a table cell's row and column, from 0. */
+  cell?: [number, number];
 }
 
 export interface PlannedOutlineSlide {
@@ -627,6 +631,22 @@ function checkSlide(
       problem(`${at}: "${name}" must have "en" and "ar", each a string.`, place);
     }
   }
+  // Phase 5: a table, in the place for points.
+  if (slide.table !== undefined) {
+    const rows = slide.table?.rows;
+    const width = Array.isArray(rows) && Array.isArray(rows[0]) ? rows[0].length : 0;
+    if (!Array.isArray(rows) || rows.length === 0 || !rows.every(Array.isArray)) {
+      problem(`${at}: "table" needs "rows", a list of rows, each a list of cells.`, place);
+    } else if (rows.length > 20 || width > 8 || width === 0) {
+      problem(`${at}: a table has 1 to 20 rows and 1 to 8 columns.`, place);
+    } else if (!rows.every((row) => row.length === width)) {
+      problem(`${at}: every row of the table needs the same number of cells (${width}).`, place);
+    } else if (points.length > 0) {
+      problem(`${at}: a slide has a table or points, not both.`, place);
+    } else if (layout === 'custom' || LAYOUT_ROOM[layout].points === 0) {
+      problem(`${at}: a table goes in the layout's place for points; "${layout}" has none.`, place);
+    }
+  }
   if (layout !== 'custom') {
     const room = LAYOUT_ROOM[layout];
     // Scrolling points (stage S) can be as many as the policy has.
@@ -845,6 +865,15 @@ function slideTexts(
   if (Array.isArray(slide.secondColumn))
     slide.secondColumn.forEach(point('secondColumn', 'second column, '));
   add('confirm', 0, 'scrolling, confirm button', slide.scrolling?.confirm);
+  if (Array.isArray(slide.table?.rows)) {
+    let index = 0;
+    slide.table.rows.forEach((row, r) => {
+      if (!Array.isArray(row)) return;
+      row.forEach((cell, c) => {
+        add('cell', index++, `table, row ${r + 1}, column ${c + 1}`, cell, { cell: [r, c] });
+      });
+    });
+  }
   if (Array.isArray(slide.layers)) {
     slide.layers.forEach((layer, i) => {
       add('button', i, `layer ${i + 1}, button`, layer?.button, { layer: i });

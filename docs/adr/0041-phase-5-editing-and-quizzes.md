@@ -96,6 +96,23 @@ What follows is the design, as proposed and now decided.
 - **In the player:** members are drawn inside the group's element, placed from its corner, so hiding or animating it does it to them. A group is never hidden from screen readers.
 - **On the stage:** a click on a member picks its group; a double-click opens the group and picks the member.
 
+**5A4, align and distribute (29 Nov):**
+- **Logical directions:** "start" and "end" are worked out from the edited language's direction, so one command means the same thing in both languages.
+- **One object aligns to the slide;** two or more align to the bounds of the selection. Distribute needs three and keeps the first and last in place.
+- **Per language:** it edits the edited language's geometry only, like dragging does.
+
+**5A5, painters (29 Nov):**
+- **The format painter** copies the style, the states, and in each language the text's first marks and alignment, applied over the target's whole text. Colour roles are copied as roles. Links are marks of their own words, so they are never copied or removed.
+- **The animation painter** copies entrance, exit and emphasis, not triggers.
+- **The buttons are always in the bar,** disabled until one object is selected: shown only for a selection, they made the bar wrap and moved the stage under the pointer.
+- **Inside a text box,** the text toolbar's painter picks up the marks at the caret and gives them to the next selection.
+
+**5A6, tables (29 Nov):**
+- **The model:** a `table` object with row and column orders, column widths, and cells keyed by row and column ID, each with rich text per language. Resizing keeps the cells that remain. Rows 1 to 20, columns 1 to 8.
+- **In the player:** a real `<table>` with `<th scope>` for header rows and columns, the column widths as percentages, and `dir` from the language, so Arabic columns run right to left without mirrored geometry.
+- **On the stage:** a double-click finds the cell under the pointer from the cells' rectangles (the drawn slide takes no pointer events) and opens the text editor over it.
+- **Everywhere text goes:** cells are rows of the translation table (`cell:` keys), find and replace and the publish check see them, and an outline can put a table in the place for points, each cell checked against the script.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

@@ -15,6 +15,7 @@ import {
 } from '@haoua/course-format';
 import { icon } from '../chrome/icons';
 import { renderRichText, type TextContext } from './rich-text';
+import { renderTable } from './table';
 import { renderIcon, renderIllustration } from './vector';
 
 export interface RenderContext extends TextContext {
@@ -88,6 +89,8 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
     case 'group':
       // No look of its own: its members are moved inside it (Phase 5).
       return document.createElement('div');
+    case 'table':
+      return renderTable(object, context, fontStack);
     case 'text': {
       const box = document.createElement('div');
       applyBox(box, object.style);

@@ -58,7 +58,16 @@ Every text has an English and an Arabic version.
 - a Video… (MP4), the same way;
 - an Icon… or an Illustration… from the libraries;
 - a Logo, which shows the client's logo from their profile;
-- a Scrolling panel.
+- a Scrolling panel;
+- a Table.
+
+**Tables.** **Insert › Table** adds a table of three rows and three columns.
+- **Writing in it:** double-click a cell to write in it, in the language you are editing. Esc leaves the cell.
+- **Rows and columns:** Properties sets how many (up to 20 rows and 8 columns), whether the first row and the first column are headers, the headers' fill, and each column's share of the width.
+- **Two languages:** rows and columns are the same in both languages; each cell's text is per language. In Arabic the first column is on the right.
+- **For learners:** it is a real table, so screen readers read each cell with its header.
+- **Everywhere text goes:** each cell has its own row in the translation table, find and replace searches cells, and publishing reports a cell written in one language only.
+- **From an outline:** an AI assistant can put a table in the place for points, each cell copied from the script.
 
 **Groups.** Select two or more objects and press **Ctrl+G** (or right-click › Group).
 - **Together:** the group moves, resizes, shows, hides and animates as one. Triggers can show or hide it, and it has its own row on the timeline, with an entrance and an exit.

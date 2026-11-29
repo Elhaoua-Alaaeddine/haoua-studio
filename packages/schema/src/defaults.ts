@@ -131,6 +131,16 @@ export const DEFAULT_STYLES: Record<
     cornerRadius: 8,
     padding: 0,
   },
+  // Phase 5: cells with thin borders in the secondary role, text at body size.
+  table: {
+    ...PLAIN_BOX,
+    fill: null,
+    stroke: roleColour('secondary'),
+    strokeWidth: 1,
+    cornerRadius: 0,
+    padding: 8,
+    text: { ...PLAIN_BOX.text, size: 20 },
+  },
 };
 
 /** The trigger each new slide starts with, as in Storyline. */

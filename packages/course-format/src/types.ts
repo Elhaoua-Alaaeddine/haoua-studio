@@ -397,6 +397,30 @@ export interface PanelObject extends ObjectBase {
 }
 
 /**
+ * A table (Phase 5, ADR 0041): its rows, columns and widths shared by both languages, each
+ * cell's text per language. In Arabic the columns run right to left; screen readers get a real
+ * table, its header row and column marked.
+ */
+export interface TableObject extends ObjectBase {
+  type: 'table';
+  /** Columns in order, each its share of the table's width. */
+  columns: Array<{ id: string; width: number }>;
+  rows: TableRow[];
+  /** The first row, and the first column, are headers. */
+  header: { row: boolean; column: boolean };
+  /** Cells' fill, the borders, padding, and the text's size and colour. */
+  style: BoxStyle;
+  /** The header cells' fill; none for the cells' own. */
+  headerFill: string | null;
+}
+
+export interface TableRow {
+  id: string;
+  /** One per column, in the columns' order. `id` is `<row ID>:<column ID>`. */
+  cells: Array<{ id: string; content: Record<Language, RichText> }>;
+}
+
+/**
  * A group (Phase 5, ADR 0041): one level, around the objects that name it as their `groupId`.
  * It has no look of its own; its geometry is its members' bounds, and its timeline, entrance
  * and exit, visibility and triggers' show and hide apply to them all.
@@ -406,6 +430,7 @@ export interface GroupObject extends ObjectBase {
 }
 
 export type CourseObject =
+  | TableObject
   | GroupObject
   | TextObject
   | ShapeObject

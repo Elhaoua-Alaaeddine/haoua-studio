@@ -183,6 +183,12 @@ export function Stage() {
   const [editing, setEditing] = useState<string | null>(null);
   // Phase 5: the group whose members a double-click opened, so a click picks a member.
   const [entered, setEntered] = useState<string | null>(null);
+  // Phase 5: the table cell being edited in place, and where it is in stage pixels.
+  const [editingCell, setEditingCell] = useState<{
+    objectId: string;
+    cellId: string;
+    box: Box;
+  } | null>(null);
   const [textEditor, setTextEditor] = useState<TextEditorInstance | null>(null);
   const [text, setText] = useState(textModules);
   // Editing before the chunk has come (the first moments after opening): it loads now.
@@ -272,6 +278,22 @@ export function Stage() {
   /** A group's members, shown moving with it while it is dragged. */
   const membersOf = (ids: readonly string[]) =>
     items.filter((item) => item.object.groupId && ids.includes(item.object.groupId));
+  // Phase 5: the edited cell's drawn text is hidden under the editor.
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view || !editingCell) return;
+    const cell = view.objects
+      .get(editingCell.objectId)
+      ?.querySelector<HTMLElement>(`[data-cell-id="${editingCell.cellId}"]`);
+    if (!cell) return;
+    for (const child of cell.children) (child as HTMLElement).style.visibility = 'hidden';
+    return () => {
+      for (const child of cell.children) (child as HTMLElement).style.visibility = '';
+    };
+  });
+  useEffect(() => {
+    if (editingCell && !selection.includes(editingCell.objectId)) setEditingCell(null);
+  }, [editingCell, selection]);
   // Leaving the opened group: when nothing in it is selected any more.
   useEffect(() => {
     if (!entered) return;
@@ -582,6 +604,41 @@ export function Stage() {
 
   const onDoubleClick = (event: { clientX: number; clientY: number }) => {
     const point = toStage(event);
+    // A double-click on a table edits the cell under the pointer (Phase 5).
+    const table = pick(point);
+    if (table?.object.type === 'table') {
+      // The drawn slide takes no pointer events: the cell is found by where it is.
+      const cell = [
+        ...(viewRef.current?.objects
+          .get(table.object.id)
+          ?.querySelectorAll<HTMLElement>('[data-cell-id]') ?? []),
+      ].find((element) => {
+        const rect = element.getBoundingClientRect();
+        return (
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom
+        );
+      });
+      const frame = host.current?.getBoundingClientRect();
+      if (cell?.dataset.cellId && frame) {
+        const rect = cell.getBoundingClientRect();
+        setEditing(null);
+        select([table.object.id]);
+        setEditingCell({
+          objectId: table.object.id,
+          cellId: cell.dataset.cellId,
+          box: {
+            x: (rect.left - frame.left) / scale,
+            y: (rect.top - frame.top) / scale,
+            width: rect.width / scale,
+            height: rect.height / scale,
+          },
+        });
+      }
+      return;
+    }
     // A double-click on a group opens it and picks the member under the pointer (Phase 5).
     const member = pickObject(point);
     if (member?.object.groupId && member.object.groupId !== entered) {
@@ -1111,6 +1168,44 @@ export function Stage() {
                   onSelectAll={() => select(items.map((item) => item.object.id))}
                 />
               </ContextMenu>
+              {editingCell &&
+                text &&
+                slide &&
+                (() => {
+                  const table = items.find(
+                    (item) => item.object.id === editingCell.objectId,
+                  )?.object;
+                  if (table?.type !== 'table') return null;
+                  let fragment: Y.XmlFragment;
+                  try {
+                    fragment = course.cellFragment(
+                      { slideId: slide.id, layerId, objectId: table.id },
+                      editingCell.cellId,
+                      language,
+                    );
+                  } catch {
+                    return null;
+                  }
+                  return (
+                    <text.TextEditor
+                      key={`${editingCell.cellId}-${language}`}
+                      fragment={fragment}
+                      box={editingCell.box}
+                      scale={scale}
+                      style={{ ...table.style, fill: null, stroke: null, strokeWidth: 0 }}
+                      font={current.settings.fonts[language]}
+                      language={language}
+                      dir={current.settings.textDirection[language]}
+                      variableLabel={(id) => variableLabel(current, id, editor.details)}
+                      undo={undo}
+                      onExit={() => {
+                        setEditingCell(null);
+                        surface.current?.focus();
+                      }}
+                      onReady={setTextEditor}
+                    />
+                  );
+                })()}
               {editingItem &&
                 hasText(editingItem.object) &&
                 (() => {
