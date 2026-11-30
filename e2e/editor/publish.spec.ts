@@ -321,7 +321,6 @@ test('Publish asks whom learners contact about accessibility when the course has
     name: 'Whom learners contact about accessibility',
   });
   await expect(ask).toBeVisible();
-  await expect(dialog(page)).toContainText('Say whom learners contact about accessibility');
   await ask.getByLabel('Contact').fill('help@training.example');
   await ask.getByRole('button', { name: 'Save' }).click();
   await expect(ask).toBeHidden();

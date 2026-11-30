@@ -938,6 +938,14 @@ fieldset.haoua-object {
   touch-action: none;
 }
 
+/* 30 Nov: an icon or picture on a drag and drop item or place, beside its words. */
+.haoua-drag .haoua-drag-item,
+.haoua-drop .haoua-drop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .haoua-drag-item.haoua-dragging,
 .haoua-seq-item.haoua-dragging {
   position: relative;
@@ -989,14 +997,6 @@ fieldset.haoua-object {
 .haoua-answer-mark svg {
   inline-size: 1.2em;
   block-size: 1.2em;
-}
-
-/* 30 Nov: an icon or picture on a drag and drop item or place, beside its words. */
-.haoua-drag-item,
-.haoua-drop-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
 }
 
 .haoua-pick-art {

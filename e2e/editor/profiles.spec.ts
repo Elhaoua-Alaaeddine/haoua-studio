@@ -116,8 +116,8 @@ test('a copy for a client is a new project with the profile applied, asking for 
   const variables = page.getByRole('dialog', { name: 'Variables' });
   await variables.getByRole('tab', { name: 'Company details' }).click();
   await variables.getByRole('button', { name: 'Add a company detail' }).click();
-  await variables.getByLabel('Name of Detail1').fill('PolicyName');
-  await variables.getByLabel('Name of Detail1').press('Enter');
+  await variables.getByLabel('Name of Detail2').fill('PolicyName');
+  await variables.getByLabel('Name of Detail2').press('Enter');
   await page.keyboard.press('Escape');
 
   await projectMenu(page, 'Make a copy for a client…');
