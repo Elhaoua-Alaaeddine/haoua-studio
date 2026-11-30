@@ -326,7 +326,7 @@ Approved 29 Nov 2026 (ADR 0041, decision 67; `docs/proposals/phase-5.md`). Built
 - [x] Phase 5 usability tasks in `docs/verification/final-checks.md` (30 Nov: five tasks in sitting 10: tidying a slide with groups, align, the painter and a table; links and find and replace; a bank drawn at random; attempts and a time limit with more time; drag and drop and text entry by keyboard)
 - [ ] The Moodle harness with Phase 5's quizzes: a package with a bank, an attempt limit, a time limit and each new kind, in SCORM 1.2 and 2004, read back from Moodle 4.5 and 5.3 with the Interactions report (as stage V did)
 - [ ] ADL's cmi5 suite with a package using the new kinds and a bank, so the new statements keep to cmi5's rules
-- [ ] Stage 5C verified: `pnpm verify --fresh`
+- [x] Stage 5C verified: `pnpm verify --fresh` passed every step (30 Nov, 25.4 minutes; the first run found a matching e2e that read its drop-downs before they were drawn, fixed in 9f30844). Phase 5 built
 
 ## Backlog (decided later)
 
