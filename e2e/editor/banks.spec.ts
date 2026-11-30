@@ -68,10 +68,11 @@ test('a bank’s questions stay out of the slide list; a draw slide asks them in
   await draw.getByLabel('How many (it has 2)').press('Tab');
   await expect(draw).toContainText('Learners get 1 question here');
 
-  // In the preview, one of the bank's questions plays in the draw slide's place.
+  // In the preview, one of the bank's questions, drawn at random, plays in the draw slide's
+  // place.
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(player(page).getByRole('radio', { name: 'Report it' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toContainText('Slide 1 of the bank “Phishing basics”');
+  await expect(page.getByRole('dialog')).toContainText(/Slide [12] of the bank “Phishing basics”/);
   await player(page).getByRole('radio', { name: 'Report it' }).check();
   await player(page).getByRole('button', { name: 'Submit' }).click();
   await expect(log(page)).toContainText(/Answer to Q0\d: Q0\d_B, correct/);
