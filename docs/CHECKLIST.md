@@ -324,6 +324,9 @@ Approved 29 Nov 2026 (ADR 0041, decision 67; `docs/proposals/phase-5.md`). Built
 - [x] 5C5: text entry, compared ignoring case, diacritics and letter variants, reported as `fill-in` to the LMS only (30 Nov: right answers in both languages, checked whichever language the learner is in; "Exact answer"; the words to the LMS cut to 250 characters, 255 in SCORM 1.2, right or wrong only to an LRS; Publish, the user guide and the Moodle team guide say so)
 - [x] 5C6: numeric, Arabic and Latin digits, reported as `numeric` (30 Nov: a number or a range; "Type a number" for anything else, never a mark)
 - [x] Phase 5 usability tasks in `docs/verification/final-checks.md` (30 Nov: five tasks in sitting 10: tidying a slide with groups, align, the painter and a table; links and find and replace; a bank drawn at random; attempts and a time limit with more time; drag and drop and text entry by keyboard)
+- [ ] The Moodle harness with Phase 5's quizzes: a package with a bank, an attempt limit, a time limit and each new kind, in SCORM 1.2 and 2004, read back from Moodle 4.5 and 5.3 with the Interactions report (as stage V did)
+- [ ] ADL's cmi5 suite with a package using the new kinds and a bank, so the new statements keep to cmi5's rules
+- [ ] Stage 5C verified: `pnpm verify --fresh`
 
 ## Backlog (decided later)
 
