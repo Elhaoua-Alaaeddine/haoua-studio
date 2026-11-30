@@ -804,7 +804,7 @@ test.afterAll(() => {
   <td><code>${html(entry.name)}</code><br><small>${html(entry.how)}: ${html(entry.where)}</small></td>
   <td lang="en">${html(entry.en)}</td>
   <td lang="ar" dir="rtl" class="ar">${html(entry.ar)}</td>
-  <td>${entry.shot ? `<a href="arabic-labels/${entry.shot}"><img src="arabic-labels/${entry.shot}" alt="" loading="lazy"></a>` : '<small>No screenshot: not in the course</small>'}</td>
+  <td>${entry.shot ? `<a href="arabic-labels/${entry.shot}"><img src="arabic-labels/${entry.shot}" alt="${html(`${entry.name} in place, in Arabic`)}" loading="lazy"></a>` : '<small>No screenshot: not in the course</small>'}</td>
   <td class="check"><label><input type="checkbox"> Right</label></td>
 </tr>`,
         )
