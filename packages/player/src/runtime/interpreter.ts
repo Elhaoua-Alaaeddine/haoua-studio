@@ -56,6 +56,10 @@ export type Effect =
       correct: boolean;
       /** A graded slide's conditions that held, by their place in its right answer. */
       held?: number[];
+      /** Phase 5, drag and drop and matching: where each item was put. */
+      placed?: Record<string, string>;
+      /** Phase 5, text entry and numeric: what was typed. */
+      text?: string;
     }
   /**
    * Results were submitted: report score and Passed/Failed when `reported`, the result slide

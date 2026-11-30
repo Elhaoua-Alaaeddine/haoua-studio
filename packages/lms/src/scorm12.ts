@@ -44,6 +44,9 @@ export function findScorm12Api(start: Window): Scorm12Api | null {
 /** SCORM 1.2 guarantees 4096 characters of cmi.suspend_data. */
 const SUSPEND_LIMIT = 4096;
 
+/** SCORM 1.2 keeps 255 characters of a typed answer (CMIString255); Phase 5 cuts it there. */
+const TEXT_LIMIT = 255;
+
 /** A choice's single-character identifier, as SCORM 1.2 choice responses require: a, b, c, … */
 function choiceLetter(index: number): string {
   return 'abcdefghijklmnopqrstuvwxyz'[index] ?? String(index);
@@ -144,27 +147,44 @@ export class Scorm12Adapter implements LmsAdapter {
   recordInteraction(interaction: Interaction): void {
     const n = Number.parseInt(this.get('cmi.interactions._count') || '0', 10) || 0;
     const at = `cmi.interactions.${n}`;
-    // Letters separated by commas; true/false as t or f.
-    const response = (reportingIds: readonly string[], indexes: readonly number[]) =>
-      interaction.type === 'true-false'
-        ? reportingIds[0] === 'true'
-          ? 't'
-          : 'f'
-        : indexes.map(choiceLetter).join(',');
+    // Phase 5: matching pairs as single characters, `a.1,b.2`.
+    const pairs = (list: ReadonlyArray<[number, number]> | undefined) =>
+      (list ?? [])
+        .map(([item, target]) => `${choiceLetter(item)}.${(target + 1).toString(36)}`)
+        .join(',');
+    // Letters separated by commas; true/false as t or f; typed answers cut to 255 characters.
+    const response = (
+      reportingIds: readonly string[],
+      indexes: readonly number[],
+      learner: boolean,
+    ): string | null => {
+      switch (interaction.type) {
+        case 'true-false':
+          return reportingIds[0] === 'true' ? 't' : 'f';
+        case 'matching':
+          return pairs(learner ? interaction.responsePairs : interaction.correctPairs);
+        case 'fill-in':
+          return (reportingIds[0] ?? '').slice(0, TEXT_LIMIT);
+        case 'numeric':
+          // SCORM 1.2 has one number as a pattern: a range has none.
+          if (learner) return reportingIds[0] ?? '';
+          return reportingIds[0] === reportingIds[1] ? (reportingIds[0] ?? '') : null;
+        default:
+          return indexes.map(choiceLetter).join(',');
+      }
+    };
     this.set(`${at}.id`, interaction.id);
     this.set(`${at}.type`, interaction.type);
     this.set(`${at}.time`, timeOfDay(interaction.timestamp));
     this.set(`${at}.weighting`, String(interaction.weighting));
     interaction.correctResponses.forEach((pattern, n) => {
-      this.set(
-        `${at}.correct_responses.${n}.pattern`,
-        response(pattern, interaction.correctIndexes[n] ?? []),
-      );
+      const value = response(pattern, interaction.correctIndexes[n] ?? [], false);
+      if (value !== null) this.set(`${at}.correct_responses.${n}.pattern`, value);
     });
     if (interaction.learnerResponse.length) {
       this.set(
         `${at}.student_response`,
-        response(interaction.learnerResponse, interaction.responseIndexes),
+        response(interaction.learnerResponse, interaction.responseIndexes, true) ?? '',
       );
     }
     this.set(`${at}.result`, interaction.result === 'correct' ? 'correct' : 'wrong');

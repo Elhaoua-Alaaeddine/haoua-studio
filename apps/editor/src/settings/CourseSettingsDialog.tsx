@@ -85,6 +85,15 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   statementNotExtended: 'labels.statementNotExtended',
   statementContact: 'labels.statementContact',
   close: 'labels.close',
+  chooseOption: 'labels.chooseOption',
+  typeNumber: 'labels.typeNumber',
+  yourAnswer: 'labels.yourAnswer',
+  itemsToPlace: 'labels.itemsToPlace',
+  pickedUp: 'labels.pickedUp',
+  placedIn: 'labels.placedIn',
+  putBack: 'labels.putBack',
+  pickedUpInOrder: 'labels.pickedUpInOrder',
+  movedTo: 'labels.movedTo',
 };
 
 /** Course-wide settings. Every change applies at once and can be undone. */

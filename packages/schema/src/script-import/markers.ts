@@ -1,7 +1,12 @@
-import type { Language, LocalizedText, RichText } from '@haoua/course-format';
+import {
+  type Language,
+  type LocalizedText,
+  parseNumber,
+  type RichText,
+} from '@haoua/course-format';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
 import type { SegmentDraft } from './pair';
-import type { PlannedSlide, ScriptIssue } from './plan';
+import type { PlannedQuestion, PlannedSlide, ScriptIssue } from './plan';
 import { linesToRich, type Placeholders } from './rich';
 import type { WordTable } from './word';
 /** "Review Quiz" on a result slide (stage V), in either language. */
@@ -17,6 +22,9 @@ export const REVIEW_QUIZ = /review\s+(?:the\s+)?quiz|مراجعة\s+(?:الاخ�
  * - `[PASS] 80%` the pass mark;
  * - `[ATTEMPTS] 2` on the results slide, the tries allowed (Phase 5);
  * - `[TIME] 10` on the results slide, the quiz's time limit in minutes (Phase 5);
+ * - `[TYPE] matching` a question's kind (Phase 5: drag and drop, matching, sequence, text entry,
+ *   numeric), with `[1]`, `[2]`… for places or matches, `[CORRECT] A=1, B=2` for where items
+ *   go, and `[ANSWER]` for a typed answer or a number;
  * - `[BANK] Name, draw 5` a question's bank (Phase 5): the bank's questions are drawn where
  *   its first question was, 5 of them (all without a number).
  * Slides pair by order in each column; within a slide, both languages must use the same
@@ -37,10 +45,12 @@ export const MARKER_NAMES = [
   'ATTEMPTS',
   'TIME',
   'BANK',
+  'TYPE',
+  'ANSWER',
 ] as const;
 
 const MARKER =
-  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|ATTEMPTS|TIME|BANK|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
+  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|ATTEMPTS|TIME|BANK|TYPE|ANSWER|[1-9]|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
 
 type Marker = string;
 
@@ -190,6 +200,10 @@ export function planMarked(
     let bank: PlannedSlide['bank'] | null = null;
     let attempts: number | null = null;
     let minutes: number | null = null;
+    // Phase 5: a new kind of question.
+    let kind: string | null = null;
+    const targets: LocalizedText[] = [];
+    const answers: Record<Language, string[]> = { en: [], ar: [] };
     for (const section of sections) {
       const words = { en: text(section.en), ar: text(section.ar) };
       if (section.marker === 'VO') segments.push(segment('text', section));
@@ -214,6 +228,14 @@ export function planMarked(
       } else if (section.marker === 'ATTEMPTS') {
         const value = Number(western(words.en || words.ar).match(/\d{1,2}/)?.[0]);
         if (value >= 1 && value <= 10) attempts = value;
+      } else if (section.marker === 'TYPE') {
+        kind = (words.en || words.ar).toLowerCase();
+      } else if (/^[1-9]$/.test(section.marker)) {
+        targets.push(words);
+        segments.push(segment('choice', section));
+      } else if (section.marker === 'ANSWER') {
+        if (words.en) answers.en.push(words.en);
+        if (words.ar) answers.ar.push(words.ar);
       } else if (section.marker === 'TIME') {
         const value = Number(western(words.en || words.ar).match(/\d{1,3}/)?.[0]);
         if (value >= 1 && value <= 120) minutes = value;
@@ -229,7 +251,25 @@ export function planMarked(
       }
     }
     const base = { number, title, pairing: 'full' as const, segments, screen };
-    if (prompt) {
+    const newKind = kind ? kindOf(kind) : null;
+    if (prompt && newKind) {
+      slides.push({
+        ...base,
+        kind: 'question',
+        ...(bank ? { bank } : {}),
+        question: newQuestion(
+          newKind,
+          kind ?? '',
+          prompt,
+          choices,
+          targets,
+          answers,
+          correct,
+          number,
+          issues,
+        ),
+      });
+    } else if (prompt) {
       // One letter, or several for multiple response (stage V): "[CORRECT] A, C".
       const letters = (value: string | undefined) =>
         [...(value ?? '').matchAll(/\b([A-F])\b/g)]
@@ -304,4 +344,68 @@ export function bankMarker(words: LocalizedText): NonNullable<PlannedSlide['bank
     title: { en: title(words.en), ar: title(words.ar) },
     draw: draw && draw > 0 ? draw : null,
   };
+}
+
+/** Phase 5: `[TYPE]` words as a kind of question, in English (the markers' language). */
+function kindOf(words: string): NonNullable<PlannedQuestion['kind']> | null {
+  if (/drag/.test(words)) return 'dragDrop';
+  if (/match/.test(words)) return 'matching';
+  if (/sequence|order/.test(words)) return 'sequence';
+  if (/numer|number/.test(words)) return 'numeric';
+  if (/text|typ|fill/.test(words)) return 'textEntry';
+  return null;
+}
+
+/** `10`, `9.5-10.5`, `9.5 to 10.5` or `10 ± 0.5`, in either digits. */
+export function numericAnswer(text: string): { from: number; to: number } | null {
+  const margin = text.split(/\s*(?:±|\+\/-)\s*/);
+  if (margin.length === 2) {
+    const value = parseNumber(margin[0] ?? '');
+    const by = parseNumber(margin[1] ?? '');
+    return value === null || by === null ? null : { from: value - by, to: value + by };
+  }
+  const range = text.split(/\s+(?:to|-|–|إلى)\s+|(?<=\d)\s*[-–]\s*(?=[\d\u0660-\u0669])/);
+  const from = parseNumber(range[0] ?? '');
+  const to = parseNumber(range[1] ?? range[0] ?? '');
+  return from === null || to === null ? null : { from: Math.min(from, to), to: Math.max(from, to) };
+}
+
+/** Phase 5: a new kind of question from its markers, with what is missing listed. */
+function newQuestion(
+  kind: NonNullable<PlannedQuestion['kind']>,
+  words: string,
+  prompt: LocalizedText,
+  choices: LocalizedText[],
+  targets: LocalizedText[],
+  answers: Record<Language, string[]>,
+  correct: { en: string; ar: string } | null,
+  slide: number,
+  issues: ScriptIssue[],
+): PlannedQuestion {
+  const question: PlannedQuestion = { prompt, choices, correct: null, trueFalse: false, kind };
+  if (kind === 'dragDrop' || kind === 'matching') {
+    const pairs: Array<[number, number]> = [];
+    for (const match of (correct?.en || correct?.ar || '').matchAll(
+      /\b([A-J])\s*[=:>→-]+\s*(\d)/g,
+    )) {
+      const item = (match[1] as string).charCodeAt(0) - 65;
+      const target = Number(match[2]) - 1;
+      if (item < choices.length && target >= 0 && target < targets.length)
+        pairs.push([item, target]);
+    }
+    question.targets = targets;
+    question.pairs = pairs;
+    if (kind === 'matching' && /drop/.test(words)) question.matchBy = 'dropdown';
+    if (!pairs.length) issues.push({ kind: 'answerMissing', slide, language: 'en' });
+  } else if (kind === 'textEntry') {
+    question.answers = answers;
+    if (!answers.en.length && !answers.ar.length) {
+      issues.push({ kind: 'answerMissing', slide, language: 'en' });
+    }
+  } else if (kind === 'numeric') {
+    const range = numericAnswer(answers.en[0] ?? answers.ar[0] ?? '');
+    if (range) question.numeric = range;
+    else issues.push({ kind: 'answerMissing', slide, language: 'en' });
+  }
+  return question;
 }

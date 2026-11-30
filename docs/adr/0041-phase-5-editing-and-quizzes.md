@@ -138,6 +138,15 @@ What follows is the design, as proposed and now decided.
 - **The accessibility statement** (ADR 0042) gives each timed quiz's extra time, or the author's reason it has none.
 - **The Word script:** `[TIME] 10` on the results slide, with more time on.
 
+**5C, new question types (30 Nov):**
+- **The model:** the existing question with new parts: `targets` (places or matches, each with a reporting ID `Q01_1`, `Q01_2`…), `pairs` (each item's target), `matchBy`, `answers` per language with `exact`, and `numeric` (from and to). A sequence's right order is its choices' own. Schema 18 still marks it: nothing shipped in between.
+- **Drag and drop is text, not objects on the slide.** The proposal had the author pick slide objects as items and places; but questions come only from the Word script (answer 9), which can't pick objects. Items and places are words, drawn by the choice list like other answers, so the script and the outline can carry them.
+- **One drag engine of our own** (`render/kinds.ts`): pointer drag with a hit test on the places, and the keyboard (Space or Enter picks up, Tab or the arrows go to a place, arrows following the reading direction, Space or Enter puts down, Escape puts back), each step said in a live region in the learner's language. A widget keeps its own elements as the learner works and tells the player; the player draws it again only for a new slide or language. After Submit, one ✓ or ✗ for the whole answer, with words.
+- **Grading,** shared by the player and the check (`@haoua/course-format`): all or nothing (answer 7); a distractor must stay unplaced; text entry with `foldText`; numeric with `parseNumber` (decision 35).
+- **Reported:** drag and drop and matching as `matching` (`item[.]target[,]…` in SCORM 2004 and cmi5, `a.1,b.2` in SCORM 1.2), sequence as `sequencing`, text entry as `fill-in` (the words with `{lang=}`, the first right answer as the pattern with `{case_matters=false}`, cut to 250 characters, 255 in SCORM 1.2), numeric as `numeric` (`from[:]to`; SCORM 1.2 has a pattern only for one number). An LRS next to SCORM gets right or wrong for text entry and numeric, never what was typed (decision 64).
+- **Resume** keeps what was placed (two characters a pair) and typed (250 characters).
+- **The Word script:** `[TYPE]` before `[Q]`, places and matches as `[1]`, `[2]`…, `[CORRECT] A=1, B=2`, and `[ANSWER]` for typed answers and numbers.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

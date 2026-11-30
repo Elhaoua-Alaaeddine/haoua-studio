@@ -3,6 +3,7 @@ import {
   LANGUAGES,
   type Language,
   type LocalizedText,
+  parseNumber,
   type Question,
   rightChoiceIds,
   type Slide,
@@ -168,6 +169,15 @@ export class Tracker {
               id: choice.reportingId,
               name: choice.text,
             })),
+            // Phase 5: a matching question's other list, as the choices are its items.
+            ...(question.targets
+              ? {
+                  targets: question.targets.map((target) => ({
+                    id: target.reportingId,
+                    name: target.text,
+                  })),
+                }
+              : {}),
           });
         }
       }
@@ -297,11 +307,11 @@ export class Tracker {
       (slide) => slide.id === effect.slideId,
     )?.question;
     if (!question) return null;
-    const answer = interactionAnswer(question, effect);
+    const answer = interactionAnswer(question, effect, state.language);
     if (!answer) return null;
     return {
       id: question.reportingId,
-      type: question.type === 'trueFalse' ? 'true-false' : 'choice',
+      type: INTERACTION_TYPES[question.type],
       ...answer,
       result: effect.correct ? 'correct' : 'incorrect',
       description: question.prompt[state.language] || question.prompt.en,
@@ -318,13 +328,35 @@ export class Tracker {
  * (stage V) reports its conditions as the choices: `Q05_1`, `Q05_2`, … by their place, the
  * ones that held as the response; the right answer is all of them, or any one.
  */
+/** Each kind of question as the LMS hears it (Phase 5: drag and drop is matching). */
+const INTERACTION_TYPES: Record<Question['type'], Interaction['type']> = {
+  multipleChoice: 'choice',
+  multipleResponse: 'choice',
+  graded: 'choice',
+  trueFalse: 'true-false',
+  dragDrop: 'matching',
+  matching: 'matching',
+  sequence: 'sequencing',
+  textEntry: 'fill-in',
+  numeric: 'numeric',
+};
+
 function interactionAnswer(
   question: Question,
   effect: Extract<Effect, { type: 'answered' }>,
+  language: Language,
 ): Pick<
   Interaction,
-  'learnerResponse' | 'correctResponses' | 'responseIndexes' | 'correctIndexes'
+  | 'learnerResponse'
+  | 'correctResponses'
+  | 'responseIndexes'
+  | 'correctIndexes'
+  | 'responsePairs'
+  | 'correctPairs'
+  | 'patternLanguage'
 > | null {
+  const kind = newKindAnswer(question, effect, language);
+  if (kind !== undefined) return kind;
   if (question.type === 'graded') {
     const conditions = question.correctWhen?.conditions ?? [];
     const places = conditions.map((_, place) => place);
@@ -351,4 +383,86 @@ function interactionAnswer(
     correctResponses: right.length ? [reporting(right)] : [],
     correctIndexes: right.length ? [right.map(place)] : [],
   };
+}
+
+/**
+ * Phase 5: the new kinds' answers. Drag and drop and matching report `item.target` pairs of
+ * reporting IDs, with places for SCORM 1.2; a sequence, its items in order; text entry, what
+ * was typed and the first right answer, in the learner's language if there is one; numeric,
+ * the number and the right range. Undefined for the other kinds.
+ */
+function newKindAnswer(
+  question: Question,
+  effect: Extract<Effect, { type: 'answered' }>,
+  language: Language,
+): ReturnType<typeof interactionAnswer> | undefined {
+  const items = question.choices;
+  const targets = question.targets ?? [];
+  const pairs = (placed: Record<string, string>) => {
+    const list = items.flatMap((item, i): Array<[number, number]> => {
+      const target = targets.findIndex((candidate) => candidate.id === placed[item.id]);
+      return target >= 0 ? [[i, target]] : [];
+    });
+    return {
+      ids: list.map(([i, t]) => `${items[i]?.reportingId}.${targets[t]?.reportingId}`),
+      places: list,
+    };
+  };
+  switch (question.type) {
+    case 'dragDrop':
+    case 'matching': {
+      const given = pairs(effect.placed ?? {});
+      const right = pairs(question.pairs ?? {});
+      if (!given.ids.length) return null;
+      return {
+        learnerResponse: given.ids,
+        responseIndexes: [],
+        correctResponses: right.ids.length ? [right.ids] : [],
+        correctIndexes: [],
+        responsePairs: given.places,
+        correctPairs: right.places,
+      };
+    }
+    case 'sequence': {
+      const place = (id: string) => items.findIndex((item) => item.id === id);
+      const given = effect.choiceIds.filter((id) => place(id) >= 0);
+      if (!given.length) return null;
+      return {
+        learnerResponse: given.map((id) => items[place(id)]?.reportingId ?? ''),
+        responseIndexes: given.map(place),
+        correctResponses: [items.map((item) => item.reportingId)],
+        correctIndexes: [items.map((_, i) => i)],
+      };
+    }
+    case 'textEntry': {
+      const text = (effect.text ?? '').trim();
+      if (!text) return null;
+      const other = language === 'en' ? 'ar' : 'en';
+      const first =
+        question.answers?.[language]?.find((answer) => answer.trim()) !== undefined
+          ? language
+          : other;
+      const answer = question.answers?.[first]?.find((candidate) => candidate.trim());
+      return {
+        learnerResponse: [text],
+        responseIndexes: [],
+        correctResponses: answer ? [[answer]] : [],
+        correctIndexes: [],
+        patternLanguage: first,
+      };
+    }
+    case 'numeric': {
+      const value = parseNumber(effect.text ?? '');
+      if (value === null) return null;
+      const range = question.numeric;
+      return {
+        learnerResponse: [String(value)],
+        responseIndexes: [],
+        correctResponses: range ? [[String(range.from), String(range.to)]] : [],
+        correctIndexes: [],
+      };
+    }
+    default:
+      return undefined;
+  }
 }

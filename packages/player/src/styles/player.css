@@ -817,3 +817,176 @@ fieldset.haoua-object {
   font: inherit;
   cursor: pointer;
 }
+
+/* Phase 5: the new kinds of question. Logical properties, so everything mirrors in Arabic. */
+.haoua-answer-input {
+  inline-size: 100%;
+  min-block-size: 48px;
+  padding-inline: 14px;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.haoua-answer-input:focus-visible,
+.haoua-match-select:focus-visible,
+.haoua-drag-item:focus-visible,
+.haoua-drop:focus-visible,
+.haoua-drag-pool:focus-visible,
+.haoua-seq-item:focus-visible {
+  outline: 3px solid var(--haoua-accent);
+  outline-offset: 2px;
+}
+
+.haoua-answer-hint {
+  min-block-size: 1.4em;
+  margin-block: 6px 0;
+  color: #b91c1c;
+  font-size: 0.8em;
+}
+
+.haoua-match-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 6px;
+}
+
+.haoua-match-item {
+  flex: 1 1 50%;
+}
+
+.haoua-match-select {
+  flex: 1 1 50%;
+  min-block-size: 44px;
+  padding-inline: 10px;
+  border: 1px solid #9ca3af;
+  border-radius: 8px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+}
+
+.haoua-drag {
+  display: flex;
+  gap: 18px;
+  align-items: stretch;
+}
+
+.haoua-drag-pool,
+.haoua-drop-zones {
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.haoua-drag-pool {
+  min-block-size: 60px;
+  padding: 10px;
+  border: 1px dashed #9ca3af;
+  border-radius: 10px;
+}
+
+.haoua-drop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 60px;
+  padding: 10px;
+  border: 2px solid #d1d5db;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.haoua-drop-label {
+  font-weight: 600;
+}
+
+.haoua-drop-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.haoua-holding .haoua-drop,
+.haoua-holding .haoua-drag-pool,
+.haoua-drop.haoua-over,
+.haoua-drag-pool.haoua-over {
+  border-color: var(--haoua-accent);
+}
+
+.haoua-drop.haoua-over,
+.haoua-drag-pool.haoua-over {
+  background: var(--haoua-accent-soft, #eef2ff);
+}
+
+.haoua-drag-item,
+.haoua-seq-item {
+  min-block-size: 44px;
+  padding-block: 8px;
+  padding-inline: 14px;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
+  background: #ffffff;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+}
+
+.haoua-drag-item.haoua-dragging,
+.haoua-seq-item.haoua-dragging {
+  position: relative;
+  z-index: 5;
+  cursor: grabbing;
+  box-shadow: 0 6px 18px rgb(17 24 39 / 0.25);
+}
+
+.haoua-drag-item.haoua-held,
+.haoua-seq-item.haoua-held {
+  border-color: var(--haoua-accent);
+  box-shadow: 0 0 0 3px var(--haoua-accent-soft, #eef2ff);
+}
+
+.haoua-sequence {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.haoua-seq-item {
+  inline-size: 100%;
+}
+
+.haoua-kind[data-locked="true"] .haoua-drag-item,
+.haoua-kind[data-locked="true"] .haoua-seq-item {
+  cursor: default;
+}
+
+.haoua-answer-mark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px 0;
+  font-weight: 600;
+}
+
+.haoua-answer-mark[data-result="correct"] {
+  color: #15803d;
+}
+
+.haoua-answer-mark[data-result="incorrect"] {
+  color: #b91c1c;
+}
+
+.haoua-answer-mark svg {
+  inline-size: 1.2em;
+  block-size: 1.2em;
+}

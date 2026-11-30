@@ -139,6 +139,8 @@ function fullestState(course: Course): PlayerState {
       draws: {},
       tries: {},
       clocks: {},
+      placed: {},
+      typed: {},
     },
   };
 }

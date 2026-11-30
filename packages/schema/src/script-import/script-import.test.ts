@@ -730,6 +730,57 @@ describe('importing a script that uses the writing convention', () => {
     ).toEqual(['question', 'choice', 'choice']);
   });
 
+  it('reads the new kinds: [TYPE], places [1] [2], [CORRECT] A=1 and [ANSWER] (Phase 5)', () => {
+    const both = (lines: string[]): [WordBlock[], WordBlock[]] => [
+      lines.map((line) => p(line)),
+      lines.map((line) => p(line)),
+    ];
+    const result = planScriptImport(
+      marked([
+        [[p('[SLIDE] Sort')], [p('[SLIDE] فرز')]],
+        both([
+          '[TYPE] matching, drop-downs',
+          '[Q] Match each email',
+          '[A] Prize',
+          '[B] Invoice',
+          '[1] Report',
+          '[2] Keep',
+          '[CORRECT] A=1, B=2',
+        ]),
+        [[p('[SLIDE] Word')], [p('[SLIDE] كلمة')]],
+        [
+          [p('[TYPE] text entry'), p('[Q] The word?'), p('[ANSWER] Phishing')],
+          [p('[TYPE] text entry'), p('[Q] الكلمة؟'), p('[ANSWER] التصيّد')],
+        ],
+        [[p('[SLIDE] Number')], [p('[SLIDE] رقم')]],
+        both(['[TYPE] numeric', '[Q] How many?', '[ANSWER] 10 ± 0.5']),
+      ]),
+    );
+    expect(result.issues).toEqual([]);
+    const [matching, typed, numeric] = result.slides;
+    expect(matching?.question).toMatchObject({
+      kind: 'matching',
+      matchBy: 'dropdown',
+      pairs: [
+        [0, 0],
+        [1, 1],
+      ],
+    });
+    expect(typed?.question?.answers).toEqual({ en: ['Phishing'], ar: ['التصيّد'] });
+    expect(numeric?.question?.numeric).toEqual({ from: 9.5, to: 10.5 });
+
+    const { course, doc } = newTestCourse();
+    applyScriptPlan(course, result);
+    const questions = toCourseJson(doc).slides.flatMap((slide) =>
+      slide.question ? [slide.question] : [],
+    );
+    expect(questions.map((q) => q.type)).toEqual(['matching', 'textEntry', 'numeric']);
+    const [first] = questions;
+    expect(first?.targets?.map((t) => t.text.en)).toEqual(['Report', 'Keep']);
+    expect(Object.keys(first?.pairs ?? {})).toHaveLength(2);
+    expect(questions[2]?.numeric).toEqual({ from: 9.5, to: 10.5 });
+  });
+
   it('keeps a slide whole when the languages use different markers, and lists it', () => {
     const result = planScriptImport(
       marked([

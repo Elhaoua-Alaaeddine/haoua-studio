@@ -14,6 +14,7 @@ import {
   type LocalizedText,
   type MediaRef,
   mapDrawingColours,
+  type NumericAnswer,
   type Palette,
   plainText,
   type Question,
@@ -633,6 +634,11 @@ const QUESTION_TYPES: readonly QuestionType[] = [
   'trueFalse',
   'multipleResponse',
   'graded',
+  'dragDrop',
+  'matching',
+  'sequence',
+  'textEntry',
+  'numeric',
 ];
 
 function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Question {
@@ -669,6 +675,7 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
           },
         }
       : {}),
+    ...readNewKinds(question, type),
     shuffle: getBoolean(question, 'shuffle', false),
     // Questions made before the setting existed read as on, its default.
     showResultOnChoices: getBoolean(question, 'showResultOnChoices', true),
@@ -678,6 +685,51 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
         ? (plain(feedback) as Question['feedback'])
         : { correctLayerId: null, incorrectLayerId: null },
   };
+}
+
+/** Phase 5: the parts of drag and drop, matching, text entry and numeric questions. */
+function readNewKinds(question: YEntity, type: QuestionType): Partial<Question> {
+  const parts: Partial<Question> = {};
+  if (type === 'dragDrop' || type === 'matching') {
+    const targets = question.get('targets');
+    parts.targets =
+      targets instanceof Y.Map
+        ? children(question, 'targets', 'targetOrder').map((target) => ({
+            id: getString(target, 'id'),
+            reportingId: getString(target, 'reportingId'),
+            text: readLocalized(getEntity(target, 'text')),
+          }))
+        : [];
+    const pairs = question.get('pairs');
+    parts.pairs =
+      pairs && typeof pairs === 'object'
+        ? Object.fromEntries(
+            Object.entries(pairs as Record<string, unknown>).filter(
+              (entry): entry is [string, string] => typeof entry[1] === 'string',
+            ),
+          )
+        : {};
+  }
+  if (type === 'matching') {
+    parts.matchBy = question.get('matchBy') === 'dropdown' ? 'dropdown' : 'drag';
+  }
+  if (type === 'textEntry') {
+    const answers = question.get('answers') as Partial<Record<Language, unknown>> | undefined;
+    const list = (value: unknown) =>
+      Array.isArray(value)
+        ? value.filter((answer): answer is string => typeof answer === 'string')
+        : [];
+    parts.answers = { en: list(answers?.en), ar: list(answers?.ar) };
+    parts.exact = getBoolean(question, 'exact', false);
+  }
+  if (type === 'numeric') {
+    const numeric = question.get('numeric') as Partial<NumericAnswer> | undefined;
+    const from =
+      typeof numeric?.from === 'number' && Number.isFinite(numeric.from) ? numeric.from : 0;
+    const to = typeof numeric?.to === 'number' && Number.isFinite(numeric.to) ? numeric.to : from;
+    parts.numeric = { from: Math.min(from, to), to: Math.max(from, to) };
+  }
+  return parts;
 }
 
 /** The plain text of the prompt object, used for the LMS interaction description. */

@@ -108,6 +108,14 @@ export class LrsSink implements TrackingSink {
         return;
       }
       const statement = eventStatement(this.base, event);
+      // Typed answers go to the LMS only (decision 64, Phase 5): the LRS hears right or wrong.
+      if (
+        statement &&
+        event.kind === 'answered' &&
+        (event.interaction.type === 'fill-in' || event.interaction.type === 'numeric')
+      ) {
+        delete (statement.result as { response?: string } | undefined)?.response;
+      }
       if (statement) this.queue.add(statement);
     } catch (error) {
       this.options.onProblem?.(`LRS: ${error instanceof Error ? error.message : String(error)}`);

@@ -42,8 +42,8 @@ Haoua courses never add a name or an email address. The identity comes from Mood
 - **The LRS:**
   - each learner's Moodle username, as above, or a pseudonym made from it;
   - when they started and left;
-  - their results and quiz answers;
-  - with detailed tracking, which slides they saw, their scenario choices and how much of each video they watched;
+  - their results and quiz answers. A text entry question's answer is what the learner typed, cut to 250 characters: in cmi5 it goes to the LRS as Moodle's record. Next to a SCORM course, the LRS gets only whether it was right, never the words;
+  - with detailed tracking, which slides they saw, their scenario choices, how much of each video they watched, and whether a timed quiz ran out of time;
   - the language they used.
 
   The full list is in the course's Publish dialog.

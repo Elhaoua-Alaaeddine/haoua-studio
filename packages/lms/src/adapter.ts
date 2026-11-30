@@ -37,10 +37,13 @@ export interface Score {
 export interface Interaction {
   /** ASCII question reporting ID, e.g. Q01. */
   id: string;
-  type: 'choice' | 'true-false';
+  /** Phase 5 adds matching (drag and drop too), sequencing, fill-in and numeric. */
+  type: 'choice' | 'true-false' | 'matching' | 'sequencing' | 'fill-in' | 'numeric';
   /**
    * ASCII choice reporting IDs, e.g. Q01_C, or true/false. Display text is never sent. One,
    * or several for multiple response (stage V); a graded slide's are its conditions that held.
+   * Phase 5: matching gives `item.target` pairs of reporting IDs; sequencing the items in the
+   * learner's order; fill-in what was typed (to the LMS only, decision 64); numeric the number.
    */
   learnerResponse: string[];
   /**
@@ -51,6 +54,14 @@ export interface Interaction {
   /** Places of the given and the right answers in the authored list: SCORM 1.2 reports letters. */
   responseIndexes: number[];
   correctIndexes: number[][];
+  /**
+   * Phase 5, matching: the pairs as places, the item's in its list and the target's in its,
+   * for SCORM 1.2's single characters (`a.1,b.2`).
+   */
+  responsePairs?: Array<[number, number]>;
+  correctPairs?: Array<[number, number]>;
+  /** Phase 5, fill-in: the language of the right answer reported, for its `{lang=}` tag. */
+  patternLanguage?: Language;
   result: 'correct' | 'incorrect';
   /** The question text in the language the learner answered in. */
   description: string;

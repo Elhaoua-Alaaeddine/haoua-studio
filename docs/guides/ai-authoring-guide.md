@@ -102,7 +102,7 @@ A content slide can have:
 ## Quizzes
 
 Quiz slides come from the script, and the author edits them in Haoua. In the exported outline they tell you what the quiz is:
-- A question slide's "question" has its "type": "multipleChoice" (one right answer), "multipleResponse" (several right answers, all needed), "trueFalse", or "graded" (a slide of any design the author graded in Haoua).
+- A question slide's "question" has its "type": "multipleChoice" (one right answer), "multipleResponse" (several right answers, all needed), "trueFalse", "graded" (a slide of any design the author graded in Haoua), "dragDrop" (items dragged onto places), "matching" (items matched with others), "sequence" (items put in order), "textEntry" (a typed answer) or "numeric" (a typed number).
 - A result slide's "result" lists the "questions" it scores (slide "id"s), whether its result goes to the LMS ("reported"; only one result slide's does) and whether it has a Review quiz button ("review") that takes learners back through their answers. It may say how many tries learners have ("attempts") and the quiz's time limit in minutes ("timeLimit").
 - The outline's "banks" are question banks: questions kept out of the slides. A slide with a "draw" stands where learners get questions drawn from banks, a new draw for each try: from each bank (its "id" in "banks"), a "count", or all of them when "count" is null. Leave banks and draw slides as they are.
 

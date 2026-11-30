@@ -1,6 +1,7 @@
 import type { Language, LocalizedText } from '@haoua/course-format';
+import { scorm2004Pattern, scorm2004Response } from '../scorm2004';
 import { isoDuration } from '../time';
-import type { TrackingEvent } from '../tracking';
+import type { NamedChoice, TrackingEvent } from '../tracking';
 import { type Agent, type Statement, statementId } from './client';
 
 /**
@@ -262,7 +263,17 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
   if (event.kind === 'reachedEnd' || event.kind === 'result') return null;
   if (event.kind === 'answered') {
     const { interaction } = event;
-    const trueFalse = interaction.type === 'true-false';
+    const named = (list: NamedChoice[]) =>
+      list.map((choice) => ({ id: choice.id, description: languageMap(choice.name, choice.id) }));
+    // xAPI's components for each interaction type: choices, or (matching) sources and targets.
+    const components =
+      interaction.type === 'true-false' ||
+      interaction.type === 'fill-in' ||
+      interaction.type === 'numeric'
+        ? {}
+        : interaction.type === 'matching'
+          ? { source: named(event.choices), target: named(event.targets ?? []) }
+          : { choices: named(event.choices) };
     return statement(
       base,
       'answered',
@@ -272,24 +283,21 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
         definition: {
           type: ACTIVITY_TYPES.interaction,
           name: languageMap(event.prompt, interaction.id),
-          interactionType: trueFalse ? 'true-false' : 'choice',
-          ...(trueFalse
-            ? {}
-            : {
-                choices: event.choices.map((choice) => ({
-                  id: choice.id,
-                  description: languageMap(choice.name, choice.id),
-                })),
-              }),
+          interactionType: interaction.type,
+          ...components,
           ...(interaction.correctResponses.length
-            ? { correctResponsesPattern: interaction.correctResponses.map((r) => r.join('[,]')) }
+            ? {
+                correctResponsesPattern: interaction.correctResponses.map((pattern) =>
+                  scorm2004Pattern(interaction, pattern),
+                ),
+              }
             : {}),
         },
       },
       { language: interaction.language, parent: true },
       {
         success: interaction.result === 'correct',
-        response: interaction.learnerResponse.join('[,]'),
+        response: scorm2004Response(interaction),
         duration: isoDuration(interaction.latencyMs),
       },
       interaction.timestamp,

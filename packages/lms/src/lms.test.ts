@@ -390,3 +390,98 @@ describe('Scorm12Adapter', () => {
     expect(findScorm12Api({ parent: null } as unknown as Window)).toBeNull();
   });
 });
+
+describe('the new kinds of question (Phase 5)', () => {
+  const MATCHING: Interaction = {
+    ...ANSWER,
+    id: 'Q05',
+    type: 'matching',
+    learnerResponse: ['Q05_A.Q05_2', 'Q05_B.Q05_1'],
+    correctResponses: [['Q05_A.Q05_1', 'Q05_B.Q05_2']],
+    responseIndexes: [],
+    correctIndexes: [],
+    responsePairs: [
+      [0, 1],
+      [1, 0],
+    ],
+    correctPairs: [
+      [0, 0],
+      [1, 1],
+    ],
+    result: 'incorrect',
+  };
+  const SEQUENCE: Interaction = {
+    ...ANSWER,
+    id: 'Q06',
+    type: 'sequencing',
+    learnerResponse: ['Q06_B', 'Q06_A', 'Q06_C'],
+    correctResponses: [['Q06_A', 'Q06_B', 'Q06_C']],
+    responseIndexes: [1, 0, 2],
+    correctIndexes: [[0, 1, 2]],
+    result: 'incorrect',
+  };
+  const TYPED: Interaction = {
+    ...ANSWER,
+    id: 'Q07',
+    type: 'fill-in',
+    learnerResponse: ['التصيد'.repeat(60)],
+    correctResponses: [['التصيّد الاحتيالي']],
+    responseIndexes: [],
+    correctIndexes: [],
+    patternLanguage: 'ar',
+  };
+  const NUMBER: Interaction = {
+    ...ANSWER,
+    id: 'Q08',
+    type: 'numeric',
+    learnerResponse: ['10'],
+    correctResponses: [['9.5', '10.5']],
+    responseIndexes: [],
+    correctIndexes: [],
+  };
+
+  it('report in SCORM 2004: pairs with [.], orders with [,], typed words cut to 250, ranges with [:]', () => {
+    const lms = fakeLms();
+    const adapter = new Scorm2004Adapter(lms.api);
+    adapter.initialize();
+    for (const interaction of [MATCHING, SEQUENCE, TYPED, NUMBER]) {
+      adapter.recordInteraction(interaction);
+    }
+    expect(lms.data).toMatchObject({
+      'cmi.interactions.0.type': 'matching',
+      'cmi.interactions.0.learner_response': 'Q05_A[.]Q05_2[,]Q05_B[.]Q05_1',
+      'cmi.interactions.0.correct_responses.0.pattern': 'Q05_A[.]Q05_1[,]Q05_B[.]Q05_2',
+      'cmi.interactions.1.type': 'sequencing',
+      'cmi.interactions.1.learner_response': 'Q06_B[,]Q06_A[,]Q06_C',
+      'cmi.interactions.2.type': 'fill-in',
+      'cmi.interactions.2.correct_responses.0.pattern':
+        '{case_matters=false}{lang=ar}التصيّد الاحتيالي',
+      'cmi.interactions.3.type': 'numeric',
+      'cmi.interactions.3.learner_response': '10',
+      'cmi.interactions.3.correct_responses.0.pattern': '9.5[:]10.5',
+    });
+    const typed = lms.data['cmi.interactions.2.learner_response'] ?? '';
+    expect(typed.startsWith('{lang=ar}التصيد')).toBe(true);
+    expect(typed.length).toBe(250);
+  });
+
+  it('report in SCORM 1.2: single characters, typed words cut to 255, a range without a pattern', () => {
+    const lms = fakeLms12();
+    const adapter = new Scorm12Adapter(lms.api);
+    adapter.initialize();
+    for (const interaction of [MATCHING, SEQUENCE, TYPED, NUMBER]) {
+      adapter.recordInteraction(interaction);
+    }
+    expect(lms.data).toMatchObject({
+      'cmi.interactions.0.type': 'matching',
+      'cmi.interactions.0.student_response': 'a.2,b.1',
+      'cmi.interactions.0.correct_responses.0.pattern': 'a.1,b.2',
+      'cmi.interactions.1.student_response': 'b,a,c',
+      'cmi.interactions.1.correct_responses.0.pattern': 'a,b,c',
+      'cmi.interactions.2.correct_responses.0.pattern': 'التصيّد الاحتيالي',
+      'cmi.interactions.3.student_response': '10',
+    });
+    expect(lms.data['cmi.interactions.2.student_response']).toHaveLength(255);
+    expect(lms.data['cmi.interactions.3.correct_responses.0.pattern']).toBeUndefined();
+  });
+});

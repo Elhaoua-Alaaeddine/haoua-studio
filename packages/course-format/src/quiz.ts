@@ -1,4 +1,6 @@
-import type { Course, Question, QuestionDraw, Slide } from './types';
+import { parseNumber } from './digits';
+import { foldedEqual } from './fold';
+import type { Course, Question, QuestionDraw, QuestionType, Slide } from './types';
 
 // Quiz rules the player, the schema and the editor share (stage V, ADR 0026).
 
@@ -84,4 +86,96 @@ export function drawnSlideId(drawId: string, place: number): string {
 export function drawOfSlide(slideId: string): string | null {
   const dash = slideId.lastIndexOf('-');
   return dash > 0 && /^\d+$/.test(slideId.slice(dash + 1)) ? slideId.slice(0, dash) : null;
+}
+
+// The new kinds of question (Phase 5, stage 5C, ADR 0041) ------------------------------------
+
+/** The kinds answered with choices, picked: one, or several. */
+export function choosesChoices(type: QuestionType): boolean {
+  return type === 'multipleChoice' || type === 'trueFalse' || type === 'multipleResponse';
+}
+
+/** What a learner gave to a question of a new kind (Phase 5). */
+export interface QuestionResponse {
+  /** Sequence: the choices in the learner's order. */
+  order?: readonly string[];
+  /** Drag and drop and matching: each item's target, by their IDs. */
+  placed?: Readonly<Record<string, string>>;
+  /** Text entry and numeric: what was typed. */
+  text?: string;
+}
+
+/**
+ * Text entry: right when what is typed matches one of the answers in either language,
+ * ignoring case, spaces at the ends and double spaces, Arabic diacritics and tatweel, the
+ * alef forms, taa marbuta and haa, yaa and alef maksura, and Arabic-Indic and Persian digits.
+ * "Exact answer" keeps all of that but case and the spaces.
+ */
+export function typedAnswerIsRight(question: Question, typed: string): boolean {
+  if (!typed.trim()) return false;
+  const options = { matchCase: false, exactArabic: question.exact === true };
+  const answers = [...(question.answers?.en ?? []), ...(question.answers?.ar ?? [])];
+  return answers.some((answer) => answer.trim() && foldedEqual(typed, answer, options));
+}
+
+/** Numeric: right when what is typed is a number in the right range (decision 35). */
+export function numberIsRight(question: Question, typed: string): boolean {
+  const value = parseNumber(typed);
+  const range = question.numeric;
+  return value !== null && !!range && value >= range.from && value <= range.to;
+}
+
+/**
+ * A new kind's response, all or nothing (answer 7): every item on its own target (an item
+ * with none, a distractor, left unplaced), every item in order, or the typed answer right.
+ */
+export function responseIsRight(question: Question, response: QuestionResponse): boolean {
+  switch (question.type) {
+    case 'dragDrop':
+    case 'matching': {
+      const pairs = question.pairs ?? {};
+      if (!Object.keys(pairs).length) return false;
+      return question.choices.every(
+        (choice) => (response.placed?.[choice.id] ?? null) === (pairs[choice.id] ?? null),
+      );
+    }
+    case 'sequence': {
+      const order = response.order ?? [];
+      return (
+        order.length === question.choices.length &&
+        question.choices.every((choice, index) => order[index] === choice.id)
+      );
+    }
+    case 'textEntry':
+      return typedAnswerIsRight(question, response.text ?? '');
+    case 'numeric':
+      return numberIsRight(question, response.text ?? '');
+    default:
+      return false;
+  }
+}
+
+/** The question has a right answer to compare with: what the check before publishing asks. */
+export function hasRightAnswer(question: Question): boolean {
+  switch (question.type) {
+    case 'dragDrop':
+      return (question.targets?.length ?? 0) > 0 && Object.keys(question.pairs ?? {}).length > 0;
+    case 'matching':
+      return (
+        question.choices.length > 0 &&
+        question.choices.every((choice) => !!question.pairs?.[choice.id])
+      );
+    case 'sequence':
+      return question.choices.length >= 2;
+    case 'textEntry':
+      return [...(question.answers?.en ?? []), ...(question.answers?.ar ?? [])].some((answer) =>
+        answer.trim(),
+      );
+    case 'numeric':
+      return !!question.numeric;
+    case 'graded':
+      return !!question.correctWhen?.conditions.length;
+    default:
+      return rightChoiceIds(question).length > 0;
+  }
 }

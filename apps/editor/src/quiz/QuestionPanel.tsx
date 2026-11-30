@@ -7,6 +7,7 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { GradedPanel } from './GradedPanel';
+import { isNewKind, KindPanel } from './KindPanel';
 import { ReportingIdField, SelectField } from './quiz-fields';
 
 /** Storyline allows up to ten; more would not fit the slide. */
@@ -24,6 +25,7 @@ function letter(index: number): string {
  */
 export function QuestionPanel({ slide, question }: { slide: Slide; question: Question }) {
   // A graded slide (stage V) has conditions where other questions have choices.
+  if (isNewKind(question.type)) return <KindPanel slide={slide} question={question} />;
   return question.type === 'graded' ? (
     <GradedPanel slide={slide} question={question} />
   ) : (

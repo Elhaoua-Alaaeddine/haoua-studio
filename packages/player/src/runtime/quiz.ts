@@ -2,8 +2,10 @@ import {
   type Course,
   choicesAreRight,
   drawOfSlide,
+  parseNumber,
   type Question,
   reportedResultId,
+  responseIsRight,
   resultQuestionIds,
   type Slide,
 } from '@haoua/course-format';
@@ -11,9 +13,16 @@ import type { QuizClock } from './clock';
 import type { Draws } from './draw';
 
 export interface QuizAnswer {
-  /** The choices submitted: one, or several for multiple response; none on a graded slide. */
+  /**
+   * The choices submitted: one, or several for multiple response; none on a graded slide. A
+   * sequence's are its items in the learner's order (Phase 5).
+   */
   choiceIds: string[];
   correct: boolean;
+  /** Phase 5, drag and drop and matching: where each item was put. */
+  placed?: Record<string, string>;
+  /** Phase 5, text entry and numeric: what was typed. */
+  text?: string;
 }
 
 /** A result slide's result (stage V: each result slide has its own). */
@@ -47,6 +56,10 @@ export interface QuizState {
   tries: Record<string, number>;
   /** Phase 5: each timed result slide's clock this try, by its ID; kept for resume. */
   clocks: Record<string, QuizClock>;
+  /** Phase 5, drag and drop and matching: where the learner has put each item, by slide ID. */
+  placed: Record<string, Record<string, string>>;
+  /** Phase 5, text entry and numeric: what the learner has typed, by slide ID. */
+  typed: Record<string, string>;
 }
 
 export const EMPTY_QUIZ: QuizState = {
@@ -57,6 +70,8 @@ export const EMPTY_QUIZ: QuizState = {
   draws: {},
   tries: {},
   clocks: {},
+  placed: {},
+  typed: {},
 };
 
 /**
@@ -69,7 +84,9 @@ export function orderChoices(
   random: () => number,
 ): QuizState {
   const question = slide?.question;
-  if (!slide || !question?.shuffle || quiz.order[slide.id]) return quiz;
+  // A sequence is always shuffled (decision 34), whatever its setting.
+  const shuffled = question?.shuffle || question?.type === 'sequence';
+  if (!slide || !question || !shuffled || quiz.order[slide.id]) return quiz;
   const ids = question.choices.map((choice) => choice.id);
   // Fisher–Yates: every order equally likely.
   for (let i = ids.length - 1; i > 0; i--) {
@@ -104,17 +121,98 @@ export function select(quiz: QuizState, slide: Slide, choiceId: string): QuizSta
   return { ...quiz, selected: { ...quiz.selected, [slide.id]: next } };
 }
 
-/** Grades the picked choices. Returns null when nothing is picked or it was already submitted. */
+/** Phase 5: puts an item on a target, or back (null), until the answer is submitted. */
+export function place(
+  quiz: QuizState,
+  slide: Slide,
+  itemId: string,
+  targetId: string | null,
+): QuizState {
+  if (quiz.answers[slide.id] || !slide.question) return quiz;
+  const { [itemId]: _old, ...rest } = quiz.placed[slide.id] ?? {};
+  const next = targetId ? { ...rest, [itemId]: targetId } : rest;
+  return { ...quiz, placed: { ...quiz.placed, [slide.id]: next } };
+}
+
+/** Phase 5: a sequence's items in the learner's new order. */
+export function arrange(quiz: QuizState, slide: Slide, order: readonly string[]): QuizState {
+  if (quiz.answers[slide.id] || slide.question?.type !== 'sequence') return quiz;
+  const ids = new Set(slide.question.choices.map((choice) => choice.id));
+  if (order.length !== ids.size || !order.every((id) => ids.has(id))) return quiz;
+  return { ...quiz, order: { ...quiz.order, [slide.id]: [...order] } };
+}
+
+/** Phase 5: what the learner has typed so far. */
+export function typeAnswer(quiz: QuizState, slide: Slide, text: string): QuizState {
+  if (quiz.answers[slide.id] || !slide.question) return quiz;
+  return { ...quiz, typed: { ...quiz.typed, [slide.id]: text } };
+}
+
+/** The question has an answer to submit: a choice, an item placed, words or a number typed. */
+export function answerReady(quiz: QuizState, slide: Slide): boolean {
+  const question = slide.question;
+  if (!question || quiz.answers[slide.id]) return false;
+  switch (question.type) {
+    case 'graded':
+    case 'sequence':
+      return true;
+    case 'dragDrop':
+      return Object.keys(quiz.placed[slide.id] ?? {}).length > 0;
+    case 'matching': {
+      // Every item matched: a drop-down left on "Choose" isn't an answer yet.
+      const placed = quiz.placed[slide.id] ?? {};
+      return question.choices.every((choice) => !!placed[choice.id]);
+    }
+    case 'textEntry':
+      return !!quiz.typed[slide.id]?.trim();
+    case 'numeric':
+      return parseNumber(quiz.typed[slide.id] ?? '') !== null;
+    default:
+      return !!quiz.selected[slide.id]?.length;
+  }
+}
+
+/** Grades the answer given. Returns null when there is none yet or it was already submitted. */
 export function submitAnswer(
   quiz: QuizState,
   slide: Slide,
 ): { quiz: QuizState; answer: QuizAnswer } | null {
   const question = slide.question;
-  const choiceIds = quiz.selected[slide.id] ?? [];
-  if (!question || question.type === 'graded' || !choiceIds.length || quiz.answers[slide.id]) {
-    return null;
+  if (!question || question.type === 'graded' || !answerReady(quiz, slide)) return null;
+  switch (question.type) {
+    case 'dragDrop':
+    case 'matching': {
+      const placed = { ...(quiz.placed[slide.id] ?? {}) };
+      return answered(quiz, slide.id, {
+        choiceIds: [],
+        placed,
+        correct: responseIsRight(question, { placed }),
+      });
+    }
+    case 'sequence': {
+      const order = quiz.order[slide.id] ?? question.choices.map((choice) => choice.id);
+      return answered(quiz, slide.id, {
+        choiceIds: [...order],
+        correct: responseIsRight(question, { order }),
+      });
+    }
+    case 'textEntry':
+    case 'numeric': {
+      const text = quiz.typed[slide.id] ?? '';
+      return answered(quiz, slide.id, {
+        choiceIds: [],
+        text,
+        correct: responseIsRight(question, { text }),
+      });
+    }
+    default: {
+      const choiceIds = quiz.selected[slide.id] ?? [];
+      return answered(quiz, slide.id, {
+        choiceIds,
+        correct: choicesAreRight(question, choiceIds),
+      });
+    }
   }
-  return answered(quiz, slide.id, { choiceIds, correct: choicesAreRight(question, choiceIds) });
 }
 
 /** A graded slide's answer (stage V), right or not as its conditions said. */
@@ -208,6 +306,8 @@ export function clearResult(course: Course, quiz: QuizState, resultId: string | 
     results,
     draws: Object.fromEntries(Object.entries(quiz.draws).filter(([id]) => !redraw.has(id))),
     tries: quiz.tries,
+    placed: keep(quiz.placed),
+    typed: keep(quiz.typed),
     // A new try, a new clock (Phase 5).
     clocks: Object.fromEntries(
       Object.entries(quiz.clocks).filter(([id]) => id !== (resultId ?? '')),

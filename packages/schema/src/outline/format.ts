@@ -99,7 +99,18 @@ export interface OutlineSlide {
    */
   navigation?: OutlineNavigation;
   /** Read only (stage V): a question slide's kind of question. */
-  question?: { type: 'multipleChoice' | 'trueFalse' | 'multipleResponse' | 'graded' };
+  question?: {
+    type:
+      | 'multipleChoice'
+      | 'trueFalse'
+      | 'multipleResponse'
+      | 'graded'
+      | 'dragDrop'
+      | 'matching'
+      | 'sequence'
+      | 'textEntry'
+      | 'numeric';
+  };
   /**
    * Read only (stage V): a result slide's questions (by slide "id"), whether its result goes
    * to the LMS, and whether it has a Review quiz button.

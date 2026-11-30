@@ -331,6 +331,8 @@ describe('resume', () => {
         draws: {},
         tries: {},
         clocks: {},
+        placed: {},
+        typed: {},
       },
     };
   }

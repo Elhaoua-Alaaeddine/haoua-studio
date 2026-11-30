@@ -21,20 +21,25 @@ import {
 } from '@haoua/schema';
 import {
   ArrowDownIcon,
+  ArrowLeftRightIcon,
   ArrowUpIcon,
   ChevronDownIcon,
   ClipboardPasteIcon,
   CopyIcon,
   CopyPlusIcon,
   FileIcon,
+  HashIcon,
   ImageIcon,
   LibraryIcon,
   ListChecksIcon,
+  ListOrderedIcon,
   ListTodoIcon,
   MousePointerClickIcon,
+  MoveIcon,
   PlusIcon,
   ScissorsIcon,
   ScrollTextIcon,
+  TextCursorInputIcon,
   ToggleLeftIcon,
   Trash2Icon,
   TrophyIcon,
@@ -244,6 +249,20 @@ export function SlideList() {
                     <ToggleLeftIcon aria-hidden="true" />
                     {t('slides.newTrueFalse')}
                   </DropdownMenuItem>
+                  {(
+                    [
+                      ['dragDrop', 'slides.newDragDrop', MoveIcon],
+                      ['matching', 'slides.newMatching', ArrowLeftRightIcon],
+                      ['sequence', 'slides.newSequence', ListOrderedIcon],
+                      ['textEntry', 'slides.newTextEntry', TextCursorInputIcon],
+                      ['numeric', 'slides.newNumeric', HashIcon],
+                    ] as const
+                  ).map(([type, key, Icon]) => (
+                    <DropdownMenuItem key={type} onSelect={() => addQuestion(type)}>
+                      <Icon aria-hidden="true" />
+                      {t(key)}
+                    </DropdownMenuItem>
+                  ))}
                   <DropdownMenuItem onSelect={addDraw}>
                     <LibraryIcon aria-hidden="true" />
                     <span className="grid">

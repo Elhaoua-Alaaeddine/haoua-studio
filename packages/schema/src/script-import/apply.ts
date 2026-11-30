@@ -9,7 +9,7 @@ import {
   removeReviewButton,
   type ScenarioContent,
 } from '../templates';
-import type { PlannedSlide, ScriptPlan } from './plan';
+import type { PlannedQuestion, PlannedSlide, ScriptPlan } from './plan';
 
 function paragraph(text: string): RichText {
   return text ? [{ type: 'paragraph', content: [{ type: 'text', text }] }] : [];
@@ -123,11 +123,12 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       const id = addQuestionSlide(
         course,
         afterId,
-        question?.trueFalse
-          ? 'trueFalse'
-          : question?.correctAll
-            ? 'multipleResponse'
-            : 'multipleChoice',
+        question?.kind ??
+          (question?.trueFalse
+            ? 'trueFalse'
+            : question?.correctAll
+              ? 'multipleResponse'
+              : 'multipleChoice'),
       );
       setTitle(course, id, slide.title);
       if (!question) return id;
@@ -158,6 +159,10 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
         });
       }
       const choiceIds = course.choiceIds(id);
+      if (question.kind) {
+        applyNewKind(course, id, question, choiceIds);
+        return id;
+      }
       if (question.correctAll) {
         // Several right answers (stage V): multiple response.
         course.updateQuestion(id, {
@@ -200,4 +205,43 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       return id;
     }
   }
+}
+
+/** Phase 5: a new kind's places or matches, where items go, typed answers or a number. */
+function applyNewKind(
+  course: CourseDoc,
+  id: string,
+  question: PlannedQuestion,
+  choiceIds: string[],
+): void {
+  if (question.targets) {
+    let targets = course.targetIds(id);
+    while (targets.length > question.targets.length && targets.length > 1) {
+      course.removeTarget(id, targets[targets.length - 1] as string);
+      targets = course.targetIds(id);
+    }
+    while (targets.length < question.targets.length) {
+      course.addTarget(id, {});
+      targets = course.targetIds(id);
+    }
+    question.targets.forEach((target, index) => {
+      const targetId = targets[index];
+      if (!targetId) return;
+      for (const language of LANGUAGES)
+        course.setTargetText(id, targetId, language, target[language]);
+    });
+    const pairs = Object.fromEntries(
+      (question.pairs ?? []).flatMap(([item, target]) => {
+        const itemId = choiceIds[item];
+        const targetId = targets[target];
+        return itemId && targetId ? [[itemId, targetId]] : [];
+      }),
+    );
+    course.updateQuestion(id, {
+      pairs,
+      ...(question.matchBy ? { matchBy: question.matchBy } : {}),
+    });
+  }
+  if (question.answers) course.updateQuestion(id, { answers: question.answers });
+  if (question.numeric) course.updateQuestion(id, { numeric: question.numeric });
 }

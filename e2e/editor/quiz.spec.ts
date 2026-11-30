@@ -354,3 +354,40 @@ test('a time limit without more time needs a reason in both languages (Phase 5)'
   const errors = page.getByRole('dialog').locator('[data-issues="error"]');
   await expect(errors).toContainText('doesn’t say why in Arabic');
 });
+
+test('a drag and drop question: places and items in the Question tab, answered by keyboard (Phase 5)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(3).click();
+  await newSlide(page, 'Drag and drop question');
+  const panel = form(page);
+  await expect(panel).toContainText('Drag and drop question');
+  const place = (n: number) => panel.getByRole('group', { name: `Place ${n}` });
+  const item = (n: number) => panel.getByRole('group', { name: `Item ${n}` });
+  await type(place(1).getByLabel('Text in English'), 'Report');
+  await type(place(1).getByLabel('Text in Arabic'), 'إبلاغ');
+  await type(place(2).getByLabel('Text in English'), 'Delete');
+  await type(place(2).getByLabel('Text in Arabic'), 'حذف');
+  for (const [n, en, ar] of [
+    [1, 'Prize email', 'رسالة جائزة'],
+    [2, 'Invoice from a stranger', 'فاتورة من مجهول'],
+    [3, 'Team lunch', 'غداء الفريق'],
+  ] as const) {
+    await type(item(n).getByLabel('Text in English'), en);
+    await type(item(n).getByLabel('Text in Arabic'), ar);
+  }
+  await item(1).getByLabel('Goes in').selectOption({ label: 'Report' });
+  await item(2).getByLabel('Goes in').selectOption({ label: 'Report' });
+
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  const frame = player(page);
+  for (const name of ['Prize email', 'Invoice from a stranger']) {
+    await frame.getByRole('button', { name }).focus();
+    // Picked up, the first place (Report) has focus; Enter puts it there.
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+  }
+  await frame.getByRole('button', { name: 'Submit' }).click();
+  await expect(log(page)).toContainText(/Answer to Q02: .*correct/);
+});

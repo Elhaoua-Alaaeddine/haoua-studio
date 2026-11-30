@@ -49,6 +49,15 @@ export const PLAYER_LABEL_KEYS = [
   'statementNotExtended',
   'statementContact',
   'close',
+  'chooseOption',
+  'typeNumber',
+  'yourAnswer',
+  'itemsToPlace',
+  'pickedUp',
+  'placedIn',
+  'putBack',
+  'pickedUpInOrder',
+  'movedTo',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -111,6 +120,15 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     statementContact:
       'If something in this course doesn’t work for you, contact your administrator.',
     close: 'Close',
+    chooseOption: 'Choose…',
+    typeNumber: 'Type a number',
+    yourAnswer: 'Your answer',
+    itemsToPlace: 'Not placed yet',
+    pickedUp: '{item} picked up. Move to a place, then press Space. Escape puts it back.',
+    placedIn: '{item} placed in {place}.',
+    putBack: '{item} put back.',
+    pickedUpInOrder: '{item} picked up. Use the up and down arrows, then press Space.',
+    movedTo: '{item}: {position} of {total}.',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -163,5 +181,14 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     statementNotExtended: 'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة لا يمكن تمديده: {reason}',
     statementContact: 'إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع المسؤول لديك.',
     close: 'إغلاق',
+    chooseOption: 'اختر…',
+    typeNumber: 'اكتب رقماً',
+    yourAnswer: 'إجابتك',
+    itemsToPlace: 'لم يوضع بعد',
+    pickedUp: 'التُقط «{item}». انتقل إلى مكان ثم اضغط المسافة. يعيده Escape إلى مكانه.',
+    placedIn: 'وُضع «{item}» في «{place}».',
+    putBack: 'أُعيد «{item}» إلى مكانه.',
+    pickedUpInOrder: 'التُقط «{item}». استخدم سهمَي الأعلى والأسفل ثم اضغط المسافة.',
+    movedTo: '«{item}»: {position} من {total}.',
   },
 };

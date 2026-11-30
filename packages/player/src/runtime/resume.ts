@@ -30,8 +30,15 @@ interface Saved {
      * each; left out for a question whose answer was submitted with the same choices.
      */
     ch?: Record<string, string>;
-    /** Phase 5: submitted answers, their choices as places, and whether right. */
-    an?: Record<string, [string, 0 | 1]>;
+    /**
+     * Phase 5: submitted answers, their choices as places, and whether right; then, for drag
+     * and drop and matching, the pairs as places, or for text entry and numeric, what was typed.
+     */
+    an?: Record<string, [string, 0 | 1] | [string, 0 | 1, string]>;
+    /** Phase 5: items placed so far, each pair as two base-36 places (item, then target). */
+    pl?: Record<string, string>;
+    /** Phase 5: words or a number typed so far, cut to 250 characters. */
+    ty?: Record<string, string>;
     /** Before stage V: the one result. Read for older data, no longer written. */
     sc?: number | null;
     ps?: 0 | 1 | null;
@@ -124,7 +131,14 @@ export function encodeResume(authored: Course, state: PlayerState): string {
       an: Object.fromEntries(
         Object.entries(state.quiz.answers).flatMap(([slideId, answer]) => {
           const places = placesOf(course, slideId, answer.choiceIds);
-          return places === null ? [] : [[slideId, [places, answer.correct ? 1 : 0]]];
+          if (places === null) return [];
+          const correct = answer.correct ? 1 : 0;
+          const extra = answer.placed
+            ? pairsOf(course, slideId, answer.placed)
+            : answer.text !== undefined
+              ? answer.text.slice(0, TYPED_LIMIT)
+              : null;
+          return [[slideId, extra === null ? [places, correct] : [places, correct, extra]]];
         }),
       ),
       rs: Object.fromEntries(
@@ -143,6 +157,21 @@ export function encodeResume(authored: Course, state: PlayerState): string {
       ),
     },
   };
+  // Phase 5: what is placed or typed on questions not yet submitted.
+  const pl = Object.fromEntries(
+    Object.entries(state.quiz.placed).flatMap(([slideId, placed]) => {
+      if (state.quiz.answers[slideId] || !Object.keys(placed).length) return [];
+      const code = pairsOf(course, slideId, placed);
+      return code ? [[slideId, code]] : [];
+    }),
+  );
+  if (Object.keys(pl).length) saved.q.pl = pl;
+  const ty = Object.fromEntries(
+    Object.entries(state.quiz.typed).flatMap(([slideId, text]) =>
+      state.quiz.answers[slideId] || !text ? [] : [[slideId, text.slice(0, TYPED_LIMIT)]],
+    ),
+  );
+  if (Object.keys(ty).length) saved.q.ty = ty;
   const draws = encodeDraws(authored, state.quiz.draws);
   if (Object.keys(draws).length) saved.q.d = draws;
   if (Object.keys(state.quiz.tries).length) saved.q.t = { ...state.quiz.tries };
@@ -215,6 +244,24 @@ export function decodeResume(authored: Course, text: string | null): PlayerState
     review: null,
     slideMemory: {},
   };
+}
+
+/** Phase 5: typed words kept for resume, as many as the LMS keeps of them. */
+const TYPED_LIMIT = 250;
+
+/** Phase 5: item-target pairs as places, two base-36 digits each pair; '' when one is gone. */
+function pairsOf(course: Course, slideId: string, placed: Record<string, string>): string {
+  const question = course.slides.find((slide) => slide.id === slideId)?.question;
+  const items = question?.choices ?? [];
+  const targets = question?.targets ?? [];
+  let code = '';
+  for (const [itemId, targetId] of Object.entries(placed)) {
+    const item = items.findIndex((choice) => choice.id === itemId);
+    const target = targets.findIndex((candidate) => candidate.id === targetId);
+    if (item < 0 || target < 0 || item >= 36 || target >= 36) return '';
+    code += item.toString(36) + target.toString(36);
+  }
+  return code;
 }
 
 /** Choices as their places in the question's list, one base-36 digit each (Phase 5). */
@@ -343,13 +390,55 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
       answers[slideId] = { choiceIds: ids, correct: entry[1] === 1 };
     }
   }
+  // Phase 5: pairs saved as places.
+  const fromPairs = (slideId: string, code: unknown): Record<string, string> | null => {
+    if (typeof code !== 'string' || !/^([0-9a-z]{2})*$/.test(code)) return null;
+    const question = course.slides.find((slide) => slide.id === slideId)?.question;
+    const placed: Record<string, string> = {};
+    for (const pair of code.match(/../g) ?? []) {
+      const item = question?.choices[Number.parseInt(pair[0] as string, 36)]?.id;
+      const target = question?.targets?.[Number.parseInt(pair[1] as string, 36)]?.id;
+      if (!item || !target) return null;
+      placed[item] = target;
+    }
+    return placed;
+  };
+  const kindOf = (slideId: string) =>
+    course.slides.find((slide) => slide.id === slideId)?.question?.type;
+  const order: Record<string, string[]> = {};
   for (const [slideId, entry] of Object.entries(saved.an ?? {})) {
     const ids = Array.isArray(entry) ? fromPlaces(slideId, entry[0]) : null;
     if (ids && isQuestion(slideId) && Array.isArray(entry)) {
-      answers[slideId] = { choiceIds: ids, correct: entry[1] === 1 };
+      const kind = kindOf(slideId);
+      const answer: QuizAnswer = { choiceIds: ids, correct: entry[1] === 1 };
+      if (kind === 'dragDrop' || kind === 'matching') {
+        answer.placed = fromPairs(slideId, entry[2]) ?? {};
+      } else if (kind === 'textEntry' || kind === 'numeric') {
+        answer.text = typeof entry[2] === 'string' ? entry[2] : '';
+      }
+      answers[slideId] = answer;
+      // A sequence's answer is its order, shown as submitted.
+      if (kind === 'sequence') order[slideId] = ids;
       // The choices submitted are the ones picked, unless saved otherwise.
-      if (ids.length && !selected[slideId]) selected[slideId] = ids;
+      else if (ids.length && !selected[slideId]) selected[slideId] = ids;
     }
+  }
+  const placed: Record<string, Record<string, string>> = {};
+  for (const [slideId, code] of Object.entries(saved.pl ?? {})) {
+    const pairs = fromPairs(slideId, code);
+    if (pairs && !answers[slideId]) placed[slideId] = pairs;
+  }
+  for (const [slideId, answer] of Object.entries(answers)) {
+    if (answer.placed) placed[slideId] = answer.placed;
+  }
+  const typed: Record<string, string> = {};
+  for (const [slideId, text] of Object.entries(saved.ty ?? {})) {
+    if (typeof text === 'string' && isQuestion(slideId) && !answers[slideId]) {
+      typed[slideId] = text.slice(0, TYPED_LIMIT);
+    }
+  }
+  for (const [slideId, answer] of Object.entries(answers)) {
+    if (answer.text !== undefined) typed[slideId] = answer.text;
   }
   const results: Record<string, QuizResult> = {};
   for (const [slideId, entry] of Object.entries(saved.rs ?? {})) {
@@ -367,8 +456,8 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     results[reported] = { score: saved.sc, passed: saved.ps === 1 };
   }
   // An order is kept only if it still fits the question: republishing may change the choices.
-  const order: Record<string, string[]> = {};
   for (const [slideId, code] of Object.entries(saved.o ?? {})) {
+    if (order[slideId]) continue;
     const choices = course.slides.find((slide) => slide.id === slideId)?.question?.choices;
     if (!choices || typeof code !== 'string' || code.length !== choices.length) continue;
     const ids = [...code].map((digit) => choices[Number.parseInt(digit, 36)]?.id);
@@ -382,6 +471,8 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     order,
     results,
     draws: {},
+    placed,
+    typed,
     // Phase 5: timed quizzes' clocks, for timed result slides the course still has.
     clocks: Object.fromEntries(
       Object.entries(saved.k ?? {}).flatMap(([slideId, entry]) => {

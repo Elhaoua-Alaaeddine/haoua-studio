@@ -124,7 +124,11 @@ export function findInCourse(
           plain(object.altText[language], { field: 'altText', ...at });
         }
       }
-      for (const choice of slide.question?.choices ?? []) {
+      // Phase 5: places and matches as choices.
+      for (const choice of [
+        ...(slide.question?.choices ?? []),
+        ...(slide.question?.targets ?? []),
+      ]) {
         plain(choice.text[language], {
           field: 'choice',
           language,

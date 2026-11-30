@@ -6,6 +6,7 @@ import {
   contrastRatio,
   courseLanguages,
   flowSlides,
+  hasRightAnswer,
   LANGUAGES,
   type Language,
   type Layer,
@@ -304,7 +305,8 @@ function questionIssues(course: Course, slide: Slide): Issue[] {
   }
   // Multiple response needs at least one right choice (stage V); graded slides are checked
   // with their conditions.
-  if (question.type !== 'graded' && rightChoiceIds(question).length === 0) {
+  // Phase 5: each new kind has its own right answer (places, matches, order, words, a number).
+  if (question.type !== 'graded' && !hasRightAnswer(question)) {
     issues.push({ severity: 'error', code: 'noRightAnswer', ...at });
   }
   // A graded slide (stage V) needs conditions, on objects and variables that still exist.
@@ -325,7 +327,8 @@ function questionIssues(course: Course, slide: Slide): Issue[] {
     );
     if (broken) issues.push({ severity: 'error', code: 'brokenGradedAnswer', ...at });
   }
-  for (const choice of question.choices) {
+  // Items, and (Phase 5) the places or matches they go to.
+  for (const choice of [...question.choices, ...(question.targets ?? [])]) {
     if (LANGUAGES.every((l) => !choice.text[l].trim())) {
       issues.push({ severity: 'error', code: 'emptyChoice', ...at, choiceId: choice.id });
     }

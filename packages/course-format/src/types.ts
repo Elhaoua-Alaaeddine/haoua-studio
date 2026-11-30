@@ -576,8 +576,25 @@ export interface Choice {
 /**
  * Stage V adds multiple response (checkboxes: every right choice and no other) and graded, a
  * slide of any design whose right answer is a set of conditions on its objects and variables.
+ * Phase 5 (ADR 0041) adds drag and drop (items onto places), matching (items to targets),
+ * sequence (items in order), text entry and numeric.
  */
-export type QuestionType = 'multipleChoice' | 'trueFalse' | 'multipleResponse' | 'graded';
+export type QuestionType =
+  | 'multipleChoice'
+  | 'trueFalse'
+  | 'multipleResponse'
+  | 'graded'
+  | 'dragDrop'
+  | 'matching'
+  | 'sequence'
+  | 'textEntry'
+  | 'numeric';
+
+/** Phase 5: a numeric question's right answers, from and to; one number has both the same. */
+export interface NumericAnswer {
+  from: number;
+  to: number;
+}
 
 export interface Question {
   /** ASCII ID sent to the LMS as the interaction ID. */
@@ -591,6 +608,24 @@ export interface Question {
   correctChoiceIds?: string[];
   /** Stage V, a graded slide: right when these conditions hold. It has no choices. */
   correctWhen?: GradedAnswer;
+  /**
+   * Phase 5, drag and drop and matching: where the items (the choices) go, the places or the
+   * other list, each with its own reporting ID.
+   */
+  targets?: Choice[];
+  /** Phase 5, drag and drop and matching: each item's right target, by their IDs. */
+  pairs?: Record<string, string>;
+  /** Phase 5, matching: dragged (the default) or chosen from a drop-down beside each item. */
+  matchBy?: 'drag' | 'dropdown';
+  /**
+   * Phase 5, text entry: the right answers in each language; what is typed is checked against
+   * both languages' answers. Sequence questions' right order is the choices' own.
+   */
+  answers?: Record<Language, string[]>;
+  /** Phase 5, text entry: compare exactly, but for case and spaces at the ends. */
+  exact?: boolean;
+  /** Phase 5, numeric: the right number, or range. */
+  numeric?: NumericAnswer;
   shuffle: boolean;
   points: number;
   /**

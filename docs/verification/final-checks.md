@@ -38,7 +38,7 @@ Ask for each of these today. Most take days or weeks to come back.
    - the expiry message هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك.;
    - the scrolling policy template's instruction text ("الصق نص السياسة هنا…");
    - stage V's review lines أجبت عن هذا السؤال إجابة صحيحة. (You answered this question correctly.), إجابتك عن هذا السؤال غير صحيحة. (Your answer to this question was incorrect.) and لم تُجب عن هذا السؤال. (You didn't answer this question.), the button مراجعة الاختبار (Review quiz), and the writers' guide's sentences about several right answers and Review Quiz;
-   - Phase 4's الخروج من الدورة (Exit course) and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت. The LRS copies' category (24 Nov), which a client sees in their LRS: its name, نسخة من سجل نظام إدارة التعلّم (Copy of the LMS record), and its description, نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم. Phase 5's: (يُفتح في نافذة جديدة) ((opens in a new window)), read out after each link; لم تَعُد لديك محاولات. (You have no attempts left.), in place of Try again after the last attempt; the timed quiz's words: الوقت المتبقي (Time left), بقيت ٥ دقائق. and بقيت دقيقة واحدة. (heard at 5 and 1 minute), انتهى الوقت. الأسئلة التي لم تُجب عنها تُحسب خاطئة. (Time ran out…), and the more-time dialog: أوشك الوقت على الانتهاء, هل تحتاج إلى وقت إضافي؟ يمكنك الحصول على ما يصل إلى {minutes} دقيقة في المجموع., نعم، أريد وقتاً إضافياً, لا، شكراً; and the accessibility statement (ADR 0042): إمكانية الوصول (Accessibility) and its lines in the player's labels (`statementAim` to `statementContact`), إغلاق (Close).
+   - Phase 4's الخروج من الدورة (Exit course) and the message after a reload, انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت. The LRS copies' category (24 Nov), which a client sees in their LRS: its name, نسخة من سجل نظام إدارة التعلّم (Copy of the LMS record), and its description, نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم. Phase 5's: (يُفتح في نافذة جديدة) ((opens in a new window)), read out after each link; لم تَعُد لديك محاولات. (You have no attempts left.), in place of Try again after the last attempt; the timed quiz's words: الوقت المتبقي (Time left), بقيت ٥ دقائق. and بقيت دقيقة واحدة. (heard at 5 and 1 minute), انتهى الوقت. الأسئلة التي لم تُجب عنها تُحسب خاطئة. (Time ran out…), and the more-time dialog: أوشك الوقت على الانتهاء, هل تحتاج إلى وقت إضافي؟ يمكنك الحصول على ما يصل إلى {minutes} دقيقة في المجموع., نعم، أريد وقتاً إضافياً, لا، شكراً; and the accessibility statement (ADR 0042): إمكانية الوصول (Accessibility) and its lines in the player's labels (`statementAim` to `statementContact`), إغلاق (Close); the new kinds of question: اختر… (Choose…), اكتب رقماً (Type a number), إجابتك (Your answer), لم يوضع بعد (Not placed yet), and what screen readers hear while dragging from the keyboard (`pickedUp`, `placedIn`, `putBack`, `pickedUpInOrder` and `movedTo` in the player's labels).
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
@@ -243,7 +243,29 @@ Watch without helping, and write down the times and where each person got stuck.
 - `docs/verification/phase-3-usability.md` (a captioned video, recordings at even loudness with Cancel, emphasis, a course everyone can use, a format Haoua can't read);
 - `docs/verification/phase-4-usability.md` (publishing as cmi5, explaining to a client what is reported, a client profile for cmi5 and Detailed, scenario slides, detailed tracking to a client's LRS).
 
-That's 25 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
+- **Phase 5's five tasks,** below (everyday editing, question banks, attempts and time limits, and the new kinds of question).
+
+That's 30 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
+
+#### Phase 5's tasks
+
+Have ready: Haoua Studio with Phase 5 on the colleague's machine; a course from a script with a content slide of three warning signs, a quiz of eight questions and a result slide, and a client profile with a `{PolicyURL}` detail. Give one card at a time; stop a task after 15 minutes. Don't explain the features first.
+
+1. **Tidy a slide.** "On the warning-signs slide, make the three signs appear together as one, line them up with even gaps, give the other two the first one's look, and add a small table of who to call for each sign."
+   - Watch: grouping (Ctrl+G or right-click), Align in Properties, the format painter, Insert › Table and writing in its cells; then F8 to see Arabic.
+   - Done when: the group plays as one, the signs are evenly spaced in both languages, and the table has text in both languages.
+2. **Links and a renamed team.** "The words 'our policy' should open the client's policy page, in each language. And the client now calls the helpdesk the service desk: change it everywhere."
+   - Watch: Ctrl+K or the link button, choosing `{PolicyURL}`; the Find tab, both languages, Replace all, and whether they think of the translation table and the script.
+   - Done when: the preview opens the policy in a new window, and no "helpdesk" is left on any slide in either language.
+3. **A different quiz each try.** "Learners should get five of the eight questions, picked at random, and a new five if they try again."
+   - Watch: the Question banks tab, moving questions in, More kinds of slide › Questions from a bank, the Draw tab, the result slide still scoring.
+   - Done when: the preview asks five questions, and Try again asks a different set.
+4. **Two attempts, ten minutes.** "Learners get two attempts at the quiz and ten minutes for it. One learner needs more time: make sure they can have it. Then tell me how you'd make a timed test where more time isn't allowed."
+   - Watch: the Result tab's Attempts allowed and time limit; whether they leave "Let learners ask for more time" on; what they write as the reason; whether they find the Accessibility item in the preview's menu.
+   - Done when: the preview shows the time in the bar, offers more time near the end, and says no attempts are left after the second fail.
+5. **New kinds of question.** "Make a question where learners sort four emails into 'Report' and 'Delete', and one where they type the word for this kind of attack, in English or Arabic. Try both in the preview using only the keyboard."
+   - Watch: More kinds of slide, the Question tab's places and items, the right answers in both languages; in the preview, Space to pick up, the arrows, Space to put down, and typing Arabic in an English course.
+   - Done when: both questions report the right answer in the preview's LMS log, answered without the mouse.
 
 Look for: the top issues each script brings up, sent to Claude Code to fix.
 

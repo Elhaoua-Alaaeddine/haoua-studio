@@ -168,6 +168,14 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **Multiple response**: learners tick boxes. The answer is right only with every right box ticked and no other.
   - **Graded slides**: any slide, such as one with checkboxes or buttons, becomes a question with **Properties › Grade this slide as a question**. Its right answer is a set of conditions, and Next grades it.
 
+  - **Drag and drop** (Phase 5): learners drag items onto places, such as emails onto "Report" and "Delete". Several items can share a place; an item that goes nowhere is a distractor.
+  - **Matching:** learners match each item with one of a second list, by dragging, or with a drop-down beside each item (the author's choice per question).
+  - **Sequence:** learners put items in order. You write them in the right order; learners get them shuffled.
+  - **Text entry:** learners type the answer. It is checked against every right answer in both languages, ignoring case, spaces, Arabic diacritics and tatweel, the alef forms, taa marbuta and haa, yaa and alef maksura, and Arabic-Indic digits, unless the question asks for the exact answer.
+  - **Numeric:** learners type a number, in Western or Arabic digits; the right answer is a number or a range (10 ± 0.5 is 9.5 to 10.5). Anything that isn't a number gets "Type a number", never a mark.
+
+  All of these are all or nothing, answerable from the keyboard alone (Space or Enter picks an item up, Tab or the arrows move it, Space or Enter puts it down, Escape puts it back), and mirrored in Arabic. They come from **More kinds of slide**, or from a Word script (`[TYPE]`).
+
   The **Question** tab sets the right answer, the feedback layers, points and the reporting IDs the LMS sees.
 - **Result slides** score the questions since the result slide before them, or the ones you tick in the **Result** tab. A course can have several. Only one sends the score to the LMS: the last, unless Course settings › Quiz chooses another. Learners who fail can **Try again**, if the course allows it.
 - **Attempts allowed.** The **Result** tab can limit the attempts at a quiz, from 1 to 10 (as many as learners like by default).
@@ -283,7 +291,7 @@ Detailed also sends:
 - how much of each video they watched, and where they paused or skipped;
 - whether a timed quiz ran out of time before they finished it.
 
-Never sent, at either level: names or email addresses beyond the identity the LMS gives, text the learner types, and device or location details beyond what cmi5 itself requires.
+Never sent, at either level: names or email addresses beyond the identity the LMS gives, text the learner types, and device or location details beyond what cmi5 itself requires. The one exception is the answer to a text entry question: it goes to the LMS (SCORM or cmi5), cut to 250 characters (255 in SCORM 1.2), as every LMS records a typed answer, and never to an LRS beyond the LMS, which hears only whether it was right.
 
 **Who the learner is.** Haoua never adds a name or an email address of its own. The identity comes from the LMS:
 - **In cmi5,** the LMS tells the course who the learner is, and cmi5 requires the course to use that as it is. ADL's cmi5 plugin for Moodle gives the learner's **Moodle username**, as an account on the address set as the plugin's "custom account homepage". It gives no name, and no email address even with its "Identify by email" setting on. Where Moodle usernames are email addresses, the username is an email address. Another LMS may identify learners differently.

@@ -3,6 +3,7 @@ import {
   type Course,
   DEFAULT_PLAYER_LABELS,
   type Language,
+  type PlayerLabel,
   type Slide,
   type VariableType,
   type VariableValue,
@@ -43,6 +44,9 @@ export function editorRenderContext(
             resultLabels: { correct: labels.answerCorrect, incorrect: labels.answerIncorrect },
             emptyText: (index: number) =>
               t('quiz.emptyChoice', { letter: String.fromCharCode(65 + index) }),
+            // Phase 5: the new kinds' words, as learners see them.
+            label: (key: PlayerLabel, values: Record<string, string> = {}) =>
+              labels[key].replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole),
           },
         }
       : {}),

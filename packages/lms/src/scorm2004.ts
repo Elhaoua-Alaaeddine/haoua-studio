@@ -127,11 +127,11 @@ export class Scorm2004Adapter implements LmsAdapter {
     this.set(`${at}.weighting`, String(interaction.weighting));
     // Several choices go in one response, separated by [,] (SCORM 2004's bracketed comma).
     interaction.correctResponses.forEach((pattern, n) => {
-      this.set(`${at}.correct_responses.${n}.pattern`, pattern.join('[,]'));
+      this.set(`${at}.correct_responses.${n}.pattern`, scorm2004Pattern(interaction, pattern));
     });
     // No response at all (a graded slide where nothing held) is left unset, not set empty.
     if (interaction.learnerResponse.length) {
-      this.set(`${at}.learner_response`, interaction.learnerResponse.join('[,]'));
+      this.set(`${at}.learner_response`, scorm2004Response(interaction));
     }
     this.set(`${at}.result`, interaction.result);
     this.set(`${at}.latency`, isoDuration(interaction.latencyMs));
@@ -186,4 +186,44 @@ export class Scorm2004Adapter implements LmsAdapter {
 function round(value: number, digits = 2): number {
   const factor = 10 ** digits;
   return Math.round(value * factor) / factor;
+}
+
+/** SCORM 2004 keeps 250 characters of a typed answer and of a pattern (Phase 5 cuts them). */
+const TEXT_LIMIT = 250;
+
+/** A tagged string cut so the whole, tag included, fits. */
+function tagged(tag: string, text: string): string {
+  return tag + text.slice(0, Math.max(0, TEXT_LIMIT - tag.length));
+}
+
+/** The learner's response in SCORM 2004's format for the interaction's type. */
+export function scorm2004Response(interaction: Interaction): string {
+  const given = interaction.learnerResponse;
+  switch (interaction.type) {
+    case 'matching':
+      return given.map((pair) => pair.replace('.', '[.]')).join('[,]');
+    case 'fill-in':
+      return tagged(`{lang=${interaction.language}}`, given[0] ?? '');
+    case 'numeric':
+      return given[0] ?? '';
+    default:
+      return given.join('[,]');
+  }
+}
+
+/** A right answer as a SCORM 2004 pattern for the interaction's type. */
+export function scorm2004Pattern(interaction: Interaction, pattern: readonly string[]): string {
+  switch (interaction.type) {
+    case 'matching':
+      return pattern.map((pair) => pair.replace('.', '[.]')).join('[,]');
+    case 'fill-in':
+      return tagged(
+        `{case_matters=false}{lang=${interaction.patternLanguage ?? interaction.language}}`,
+        pattern[0] ?? '',
+      );
+    case 'numeric':
+      return `${pattern[0] ?? ''}[:]${pattern[1] ?? pattern[0] ?? ''}`;
+    default:
+      return pattern.join('[,]');
+  }
 }

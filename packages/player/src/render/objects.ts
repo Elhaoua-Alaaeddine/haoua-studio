@@ -4,6 +4,7 @@ import {
   type ChoiceListObject,
   type CourseObject,
   type ImageObject,
+  type PlayerLabel,
   type Question,
   resolveGeometry,
   resolveMedia,
@@ -14,6 +15,7 @@ import {
   type VideoObject,
 } from '@haoua/course-format';
 import { icon } from '../chrome/icons';
+import { renderKind } from './kinds';
 import { renderRichText, type TextContext } from './rich-text';
 import { renderTable } from './table';
 import { renderIcon, renderIllustration } from './vector';
@@ -44,6 +46,14 @@ export interface RenderContext extends TextContext {
      * instead of falling back to English, so the gap is visible.
      */
     emptyText?: (index: number) => string;
+    /** Phase 5, the new kinds: what the learner has placed or typed, and how to change it. */
+    placed?: Readonly<Record<string, string>>;
+    typed?: string;
+    place?(itemId: string, targetId: string | null): void;
+    arrange?(order: string[]): void;
+    type?(text: string): void;
+    announce?(text: string): void;
+    label?(key: PlayerLabel, values?: Record<string, string>): string;
   };
 }
 
@@ -198,6 +208,26 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
   items.style.fontFamily = fontStack(context.font);
   items.style.fontSize = `${object.style.text.size}px`;
   items.style.color = object.style.text.color;
+  // Phase 5: the new kinds draw their own answer area.
+  const drawn = renderKind(items, {
+    question: choices.question,
+    language: context.language,
+    dir: context.textDirection,
+    locked: choices.locked,
+    ...(choices.order ? { order: choices.order } : {}),
+    placed: choices.placed ?? {},
+    typed: choices.typed ?? '',
+    place: choices.place ?? (() => {}),
+    arrange: choices.arrange ?? (() => {}),
+    type: choices.type ?? (() => {}),
+    announce: choices.announce ?? (() => {}),
+    label: choices.label ?? ((key) => key),
+    ...(choices.emptyText ? { emptyText: choices.emptyText } : {}),
+  });
+  if (drawn) {
+    list.append(legend, items);
+    return list;
+  }
   const authored = choices.question.choices;
   const right = rightChoiceIds(choices.question);
   const byId = new Map(authored.map((choice) => [choice.id, choice]));

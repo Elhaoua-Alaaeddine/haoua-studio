@@ -30,6 +30,8 @@ export type TrackingEvent =
       interaction: Interaction;
       prompt: LocalizedText;
       choices: NamedChoice[];
+      /** Phase 5, matching: the targets, as the choices are the items. */
+      targets?: NamedChoice[];
     }
   /** The learner reached the course's last slide (cmi5 completes a course with no result there). */
   | { kind: 'reachedEnd' }

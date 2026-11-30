@@ -64,6 +64,15 @@ export interface PlannedQuestion {
    */
   correctAll?: number[];
   trueFalse: boolean;
+  /** Phase 5: a new kind, from `[TYPE]`; its parts below. */
+  kind?: 'dragDrop' | 'matching' | 'sequence' | 'textEntry' | 'numeric';
+  /** Places or matches, from `[1]`, `[2]`… */
+  targets?: LocalizedText[];
+  /** Each item's place or match, by their places in the lists. */
+  pairs?: Array<[number, number]>;
+  matchBy?: 'drag' | 'dropdown';
+  answers?: Record<Language, string[]>;
+  numeric?: { from: number; to: number };
 }
 
 export interface PlannedScenario {

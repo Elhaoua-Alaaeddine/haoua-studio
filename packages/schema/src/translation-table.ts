@@ -171,17 +171,20 @@ export function translationRows(course: Course): TranslationRow[] {
         }
       }
     }
-    slide.question?.choices.forEach((choice, choiceIndex) => {
-      rows.push({
-        key: `choice:${slide.id}:${choice.id}`,
-        field: 'choice',
-        rich: false,
-        value: choice.text,
-        ...at,
-        choiceId: choice.id,
-        choiceIndex,
-      });
-    });
+    // Phase 5: places and matches after the items, as choices.
+    [...(slide.question?.choices ?? []), ...(slide.question?.targets ?? [])].forEach(
+      (choice, choiceIndex) => {
+        rows.push({
+          key: `choice:${slide.id}:${choice.id}`,
+          field: 'choice',
+          rich: false,
+          value: choice.text,
+          ...at,
+          choiceId: choice.id,
+          choiceIndex,
+        });
+      },
+    );
   });
   return rows;
 }

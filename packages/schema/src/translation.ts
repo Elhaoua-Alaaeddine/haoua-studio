@@ -94,7 +94,7 @@ export function translationGaps(course: Course): TranslationGap[] {
     for (const layer of [slide.base, ...slide.layers]) {
       for (const object of layer.objects) gaps.push(...objectGaps(object, slide.id));
     }
-    for (const choice of slide.question?.choices ?? []) {
+    for (const choice of [...(slide.question?.choices ?? []), ...(slide.question?.targets ?? [])]) {
       for (const missing of lacking(filled(choice.text))) {
         gaps.push({ field: 'choice', missing, slideId: slide.id, choiceId: choice.id });
       }

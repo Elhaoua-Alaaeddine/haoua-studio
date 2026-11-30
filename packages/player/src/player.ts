@@ -6,6 +6,7 @@ import {
   type CourseObject,
   LANGUAGES,
   type Language,
+  type PlayerLabel,
   resolveSlideTiming,
   type Slide,
   segmentAt,
@@ -23,6 +24,7 @@ import { chromeNumber, label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { playEmphasis } from './render/emphasis';
 import { fitStage } from './render/fit';
+import { syncKind } from './render/kinds';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
 import { fontStack } from './render/objects';
@@ -64,7 +66,16 @@ import {
   playerButtonReady,
 } from './runtime/interpreter';
 import { forCourseLanguages, playableLanguage } from './runtime/languages';
-import { canRetry, orderChoices, resultFor, select } from './runtime/quiz';
+import {
+  answerReady,
+  arrange,
+  canRetry,
+  orderChoices,
+  place,
+  resultFor,
+  select,
+  typeAnswer,
+} from './runtime/quiz';
 import { inReview, reviewStep } from './runtime/review';
 import { scenarioOptions } from './runtime/scenario';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
@@ -424,9 +435,8 @@ export class Player {
     if (button === 'submit' && slide?.question) {
       // Submit needs an answer, once.
       // A graded slide (stage V) is answered by what is on it: Submit works at once.
-      const picked =
-        slide.question.type === 'graded' || !!this.state.quiz.selected[slide.id]?.length;
-      return picked && !this.state.quiz.answers[slide.id];
+      // Phase 5: an item placed, words or a number typed, or a sequence's order.
+      return answerReady(this.state.quiz, slide);
     }
     return true;
   }
@@ -439,6 +449,23 @@ export class Player {
   setLanguage(language: Language): void {
     // A one-language course stays in its language (decision 59).
     this.update({ ...this.state, language: playableLanguage(this.course, language) ?? language });
+  }
+
+  /**
+   * Phase 5: the learner placed, moved or typed on the current question. The widget has drawn
+   * it already, so only the bar (Submit) needs to know.
+   */
+  private answerWith(
+    change: (quiz: PlayerState['quiz'], slide: Slide) => PlayerState['quiz'],
+  ): void {
+    const slide = this.course.slides[this.state.slideIndex];
+    if (!slide?.question) return;
+    const quiz = change(this.state.quiz, slide);
+    if (quiz === this.state.quiz) return;
+    const previous = this.state;
+    this.state = { ...this.state, quiz };
+    if (this.started) this.lms?.save(this.state, previous);
+    for (const listener of this.listeners) listener(this.state);
   }
 
   /** The learner picked an answer on the current question slide. */
@@ -684,6 +711,18 @@ export class Player {
                 : {}),
               locked: !!this.state.quiz.answers[slide.id],
               select: (choiceId: string) => this.selectChoice(choiceId),
+              // Phase 5, the new kinds.
+              placed: this.state.quiz.placed[slide.id] ?? {},
+              typed: this.state.quiz.typed[slide.id] ?? '',
+              place: (itemId: string, targetId: string | null) =>
+                this.answerWith((quiz, at) => place(quiz, at, itemId, targetId)),
+              arrange: (order: string[]) => this.answerWith((quiz, at) => arrange(quiz, at, order)),
+              type: (text: string) => this.answerWith((quiz, at) => typeAnswer(quiz, at, text)),
+              announce: (text: string) => {
+                this.announcer.textContent = text;
+              },
+              label: (key: PlayerLabel, values?: Record<string, string>) =>
+                label(this.course, this.state.language, key, values),
               resultLabels: {
                 correct: label(this.course, this.state.language, 'answerCorrect'),
                 incorrect: label(this.course, this.state.language, 'answerIncorrect'),
@@ -1529,6 +1568,21 @@ export class Player {
       chosen: reviewing || (answered && slide.question?.showResultOnChoices !== false),
       right: reviewing && this.course.settings.quiz.reviewShowsAnswers !== false,
     });
+    // Phase 5: the new kinds lock, with one mark for the whole answer.
+    const kind = this.view.element.querySelector<HTMLElement>('.haoua-kind');
+    if (kind) {
+      syncKind(
+        kind,
+        answered || reviewing,
+        reviewing || (answered && slide.question?.showResultOnChoices !== false),
+        this.state.quiz.answers[slide.id]?.correct ?? (reviewing ? false : null),
+        {
+          correct: label(this.course, this.state.language, 'answerCorrect'),
+          incorrect: label(this.course, this.state.language, 'answerIncorrect'),
+        },
+        (correct) => icon(correct ? 'check' : 'cross') as unknown as SVGElement,
+      );
+    }
     this.syncReview(reviewing);
     this.syncTriesLeft(slide);
     this.syncTimeUp(slide);

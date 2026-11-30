@@ -22,6 +22,7 @@ import {
   type MediaRef,
   type Motion,
   type MotionPath,
+  type NumericAnswer,
   type ObjectStateName,
   type Palette,
   plainText,
@@ -281,6 +282,15 @@ export interface QuestionPatch {
   showResultOnChoices?: boolean;
   points?: number;
   feedback?: { correctLayerId: string | null; incorrectLayerId: string | null };
+  /** Phase 5, drag and drop and matching: each item's right target. */
+  pairs?: Record<string, string>;
+  /** Phase 5, matching: dragged or chosen from drop-downs. */
+  matchBy?: 'drag' | 'dropdown';
+  /** Phase 5, text entry: the right answers in each language, and whether to compare exactly. */
+  answers?: Record<Language, string[]>;
+  exact?: boolean;
+  /** Phase 5, numeric: the right number or range. */
+  numeric?: NumericAnswer;
 }
 
 export interface CourseDocOptions {
@@ -2341,10 +2351,75 @@ export class CourseDoc {
     });
   }
 
+  /** Phase 5: the places of a drag and drop question, or the other list of a matching one. */
+  targetIds(slideId: string): string[] {
+    const question = this.question(slideId);
+    const order = question.get('targetOrder');
+    const targets = question.get('targets');
+    if (!(order instanceof Y.Array) || !(targets instanceof Y.Map)) return [];
+    return orderedIds(order as Y.Array<string>, targets as Y.Map<unknown>);
+  }
+
+  /** Phase 5: adds a target, its reporting ID `Q01_1`, `Q01_2`, … */
+  addTarget(slideId: string, text: Partial<LocalizedText>, reportingId?: string): string {
+    return this.transact(() => {
+      const question = this.question(slideId);
+      const id = this.createId();
+      const targets = requireEntity(question, 'targets', 'targets');
+      const taken = new Set(
+        [...targets.values()].map((target) => getString(target as YEntity, 'reportingId')),
+      );
+      const base = getString(question, 'reportingId').split('_')[0] ?? 'Q';
+      let n = targets.size + 1;
+      while (taken.has(`${base}_${n}`)) n++;
+      targets.set(
+        id,
+        new Y.Map<unknown>([
+          ['id', id],
+          ['reportingId', reportingId ?? `${base}_${n}`],
+          ['text', localizedMap(text)],
+        ]),
+      );
+      requireArray<string>(question, 'targetOrder', 'target order').push([id]);
+      return id;
+    });
+  }
+
+  /** Phase 5: removes a target, and any item's pairing with it. */
+  removeTarget(slideId: string, targetId: string): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      requireEntity(question, 'targets', 'targets').delete(targetId);
+      removeId(requireArray(question, 'targetOrder', 'target order'), targetId);
+      const pairs = (question.get('pairs') ?? {}) as Record<string, string>;
+      question.set(
+        'pairs',
+        Object.fromEntries(Object.entries(pairs).filter(([, target]) => target !== targetId)),
+      );
+    });
+  }
+
+  setTargetText(slideId: string, targetId: string, language: Language, text: string): void {
+    this.transact(() => {
+      const target = getEntity(
+        requireEntity(this.question(slideId), 'targets', 'targets'),
+        targetId,
+      );
+      if (!target) throw new Error('That place no longer exists.');
+      requireEntity(target, 'text', 'target text').set(language, text);
+    });
+  }
+
   /** Removes an answer choice; if it was the right answer, the question has none until one is picked. */
   removeChoice(slideId: string, choiceId: string): void {
     this.transact(() => {
       const question = this.question(slideId);
+      // Phase 5: an item's pairing goes with it.
+      const pairs = question.get('pairs') as Record<string, string> | undefined;
+      if (pairs?.[choiceId]) {
+        const { [choiceId]: _gone, ...rest } = pairs;
+        question.set('pairs', rest);
+      }
       if (getString(question, 'type') === 'trueFalse') {
         throw new Error('A true/false question keeps its two answers.');
       }
@@ -2476,6 +2551,12 @@ export class CourseDoc {
   /** A choice's text in one language; empty means it still needs writing or translating. */
   setChoiceText(slideId: string, choiceId: string, language: Language, text: string): void {
     this.transact(() => {
+      // Phase 5: a place or match is written to as a choice is, by the translation table and find.
+      const targets = this.question(slideId).get('targets');
+      if (targets instanceof Y.Map && targets.has(choiceId)) {
+        this.setTargetText(slideId, choiceId, language, text);
+        return;
+      }
       const choice = requireEntity(
         requireEntity(this.question(slideId), 'choices', 'choices'),
         choiceId,
@@ -2593,6 +2674,20 @@ export class CourseDoc {
     question.set('feedback', { correctLayerId: null, incorrectLayerId: null });
     if (type === 'multipleResponse') question.set('correctChoiceIds', []);
     if (type === 'graded') question.set('correctWhen', { conditions: [], match: 'all' });
+    // Phase 5: the new kinds' own parts.
+    if (type === 'dragDrop' || type === 'matching') {
+      question.set('targets', new Y.Map());
+      question.set('targetOrder', new Y.Array());
+      question.set('pairs', {});
+    }
+    if (type === 'matching') question.set('matchBy', 'drag');
+    // A sequence is shuffled at the start of each attempt (decision 34).
+    if (type === 'sequence') question.set('shuffle', true);
+    if (type === 'textEntry') {
+      question.set('answers', { en: [], ar: [] });
+      question.set('exact', false);
+    }
+    if (type === 'numeric') question.set('numeric', { from: 0, to: 0 });
     if (type === 'trueFalse') {
       for (const choice of TRUE_FALSE_CHOICES) {
         this.addChoice(slideId, choice.text, choice.reportingId);

@@ -142,6 +142,12 @@ export function addQuestionSlide(
     if (type === 'multipleChoice' || type === 'multipleResponse') {
       for (let choice = 0; choice < 4; choice++) course.addChoice(slideId, {});
     }
+    // Phase 5: three items; places or matches to put them in.
+    if (type === 'dragDrop' || type === 'matching' || type === 'sequence') {
+      for (let item = 0; item < 3; item++) course.addChoice(slideId, {});
+    }
+    if (type === 'dragDrop') for (let place = 0; place < 2; place++) course.addTarget(slideId, {});
+    if (type === 'matching') for (let match = 0; match < 3; match++) course.addTarget(slideId, {});
 
     const feedback = (name: string, en: string, ar: string) => {
       const layer = course.addLayer(slideId, name);
