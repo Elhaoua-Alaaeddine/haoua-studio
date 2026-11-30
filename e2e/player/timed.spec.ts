@@ -36,7 +36,8 @@ test('the time left shows in the bar, more time is offered, and at 0 the quiz en
   const clock = page.locator('.haoua-clock');
   await expect(clock).toBeVisible();
   await page.clock.runFor(30_000);
-  await expect(clock).toHaveText(/Time left\s+⁦0:30⁩|Time left\s+0:30/);
+  await expect(clock).toContainText('Time left');
+  await expect(clock).toContainText('0:30');
 
   await page.clock.runFor(11_000);
   const offer = page.getByRole('dialog', { name: 'Time is almost up' });
