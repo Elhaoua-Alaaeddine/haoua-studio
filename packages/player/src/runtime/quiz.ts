@@ -39,6 +39,11 @@ export interface QuizState {
    * language switch, new after a retry.
    */
   draws: Draws;
+  /**
+   * Phase 5: how many times each result slide's results were submitted, by its ID: the tries
+   * used, kept for resume and through "Try again".
+   */
+  tries: Record<string, number>;
 }
 
 export const EMPTY_QUIZ: QuizState = {
@@ -47,6 +52,7 @@ export const EMPTY_QUIZ: QuizState = {
   order: {},
   results: {},
   draws: {},
+  tries: {},
 };
 
 /**
@@ -156,7 +162,31 @@ export function submitResults(
 ): { quiz: QuizState; result: QuizResult } {
   const score = scorePercent(course, quiz, resultId);
   const result = { score, passed: score >= course.settings.quiz.passMarkPercent };
-  return { quiz: { ...quiz, results: { ...quiz.results, [resultId ?? '']: result } }, result };
+  const key = resultId ?? '';
+  return {
+    quiz: {
+      ...quiz,
+      results: { ...quiz.results, [key]: result },
+      tries: { ...quiz.tries, [key]: (quiz.tries[key] ?? 0) + 1 },
+    },
+    result,
+  };
+}
+
+/**
+ * Phase 5: the tries a result slide has left, or null when it has no limit. Only submitted
+ * results count, so a learner who leaves mid-quiz hasn't used a try.
+ */
+export function triesLeft(course: Course, quiz: QuizState, resultId: string | null): number | null {
+  const limit = course.slides.find((slide) => slide.id === resultId)?.result?.attempts;
+  if (!limit) return null;
+  return Math.max(0, limit - (quiz.tries[resultId ?? ''] ?? 0));
+}
+
+/** "Try again" works: the course allows it and, with a limit, a try is left (Phase 5). */
+export function canRetry(course: Course, quiz: QuizState, resultId: string | null): boolean {
+  const left = triesLeft(course, quiz, resultId);
+  return course.settings.quiz.allowRetry && (left === null || left > 0);
 }
 
 /** Clears the answers to a result's questions and the result itself, for a retry. */
@@ -173,6 +203,7 @@ export function clearResult(course: Course, quiz: QuizState, resultId: string | 
     order: keep(quiz.order),
     results,
     draws: Object.fromEntries(Object.entries(quiz.draws).filter(([id]) => !redraw.has(id))),
+    tries: quiz.tries,
   };
 }
 

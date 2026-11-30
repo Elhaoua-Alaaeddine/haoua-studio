@@ -697,12 +697,13 @@ describe('importing a script that uses the writing convention', () => {
         ...question(2, ['[BANK] Phishing basics, draw 2', '[BANK] أساسيات التصيّد، اسحب ٢']),
         ...question(3, ['[BANK] Phishing basics', '[BANK] أساسيات التصيّد']),
         [
-          [p('[SLIDE] Results'), p('[PASS] 80%')],
-          [p('[SLIDE] النتائج'), p('[PASS] 80%')],
+          [p('[SLIDE] Results'), p('[PASS] 80%'), p('[ATTEMPTS] 3')],
+          [p('[SLIDE] النتائج'), p('[PASS] 80%'), p('[ATTEMPTS] ٣')],
         ],
       ]),
     );
     expect(result.issues).toEqual([]);
+    expect(result.slides.at(-1)?.attempts).toBe(3);
     expect(result.slides[2]?.bank).toEqual({
       title: { en: 'Phishing basics', ar: 'أساسيات التصيّد' },
       draw: 2,
@@ -720,6 +721,7 @@ describe('importing a script that uses the writing convention', () => {
       ],
     );
     expect(course.bankSlideIds(bank?.id ?? '')).toHaveLength(3);
+    expect(json.slides.find((s) => s.result)?.result?.attempts).toBe(3);
     expect(
       course.segments(course.bankSlideIds(bank?.id ?? '')[0] ?? '').map((s) => s.kind),
     ).toEqual(['question', 'choice', 'choice']);

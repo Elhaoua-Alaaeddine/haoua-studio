@@ -111,7 +111,7 @@ export class Cmi5Adapter implements LmsAdapter {
     this.score = score.raw;
   }
 
-  setCompletion(completion: CompletionStatus, success: SuccessStatus): void {
+  setCompletion(completion: CompletionStatus, success: SuccessStatus, final = false): void {
     if (completion !== 'completed' || !this.judging || this.terminated) return;
     const elapsed = Date.now() - this.startedAt;
     this.complete(elapsed);
@@ -123,7 +123,12 @@ export class Cmi5Adapter implements LmsAdapter {
       this.judgedThisSession = true;
       this.queue.add(cmi5Statements.judged(this.base, true, score, elapsed), true);
     } else if (success === 'failed' && !this.document.passed && !this.judgedThisSession) {
-      this.heldFail = { score, at: elapsed };
+      if (final) {
+        // Phase 5: the last try failed. Nothing is left to hold the fail for.
+        this.heldFail = null;
+        this.judgedThisSession = true;
+        this.queue.add(cmi5Statements.judged(this.base, false, score, elapsed), true);
+      } else this.heldFail = { score, at: elapsed };
     }
     this.saveDocument();
   }

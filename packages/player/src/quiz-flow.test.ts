@@ -329,6 +329,7 @@ describe('resume', () => {
         order: { question0001: ['choiceC00001', 'choiceA00001', 'choiceB00001'] },
         results: {},
         draws: {},
+        tries: {},
       },
     };
   }

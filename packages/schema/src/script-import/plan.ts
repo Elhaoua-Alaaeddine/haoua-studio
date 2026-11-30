@@ -47,6 +47,8 @@ export interface PlannedSlide {
    * its first question was, `draw` questions (all when null).
    */
   bank?: { title: LocalizedText; draw: number | null };
+  /** Phase 5: a result slide's `[ATTEMPTS]`, the tries allowed, 1 to 10. */
+  attempts?: number;
 }
 
 export interface PlannedQuestion {

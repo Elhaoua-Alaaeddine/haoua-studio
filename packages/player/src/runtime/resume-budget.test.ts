@@ -137,6 +137,7 @@ function fullestState(course: Course): PlayerState {
         course.slides.filter((s) => s.result).map((s) => [s.id, { score: 100, passed: true }]),
       ),
       draws: {},
+      tries: {},
     },
   };
 }

@@ -170,6 +170,10 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 
   The **Question** tab sets the right answer, the feedback layers, points and the reporting IDs the LMS sees.
 - **Result slides** score the questions since the result slide before them, or the ones you tick in the **Result** tab. A course can have several. Only one sends the score to the LMS: the last, unless Course settings › Quiz chooses another. Learners who fail can **Try again**, if the course allows it.
+- **Attempts allowed.** The **Result** tab can limit the attempts at a quiz, from 1 to 10 (as many as learners like by default).
+  - **After the last failed attempt,** Try again gives way to "You have no attempts left." in the learner's language, and the LMS hears the fail at once.
+  - **Across visits:** attempts count within the LMS's attempt. Closing and reopening the course doesn't give them back; a new attempt in the LMS (Moodle's "Number of attempts", for example) starts the count again.
+  - **From a Word script:** `[ATTEMPTS] 2` on the results slide.
 - **Review quiz** on a result slide takes learners back through their answers. Course settings › Quiz › "Show the right answers in review" also marks the right answers they missed.
 - **Question banks.** The **Question banks** tab beside the slide list holds banks of questions kept out of the slide list.
   - **Making one:** **New bank**, then add questions to it. Edit a bank's questions on the stage like any slide. A question in the slide list moves into a bank with right-click › Move to the bank; the arrow beside a bank's question moves it back to the slide list.

@@ -73,7 +73,11 @@ export interface LmsAdapter {
   getResume(): string | null;
   setResume(data: string): void;
   setScore(score: Score): void;
-  setCompletion(completion: CompletionStatus, success: SuccessStatus): void;
+  /**
+   * `final` (Phase 5): a fail with no try left. SCORM reports a fail the same either way; cmi5
+   * holds a fail for a retry (decision 64), and sends a final one at once.
+   */
+  setCompletion(completion: CompletionStatus, success: SuccessStatus, final?: boolean): void;
   recordInteraction(interaction: Interaction): void;
   commit(): void;
   /**

@@ -122,6 +122,13 @@ What follows is the design, as proposed and now decided.
 - **Outlines** list banks and draw slides, read only; an outline leaves draw slides as they are, as it does questions.
 - **The Word script:** `[BANK] Name, draw N` on a question. The number can be in either language; Arabic-Indic digits are read.
 
+**5B2, attempt limits (30 Nov):**
+- **Tries are counted when results are submitted,** per result slide (`tries` in the quiz state, `t` in the resume data). A learner who closes the course mid-quiz hasn't used a try. "Try again" doesn't reset them.
+- **The last failed try:** the retry action does nothing; the player hides every object whose click retries the quiz and puts "You have no attempts left." in its place, one line from its start edge, in the course's font, as a status for screen readers.
+- **A final fail:** the result effect says when a fail leaves no try, and the LMS adapter hears it (`setCompletion`'s `final`). SCORM reports a fail as before. cmi5 sends a final fail at once instead of holding it for a retry, also when the course doesn't allow Try again at all: in neither case is there a retry to hold it for (decision 64 holds it only for one).
+- **Never lowered** (decision 30): a passed learner stays passed whatever the tries say.
+- **The Word script:** `[ATTEMPTS] 2` on the results slide. Outlines show it, read only.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

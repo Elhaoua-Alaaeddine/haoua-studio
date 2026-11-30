@@ -183,6 +183,18 @@ describe('cmi5 statements', () => {
     expect(retried.lrs.verbs()).toEqual(['initialized', 'completed', 'passed', 'terminated']);
   });
 
+  it('sends a fail at once when no try is left (Phase 5), and never a second one', async () => {
+    const { adapter, lrs } = await launched();
+    adapter.initialize();
+    adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+    adapter.setCompletion('completed', 'failed', true);
+    await settle();
+    expect(lrs.verbs()).toEqual(['initialized', 'completed', 'failed']);
+    adapter.setCompletion('completed', 'failed', true);
+    await adapter.terminate();
+    expect(lrs.verbs()).toEqual(['initialized', 'completed', 'failed', 'terminated']);
+  });
+
   it('sends a held fail before terminated when the learner closes the window after failing', async () => {
     // The learner fails, then closes the tab at once, without passing or Exit course; the
     // completed is still on its way (a slow LMS). Nothing can be waited for: the fail and

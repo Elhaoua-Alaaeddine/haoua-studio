@@ -44,6 +44,8 @@ interface Saved {
      * questions, two base-36 digits each.
      */
     d?: Record<string, string>;
+    /** Phase 5: the tries each result slide has used, by its ID. */
+    t?: Record<string, number>;
   };
   /** Captions on; left out while off, which saves room. */
   cc?: 1;
@@ -138,6 +140,7 @@ export function encodeResume(authored: Course, state: PlayerState): string {
   };
   const draws = encodeDraws(authored, state.quiz.draws);
   if (Object.keys(draws).length) saved.q.d = draws;
+  if (Object.keys(state.quiz.tries).length) saved.q.t = { ...state.quiz.tries };
   if (state.captions) saved.cc = 1;
   if (state.musicMuted) saved.mm = 1;
   const played = encodePlayed(state.visited, state.played);
@@ -366,5 +369,14 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     order,
     results,
     draws: {},
+    // Phase 5: tries used, for result slides the course still has.
+    tries: Object.fromEntries(
+      Object.entries(saved.t ?? {}).filter(
+        ([slideId, count]) =>
+          Number.isInteger(count) &&
+          count > 0 &&
+          course.slides.some((slide) => slide.id === slideId && slide.result),
+      ),
+    ),
   };
 }

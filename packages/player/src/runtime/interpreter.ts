@@ -16,6 +16,7 @@ import {
   type VariableValue,
 } from '@haoua/course-format';
 import {
+  canRetry,
   clearResult,
   resultFor,
   scoredQuestions,
@@ -60,7 +61,14 @@ export type Effect =
    * Results were submitted: report score and Passed/Failed when `reported`, the result slide
    * whose result goes to the LMS (stage V).
    */
-  | { type: 'resultsSubmitted'; score: number; passed: boolean; reported: boolean }
+  | {
+      type: 'resultsSubmitted';
+      score: number;
+      passed: boolean;
+      reported: boolean;
+      /** Phase 5: a fail with no try left, so nothing waits for a retry. */
+      final: boolean;
+    }
   /** An object moves along one of its motion paths (stage R). */
   | { type: 'movePath'; objectId: string; pathId: string }
   /** A video plays from its start, or stops and goes back to it (stage Y). */
@@ -361,7 +369,8 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       const shown = layerId ? showLayer(course, scored, layerId) : { state: scored, effects: [] };
       // Several result slides (stage V): only one result goes to the LMS.
       const reported = resultId === null || resultId === reportedResultId(course);
-      return { ...shown, effects: [{ type: 'resultsSubmitted', ...result, reported }] };
+      const final = !result.passed && !canRetry(course, quiz, resultId);
+      return { ...shown, effects: [{ type: 'resultsSubmitted', ...result, reported, final }] };
     }
     case 'reviewQuiz': {
       // Stage V: the result slide's questions, from the first, with the learner's answers.
@@ -376,7 +385,8 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       const resultId = resultFor(course, currentSlide(course, state));
       const questions = scoredQuestions(course, resultId);
       const first = questions[0];
-      if (!course.settings.quiz.allowRetry || !first) return { state, effects: [] };
+      // Phase 5: not once the last try is used.
+      if (!canRetry(course, state.quiz, resultId) || !first) return { state, effects: [] };
       // A graded slide's answer is its objects' states: they go back to normal too.
       const graded = new Set(
         course.slides

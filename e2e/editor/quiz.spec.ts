@@ -314,3 +314,25 @@ test('a graded slide: any slide scored by conditions, reported by the ones that 
   await graded.getByRole('button', { name: 'Stop grading this slide' }).click();
   await expect(page.getByRole('tab', { name: 'Question', exact: true })).toHaveCount(0);
 });
+
+test('attempts allowed: after the last failed attempt, no Try again (Phase 5)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(4).click();
+  await page.getByRole('tab', { name: 'Result', exact: true }).click();
+  await page.locator('[data-result-panel]').getByLabel('Attempts allowed').selectOption('1');
+
+  await slides(page).nth(3).click();
+  await page.getByRole('button', { name: 'Preview', exact: true }).click();
+  await player(page)
+    .getByRole('radio', { name: /Reply to the email/ })
+    .check();
+  await player(page).getByRole('button', { name: 'Submit' }).click();
+  await player(page).locator('.haoua-stage').getByRole('button', { name: 'Continue' }).click();
+  const stage = player(page).locator('.haoua-stage');
+  await expect(stage.locator('.haoua-no-attempts')).toBeVisible();
+  await expect(stage.locator('.haoua-no-attempts')).toHaveText('You have no attempts left.');
+  await expect(stage.getByRole('button', { name: 'Try again' })).toBeHidden();
+  await expect(log(page)).toContainText('failed');
+});

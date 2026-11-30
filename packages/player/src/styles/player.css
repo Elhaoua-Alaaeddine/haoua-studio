@@ -734,3 +734,16 @@ fieldset.haoua-object {
 .haoua-table th {
   font-weight: 700;
 }
+
+/* Phase 5: where Try again was, once a result slide's last try is used. */
+.haoua-no-attempts {
+  position: absolute;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  /* From the button's start edge, on one line, past the button's box when it's longer. */
+  justify-content: flex-start;
+  white-space: nowrap;
+  font-weight: 600;
+  color: inherit;
+}

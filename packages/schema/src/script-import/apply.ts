@@ -184,6 +184,7 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       setTitle(course, id, slide.title);
       // Review quiz stays where the script shows it (stage V).
       if (slide.review === false) removeReviewButton(course, id);
+      if (slide.attempts) course.setResultLimits(id, { attempts: slide.attempts });
       return id;
     }
     case 'content': {

@@ -53,6 +53,27 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
           {t(allowRetry ? 'quiz.retryAllowed' : 'quiz.retryNotAllowed')}
         </p>
       </FieldGroup>
+      <FieldGroup title={t('quiz.limits')}>
+        <SelectField
+          label={t('quiz.attempts')}
+          value={String(result.attempts ?? '')}
+          onChange={(value) =>
+            commit(() =>
+              course.setResultLimits(slide.id, { attempts: value ? Number(value) : null }),
+            )
+          }
+          options={[
+            ['', t('quiz.attemptsUnlimited')],
+            ...Array.from({ length: 10 }, (_, i): [string, string] => [
+              String(i + 1),
+              t(i === 0 ? 'quiz.attemptsOne' : 'quiz.attemptsMany', { count: i + 1 }),
+            ]),
+          ]}
+        />
+        <p className="text-muted-foreground text-xs">
+          {t(allowRetry ? 'quiz.attemptsHelp' : 'quiz.attemptsNoRetry')}
+        </p>
+      </FieldGroup>
       <FieldGroup title={t('quiz.scoredQuestions')}>
         {questions.length === 0 && (
           <p className="text-muted-foreground text-xs">{t('quiz.noQuestionsYet')}</p>

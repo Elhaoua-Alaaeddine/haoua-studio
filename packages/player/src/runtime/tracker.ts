@@ -179,7 +179,7 @@ export class Tracker {
       const passed = effect.passed || this.best.passed;
       this.best = { completed: true, passed, score };
       this.lms.setScore({ raw: score, min: 0, max: 100, scaled: score / 100 });
-      this.lms.setCompletion('completed', passed ? 'passed' : 'failed');
+      this.lms.setCompletion('completed', passed ? 'passed' : 'failed', !passed && effect.final);
       this.lms.commit();
       this.result(passed, score, state);
     }

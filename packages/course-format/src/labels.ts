@@ -30,6 +30,7 @@ export const PLAYER_LABEL_KEYS = [
   'reviewUnanswered',
   'exitCourse',
   'opensInNewWindow',
+  'noAttemptsLeft',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -68,6 +69,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     reviewUnanswered: 'You didn’t answer this question.',
     exitCourse: 'Exit course',
     opensInNewWindow: '(opens in a new window)',
+    noAttemptsLeft: 'You have no attempts left.',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -98,5 +100,6 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     reviewUnanswered: 'لم تُجب عن هذا السؤال.',
     exitCourse: 'الخروج من الدورة',
     opensInNewWindow: '(يُفتح في نافذة جديدة)',
+    noAttemptsLeft: 'لم تَعُد لديك محاولات.',
   },
 };

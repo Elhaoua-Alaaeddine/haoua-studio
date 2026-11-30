@@ -55,7 +55,7 @@ describe('dispatch', () => {
     const c = course({ base1: [trigger({ type: 'timelineStart' }, [{ type: 'submitResults' }])] });
     // No questions in this course, so the score is 0 and below the pass mark.
     expect(dispatch(c, initialState(c), { type: 'slideStart' }).effects).toEqual([
-      { type: 'resultsSubmitted', score: 0, passed: false, reported: true },
+      { type: 'resultsSubmitted', score: 0, passed: false, reported: true, final: false },
     ]);
   });
 

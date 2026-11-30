@@ -15,6 +15,7 @@ export const REVIEW_QUIZ = /review\s+(?:the\s+)?quiz|مراجعة\s+(?:الاخ�
  * - `[Q]`, `[A]`, `[B]`… and `[CORRECT] B` a question;
  * - `[SCENARIO]`, `[OPTION A]` and `[OUTCOME A]` a scenario;
  * - `[PASS] 80%` the pass mark;
+ * - `[ATTEMPTS] 2` on the results slide, the tries allowed (Phase 5);
  * - `[BANK] Name, draw 5` a question's bank (Phase 5): the bank's questions are drawn where
  *   its first question was, 5 of them (all without a number).
  * Slides pair by order in each column; within a slide, both languages must use the same
@@ -32,11 +33,12 @@ export const MARKER_NAMES = [
   'OPTION',
   'OUTCOME',
   'PASS',
+  'ATTEMPTS',
   'BANK',
 ] as const;
 
 const MARKER =
-  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|BANK|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
+  /^\s*\[\s*(SLIDE|SCREEN|VO|Q|CORRECT|SCENARIO|PASS|ATTEMPTS|BANK|OPTION\s+[A-F]|OUTCOME\s+[A-F]|[A-F])\s*\]\s*/i;
 
 type Marker = string;
 
@@ -184,6 +186,7 @@ export function planMarked(
     let situation: LocalizedText | null = null;
     let correct: { en: string; ar: string } | null = null;
     let bank: PlannedSlide['bank'] | null = null;
+    let attempts: number | null = null;
     for (const section of sections) {
       const words = { en: text(section.en), ar: text(section.ar) };
       if (section.marker === 'VO') segments.push(segment('text', section));
@@ -205,6 +208,9 @@ export function planMarked(
         segments.push(segment('option', section));
       } else if (section.marker.startsWith('OUTCOME')) {
         segments.push(segment('outcome', section));
+      } else if (section.marker === 'ATTEMPTS') {
+        const value = Number(western(words.en || words.ar).match(/\d{1,2}/)?.[0]);
+        if (value >= 1 && value <= 10) attempts = value;
       } else if (section.marker === 'BANK') {
         bank = bankMarker(words);
       } else if (section.marker === 'PASS') {
@@ -258,7 +264,7 @@ export function planMarked(
       const review = sections.some(
         (section) => REVIEW_QUIZ.test(text(section.en)) || REVIEW_QUIZ.test(text(section.ar)),
       );
-      slides.push({ ...base, kind: 'result', review });
+      slides.push({ ...base, kind: 'result', review, ...(attempts ? { attempts } : {}) });
     } else {
       slides.push({ ...base, kind: 'content' });
     }

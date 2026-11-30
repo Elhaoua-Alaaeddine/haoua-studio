@@ -53,7 +53,7 @@ import {
   playerButtonReady,
 } from './runtime/interpreter';
 import { forCourseLanguages, playableLanguage } from './runtime/languages';
-import { orderChoices, resultFor, select } from './runtime/quiz';
+import { canRetry, orderChoices, resultFor, select } from './runtime/quiz';
 import { inReview, reviewStep } from './runtime/review';
 import { scenarioOptions } from './runtime/scenario';
 import { initialState, type PlayerState, variableValue } from './runtime/state';
@@ -710,6 +710,59 @@ export class Player {
   }
 
   /**
+   * Phase 5: on a result slide whose last try failed, Try again is hidden and a line in its
+   * place says no attempts are left, in the learner's language, announced to screen readers.
+   */
+  private syncTriesLeft(slide: Slide): void {
+    const view = this.view;
+    if (!view || !slide.result) return;
+    const result = this.state.quiz.results[slide.id];
+    const over =
+      slide.result.attempts !== undefined &&
+      !!result &&
+      !result.passed &&
+      !canRetry(this.course, this.state.quiz, slide.id);
+    const retries = [slide.base, ...slide.layers].flatMap((layer) =>
+      layer.triggers.flatMap((trigger) =>
+        trigger.event.type === 'click' &&
+        trigger.event.target.kind === 'object' &&
+        trigger.actions.some((action) => action.type === 'retryQuiz')
+          ? [trigger.event.target.objectId]
+          : [],
+      ),
+    );
+    for (const objectId of retries) {
+      const button = view.objects.get(objectId);
+      if (!button) continue;
+      let line = button.nextElementSibling as HTMLElement | null;
+      if (!line?.classList.contains('haoua-no-attempts')) line = null;
+      if (!over) {
+        line?.remove();
+        continue;
+      }
+      button.hidden = true;
+      if (!line) {
+        line = document.createElement('p');
+        line.className = 'haoua-no-attempts';
+        line.setAttribute('role', 'status');
+        for (const property of ['left', 'top', 'width', 'height', 'transform'] as const) {
+          line.style[property] = button.style[property];
+        }
+        button.after(line);
+      }
+      // In the course's font, at the button's text size and in the slide text's colour.
+      const object = [slide.base, ...slide.layers]
+        .flatMap((layer) => layer.objects)
+        .find((candidate) => candidate.id === objectId);
+      const text = object && 'style' in object ? object.style.text : undefined;
+      line.style.fontFamily = fontStack(this.course.settings.fonts[this.state.language]);
+      line.style.fontSize = `${text?.size ?? 24}px`;
+      line.dir = this.course.settings.textDirection[this.state.language];
+      line.textContent = label(this.course, this.state.language, 'noAttemptsLeft');
+    }
+  }
+
+  /**
    * Before leaving a slide that resumes (stage W): where its timelines are. One played to its
    * end comes back past it, so its end triggers don't run again.
    */
@@ -1353,6 +1406,7 @@ export class Player {
       right: reviewing && this.course.settings.quiz.reviewShowsAnswers !== false,
     });
     this.syncReview(reviewing);
+    this.syncTriesLeft(slide);
     this.syncStates();
     const feedback = setModalLayer(this.view, this.modalLayerId());
     // Focus moves into the layer, unless the learner is on the language switch, which redraws
