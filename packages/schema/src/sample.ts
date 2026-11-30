@@ -412,5 +412,11 @@ export function buildSampleCourse(doc: Y.Doc, options: SampleOptions = {}): void
       actions: [{ type: 'retryQuiz' }],
     });
     course.setResultLayers(result, { passedLayerId: passed, failedLayerId: failed });
+    // Whom the accessibility statement names (ADR 0042): a made-up team, as everything here.
+    // Last, so the sample's other IDs stay as they were.
+    course.addDetail('AccessibilityContact', {
+      en: 'the IT service desk',
+      ar: 'مكتب خدمة تقنية المعلومات',
+    });
   });
 }

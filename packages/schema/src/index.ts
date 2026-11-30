@@ -1,3 +1,4 @@
+export * from './accessibility';
 export * from './background';
 export * from './brand-check';
 export * from './check';

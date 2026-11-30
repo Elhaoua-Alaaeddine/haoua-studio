@@ -135,11 +135,31 @@ describe('a timed quiz as the learner plays it', () => {
     item[0]?.click();
     const statement = $('.haoua-statement');
     expect(statement?.querySelector('h2')?.textContent).toBe('Accessibility');
+    // Designed to meet, not conforms, until the WCAG review is done (30 Nov).
+    expect(statement?.textContent).toContain('This course is designed to meet');
     expect(statement?.textContent).toContain('WCAG) 2.2 at level AA');
+    // No AccessibilityContact in this course: the administrator.
+    expect(statement?.textContent).toContain('contact your administrator.');
     expect(statement?.textContent).toContain(
       '“Result” has a time limit of 1 minutes that can’t be extended: It is a timed test.',
     );
     $('.haoua-statement-close')?.click();
     expect($('.haoua-statement')).toBeNull();
+  });
+});
+
+describe('the statement’s contact', () => {
+  it('names the company detail Publish asked for, in the learner’s language', () => {
+    const course = timed(1);
+    course.accessibilityContact = { en: 'the IT service desk', ar: 'مكتب خدمة تقنية المعلومات' };
+    const { $, player } = mount(course);
+    $('.haoua-menu-button')?.click();
+    document.querySelector<HTMLElement>('.haoua-menu-statement button')?.click();
+    expect($('.haoua-statement')?.textContent).toContain('contact the IT service desk.');
+    $('.haoua-statement-close')?.click();
+    player.setLanguage('ar');
+    $('.haoua-menu-button')?.click();
+    document.querySelector<HTMLElement>('.haoua-menu-statement button')?.click();
+    expect($('.haoua-statement')?.textContent).toContain('فتواصل مع مكتب خدمة تقنية المعلومات.');
   });
 });

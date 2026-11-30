@@ -24,6 +24,11 @@ In the player, as an extension of decision 27 (the chrome), like cmi5's Exit cou
 - **The reason is typed in both languages** in the Result tab, next to the switch. Publish stops a course with a time limit, more time turned off and no reason in one of its languages.
 - **With the menu turned off** (Course settings › Player), learners can't reach the statement. Publish warns when such a course has a time limit that can't be extended, since its reason would go unread.
 
+## As built, and the follow-up (30 Nov)
+
+- **Not claiming more than was checked** (user, 30 Nov): until the WCAG review in `docs/verification/final-checks.md` is done, the statement says the course "is designed to meet" WCAG 2.2 AA, not that it conforms. Changing the player label `statementAim` is a step of that review.
+- **Whom to contact** is the company detail `AccessibilityContact`, in each language, which a client profile can carry. Publish asks for it when it is missing, as it does for the tracking domain, and won't publish without it. The export writes it into course.json as `accessibilityContact`; a course without one (the preview) names "your administrator".
+
 ## Consequences
 
 - Every published course gets the statement, timed or not; nothing to set up.

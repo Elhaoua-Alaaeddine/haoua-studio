@@ -2412,6 +2412,10 @@
       }
     }
   ],
+  "accessibilityContact": {
+    "en": "the IT service desk",
+    "ar": "مكتب خدمة تقنية المعلومات"
+  },
   "assets": [
     {
       "key": "0274bddba772e5e1cb35de654402ca7e6cfe92906af6eddd0241049e5e6e638a.svg",

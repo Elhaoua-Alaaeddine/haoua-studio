@@ -1,11 +1,13 @@
 import { type Course, courseLanguages } from '@haoua/course-format';
 import { resumeBudget } from '@haoua/player';
 import {
+  ACCESSIBILITY_CONTACT_DETAIL,
   checkCourse,
   courseLrs,
   courseTracking,
   DEFAULT_PUBLISH,
   fixedColourIssues,
+  hasAccessibilityContact,
   type Issue,
   lrsProblems,
   needsTrackingDomain,
@@ -61,6 +63,10 @@ export function PublishDialog() {
   // cmi5's activity IDs are on the company's domain (ADR 0039): asked for here when missing.
   const domain = open ? trackingDomain(course.details()) : null;
   const domainMissing = needsTrackingDomain(settings) && !domain;
+  // The accessibility statement names whom to contact (ADR 0042): asked for here when missing.
+  const contactId = useId();
+  const [contactText, setContactText] = useState('');
+  const contactMissing = open && !hasAccessibilityContact(course.details());
   // Stage 4E: the client profile's LRS, else the course's own.
   const client = open ? readClientCopy(course.roots.settings) : null;
   const lrs = courseLrs(settings, client?.lrs);
@@ -122,6 +128,21 @@ export function PublishDialog() {
       else
         for (const language of ['en', 'ar'] as const)
           course.setDetailValue(detail.id, language, value);
+    });
+  };
+
+  const saveContact = () => {
+    const value = contactText.trim();
+    if (!value) return;
+    editor.commit(() => {
+      const detail = course
+        .details()
+        .find((d) => d.name.toLowerCase() === ACCESSIBILITY_CONTACT_DETAIL.toLowerCase());
+      // The same in both languages to start with; Company details can word it in each.
+      if (!detail) course.addDetail(ACCESSIBILITY_CONTACT_DETAIL, { en: value, ar: value });
+      else
+        for (const language of ['en', 'ar'] as const)
+          if (!detail.value[language].trim()) course.setDetailValue(detail.id, language, value);
     });
   };
 
@@ -339,6 +360,40 @@ export function PublishDialog() {
           </section>
         )}
 
+        {contactMissing && (
+          <section
+            aria-labelledby={`${contactId}-title`}
+            className="grid gap-2 rounded-md border border-warning p-3"
+          >
+            <h3 id={`${contactId}-title`} className="font-semibold text-sm">
+              {t('publish.contactTitle')}
+            </h3>
+            <p id={`${contactId}-help`} className="text-muted-foreground text-xs">
+              {t('publish.contactHelp')}
+            </p>
+            <div className="flex items-center gap-2">
+              <label htmlFor={contactId} className="text-sm">
+                {t('publish.contactLabel')}
+              </label>
+              <input
+                id={contactId}
+                dir="auto"
+                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+                placeholder={t('publish.contactPlaceholder')}
+                aria-describedby={`${contactId}-help`}
+                value={contactText}
+                onChange={(event) => setContactText(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') saveContact();
+                }}
+              />
+              <Button size="sm" variant="outline" onClick={saveContact}>
+                {t('publish.domainSave')}
+              </Button>
+            </div>
+          </section>
+        )}
+
         {domainMissing && (
           <section
             aria-labelledby={`${domainId}-title`}
@@ -390,7 +445,7 @@ export function PublishDialog() {
             {t('common.cancel')}
           </Button>
           <Button
-            disabled={errors.length > 0 || busy || domainMissing || lrsMissing}
+            disabled={errors.length > 0 || busy || domainMissing || lrsMissing || contactMissing}
             onClick={() => void publish()}
           >
             <UploadIcon aria-hidden="true" />
@@ -400,7 +455,10 @@ export function PublishDialog() {
         {errors.length > 0 && (
           <p className="text-end text-muted-foreground text-xs">{t('publish.fixFirst')}</p>
         )}
-        {errors.length === 0 && domainMissing && (
+        {errors.length === 0 && contactMissing && (
+          <p className="text-end text-muted-foreground text-xs">{t('publish.contactNeeded')}</p>
+        )}
+        {errors.length === 0 && !contactMissing && domainMissing && (
           <p className="text-end text-muted-foreground text-xs">{t('publish.domainNeeded')}</p>
         )}
         {errors.length === 0 && !domainMissing && lrsMissing && (

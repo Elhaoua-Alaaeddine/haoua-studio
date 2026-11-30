@@ -309,7 +309,9 @@ export class Chrome {
           : t('statementTimed', { quiz, minutes }),
       );
     }
-    lines.push(t('statementContact'));
+    // Whom to contact: the company detail Publish asked for; "your administrator" until then.
+    const contact = course.accessibilityContact?.[language] || t('yourAdministrator');
+    lines.push(t('statementContact', { contact }));
     const close = button('haoua-statement-close');
     close.textContent = t('close');
     dialog.append(

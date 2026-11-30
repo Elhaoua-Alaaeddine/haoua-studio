@@ -34,6 +34,7 @@ import {
   type VariableType,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { accessibilityContact } from './accessibility';
 import { BACKGROUND_ID, backgroundLayer } from './background';
 import { bankField, readBanks, readDraw, slideEntities } from './banks';
 import { layerAudio, partSegments, slideSegments } from './clips';
@@ -90,6 +91,8 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
   const accent = resolveColour(read.player.accent ?? roleColour('primary'), palette);
   const settings = { ...read, player: { ...read.player, accent } };
   // Company details are written out (stage J2): the player never sees a placeholder.
+  const details = options.resolveDetails === false ? [] : readDetails(doc);
+  const contact = accessibilityContact(readDetails(doc));
   return resolveDetails(
     {
       formatVersion: COURSE_FORMAT_VERSION,
@@ -99,6 +102,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
       variables: ordered(roots.variableOrder, roots.variables).flatMap(readVariable),
       slides,
       ...(roots.banks.size ? { banks: readBanks(roots) } : {}),
+      ...(contact ? { accessibilityContact: contact } : {}),
       ...(background ? { background } : {}),
       assets: referencedAssets(
         background ? [...slides, backgroundAsSlide(background)] : slides,
@@ -107,7 +111,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
         settings.music,
       ),
     },
-    options.resolveDetails === false ? [] : readDetails(doc),
+    details,
   );
 }
 

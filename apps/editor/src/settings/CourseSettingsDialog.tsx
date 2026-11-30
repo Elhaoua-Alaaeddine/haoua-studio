@@ -85,6 +85,7 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   statementNotExtended: 'labels.statementNotExtended',
   statementContact: 'labels.statementContact',
   close: 'labels.close',
+  yourAdministrator: 'labels.yourAdministrator',
   chooseOption: 'labels.chooseOption',
   typeNumber: 'labels.typeNumber',
   yourAnswer: 'labels.yourAnswer',

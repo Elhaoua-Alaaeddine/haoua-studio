@@ -835,6 +835,11 @@ export interface Course {
   /** Phase 5 (ADR 0041): question banks; their slides are in `slides`, with their `bankId`. */
   banks?: QuestionBank[];
   /**
+   * Whom learners contact when something doesn't work for them, from the company detail
+   * `AccessibilityContact`: the accessibility statement names it (ADR 0042, 30 Nov).
+   */
+  accessibilityContact?: LocalizedText;
+  /**
    * Stage Q. A layer shown behind every slide (unless the slide hides it): the client's logo,
    * a brand bar, a background picture. Not on a timeline.
    */

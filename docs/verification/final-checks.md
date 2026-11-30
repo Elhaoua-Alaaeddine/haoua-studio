@@ -212,6 +212,7 @@ You need NVDA, the rollout course on the real LMS, and a tablet for touch.
 3. **Zoom** (stage X) to 200% and 400% on the real LMS, in Chrome, Edge and Firefox.
    - Look for: slide text gets larger, and nothing needed is cut off.
 4. **WCAG review:** go through `docs/verification/wcag-2.2.md` with the reviewer. Note each criterion they disagree with.
+   - The accessibility statement in the player's menu (ADR 0042) says each course "is designed to meet" WCAG 2.2 AA. Only once the review passes, ask Claude Code to change the player label `statementAim` to say the course meets it, in both languages.
 
 ### Sitting 8: two machines and OneDrive (about 20 minutes)
 

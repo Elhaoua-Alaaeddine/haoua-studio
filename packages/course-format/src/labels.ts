@@ -49,6 +49,7 @@ export const PLAYER_LABEL_KEYS = [
   'statementNotExtended',
   'statementContact',
   'close',
+  'yourAdministrator',
   'chooseOption',
   'typeNumber',
   'yourAnswer',
@@ -107,7 +108,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     moreTimeNo: 'No, thanks',
     accessibility: 'Accessibility',
     statementAim:
-      'This course aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.',
+      'This course is designed to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.',
     statementKeyboard:
       'You can use it with a keyboard: Tab moves between items, Enter or Space chooses one, and Escape closes the menu. Space pauses the course when nothing else is chosen.',
     statementCaptions: 'CC in the bar turns captions on and off.',
@@ -117,9 +118,9 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
       '“{quiz}” has a time limit of {minutes} minutes. About 20 seconds before it runs out, you can ask for more time.',
     statementNotExtended:
       '“{quiz}” has a time limit of {minutes} minutes that can’t be extended: {reason}',
-    statementContact:
-      'If something in this course doesn’t work for you, contact your administrator.',
+    statementContact: 'If something in this course doesn’t work for you, contact {contact}.',
     close: 'Close',
+    yourAdministrator: 'your administrator',
     chooseOption: 'Choose…',
     typeNumber: 'Type a number',
     yourAnswer: 'Your answer',
@@ -170,7 +171,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     moreTimeNo: 'لا، شكراً',
     accessibility: 'إمكانية الوصول',
     statementAim:
-      'تهدف هذه الدورة إلى استيفاء إرشادات إمكانية الوصول إلى محتوى الويب (WCAG) 2.2 بالمستوى AA.',
+      'صُمّمت هذه الدورة لتستوفي إرشادات إمكانية الوصول إلى محتوى الويب (WCAG) 2.2 بالمستوى AA.',
     statementKeyboard:
       'يمكنك استخدامها بلوحة المفاتيح: ينتقل Tab بين العناصر، ويختار Enter أو المسافة عنصراً، ويغلق Escape القائمة. وتوقف المسافةُ الدورةَ مؤقتاً حين لا يكون شيء آخر محدداً.',
     statementCaptions: 'يُظهر زر CC في الشريط التسميات التوضيحية ويخفيها.',
@@ -179,8 +180,9 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     statementTimed:
       'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة. وقبل انتهائه بنحو ٢٠ ثانية، يمكنك طلب وقت إضافي.',
     statementNotExtended: 'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة لا يمكن تمديده: {reason}',
-    statementContact: 'إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع المسؤول لديك.',
+    statementContact: 'إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع {contact}.',
     close: 'إغلاق',
+    yourAdministrator: 'المسؤول لديك',
     chooseOption: 'اختر…',
     typeNumber: 'اكتب رقماً',
     yourAnswer: 'إجابتك',

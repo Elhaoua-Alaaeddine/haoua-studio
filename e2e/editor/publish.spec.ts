@@ -308,3 +308,21 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   expect(course.tracking.cmi5).toBeUndefined();
   expect(request?.courseJson).not.toContain('its-secret');
 });
+
+test('Publish asks whom learners contact about accessibility when the course has no one', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await page.getByRole('button', { name: 'New project…' }).click();
+  await page.getByLabel('Project name').fill('Contact check');
+  await page.getByRole('button', { name: 'Create' }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const ask = dialog(page).getByRole('region', {
+    name: 'Whom learners contact about accessibility',
+  });
+  await expect(ask).toBeVisible();
+  await expect(dialog(page)).toContainText('Say whom learners contact about accessibility');
+  await ask.getByLabel('Contact').fill('help@training.example');
+  await ask.getByRole('button', { name: 'Save' }).click();
+  await expect(ask).toBeHidden();
+});
