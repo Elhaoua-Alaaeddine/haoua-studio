@@ -141,7 +141,8 @@ export class Tracker {
   /** Saves the state for resume when it changed; commits when the learner reaches a new slide. */
   save(state: PlayerState, previous: PlayerState): void {
     this.lastState = state;
-    const data = encodeResume(this.course, state);
+    // Within what the LMS keeps (30 Nov): unsubmitted typed words go first, never the place.
+    const data = encodeResume(this.course, state, this.lms.suspendDataLimit);
     if (data !== this.lastSaved) {
       this.lms.setResume(data);
       this.lastSaved = data;

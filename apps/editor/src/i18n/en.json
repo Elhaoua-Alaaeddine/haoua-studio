@@ -1143,6 +1143,7 @@
   "check.drawTooMany": "Draws ask the bank “{bank}” for {asked} questions, but it has {has}. Ask for fewer on slide {slide}, or add questions to the bank.",
   "check.noMoreTimeReason": "The quiz on slide {slide} can’t be given more time, but doesn’t say why in {language}. Learners read the reason in the accessibility statement: write it in the Result tab.",
   "check.statementHidden": "A timed quiz can’t be given more time, and the reason is in the accessibility statement in the player’s menu, which this course hides. Turn the menu on in Course settings › Player.",
+  "check.resumeNearLimit": "A learner who has done everything in this course would save {size} characters of resume data, close to the {limit} this standard's LMS keeps. Past it, a learner who leaves and comes back loses words typed but not yet submitted first. Fewer slides, questions or typed answers make room.",
   "check.emptyBank": "The question bank “{bank}” has no questions yet.",
   "check.linkInClickable": "“{name}” on slide {slide} has a link, but learners click this object itself, so the link shows as plain text. Move the link to a text box of its own.",
   "check.lowContrast": "“{name}” on slide {slide} has text at {ratio} contrast with what is behind it; text needs at least 4.5:1 to be easy to read. Change its colour or its background.",

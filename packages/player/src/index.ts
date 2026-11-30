@@ -7,5 +7,6 @@ export {
   previewLaunch,
 } from './preview';
 export { formatVariable, numberLocale } from './render/format';
+export { resumeBudget } from './runtime/budget';
 export { decodeResume, encodeResume } from './runtime/resume';
 export { canPlay } from './version';

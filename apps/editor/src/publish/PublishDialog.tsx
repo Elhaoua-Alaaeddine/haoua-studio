@@ -1,4 +1,5 @@
-import { courseLanguages } from '@haoua/course-format';
+import { type Course, courseLanguages } from '@haoua/course-format';
+import { resumeBudget } from '@haoua/player';
 import {
   checkCourse,
   courseLrs,
@@ -10,6 +11,7 @@ import {
   needsTrackingDomain,
   normaliseDomain,
   PUBLISH_STANDARDS,
+  type PublishStandard,
   readClientCopy,
   scriptIssues,
   TRACKING_DOMAIN_DETAIL,
@@ -72,6 +74,8 @@ export function PublishDialog() {
             ...fixedColourIssues(course.doc),
             ...scriptIssues(course.doc),
             // Stage AC: text that doesn't fit its box, measured as the player draws it.
+            // 30 Nov: resume data close to what the standard's LMS keeps.
+            ...resumeIssues(current, standard),
             ...measureOverflows(current, courseLanguages(current), editor.assetUrl).map(
               (found): Issue => ({
                 severity: 'warning',
@@ -85,7 +89,7 @@ export function PublishDialog() {
             ),
           ]
         : [],
-    [open, current, course, editor.assetUrl],
+    [open, current, course, editor.assetUrl, standard],
   );
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');
@@ -456,4 +460,20 @@ function safeName(title: string): string {
 
 function megabytes(bytes: number): string {
   return (bytes / (1024 * 1024)).toFixed(1);
+}
+
+/** What each standard's LMS keeps of the resume data; cmi5 keeps it in a document of its own. */
+const RESUME_LIMITS: Partial<Record<PublishStandard, number>> = { scorm12: 4096, scorm2004: 64000 };
+
+/**
+ * A warning when a learner who has done everything would save resume data within 10% of the
+ * LMS's limit: past it, the player leaves out unsubmitted typed words first (30 Nov).
+ */
+function resumeIssues(course: Course, standard: PublishStandard): Issue[] {
+  const limit = RESUME_LIMITS[standard];
+  if (!limit) return [];
+  const size = resumeBudget(course);
+  return size > limit * 0.9
+    ? [{ severity: 'warning', code: 'resumeNearLimit', detail: `${size}/${limit}` }]
+    : [];
 }

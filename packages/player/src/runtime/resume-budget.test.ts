@@ -1,6 +1,7 @@
 import type { Course, CourseObject, Slide, Variable } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { testCourse, textObject } from '../test-course';
+import { resumeBudget } from './budget';
 import { makeDraws, playedCourse } from './draw';
 import { decodeResume, encodeResume } from './resume';
 import type { PlayerState } from './state';
@@ -205,5 +206,95 @@ describe('resume data budget with question banks (Phase 5)', () => {
     const data = encodeResume(withBank, full);
     expect(data.length).toBeLessThan(SCORM_12_LIMIT);
     expect(decodeResume(withBank, data)).toEqual(full);
+  });
+});
+
+describe('resume data over the limit (30 Nov)', () => {
+  /** 250 characters of Arabic, different for each answer, as compression would hardly help. */
+  function arabic(seed: number): string {
+    const letters = 'ابتثجحخدذرزسشصضطظعغفقكلمنهوي';
+    let text = '';
+    let state = seed;
+    while (text.length < 250) {
+      state = (state * 1103515245 + 12345) % 2 ** 31;
+      text += state % 7 === 0 ? ' ' : letters[state % letters.length];
+    }
+    return text;
+  }
+
+  it('reports the biggest course’s fullest state in the new format', () => {
+    const course = biggestCourse();
+    const data = encodeResume(course, fullestState(course));
+    // 4,071 characters before Phase 5's places; well under the limit now.
+    expect(data.length).toBeLessThan(3000);
+  });
+
+  it('with a draw and ten full-length typed answers, drops unsubmitted words first and keeps the place, results and tries', () => {
+    const id = ids(23);
+    const course = biggestCourse();
+    const typedSlides: Slide[] = Array.from({ length: 10 }, (_, n) => ({
+      id: id(),
+      kind: 'question',
+      title: { en: `Type ${n}`, ar: `اكتب ${n}` },
+      durationMs: 5000,
+      base: { id: id(), name: '', objects: [], triggers: [] },
+      layers: [],
+      question: {
+        reportingId: `T${n}`,
+        type: 'textEntry',
+        prompt: { en: 'Type it', ar: 'اكتبها' },
+        choices: [],
+        correctChoiceId: null,
+        answers: { en: ['phishing'], ar: ['التصيد'] },
+        shuffle: false,
+        points: 1,
+        showResultOnChoices: true,
+        feedback: { correctLayerId: null, incorrectLayerId: null },
+      },
+    }));
+    const withTyped: Course = { ...course, slides: [...typedSlides, ...course.slides] };
+    const state = fullestState(withTyped);
+    const typed: PlayerState = {
+      ...state,
+      quiz: {
+        ...state.quiz,
+        typed: Object.fromEntries(typedSlides.slice(5).map((s, n) => [s.id, arabic(n + 1)])),
+        answers: {
+          ...state.quiz.answers,
+          ...Object.fromEntries(
+            typedSlides
+              .slice(0, 5)
+              .map((s, n) => [
+                s.id,
+                { choiceIds: [], correct: n % 2 === 0, text: arabic(n + 100) },
+              ]),
+          ),
+        },
+        tries: { [course.slides.find((s) => s.result)?.id ?? '']: 2 },
+      },
+    };
+    // Publish warns about this course in SCORM 1.2, and not about the biggest course alone.
+    expect(resumeBudget(course)).toBeLessThan(SCORM_12_LIMIT * 0.9);
+    expect(resumeBudget(withTyped)).toBeGreaterThan(SCORM_12_LIMIT * 0.9);
+    const unlimited = encodeResume(withTyped, typed);
+    expect(unlimited.length).toBeGreaterThan(SCORM_12_LIMIT);
+    const data = encodeResume(withTyped, typed, SCORM_12_LIMIT);
+    expect(data.length).toBeLessThanOrEqual(SCORM_12_LIMIT);
+    const back = decodeResume(withTyped, data);
+    expect(back?.slideIndex).toBe(typed.slideIndex);
+    expect(back?.visited).toEqual(typed.visited);
+    expect(back?.quiz.results).toEqual(typed.quiz.results);
+    expect(back?.quiz.tries).toEqual(typed.quiz.tries);
+    // Unsubmitted words went first; submitted answers keep whether they were right.
+    expect(back?.quiz.typed).toEqual(
+      Object.fromEntries(
+        Object.entries(back?.quiz.answers ?? {}).flatMap(([slideId, answer]) =>
+          answer.text !== undefined ? [[slideId, answer.text]] : [],
+        ),
+      ),
+    );
+    for (const [n, slide] of typedSlides.slice(0, 5).entries()) {
+      expect(back?.quiz.answers[slide.id]?.correct).toBe(n % 2 === 0);
+    }
   });
 });

@@ -188,6 +188,8 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **Closing the course** stops the clock; coming back, learners have the time that was left. A crash or a dropped connection never costs them time.
   - **When time runs out,** questions not answered count as wrong, and learners go to the result slide, which says time ran out. Try again starts a new clock.
   - **From a Word script:** `[TIME] 10` on the results slide.
+- **Republishing a course learners have started.** A quiz you change (its choices' order, a right answer, a bank) starts again for a learner who comes back, without using one of their attempts; what the LMS already holds, such as a pass, stays. Changing only the words doesn't restart anything.
+- **Resume data in SCORM 1.2** is limited to 4,096 characters. Publish warns when a course could come close. Past the limit, a learner who leaves and comes back first loses words typed but not yet submitted, never their place, results or attempts.
 - **The accessibility statement.** Every published course has **Accessibility** at the end of the player's menu: the standard the course aims to meet (WCAG 2.2 AA), how to use it from the keyboard, captions, the language switch and zoom, each timed quiz's extra time or your reason it has none, and whom to contact. With the menu turned off, learners can't open it; Publish warns when that hides a reason.
 - **Review quiz** on a result slide takes learners back through their answers. Course settings › Quiz › "Show the right answers in review" also marks the right answers they missed.
 - **Question banks.** The **Question banks** tab beside the slide list holds banks of questions kept out of the slide list.

@@ -168,6 +168,13 @@ export function describeIssue(
       return { text: t('check.noMoreTimeReason', values), fix: at({ quizTab: true }) };
     case 'statementHidden':
       return { text: t('check.statementHidden'), fix: null };
+    case 'resumeNearLimit': {
+      const [size, limit] = (issue.detail ?? '').split('/');
+      return {
+        text: t('check.resumeNearLimit', { size: size ?? '', limit: limit ?? '' }),
+        fix: null,
+      };
+    }
     case 'emptyBank':
       return { text: t('check.emptyBank', { bank: bankTitle(issue.bankId) }), fix: null };
     case 'lowContrast':

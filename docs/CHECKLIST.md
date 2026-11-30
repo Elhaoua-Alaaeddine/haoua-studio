@@ -328,6 +328,18 @@ Approved 29 Nov 2026 (ADR 0041, decision 67; `docs/proposals/phase-5.md`). Built
 - [ ] ADL's cmi5 suite with a package using the new kinds and a bank, so the new statements keep to cmi5's rules
 - [x] Stage 5C verified: `pnpm verify --fresh` passed every step (30 Nov, 25.4 minutes; the first run found a matching e2e that read its drop-downs before they were drawn, fixed in 9f30844). Phase 5 built
 
+## Phase 5 follow-ups and release 0.5.0
+
+Asked 30 Nov 2026, after Phase 5 was accepted (decision 27's new wording confirmed).
+
+- [x] Resume after republishing: a fingerprint of each quiz's structure in the resume data; a quiz whose structure changed restarts, without counting an attempt, keeping what was reported (30 Nov: the fingerprint covers order and right answers, not words; a learner left on the restarted quiz's result slide goes back to its first question; tested for reordered choices, a changed right answer, a changed bank, data saved before fingerprints and a learner coming back to a republished course)
+- [x] The 4,096-character budget: the largest test course's size in the new format; a worst case with a bank draw and full-length typed answers; unsubmitted typed text dropped first when a save would go over, never the place, completion, score or attempts; Publish warns when a course comes close (30 Nov: the biggest test course's fullest state is 2,806 characters, down from 4,071; the worst case, with a draw and ten full-length Arabic typed answers, is 4,331, saved as 4,077 once the unsubmitted words are left out; Publish warns at 90% of the SCORM 1.2 and 2004 limits)
+- [ ] The accessibility statement says "designed to meet" WCAG 2.2 AA until the WCAG review is done, with a contact line from a company detail that Publish asks for
+- [ ] Drag and drop: an icon or picture on each item and place, as design, the text kept as its accessible name
+- [ ] `docs/verification/arabic-labels.html`: every player label and message in English and Arabic, grouped by where it appears, each with a screenshot in place
+- [ ] Follow-ups verified: `pnpm verify --fresh`
+- [ ] Release 0.5.0, as 0.4.0; `final-checks.md` brought up to 0.5.0
+
 ## Backlog (decided later)
 
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)

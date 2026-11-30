@@ -90,7 +90,9 @@ export type IssueCode =
   /** Phase 5: a time limit without extra time, and no reason for it in a language. */
   | 'noMoreTimeReason'
   /** Phase 5: such a reason, in an accessibility statement learners can't reach (no menu). */
-  | 'statementHidden';
+  | 'statementHidden'
+  /** 30 Nov: the resume data can come close to what the LMS keeps (detail: size/limit). */
+  | 'resumeNearLimit';
 
 export interface Issue {
   severity: IssueSeverity;

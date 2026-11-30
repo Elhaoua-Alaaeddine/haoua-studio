@@ -1,6 +1,7 @@
 import {
   bankQuestions,
   type Course,
+  drawOfSlide,
   LANGUAGES,
   type Language,
   reportedResultId,
@@ -8,6 +9,7 @@ import {
 } from '@haoua/course-format';
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { type Draws, keptDraws, playedCourse } from './draw';
+import { changedQuizzes, fingerprints } from './fingerprint';
 import { EMPTY_QUIZ, type QuizAnswer, type QuizResult, type QuizState } from './quiz';
 import type { PlayerState } from './state';
 
@@ -53,6 +55,11 @@ interface Saved {
     d?: Record<string, string>;
     /** Phase 5: the tries each result slide has used, by its ID. */
     t?: Record<string, number>;
+    /**
+     * Each quiz's structure as a fingerprint, by its result slide's ID ('' for questions no
+     * result scores): a quiz whose structure changed since starts again (30 Nov).
+     */
+    f?: Record<string, string>;
     /**
      * Phase 5: each timed quiz's clock, by its result slide's ID: the seconds used, then 1 when
      * extended, then 1 when its time ran out.
@@ -110,7 +117,12 @@ function decodeDraws(course: Course, saved: Saved['q'] | undefined): Draws {
  * suspend_data for the LMS: versioned JSON, compressed to URI-safe ASCII. `authored` is the
  * course as published; slides are saved as the learner plays them, draws made (Phase 5).
  */
-export function encodeResume(authored: Course, state: PlayerState): string {
+export function encodeResume(
+  authored: Course,
+  state: PlayerState,
+  /** The most the LMS keeps (SCORM 1.2: 4,096 characters); none when not given. */
+  limit = Number.POSITIVE_INFINITY,
+): string {
   const course = playedCourse(authored, state.quiz.draws);
   const saved: Saved = {
     l: state.language,
@@ -175,6 +187,8 @@ export function encodeResume(authored: Course, state: PlayerState): string {
   const draws = encodeDraws(authored, state.quiz.draws);
   if (Object.keys(draws).length) saved.q.d = draws;
   if (Object.keys(state.quiz.tries).length) saved.q.t = { ...state.quiz.tries };
+  const shapes = fingerprints(authored);
+  if (Object.keys(shapes).length) saved.q.f = shapes;
   if (Object.keys(state.quiz.clocks).length) {
     saved.q.k = Object.fromEntries(
       Object.entries(state.quiz.clocks).map(([resultId, clock]) => [
@@ -189,7 +203,7 @@ export function encodeResume(authored: Course, state: PlayerState): string {
   if (played) saved.p = played;
   const os = encodeObjectStates(course, state);
   if (os) saved.os = os;
-  return PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
+  return withinLimit(saved, limit);
 }
 
 /**
@@ -206,9 +220,24 @@ export function decodeResume(authored: Course, text: string | null): PlayerState
   }
   if (!saved || typeof saved !== 'object') return null;
   // Phase 5: the draws first, since the slides played depend on them.
-  const draws = decodeDraws(authored, saved.q);
+  // A quiz republished with another structure starts again: its saved parts are left out,
+  // its tries kept, and nothing the LMS was told changes (30 Nov).
+  const changed = changedQuizzes(authored, saved.q?.f);
+  const restarted = new Set(changed.flatMap((quiz) => quiz.members));
+  const restartedResults = new Set(changed.map((quiz) => quiz.key));
+  const draws = Object.fromEntries(
+    Object.entries(decodeDraws(authored, saved.q)).filter(([drawId]) => !restarted.has(drawId)),
+  );
   const course = playedCourse(authored, draws);
-  const slideIndex = course.slides.findIndex((slide) => slide.id === saved.s);
+  // A drawn question's place belongs to its draw slide's quiz.
+  const left = (slideId: string) => !restarted.has(drawOfSlide(slideId) ?? slideId);
+  let slideIndex = course.slides.findIndex((slide) => slide.id === saved.s);
+  // Left on the result slide of a quiz that starts again: back to its first question, rather
+  // than a result of nothing that would use a try.
+  if (restartedResults.has(course.slides[slideIndex]?.id ?? '')) {
+    const first = course.slides.findIndex((slide) => !left(slide.id));
+    if (first >= 0) slideIndex = first;
+  }
   const slide = course.slides[slideIndex];
   if (!slide) return null;
 
@@ -234,7 +263,7 @@ export function decodeResume(authored: Course, text: string | null): PlayerState
     objectVisibility: {},
     variables,
     visited,
-    quiz: { ...readQuiz(course, saved.q), draws },
+    quiz: restart(readQuiz(course, saved.q), left, restartedResults, draws),
     captions: saved.cc === 1,
     musicMuted: saved.mm === 1,
     played: decodePlayed(Array.isArray(saved.v) ? saved.v : [], saved.p).filter((id) =>
@@ -502,4 +531,66 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
       ),
     ),
   };
+}
+
+/** The quiz state without the quizzes that start again (their tries kept), with the draws. */
+function restart(
+  quiz: QuizState,
+  left: (slideId: string) => boolean,
+  results: ReadonlySet<string>,
+  draws: Draws,
+): QuizState {
+  const keep = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).filter(([slideId]) => left(slideId)));
+  const notRestarted = <T>(record: Record<string, T>) =>
+    Object.fromEntries(Object.entries(record).filter(([resultId]) => !results.has(resultId)));
+  return {
+    ...quiz,
+    selected: keep(quiz.selected),
+    answers: keep(quiz.answers),
+    order: keep(quiz.order),
+    placed: keep(quiz.placed),
+    typed: keep(quiz.typed),
+    results: notRestarted(quiz.results),
+    clocks: notRestarted(quiz.clocks),
+    draws,
+  };
+}
+
+const serialize = (saved: Saved) => PREFIX + compressToEncodedURIComponent(JSON.stringify(saved));
+
+/**
+ * Over the LMS's limit, parts are left out one by one, least missed first (30 Nov): words typed
+ * but not submitted, then items placed and choices picked but not submitted, objects' states,
+ * the slides played through, the words of submitted typed answers (whether they were right is
+ * kept), the layers shown and shuffled orders. The learner's place, what they have seen, the
+ * results, tries, draws and clocks are never left out: the LMS has the completion and score.
+ */
+function withinLimit(saved: Saved, limit: number): string {
+  let data = serialize(saved);
+  const steps: Array<() => void> = [
+    () => delete saved.q.ty,
+    () => delete saved.q.pl,
+    () => delete saved.q.ch,
+    () => delete saved.os,
+    () => delete saved.p,
+    () => {
+      for (const [slideId, entry] of Object.entries(saved.q.an ?? {})) {
+        // Pairs stay; typed words go.
+        if (entry.length === 3 && saved.q.an && !/^([0-9a-z]{2})*$/.test(entry[2])) {
+          saved.q.an[slideId] = [entry[0], entry[1], ''];
+        }
+      }
+    },
+    () => {
+      saved.ly = [];
+    },
+    () => delete saved.q.o,
+  ];
+  for (const step of steps) {
+    if (data.length <= limit) break;
+    step();
+    data = serialize(saved);
+  }
+  return data;
 }
