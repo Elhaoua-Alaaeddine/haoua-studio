@@ -345,7 +345,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 
 **4E. Detailed tracking to an LRS, for SCORM too** (about 4; done 24 Nov): per-profile LRS and write-only key; the learner ID; the queue kept for the next launch.
 
-**Phase 5: everyday editing, quizzes and new question types.** Proposed 26 Nov 2026 from `docs/storyline-comparison.md` (`docs/proposals/phase-5.md`). Approved 29 Nov with the user's answers (ADR 0041 and decision 67 Decided; decision 64 extended for typed answers). Built in this order: hyperlinks and find and replace first, then the rest of 5A, then 5B, then 5C, with `pnpm verify --fresh` at the end of each stage.
+**Phase 5: everyday editing, quizzes and new question types.** Proposed 26 Nov 2026 from `docs/storyline-comparison.md` (`docs/proposals/phase-5.md`). Approved 29 Nov with the user's answers (ADR 0041 and decision 67 Decided; decision 64 extended for typed answers). Built in this order: hyperlinks and find and replace first, then the rest of 5A, then 5B, then 5C, with `pnpm verify --fresh` at the end of each stage. Built 30 Nov (ADR 0041's "As built", ADR 0042).
 
 **5A. Everyday editing** (about 6 to 8 weeks): group and ungroup, align and distribute, format painter, find and replace in both languages with the translation table, hyperlinks in text, tables.
 
@@ -704,3 +704,8 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
     - typed answers to the LMS only (decision 64 extended);
     - a table object.
   - Built in order: hyperlinks, find and replace, the rest of 5A, then 5B and 5C. The Phase 5 usability tasks go into `docs/verification/final-checks.md`.
+- **30 Nov 2026 (Phase 5 built):**
+  - 5A, 5B and 5C built in that order; stages 5A and 5B passed `pnpm verify --fresh`.
+  - The user chose where "the accessibility statement says why" lives (ADR 0042, decision 68): an Accessibility item at the end of every course's menu, a second exception to decision 27.
+  - Drag and drop is built from words, items and places, rather than slide objects the author picks, so a Word script can carry it (answer 9); recorded in ADR 0041's "As built".
+  - A cmi5 fail is sent at once when no try is left, also in a course without Try again; recorded in ADR 0041's "As built".
