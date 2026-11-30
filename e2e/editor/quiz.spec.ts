@@ -336,3 +336,21 @@ test('attempts allowed: after the last failed attempt, no Try again (Phase 5)', 
   await expect(stage.getByRole('button', { name: 'Try again' })).toBeHidden();
   await expect(log(page)).toContainText('failed');
 });
+
+test('a time limit without more time needs a reason in both languages (Phase 5)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await slides(page).nth(4).click();
+  await page.getByRole('tab', { name: 'Result', exact: true }).click();
+  const panel = page.locator('[data-result-panel]');
+  await panel.getByLabel('This quiz has a time limit').check();
+  await expect(panel.getByLabel('Minutes')).toHaveValue('10');
+  await expect(panel.getByLabel('Let learners ask for more time')).toBeChecked();
+  await panel.getByLabel('Let learners ask for more time').uncheck();
+  await type(panel.getByLabel('Why it can’t be extended, in English'), 'It is a timed test.');
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const errors = page.getByRole('dialog').locator('[data-issues="error"]');
+  await expect(errors).toContainText('doesn’t say why in Arabic');
+});

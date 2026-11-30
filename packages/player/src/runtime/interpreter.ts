@@ -68,6 +68,8 @@ export type Effect =
       reported: boolean;
       /** Phase 5: a fail with no try left, so nothing waits for a retry. */
       final: boolean;
+      /** Phase 5: the quiz's time ran out. */
+      timedOut?: true;
     }
   /** An object moves along one of its motion paths (stage R). */
   | { type: 'movePath'; objectId: string; pathId: string }
@@ -370,7 +372,19 @@ function applyAction(course: Course, state: PlayerState, action: Action): Action
       // Several result slides (stage V): only one result goes to the LMS.
       const reported = resultId === null || resultId === reportedResultId(course);
       const final = !result.passed && !canRetry(course, quiz, resultId);
-      return { ...shown, effects: [{ type: 'resultsSubmitted', ...result, reported, final }] };
+      const timedOut = quiz.clocks[resultId ?? '']?.timedOut;
+      return {
+        ...shown,
+        effects: [
+          {
+            type: 'resultsSubmitted',
+            ...result,
+            reported,
+            final,
+            ...(timedOut ? { timedOut } : {}),
+          },
+        ],
+      };
     }
     case 'reviewQuiz': {
       // Stage V: the result slide's questions, from the first, with the learner's answers.

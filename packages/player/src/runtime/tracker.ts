@@ -179,18 +179,27 @@ export class Tracker {
       const passed = effect.passed || this.best.passed;
       this.best = { completed: true, passed, score };
       this.lms.setScore({ raw: score, min: 0, max: 100, scaled: score / 100 });
-      this.lms.setCompletion('completed', passed ? 'passed' : 'failed', !passed && effect.final);
+      const outcome = { final: !passed && effect.final, timedOut: effect.timedOut === true };
+      if (outcome.final || outcome.timedOut) {
+        this.lms.setCompletion('completed', passed ? 'passed' : 'failed', outcome);
+      } else this.lms.setCompletion('completed', passed ? 'passed' : 'failed');
       this.lms.commit();
-      this.result(passed, score, state);
+      this.result(passed, score, state, effect.timedOut === true);
     }
   }
 
   /** Passes on what the LMS was told about the result, for a copy in an LRS next to it. */
-  private result(passed: boolean | null, score: number | null, state: PlayerState): void {
+  private result(
+    passed: boolean | null,
+    score: number | null,
+    state: PlayerState,
+    timedOut = false,
+  ): void {
     this.track({
       kind: 'result',
       passed,
       score,
+      ...(timedOut ? { timedOut } : {}),
       title: this.course.title,
       language: state.language,
       at: new Date(),

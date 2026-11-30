@@ -174,6 +174,13 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **After the last failed attempt,** Try again gives way to "You have no attempts left." in the learner's language, and the LMS hears the fail at once.
   - **Across visits:** attempts count within the LMS's attempt. Closing and reopening the course doesn't give them back; a new attempt in the LMS (Moodle's "Number of attempts", for example) starts the count again.
   - **From a Word script:** `[ATTEMPTS] 2` on the results slide.
+- **Time limits.** In the **Result** tab, **This quiz has a time limit** sets the minutes, from 1 to 120.
+  - **For learners:** the clock starts at the quiz's first question and shows in the bar ("Time left 4:59"). Screen readers hear the time left at 5 minutes and at 1 minute.
+  - **More time:** "Let learners ask for more time" is on unless you turn it off. 20 seconds before the end, learners are offered ten times the limit, as WCAG 2.2 asks. Turn it off only where the limit is the point, such as a timed test, and say why in both languages: the reason goes in the course's accessibility statement, and Publish stops a course without it.
+  - **Closing the course** stops the clock; coming back, learners have the time that was left. A crash or a dropped connection never costs them time.
+  - **When time runs out,** questions not answered count as wrong, and learners go to the result slide, which says time ran out. Try again starts a new clock.
+  - **From a Word script:** `[TIME] 10` on the results slide.
+- **The accessibility statement.** Every published course has **Accessibility** at the end of the player's menu: the standard the course aims to meet (WCAG 2.2 AA), how to use it from the keyboard, captions, the language switch and zoom, each timed quiz's extra time or your reason it has none, and whom to contact. With the menu turned off, learners can't open it; Publish warns when that hides a reason.
 - **Review quiz** on a result slide takes learners back through their answers. Course settings › Quiz › "Show the right answers in review" also marks the right answers they missed.
 - **Question banks.** The **Question banks** tab beside the slide list holds banks of questions kept out of the slide list.
   - **Making one:** **New bank**, then add questions to it. Edit a bank's questions on the stage like any slide. A question in the slide list moves into a bank with right-click › Move to the bank; the arrow beside a bank's question moves it back to the slide list.
@@ -273,7 +280,8 @@ Standard sends, about each learner:
 Detailed also sends:
 - each slide they saw, and how long they spent on it;
 - each option they chose in a scenario;
-- how much of each video they watched, and where they paused or skipped.
+- how much of each video they watched, and where they paused or skipped;
+- whether a timed quiz ran out of time before they finished it.
 
 Never sent, at either level: names or email addresses beyond the identity the LMS gives, text the learner types, and device or location details beyond what cmi5 itself requires.
 
@@ -284,7 +292,7 @@ Questions and choices are named in English and Arabic. **Scenario slides** made 
 
 **Also send detailed tracking to an LRS.** For a client whose LMS only plays SCORM but who wants the detail. Under Advanced, turn on **Also send detailed tracking to an LRS**:
 - **What still happens:** the package stays SCORM (or cmi5), and the LMS still gets completion and score as before.
-- **What else is sent:** as the learner takes the course, the client's LRS gets each quiz answer, the language, the slides they saw, their scenario choices and their video progress. It also gets copies of completion, pass or fail and score, each marked as a copy (the category "Copy of the LMS record"), so the client's LRS holds everything in one place. The LMS keeps the record. Visits stay with the LMS. Publish shows the list.
+- **What else is sent:** as the learner takes the course, the client's LRS gets each quiz answer, the language, the slides they saw, their scenario choices, their video progress and whether a timed quiz ran out of time. It also gets copies of completion, pass or fail and score, each marked as a copy (the category "Copy of the LMS record"), so the client's LRS holds everything in one place. The LMS keeps the record. Visits stay with the LMS. Publish shows the list.
 - **Who the learner is:** the learner ID the LMS gives the course, as an account on the LMS's address. Haoua adds no name or email. Moodle gives the **username**, for SCORM 1.2 and 2004 alike. Where usernames are email addresses, the LRS gets email addresses, unless the client's profile sends pseudonyms (below).
 - **Pseudonyms instead of learner IDs.** In the client's profile, under **LRS for detailed tracking**, turn on **Send pseudonyms instead of learner IDs**. The LRS then gets 32 characters for each learner, made from their learner ID with a secret the profile keeps. They are always the same for that learner and that client, so a learner's records stay together, but they don't show who it is. What that means for matching records back to employees:
   - Only someone with the profile can do it. Under **Find pseudonyms**, paste learner IDs exactly as the LMS has them (Moodle usernames), and each gets its pseudonym. **Copy as a table** gives a list to match the LRS's records against.

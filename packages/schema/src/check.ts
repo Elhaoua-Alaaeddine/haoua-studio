@@ -86,7 +86,11 @@ export type IssueCode =
   /** Phase 5: draws asking a bank for more questions than it has (detail: asked/has). */
   | 'drawTooMany'
   /** Phase 5: a question bank with no questions. */
-  | 'emptyBank';
+  | 'emptyBank'
+  /** Phase 5: a time limit without extra time, and no reason for it in a language. */
+  | 'noMoreTimeReason'
+  /** Phase 5: such a reason, in an accessibility statement learners can't reach (no menu). */
+  | 'statementHidden';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -142,6 +146,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
   for (const slide of course.slides) issues.push(...linkIssues(course, slide, details));
   issues.push(...reachIssues(course));
   issues.push(...bankIssues(course));
+  issues.push(...timeLimitIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
   if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
@@ -888,6 +893,30 @@ function bankIssues(course: Course): Issue[] {
     if (bankQuestions(course, bank.id).length === 0) {
       issues.push({ severity: 'warning', code: 'emptyBank', bankId: bank.id });
     }
+  }
+  return issues;
+}
+
+/**
+ * Phase 5 (ADR 0042): a time limit learners can't ask more time for needs the author's reason
+ * in each language, which the accessibility statement in the player's menu gives. A course
+ * without the menu hides it.
+ */
+function timeLimitIssues(course: Course): Issue[] {
+  const issues: Issue[] = [];
+  let fixed = false;
+  for (const slide of flowSlides(course)) {
+    const limit = slide.result?.timeLimit;
+    if (!limit || limit.moreTime) continue;
+    fixed = true;
+    for (const language of LANGUAGES) {
+      if (!limit.noMoreTimeReason?.[language]?.trim()) {
+        issues.push({ severity: 'error', code: 'noMoreTimeReason', slideId: slide.id, language });
+      }
+    }
+  }
+  if (fixed && !course.settings.player.showMenu) {
+    issues.push({ severity: 'warning', code: 'statementHidden' });
   }
   return issues;
 }

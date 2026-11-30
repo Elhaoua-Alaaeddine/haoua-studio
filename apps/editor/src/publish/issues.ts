@@ -164,6 +164,10 @@ export function describeIssue(
         fix: at(),
       };
     }
+    case 'noMoreTimeReason':
+      return { text: t('check.noMoreTimeReason', values), fix: at({ quizTab: true }) };
+    case 'statementHidden':
+      return { text: t('check.statementHidden'), fix: null };
     case 'emptyBank':
       return { text: t('check.emptyBank', { bank: bankTitle(issue.bankId) }), fix: null };
     case 'lowContrast':

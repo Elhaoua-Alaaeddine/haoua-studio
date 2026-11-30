@@ -47,7 +47,7 @@ axe-core found nothing in the player. In the editor it found label-in-name, nest
 | 2.1.1 Keyboard | Pass | Every control, including click-to-reveal objects that aren't buttons, works with Enter and Space; the seekbar and volume with arrow keys |
 | 2.1.2 No keyboard trap | Pass | A feedback layer keeps Tab inside it until its button closes it, as a dialog should; the menu closes with Escape |
 | 2.1.4 Character key shortcuts | Pass | Space is the only one. It pauses and plays only while focus is on no control, so it never takes the key from a button, choice, field, slider or scrolling panel |
-| 2.2.1 Timing adjustable | Pass | The bar's play/pause button, and Space, hold the slide's timeline for as long as the learner wants, so a slide that moves on by itself waits |
+| 2.2.1 Timing adjustable | Pass | The bar's play/pause button, and Space, hold the slide's timeline for as long as the learner wants, so a slide that moves on by itself waits. A timed quiz (Phase 5) offers ten times its limit 20 seconds before the end, in a dialog answered with one key or click; an author may turn that off only with a reason, which the course's accessibility statement gives (the essential exception; ADR 0041, 0042) |
 | 2.2.2 Pause, stop, hide | Pass | The same pause stops looping icon and illustration motion, animations mid-flight, emphasis (stage AA, at most 3 plays of 5 s), voiceovers and music. Reduced motion still stops motion altogether |
 | 2.3.1 Three flashes | Pass | No effect flashes. An emphasis's colour pulse (stage AA) lasts at least half a second, so it never pulses more than twice a second |
 | 2.4.1 Bypass blocks | Pass | The slide comes first in the Tab order and the bar is a landmark |

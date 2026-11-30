@@ -1,13 +1,15 @@
 import {
+  courseLanguages,
   drawSize,
   flowSlides,
   type ResultSettings,
   reportedResultId,
   resultQuestionIds,
   type Slide,
+  type TimeLimit,
 } from '@haoua/course-format';
 import { Button } from '../components/ui/button';
-import { CheckboxField, FieldGroup } from '../components/ui/fields';
+import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { SelectField } from './quiz-fields';
@@ -74,6 +76,7 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
           {t(allowRetry ? 'quiz.attemptsHelp' : 'quiz.attemptsNoRetry')}
         </p>
       </FieldGroup>
+      <TimeLimitFields slide={slide} result={result} />
       <FieldGroup title={t('quiz.scoredQuestions')}>
         {questions.length === 0 && (
           <p className="text-muted-foreground text-xs">{t('quiz.noQuestionsYet')}</p>
@@ -123,5 +126,65 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
         </p>
       </FieldGroup>
     </div>
+  );
+}
+
+/**
+ * Phase 5: a time limit for the quiz this result slide scores, 1 to 120 minutes, and "Let
+ * learners ask for more time" (WCAG 2.2.1), on unless the author gives a reason, which the
+ * accessibility statement in the player's menu shows (ADR 0042).
+ */
+function TimeLimitFields({ slide, result }: { slide: Slide; result: ResultSettings }) {
+  const { course, current, commit } = useEditor();
+  const limit = result.timeLimit;
+  const set = (next: TimeLimit | null) =>
+    commit(() => course.setResultLimits(slide.id, { timeLimit: next }));
+  return (
+    <FieldGroup title={t('quiz.timeLimitTitle')}>
+      <CheckboxField
+        label={t('quiz.timeLimit')}
+        checked={!!limit}
+        onChange={(on) => set(on ? { minutes: 10, moreTime: true } : null)}
+      />
+      {limit && (
+        <>
+          <NumberField
+            label={t('quiz.timeLimitMinutes')}
+            min={1}
+            max={120}
+            value={limit.minutes}
+            onCommit={(minutes) => set({ ...limit, minutes: minutes ?? 10 })}
+          />
+          <CheckboxField
+            label={t('quiz.moreTime')}
+            checked={limit.moreTime}
+            onChange={(moreTime) => set({ ...limit, moreTime })}
+          />
+          <p className="text-muted-foreground text-xs">
+            {t(limit.moreTime ? 'quiz.moreTimeHelp' : 'quiz.noMoreTimeHelp')}
+          </p>
+          {!limit.moreTime &&
+            courseLanguages(current).map((language) => (
+              <TextField
+                key={language}
+                label={t(language === 'en' ? 'quiz.noMoreTimeReasonEn' : 'quiz.noMoreTimeReasonAr')}
+                value={limit.noMoreTimeReason?.[language] ?? ''}
+                dir={current.settings.textDirection[language]}
+                onCommit={(text) =>
+                  set({
+                    ...limit,
+                    noMoreTimeReason: {
+                      en: limit.noMoreTimeReason?.en ?? '',
+                      ar: limit.noMoreTimeReason?.ar ?? '',
+                      [language]: text,
+                    },
+                  })
+                }
+              />
+            ))}
+          <p className="text-muted-foreground text-xs">{t('quiz.timeLimitHelp')}</p>
+        </>
+      )}
+    </FieldGroup>
   );
 }

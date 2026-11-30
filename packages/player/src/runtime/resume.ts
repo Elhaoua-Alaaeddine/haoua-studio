@@ -46,6 +46,11 @@ interface Saved {
     d?: Record<string, string>;
     /** Phase 5: the tries each result slide has used, by its ID. */
     t?: Record<string, number>;
+    /**
+     * Phase 5: each timed quiz's clock, by its result slide's ID: the seconds used, then 1 when
+     * extended, then 1 when its time ran out.
+     */
+    k?: Record<string, [number, 0 | 1, 0 | 1]>;
   };
   /** Captions on; left out while off, which saves room. */
   cc?: 1;
@@ -141,6 +146,14 @@ export function encodeResume(authored: Course, state: PlayerState): string {
   const draws = encodeDraws(authored, state.quiz.draws);
   if (Object.keys(draws).length) saved.q.d = draws;
   if (Object.keys(state.quiz.tries).length) saved.q.t = { ...state.quiz.tries };
+  if (Object.keys(state.quiz.clocks).length) {
+    saved.q.k = Object.fromEntries(
+      Object.entries(state.quiz.clocks).map(([resultId, clock]) => [
+        resultId,
+        [Math.round(clock.usedMs / 1000), clock.extended ? 1 : 0, clock.timedOut ? 1 : 0],
+      ]),
+    );
+  }
   if (state.captions) saved.cc = 1;
   if (state.musicMuted) saved.mm = 1;
   const played = encodePlayed(state.visited, state.played);
@@ -369,6 +382,25 @@ function readQuiz(course: Course, saved: Saved['q'] | undefined): QuizState {
     order,
     results,
     draws: {},
+    // Phase 5: timed quizzes' clocks, for timed result slides the course still has.
+    clocks: Object.fromEntries(
+      Object.entries(saved.k ?? {}).flatMap(([slideId, entry]) => {
+        const timed = course.slides.some(
+          (slide) => slide.id === slideId && slide.result?.timeLimit,
+        );
+        if (!timed || !Array.isArray(entry) || !Number.isFinite(entry[0])) return [];
+        return [
+          [
+            slideId,
+            {
+              usedMs: Math.max(0, entry[0]) * 1000,
+              ...(entry[1] === 1 ? { extended: true as const } : {}),
+              ...(entry[2] === 1 ? { timedOut: true as const } : {}),
+            },
+          ],
+        ];
+      }),
+    ),
     // Phase 5: tries used, for result slides the course still has.
     tries: Object.fromEntries(
       Object.entries(saved.t ?? {}).filter(

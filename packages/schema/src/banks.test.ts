@@ -112,6 +112,28 @@ describe('draw slides and quiz limits', () => {
   });
 });
 
+describe('a time limit without more time', () => {
+  it('needs the author’s reason in each language, and a menu to read it in', () => {
+    const { course, doc } = newTestCourse();
+    course.addSlide();
+    const result = addResultSlide(course, null);
+    course.setResultLimits(result, {
+      timeLimit: { minutes: 5, moreTime: false, noMoreTimeReason: { en: 'A timed test.', ar: '' } },
+    });
+    course.updateSettings({ player: { showMenu: false } });
+    const issues = checkCourse(toCourseJson(doc));
+    expect(issues.filter((i) => i.code === 'noMoreTimeReason')).toEqual([
+      { severity: 'error', code: 'noMoreTimeReason', slideId: result, language: 'ar' },
+    ]);
+    expect(issues.some((i) => i.code === 'statementHidden')).toBe(true);
+    course.setResultLimits(result, { timeLimit: { minutes: 5, moreTime: true } });
+    const later = checkCourse(toCourseJson(doc));
+    expect(later.some((i) => i.code === 'noMoreTimeReason' || i.code === 'statementHidden')).toBe(
+      false,
+    );
+  });
+});
+
 describe('copying bank questions', () => {
   it('pastes them into the slide list, into a bank, or as a new bank in another project', () => {
     const { course, bankId, questions, intro } = withBank();

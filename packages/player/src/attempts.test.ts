@@ -55,7 +55,11 @@ describe('attempt limits', () => {
     fail();
     expect(player.snapshot.quiz.tries).toEqual({ result000001: 2 });
     // The last try: the fail is final, Try again is gone and a line says why.
-    expect(completions(lms).at(-1)).toEqual(['completed', 'failed', true]);
+    expect(completions(lms).at(-1)).toEqual([
+      'completed',
+      'failed',
+      { final: true, timedOut: false },
+    ]);
     const line = root.querySelector<HTMLElement>('.haoua-no-attempts');
     expect(line?.textContent).toBe('You have no attempts left.');
     expect(line?.getAttribute('role')).toBe('status');

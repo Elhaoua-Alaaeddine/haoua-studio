@@ -7,6 +7,7 @@ import {
   resultQuestionIds,
   type Slide,
 } from '@haoua/course-format';
+import type { QuizClock } from './clock';
 import type { Draws } from './draw';
 
 export interface QuizAnswer {
@@ -44,6 +45,8 @@ export interface QuizState {
    * used, kept for resume and through "Try again".
    */
   tries: Record<string, number>;
+  /** Phase 5: each timed result slide's clock this try, by its ID; kept for resume. */
+  clocks: Record<string, QuizClock>;
 }
 
 export const EMPTY_QUIZ: QuizState = {
@@ -53,6 +56,7 @@ export const EMPTY_QUIZ: QuizState = {
   results: {},
   draws: {},
   tries: {},
+  clocks: {},
 };
 
 /**
@@ -204,6 +208,10 @@ export function clearResult(course: Course, quiz: QuizState, resultId: string | 
     results,
     draws: Object.fromEntries(Object.entries(quiz.draws).filter(([id]) => !redraw.has(id))),
     tries: quiz.tries,
+    // A new try, a new clock (Phase 5).
+    clocks: Object.fromEntries(
+      Object.entries(quiz.clocks).filter(([id]) => id !== (resultId ?? '')),
+    ),
   };
 }
 

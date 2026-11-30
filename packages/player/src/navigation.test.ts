@@ -124,6 +124,6 @@ describe('the bar and the menu', () => {
     const items = [...root.querySelectorAll('.haoua-menu-item')].map((item) =>
       item.textContent?.replace(/\s+/g, ' ').trim(),
     );
-    expect(items).toEqual(['2Two']);
+    expect(items).toEqual(['2Two', 'Accessibility']);
   });
 });

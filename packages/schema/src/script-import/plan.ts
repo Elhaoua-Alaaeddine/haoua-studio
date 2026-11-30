@@ -49,6 +49,8 @@ export interface PlannedSlide {
   bank?: { title: LocalizedText; draw: number | null };
   /** Phase 5: a result slide's `[ATTEMPTS]`, the tries allowed, 1 to 10. */
   attempts?: number;
+  /** Phase 5: a result slide's `[TIME]`, its quiz's time limit in minutes, 1 to 120. */
+  minutes?: number;
 }
 
 export interface PlannedQuestion {

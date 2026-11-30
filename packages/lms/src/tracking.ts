@@ -43,6 +43,8 @@ export type TrackingEvent =
       passed: boolean | null;
       /** 0 to 100. */
       score: number | null;
+      /** Phase 5: the quiz's time ran out. */
+      timedOut?: boolean;
       /** The course's title, which names the course in the copy. */
       title: LocalizedText;
       language: Language;

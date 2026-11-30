@@ -83,7 +83,8 @@ describe('player chrome', () => {
     const { player, $, root } = mount();
     $('.haoua-menu-button').click();
     const items = [...root.querySelectorAll<HTMLButtonElement>('.haoua-menu-item')];
-    expect(items.map((item) => item.textContent)).toEqual(['1One', '2Two']);
+    // The slides, then the accessibility statement (ADR 0042).
+    expect(items.map((item) => item.textContent)).toEqual(['1One', '2Two', 'Accessibility']);
     expect(items[0]?.getAttribute('aria-current')).toBe('page');
     expect($('.haoua-menu-title').textContent).toBe('Test');
     items[1]?.click();
@@ -96,7 +97,7 @@ describe('player chrome', () => {
     course.settings.player.restrictedNavigation = true;
     const { player, root } = mount(course);
     const items = [...root.querySelectorAll<HTMLButtonElement>('.haoua-menu-item')];
-    expect(items.map((item) => item.disabled)).toEqual([false, true]);
+    expect(items.map((item) => item.disabled)).toEqual([false, true, false]);
     player.destroy();
   });
 

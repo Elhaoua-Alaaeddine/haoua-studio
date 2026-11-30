@@ -187,10 +187,10 @@ describe('cmi5 statements', () => {
     const { adapter, lrs } = await launched();
     adapter.initialize();
     adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
-    adapter.setCompletion('completed', 'failed', true);
+    adapter.setCompletion('completed', 'failed', { final: true });
     await settle();
     expect(lrs.verbs()).toEqual(['initialized', 'completed', 'failed']);
-    adapter.setCompletion('completed', 'failed', true);
+    adapter.setCompletion('completed', 'failed', { final: true });
     await adapter.terminate();
     expect(lrs.verbs()).toEqual(['initialized', 'completed', 'failed', 'terminated']);
   });
@@ -404,6 +404,26 @@ describe('cmi5 statements', () => {
 });
 
 describe('reporting levels', () => {
+  it('mark a result whose time ran out, with Detailed only (Phase 5)', async () => {
+    for (const level of ['standard', 'detailed'] as const) {
+      const { lrs, adapter } = await launched({}, { ...TRACKING, level });
+      adapter.initialize();
+      adapter.setScore({ raw: 40, min: 0, max: 100, scaled: 0.4 });
+      adapter.setCompletion('completed', 'failed', { final: true, timedOut: true });
+      await adapter.terminate();
+      const failed = (lrs.statements as Array<{ verb: { id: string }; result?: unknown }>).find(
+        (s) => s.verb.id.endsWith('/failed'),
+      );
+      const result = failed?.result as { extensions?: Record<string, unknown> } | undefined;
+      const extensions = result?.extensions;
+      if (level === 'standard') expect(extensions).toBeUndefined();
+      else
+        expect(Object.entries(extensions ?? {})).toEqual([
+          [expect.stringMatching(/\/xapi\/extensions\/time-ran-out$/), true],
+        ]);
+    }
+  });
+
   const at = new Date('2026-11-23T09:01:00Z');
   const detail: TrackingEvent[] = [
     {

@@ -86,10 +86,15 @@ export class MockAdapter implements LmsAdapter {
     this.record('setScore', score);
   }
 
-  setCompletion(completion: CompletionStatus, success: SuccessStatus, final?: boolean): void {
-    // `final` is recorded only when given, so earlier recordings stay as they were.
-    if (final) this.record('setCompletion', completion, success, final);
-    else this.record('setCompletion', completion, success);
+  setCompletion(
+    completion: CompletionStatus,
+    success: SuccessStatus,
+    outcome?: { final?: boolean; timedOut?: boolean },
+  ): void {
+    // The outcome is recorded only when it says something, so earlier recordings stay as they were.
+    if (outcome?.final || outcome?.timedOut) {
+      this.record('setCompletion', completion, success, outcome);
+    } else this.record('setCompletion', completion, success);
   }
 
   recordInteraction(interaction: Interaction): void {

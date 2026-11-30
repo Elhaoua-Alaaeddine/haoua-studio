@@ -23,6 +23,7 @@ export const SENDS: Record<ReportingLevel, Key[]> = {
     'reporting.sendsSlides',
     'reporting.sendsScenarios',
     'reporting.sendsVideos',
+    'reporting.sendsTimeUp',
   ],
 };
 
@@ -37,6 +38,7 @@ export const LRS_SENDS: Key[] = [
   'reporting.sendsSlides',
   'reporting.sendsScenarios',
   'reporting.sendsVideos',
+  'reporting.sendsTimeUp',
 ];
 
 /**

@@ -19,6 +19,8 @@ export class Chrome {
   private readonly progress = document.createElement('div');
   private readonly progressFill = document.createElement('div');
   private readonly counter = document.createElement('span');
+  /** Phase 5: a timed quiz's time left, while it runs. */
+  private readonly clockBox = document.createElement('span');
   private readonly previous = button('haoua-previous');
   private readonly submit = button('haoua-submit');
   private readonly next = button('haoua-next');
@@ -49,6 +51,10 @@ export class Chrome {
     this.progress.append(this.progressFill);
     this.counter.className = 'haoua-counter';
     this.counter.setAttribute('aria-hidden', 'true');
+    // Read when the learner looks for it; announced at 5 and 1 minute by the player.
+    this.clockBox.className = 'haoua-clock';
+    this.clockBox.setAttribute('role', 'timer');
+    this.clockBox.hidden = true;
 
     // The seekbar, volume and music (stage U), then captions (stage N).
     const media = document.createElement('div');
@@ -71,6 +77,7 @@ export class Chrome {
       this.languageButton,
       this.progress,
       this.counter,
+      this.clockBox,
       media,
       navigation,
     );
@@ -119,8 +126,11 @@ export class Chrome {
     });
 
     this.unsubscribe = player.subscribe(() => this.update());
-    // Where the slide is, as it plays.
-    this.timer = setInterval(() => this.updateSeekbar(), 250);
+    // Where the slide is, as it plays, and a timed quiz's time left.
+    this.timer = setInterval(() => {
+      this.updateSeekbar();
+      this.updateClock();
+    }, 250);
     this.update();
   }
 
@@ -157,43 +167,174 @@ export class Chrome {
    * Continue, so dismissing the question never throws progress away.
    */
   askResume(): Promise<boolean> {
+    return this.ask('resumeTitle', null, 'resumeYes', 'resumeNo', true);
+  }
+
+  /** The dialog offering more time on a timed quiz (Phase 5, WCAG 2.2.1). */
+  private moreTime: HTMLDialogElement | null = null;
+
+  /** Asks whether the learner wants more time; Escape says no. */
+  askMoreTime(minutes: number): Promise<boolean> {
+    return this.ask(
+      'moreTimeTitle',
+      { key: 'moreTimeText', minutes },
+      'moreTimeYes',
+      'moreTimeNo',
+      false,
+    );
+  }
+
+  /** The time ran out with the offer still open: it goes. */
+  closeMoreTime(): void {
+    this.moreTime?.dispatchEvent(new Event('timeout'));
+  }
+
+  /**
+   * A modal question with two answers, in the learner's language. Escape gives
+   * `onCancel`.
+   */
+  private ask(
+    titleKey: 'resumeTitle' | 'moreTimeTitle',
+    body: { key: 'moreTimeText'; minutes: number } | null,
+    yesKey: 'resumeYes' | 'moreTimeYes',
+    noKey: 'resumeNo' | 'moreTimeNo',
+    onCancel: boolean,
+  ): Promise<boolean> {
     const { course } = this.player;
     const language = this.player.currentLanguage;
     const dialog = document.createElement('dialog');
-    dialog.className = 'haoua-resume';
+    dialog.className = body ? 'haoua-resume haoua-more-time' : 'haoua-resume';
     dialog.lang = language;
     dialog.dir = course.settings.textDirection[language];
     dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
     const title = document.createElement('p');
-    title.id = 'haoua-resume-title';
+    title.id = body ? 'haoua-more-time-title' : 'haoua-resume-title';
     title.className = 'haoua-resume-title';
-    title.textContent = label(course, language, 'resumeTitle');
+    title.textContent = label(course, language, titleKey);
     dialog.setAttribute('aria-labelledby', title.id);
+    const parts: HTMLElement[] = [title];
+    if (body) {
+      const text = document.createElement('p');
+      text.id = 'haoua-more-time-text';
+      text.className = 'haoua-resume-text';
+      text.textContent = label(course, language, body.key, {
+        minutes: chromeNumber(course, language, body.minutes),
+      });
+      dialog.setAttribute('aria-describedby', text.id);
+      parts.push(text);
+    }
     const yes = button('haoua-resume-yes');
-    yes.textContent = label(course, language, 'resumeYes');
+    yes.textContent = label(course, language, yesKey);
     const no = button('haoua-resume-no');
-    no.textContent = label(course, language, 'resumeNo');
+    no.textContent = label(course, language, noKey);
     const actions = document.createElement('div');
     actions.className = 'haoua-resume-actions';
     actions.append(yes, no);
-    dialog.append(title, actions);
+    dialog.append(...parts, actions);
     this.root.append(dialog);
+    if (body) this.moreTime = dialog;
     return new Promise((resolve) => {
-      const finish = (resume: boolean) => {
+      const finish = (answer: boolean) => {
         if (dialog.open) dialog.close();
         dialog.remove();
-        resolve(resume);
+        if (this.moreTime === dialog) this.moreTime = null;
+        resolve(answer);
       };
       yes.addEventListener('click', () => finish(true));
       no.addEventListener('click', () => finish(false));
+      dialog.addEventListener('timeout', () => finish(false));
       dialog.addEventListener('cancel', (event) => {
         event.preventDefault();
-        finish(true);
+        finish(onCancel);
       });
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
       yes.focus();
     });
+  }
+
+  /** "Time left 4:59", in the course's numerals, read left to right (Phase 5). */
+  private updateClock(): void {
+    const clock = this.player.clock;
+    this.clockBox.hidden = !clock;
+    if (!clock) return;
+    const { course } = this.player;
+    const language = this.player.currentLanguage;
+    const seconds = Math.ceil(clock.leftMs / 1000);
+    const number = (value: number) => chromeNumber(course, language, value);
+    const rest = seconds % 60;
+    const time = `${number(Math.floor(seconds / 60))}:${number(Math.floor(rest / 10))}${number(rest % 10)}`;
+    const isolated = `\u2066${time}\u2069`;
+    const words = label(course, language, 'timeLeft', { time: isolated });
+    if (this.clockBox.textContent !== words) this.clockBox.textContent = words;
+    this.clockBox.dataset.low = String(seconds <= 60);
+  }
+
+  /**
+   * The accessibility statement (ADR 0042), in the learner's language: built from the course
+   * when it opens, so it says what this course has.
+   */
+  private openStatement(): void {
+    const { course } = this.player;
+    const language = this.player.currentLanguage;
+    const t = (key: Parameters<typeof label>[2], values?: Record<string, string>) =>
+      label(course, language, key, values);
+    const dialog = document.createElement('dialog');
+    dialog.className = 'haoua-statement';
+    dialog.lang = language;
+    dialog.dir = course.settings.textDirection[language];
+    dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
+    const title = document.createElement('h2');
+    title.id = 'haoua-statement-title';
+    title.className = 'haoua-statement-title';
+    title.textContent = t('accessibility');
+    dialog.setAttribute('aria-labelledby', title.id);
+    const lines: string[] = [t('statementAim'), t('statementKeyboard')];
+    if (this.player.hasCaptions) lines.push(t('statementCaptions'));
+    if (courseLanguages(course).length > 1) lines.push(t('statementLanguage'));
+    lines.push(t('statementZoom'));
+    for (const slide of course.slides) {
+      const limit = slide.result?.timeLimit;
+      if (!limit) continue;
+      const quiz = slide.title[language] || slide.title.en || slide.title.ar;
+      const minutes = chromeNumber(course, language, limit.minutes);
+      const reason = limit.noMoreTimeReason;
+      lines.push(
+        limit.moreTime === false
+          ? t('statementNotExtended', {
+              quiz,
+              minutes,
+              reason: reason?.[language] || reason?.en || reason?.ar || '',
+            })
+          : t('statementTimed', { quiz, minutes }),
+      );
+    }
+    lines.push(t('statementContact'));
+    const close = button('haoua-statement-close');
+    close.textContent = t('close');
+    dialog.append(
+      title,
+      ...lines.map((line) => {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line;
+        return paragraph;
+      }),
+      close,
+    );
+    this.root.append(dialog);
+    const finish = () => {
+      if (dialog.open) dialog.close();
+      dialog.remove();
+      if (course.settings.player.showMenu) this.menuButton.focus();
+    };
+    close.addEventListener('click', finish);
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault();
+      finish();
+    });
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    close.focus();
   }
 
   private otherLanguage(): Language {
@@ -339,7 +480,18 @@ export class Chrome {
       item.append(link);
       return [item];
     });
-    // cmi5 with a return address only (ADR 0039, decision 27's one exception).
+    // The accessibility statement (ADR 0042), in every course.
+    const statementItem = document.createElement('li');
+    statementItem.className = 'haoua-menu-statement';
+    const statement = button('haoua-menu-item');
+    statement.append(text(label(course, state.language, 'accessibility')));
+    statement.addEventListener('click', () => {
+      this.menu.close();
+      this.openStatement();
+    });
+    statementItem.append(statement);
+    items.push(statementItem);
+    // cmi5 with a return address only (ADR 0039, decision 27's first exception).
     if (this.player.canExit) {
       const item = document.createElement('li');
       item.className = 'haoua-menu-exit';

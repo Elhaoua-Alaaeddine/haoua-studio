@@ -31,6 +31,24 @@ export const PLAYER_LABEL_KEYS = [
   'exitCourse',
   'opensInNewWindow',
   'noAttemptsLeft',
+  'timeLeft',
+  'fiveMinutesLeft',
+  'oneMinuteLeft',
+  'timeUp',
+  'moreTimeTitle',
+  'moreTimeText',
+  'moreTimeYes',
+  'moreTimeNo',
+  'accessibility',
+  'statementAim',
+  'statementKeyboard',
+  'statementCaptions',
+  'statementLanguage',
+  'statementZoom',
+  'statementTimed',
+  'statementNotExtended',
+  'statementContact',
+  'close',
 ] as const;
 
 export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
@@ -70,6 +88,29 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     exitCourse: 'Exit course',
     opensInNewWindow: '(opens in a new window)',
     noAttemptsLeft: 'You have no attempts left.',
+    timeLeft: 'Time left {time}',
+    fiveMinutesLeft: '5 minutes left.',
+    oneMinuteLeft: '1 minute left.',
+    timeUp: 'Time ran out. Questions you didn’t answer count as wrong.',
+    moreTimeTitle: 'Time is almost up',
+    moreTimeText: 'Do you need more time? You can have up to {minutes} minutes in all.',
+    moreTimeYes: 'Yes, more time',
+    moreTimeNo: 'No, thanks',
+    accessibility: 'Accessibility',
+    statementAim:
+      'This course aims to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA.',
+    statementKeyboard:
+      'You can use it with a keyboard: Tab moves between items, Enter or Space chooses one, and Escape closes the menu. Space pauses the course when nothing else is chosen.',
+    statementCaptions: 'CC in the bar turns captions on and off.',
+    statementLanguage: 'The language button in the bar changes the course’s language.',
+    statementZoom: 'Zoom in with your browser, and the slide grows with it.',
+    statementTimed:
+      '“{quiz}” has a time limit of {minutes} minutes. About 20 seconds before it runs out, you can ask for more time.',
+    statementNotExtended:
+      '“{quiz}” has a time limit of {minutes} minutes that can’t be extended: {reason}',
+    statementContact:
+      'If something in this course doesn’t work for you, contact your administrator.',
+    close: 'Close',
   },
   ar: {
     controls: 'أدوات التحكم في الدورة',
@@ -101,5 +142,26 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     exitCourse: 'الخروج من الدورة',
     opensInNewWindow: '(يُفتح في نافذة جديدة)',
     noAttemptsLeft: 'لم تَعُد لديك محاولات.',
+    timeLeft: 'الوقت المتبقي {time}',
+    fiveMinutesLeft: 'بقيت ٥ دقائق.',
+    oneMinuteLeft: 'بقيت دقيقة واحدة.',
+    timeUp: 'انتهى الوقت. الأسئلة التي لم تُجب عنها تُحسب خاطئة.',
+    moreTimeTitle: 'أوشك الوقت على الانتهاء',
+    moreTimeText: 'هل تحتاج إلى وقت إضافي؟ يمكنك الحصول على ما يصل إلى {minutes} دقيقة في المجموع.',
+    moreTimeYes: 'نعم، أريد وقتاً إضافياً',
+    moreTimeNo: 'لا، شكراً',
+    accessibility: 'إمكانية الوصول',
+    statementAim:
+      'تهدف هذه الدورة إلى استيفاء إرشادات إمكانية الوصول إلى محتوى الويب (WCAG) 2.2 بالمستوى AA.',
+    statementKeyboard:
+      'يمكنك استخدامها بلوحة المفاتيح: ينتقل Tab بين العناصر، ويختار Enter أو المسافة عنصراً، ويغلق Escape القائمة. وتوقف المسافةُ الدورةَ مؤقتاً حين لا يكون شيء آخر محدداً.',
+    statementCaptions: 'يُظهر زر CC في الشريط التسميات التوضيحية ويخفيها.',
+    statementLanguage: 'يغيّر زر اللغة في الشريط لغة الدورة.',
+    statementZoom: 'كبّر العرض في متصفحك، فتكبر الشريحة معه.',
+    statementTimed:
+      'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة. وقبل انتهائه بنحو ٢٠ ثانية، يمكنك طلب وقت إضافي.',
+    statementNotExtended: 'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة لا يمكن تمديده: {reason}',
+    statementContact: 'إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع المسؤول لديك.',
+    close: 'إغلاق',
   },
 };

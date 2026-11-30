@@ -28,6 +28,7 @@ Start each line with a marker. Use **the same marker in both columns, in the sam
 | `[OUTCOME A]`, `[OUTCOME B]`… | What happens after each option | ما يحدث بعد كل خيار |
 | `[PASS] 80%` | The pass mark, on the results slide. Write Review Quiz there too to give learners a Review quiz button | درجة النجاح، في شريحة النتائج. اكتب «مراجعة الاختبار» فيها أيضاً ليظهر للمتعلّم زر مراجعة الاختبار |
 | `[ATTEMPTS] 2` | On the results slide: how many attempts learners have, 1 to 10. Leave it out for as many as they like | في شريحة النتائج: عدد المحاولات المتاحة للمتعلّم، من ١ إلى ١٠. احذفه ليحاول كما يشاء |
+| `[TIME] 10` | On the results slide: the quiz's time limit in minutes, 1 to 120. Learners can ask for more time unless the course builder turns that off | في شريحة النتائج: الحدّ الزمني للاختبار بالدقائق، من ١ إلى ١٢٠. يمكن للمتعلّم طلب وقت إضافي ما لم يُلغِ ذلك من يبني الدورة |
 | `[BANK] Name, draw 5` | On a question: it goes in a question bank of that name. Learners get 5 of the bank's questions, drawn at random, where its first question was; leave out ", draw 5" to ask all of them | على سؤال: يوضع في بنك أسئلة بهذا الاسم. يُطرح على المتعلّم ٥ من أسئلة البنك، تُسحب عشوائياً، في موضع أول أسئلته؛ احذف «، draw 5» لطرحها كلها |
 
 A marker's text can be on its line or on the lines after it. Everything up to the next marker belongs to it.

@@ -330,6 +330,7 @@ describe('resume', () => {
         results: {},
         draws: {},
         tries: {},
+        clocks: {},
       },
     };
   }

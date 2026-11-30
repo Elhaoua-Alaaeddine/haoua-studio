@@ -129,6 +129,15 @@ What follows is the design, as proposed and now decided.
 - **Never lowered** (decision 30): a passed learner stays passed whatever the tries say.
 - **The Word script:** `[ATTEMPTS] 2` on the results slide. Outlines show it, read only.
 
+**5B3, time limits (30 Nov):**
+- **The clock** is per result slide, in the quiz state (`clocks`: the time used, extended, timed out) and in the resume data to the second. It starts when the learner reaches the first question the result scores, and runs until its results are in or its time is up.
+- **Only time with the course open counts.** The player adds the time between ticks, once a second; a gap of more than 90 seconds (a computer asleep with the course open) isn't counted, since browsers tick hidden pages at least once a minute. The clock is saved every 5 seconds and when the page is hidden, so closing the course loses at most a few seconds in the learner's favour.
+- **More time** is offered once per try, 20 seconds before the end, in a dialog: the limit becomes ten times as long. Escape turns it down. A dialog still open when the time runs out closes.
+- **Time up:** the quiz's unanswered questions count as wrong (not reported as interactions: nothing was answered), and the learner goes to the result slide, whose own triggers submit the results; a line over it says time ran out.
+- **Reported:** the score and status as usual. With Detailed reporting, cmi5's passed or failed statement carries `https://<domain>/xapi/extensions/time-ran-out`, and so do an LRS's copies.
+- **The accessibility statement** (ADR 0042) gives each timed quiz's extra time, or the author's reason it has none.
+- **The Word script:** `[TIME] 10` on the results slide, with more time on.
+
 ## Consequences
 
 - **Size:** about 16 to 21 weeks in three stages, each ending with `pnpm verify --fresh`.

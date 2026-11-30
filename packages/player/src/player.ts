@@ -41,6 +41,17 @@ import {
   syncChoices,
 } from './render/slide';
 import { applyLook, currentLook, type PassingState, watchPointer } from './render/states';
+import {
+  canAskForMoreTime,
+  clockRunning,
+  countTime,
+  extendClock,
+  limitMs,
+  MORE_TIME_NOTICE_MS,
+  startClocks,
+  timeLeftMs,
+  timeUp,
+} from './runtime/clock';
 import { makeDraws, playedCourse, startingSlide } from './runtime/draw';
 import { hostPageLanguage } from './runtime/host-language';
 import {
@@ -220,6 +231,14 @@ export class Player {
 
   /** The course as published, but for a one-language course's other language (decision 59). */
   private readonly authored: Course;
+  /** Phase 5: counts timed quizzes' time, once a second while the course plays. */
+  private clockTimer: ReturnType<typeof setInterval> | undefined;
+  private lastTick = Date.now();
+  /** When the clocks were last saved for resume. */
+  private clockSavedAt = 0;
+  /** Timed quizzes already offered more time this try, and the time left at the last tick. */
+  private readonly offered = new Set<string>();
+  private readonly lastLeft = new Map<string, number>();
 
   /**
    * The course as it plays: a one-language course without its other language (decision 59),
@@ -455,6 +474,8 @@ export class Player {
   }
 
   destroy(): void {
+    clearInterval(this.clockTimer);
+    document.removeEventListener('visibilitychange', this.onHidden);
     void this.lms?.terminate();
     this.chrome?.destroy();
     this.root.removeEventListener('keydown', this.onFeedbackTab);
@@ -479,6 +500,10 @@ export class Player {
   private begin(saved: PlayerState | null): void {
     this.started = true;
     if (saved) this.update(saved);
+    // Phase 5: timed quizzes count from now; the time the course was closed doesn't count.
+    this.lastTick = Date.now();
+    this.clockTimer = setInterval(() => this.tick(), 1000);
+    document.addEventListener('visibilitychange', this.onHidden);
     // Music the browser lets play at once starts now; otherwise with the first click or key.
     if (soundBlocked() === false) this.startMusic();
     this.scheduleTimeline();
@@ -507,8 +532,10 @@ export class Player {
     // Phase 5: a draw "Try again" cleared draws again before anything shows.
     const draws = makeDraws(this.authored, state.quiz.draws, random);
     const drawn = draws === state.quiz.draws ? state.quiz : { ...state.quiz, draws };
-    const slide = playedCourse(this.authored, draws).slides[state.slideIndex];
-    const quiz = orderChoices(drawn, slide, random);
+    const played = playedCourse(this.authored, draws);
+    const slide = played.slides[state.slideIndex];
+    // Phase 5: a timed quiz's clock starts at the first of its questions.
+    const quiz = startClocks(played, orderChoices(drawn, slide, random), slide?.id);
     return quiz === state.quiz ? state : { ...state, quiz };
   }
 
@@ -516,6 +543,13 @@ export class Player {
     const previous = this.state;
     const next = this.withOrder(proposed);
     if (next === previous) return;
+    // A clock that started again (Try again) can offer more time again (Phase 5).
+    for (const resultId of this.offered) {
+      if (!next.quiz.clocks[resultId]) {
+        this.offered.delete(resultId);
+        this.lastLeft.delete(resultId);
+      }
+    }
     if (next.slideIndex !== previous.slideIndex) {
       this.rememberTimelines();
       // A pause is for the slide it was pressed on: the next slide plays.
@@ -707,6 +741,96 @@ export class Player {
         document.createTextNode(words),
       );
     }
+  }
+
+  /**
+   * Phase 5: the time left on the running timed quiz, for the bar; null when none runs.
+   */
+  get clock(): { resultId: string; leftMs: number } | null {
+    for (const resultId of Object.keys(this.state.quiz.clocks)) {
+      const leftMs = timeLeftMs(this.course, this.state.quiz, resultId);
+      if (leftMs !== null) return { resultId, leftMs };
+    }
+    return null;
+  }
+
+  /** Before the page is hidden or closed, the clocks are saved, to the second (Phase 5). */
+  private readonly onHidden = () => {
+    if (document.visibilityState === 'hidden') this.tick(true);
+  };
+
+  /**
+   * Phase 5: counts the time since the last tick on the running clocks, says the time left at 5
+   * and at 1 minute, offers more time 20 seconds before the end, and ends the quiz at 0. A gap
+   * of more than 90 seconds (a computer asleep with the course open) isn't counted: browsers
+   * tick hidden pages at least once a minute.
+   */
+  private tick(save = false): void {
+    const now = Date.now();
+    const elapsed = now - this.lastTick;
+    this.lastTick = now;
+    if (!this.started || this.expired) return;
+    const quiz = countTime(this.state.quiz, elapsed > 90_000 ? 0 : elapsed);
+    if (quiz === this.state.quiz) return;
+    const previous = this.state;
+    this.state = { ...this.state, quiz };
+    if (save || now - this.clockSavedAt >= 5000) {
+      this.clockSavedAt = now;
+      this.lms?.save(this.state, previous);
+    }
+    for (const resultId of Object.keys(quiz.clocks)) {
+      const left = timeLeftMs(this.course, quiz, resultId);
+      if (left === null) continue;
+      const before = this.lastLeft.get(resultId) ?? Number.POSITIVE_INFINITY;
+      this.lastLeft.set(resultId, left);
+      const language = this.state.language;
+      // Screen readers hear the time left at 5 minutes and at 1, never every second.
+      if (before > 300_000 && left <= 300_000 && left > 60_000) {
+        this.announcer.textContent = label(this.course, language, 'fiveMinutesLeft');
+      } else if (before > 60_000 && left <= 60_000 && left > 0) {
+        this.announcer.textContent = label(this.course, language, 'oneMinuteLeft');
+      }
+      if (left <= 0) {
+        this.chrome?.closeMoreTime();
+        this.offered.delete(resultId);
+        this.lastLeft.delete(resultId);
+        this.goTo(timeUp(this.course, this.state, resultId));
+        this.lms?.save(this.state, this.state);
+        return;
+      }
+      if (
+        left <= MORE_TIME_NOTICE_MS &&
+        !this.offered.has(resultId) &&
+        canAskForMoreTime(this.course, quiz, resultId)
+      ) {
+        this.offered.add(resultId);
+        const extended = limitMs(this.course, resultId, { usedMs: 0, extended: true }) ?? 0;
+        void this.chrome?.askMoreTime(Math.round(extended / 60_000)).then((more) => {
+          if (!more || !clockRunning(this.state.quiz, resultId)) return;
+          const before = this.state;
+          this.state = { ...this.state, quiz: extendClock(this.state.quiz, resultId) };
+          this.lms?.save(this.state, before);
+        });
+      }
+    }
+  }
+
+  /** On a result slide whose quiz ran out of time, a line over it says so (Phase 5). */
+  private syncTimeUp(slide: Slide): void {
+    const view = this.view;
+    if (!view) return;
+    let banner = view.element.querySelector<HTMLElement>('.haoua-time-up');
+    if (!slide.result || !this.state.quiz.clocks[slide.id]?.timedOut) {
+      banner?.remove();
+      return;
+    }
+    if (!banner) {
+      banner = document.createElement('p');
+      banner.className = 'haoua-time-up';
+      banner.setAttribute('role', 'status');
+      view.element.prepend(banner);
+    }
+    banner.textContent = label(this.course, this.state.language, 'timeUp');
   }
 
   /**
@@ -1407,6 +1531,7 @@ export class Player {
     });
     this.syncReview(reviewing);
     this.syncTriesLeft(slide);
+    this.syncTimeUp(slide);
     this.syncStates();
     const feedback = setModalLayer(this.view, this.modalLayerId());
     // Focus moves into the layer, unless the learner is on the language switch, which redraws

@@ -185,6 +185,10 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       // Review quiz stays where the script shows it (stage V).
       if (slide.review === false) removeReviewButton(course, id);
       if (slide.attempts) course.setResultLimits(id, { attempts: slide.attempts });
+      // Learners can ask for more time unless the author turns it off (WCAG 2.2.1).
+      if (slide.minutes) {
+        course.setResultLimits(id, { timeLimit: { minutes: slide.minutes, moreTime: true } });
+      }
       return id;
     }
     case 'content': {

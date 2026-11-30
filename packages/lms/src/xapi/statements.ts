@@ -160,8 +160,17 @@ export const cmi5Statements = {
       { cmi5: 'moveOn' },
       { completion: true, duration: isoDuration(durationMs) },
     ),
-  /** Passed or failed, with the score as 0 to 100 and scaled. */
-  judged: (base: StatementContext, passed: boolean, score: number, durationMs: number) =>
+  /**
+   * Passed or failed, with the score as 0 to 100 and scaled; with Detailed reporting, marked
+   * when a timed quiz ran out of time (Phase 5).
+   */
+  judged: (
+    base: StatementContext,
+    passed: boolean,
+    score: number,
+    durationMs: number,
+    timedOut = false,
+  ) =>
     statement(
       base,
       passed ? 'passed' : 'failed',
@@ -171,9 +180,18 @@ export const cmi5Statements = {
         success: passed,
         score: { scaled: score / 100, raw: Math.round(score), min: 0, max: 100 },
         duration: isoDuration(durationMs),
+        ...(timedOut ? { extensions: { [timeRanOutIri(base.courseIri)]: true } } : {}),
       },
     ),
 };
+
+/**
+ * Phase 5: the mark on a result whose timed quiz ran out of time, on the company's domain like
+ * the course's own ID (`https://<domain>/xapi/extensions/time-ran-out`).
+ */
+export function timeRanOutIri(courseIri: string): string {
+  return courseIri.replace(/\/xapi\/courses\/.*$/, '/xapi/extensions/time-ran-out');
+}
 
 /** The ID of something below the course: a slide, question or video, by its internal ID. */
 export function childIri(courseIri: string, kind: 'slides' | 'questions' | 'videos', id: string) {
@@ -231,6 +249,7 @@ export function copyStatements(
         success: event.passed,
         completion: true,
         score: { scaled: score / 100, raw: Math.round(score), min: 0, max: 100 },
+        ...(event.timedOut ? { extensions: { [timeRanOutIri(base.courseIri)]: true } } : {}),
       }),
     );
   }
