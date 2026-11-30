@@ -56,3 +56,32 @@ describe('the new kinds of question', () => {
     expect(toCourseJson(doc).slides[0]?.question?.targets?.[0]?.text.ar).toBe('إبلاغ');
   });
 });
+
+describe('pictures on drag and drop items (30 Nov)', () => {
+  it('export with the question, the picture’s file in the package', () => {
+    const { course, doc } = newTestCourse();
+    course.registerAsset({
+      key: 'pic.png',
+      name: 'pic.png',
+      mime: 'image/png',
+      bytes: 10,
+    } as never);
+    const slideId = addQuestionSlide(course, null, 'dragDrop');
+    const [item] = course.choiceIds(slideId);
+    const [place] = course.targetIds(slideId);
+    course.setChoicePicture(slideId, item as string, { kind: 'image', media: { base: 'pic.png' } });
+    course.setChoicePicture(slideId, place as string, {
+      kind: 'icon',
+      glyph: { name: 'lock', weight: 'regular', drawing: { viewBox: [0, 0, 1, 1], nodes: [] } },
+    });
+    const json = toCourseJson(doc);
+    expect(json.slides[0]?.question?.choices[0]?.picture).toEqual({
+      kind: 'image',
+      media: { base: 'pic.png' },
+    });
+    expect(json.slides[0]?.question?.targets?.[0]?.picture?.kind).toBe('icon');
+    expect(json.assets.map((asset) => asset.key)).toContain('pic.png');
+    course.setChoicePicture(slideId, item as string, null);
+    expect(toCourseJson(doc).slides[0]?.question?.choices[0]?.picture).toBeUndefined();
+  });
+});

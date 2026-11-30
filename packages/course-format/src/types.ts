@@ -571,7 +571,15 @@ export interface Choice {
   /** ASCII ID sent to the LMS as the learner response. Display text is never sent. */
   reportingId: string;
   text: LocalizedText;
+  /**
+   * Drag and drop (30 Nov): an icon or picture on an item or place, as design. Its words stay
+   * shown and are its accessible name; the picture says nothing to screen readers.
+   */
+  picture?: ChoicePicture;
 }
+
+/** An icon from the library, or a picture from the project (per language, like a picture object). */
+export type ChoicePicture = { kind: 'icon'; glyph: IconGlyph } | { kind: 'image'; media: MediaRef };
 
 /**
  * Stage V adds multiple response (checkboxes: every right choice and no other) and graded, a

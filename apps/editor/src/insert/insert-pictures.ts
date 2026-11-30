@@ -18,7 +18,7 @@ export interface PictureTarget {
 const CASCADE = 24;
 
 /** Copies a picture into the project and registers it with its own size. */
-async function importPicture(
+export async function importPicture(
   course: CourseDoc,
   platform: Platform,
   path: string,

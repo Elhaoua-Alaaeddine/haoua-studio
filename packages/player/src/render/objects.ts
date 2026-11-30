@@ -1,6 +1,7 @@
 import {
   type BoxStyle,
   type ButtonObject,
+  type Choice,
   type ChoiceListObject,
   type CourseObject,
   type ImageObject,
@@ -18,7 +19,7 @@ import { icon } from '../chrome/icons';
 import { renderKind } from './kinds';
 import { renderRichText, type TextContext } from './rich-text';
 import { renderTable } from './table';
-import { renderIcon, renderIllustration } from './vector';
+import { glyphSvg, renderIcon, renderIllustration } from './vector';
 
 export interface RenderContext extends TextContext {
   /** URL of an asset file, from its content-addressed key. */
@@ -223,6 +224,7 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
     announce: choices.announce ?? (() => {}),
     label: choices.label ?? ((key) => key),
     ...(choices.emptyText ? { emptyText: choices.emptyText } : {}),
+    picture: (choice) => choicePicture(choice, context, object.style.text.color),
   });
   if (drawn) {
     list.append(legend, items);
@@ -321,4 +323,22 @@ function image(object: ImageObject, context: RenderContext): HTMLElement {
   }
   frame.append(img);
   return frame;
+}
+
+/** 30 Nov: a drag and drop item's or place's icon (in the text's colour) or picture. */
+function choicePicture(choice: Choice, context: RenderContext, colour: string): HTMLElement | null {
+  const picture = choice.picture;
+  if (!picture) return null;
+  if (picture.kind === 'icon') {
+    const frame = document.createElement('span');
+    frame.style.color = colour;
+    frame.append(glyphSvg(picture.glyph));
+    return frame;
+  }
+  const key = resolveMedia(picture.media, context.language);
+  if (!key) return null;
+  const image = document.createElement('img');
+  image.alt = '';
+  image.src = context.assetUrl(key);
+  return image;
 }

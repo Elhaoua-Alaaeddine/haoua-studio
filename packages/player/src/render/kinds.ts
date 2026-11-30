@@ -39,6 +39,8 @@ export interface KindContext {
   label(key: PlayerLabel, values?: Record<string, string>): string;
   /** The editor's stage only: what an item with no text in the language shown says. */
   emptyText?: (index: number) => string;
+  /** 30 Nov: an item's or place's icon or picture, drawn as decoration. */
+  picture?(choice: Choice): HTMLElement | null;
 }
 
 /** Builds a new kind's answer area into `container`. False for the kinds it doesn't draw. */
@@ -65,6 +67,15 @@ export function renderKind(container: HTMLElement, context: KindContext): boolea
       delete container.dataset.kind;
       return false;
   }
+}
+
+/** An item's or place's picture, hidden from screen readers, or nothing. */
+function art(choice: Choice, context: KindContext): HTMLElement[] {
+  const drawn = choice.picture ? context.picture?.(choice) : null;
+  if (!drawn) return [];
+  drawn.classList.add('haoua-pick-art');
+  drawn.setAttribute('aria-hidden', 'true');
+  return [drawn];
 }
 
 /** An item's words in the language shown, or the editor's placeholder for none. */
@@ -189,8 +200,8 @@ function dragArea(container: HTMLElement, context: KindContext): void {
     zone.setAttribute('aria-label', name);
     const title = document.createElement('span');
     title.className = 'haoua-drop-label';
-    title.textContent = name;
     title.setAttribute('aria-hidden', 'true');
+    title.append(...art(target, context), name);
     const items = document.createElement('div');
     items.className = 'haoua-drop-items';
     zone.append(title, items);
@@ -218,7 +229,7 @@ function dragArea(container: HTMLElement, context: KindContext): void {
     const targetId = place.dataset.target ?? '';
     (holders.get(targetId) ?? pool).append(button);
     context.place(itemId, targetId || null);
-    const item = button.textContent ?? '';
+    const item = button.getAttribute('aria-label') ?? button.textContent ?? '';
     context.announce(
       targetId
         ? context.label('placedIn', { item, place: nameOf(place) })
@@ -231,7 +242,10 @@ function dragArea(container: HTMLElement, context: KindContext): void {
     button.type = 'button';
     button.className = 'haoua-drag-item';
     button.dataset.item = choice.id;
-    button.textContent = words(choice, index, context);
+    const name = words(choice, index, context);
+    // The words are the item's name (30 Nov); a picture beside them is design.
+    button.append(...art(choice, context), name);
+    button.setAttribute('aria-label', name);
     button.disabled = context.locked;
     button.setAttribute('aria-pressed', 'false');
     (holders.get(context.placed[choice.id] ?? '') ?? pool).append(button);
@@ -248,14 +262,22 @@ function dragArea(container: HTMLElement, context: KindContext): void {
         button.classList.add('haoua-held');
         area.classList.add('haoua-holding');
         for (const place of places) place.tabIndex = 0;
-        context.announce(context.label('pickedUp', { item: button.textContent ?? '' }));
+        context.announce(
+          context.label('pickedUp', {
+            item: button.getAttribute('aria-label') ?? button.textContent ?? '',
+          }),
+        );
         // The first place the item isn't in.
         const current = button.closest<HTMLElement>('[data-target]');
         (places.find((place) => place !== current) ?? pool).focus();
       } else if (event.key === 'Escape' && held === button) {
         event.preventDefault();
         release();
-        context.announce(context.label('putBack', { item: button.textContent ?? '' }));
+        context.announce(
+          context.label('putBack', {
+            item: button.getAttribute('aria-label') ?? button.textContent ?? '',
+          }),
+        );
       }
     });
 
@@ -328,7 +350,11 @@ function dragArea(container: HTMLElement, context: KindContext): void {
         event.preventDefault();
         const button = held;
         release();
-        context.announce(context.label('putBack', { item: button.textContent ?? '' }));
+        context.announce(
+          context.label('putBack', {
+            item: button.getAttribute('aria-label') ?? button.textContent ?? '',
+          }),
+        );
         button.focus();
       }
     });
@@ -354,7 +380,7 @@ function sequence(container: HTMLElement, context: KindContext): void {
     const all = buttons();
     context.announce(
       context.label('movedTo', {
-        item: button.textContent ?? '',
+        item: button.getAttribute('aria-label') ?? button.textContent ?? '',
         position: String(all.indexOf(button) + 1),
         total: String(all.length),
       }),
@@ -391,7 +417,11 @@ function sequence(container: HTMLElement, context: KindContext): void {
         if (!before) {
           before = order();
           hold(true);
-          context.announce(context.label('pickedUpInOrder', { item: button.textContent ?? '' }));
+          context.announce(
+            context.label('pickedUpInOrder', {
+              item: button.getAttribute('aria-label') ?? button.textContent ?? '',
+            }),
+          );
         } else {
           before = null;
           hold(false);
@@ -413,7 +443,11 @@ function sequence(container: HTMLElement, context: KindContext): void {
           if (item) list.append(item);
         }
         button.focus();
-        context.announce(context.label('putBack', { item: button.textContent ?? '' }));
+        context.announce(
+          context.label('putBack', {
+            item: button.getAttribute('aria-label') ?? button.textContent ?? '',
+          }),
+        );
       }
     });
     button.addEventListener('blur', () => {

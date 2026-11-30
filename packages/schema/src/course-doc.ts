@@ -4,6 +4,7 @@ import {
   type Asset,
   type BoxStyle,
   type Caption,
+  type ChoicePicture,
   type ColourRole,
   type Condition,
   type CourseMusic,
@@ -2396,6 +2397,21 @@ export class CourseDoc {
         'pairs',
         Object.fromEntries(Object.entries(pairs).filter(([, target]) => target !== targetId)),
       );
+    });
+  }
+
+  /** 30 Nov: an item's or place's icon or picture, or none (null). */
+  setChoicePicture(slideId: string, choiceId: string, picture: ChoicePicture | null): void {
+    this.transact(() => {
+      const question = this.question(slideId);
+      const entity =
+        getEntity(requireEntity(question, 'choices', 'choices'), choiceId) ??
+        (question.get('targets') instanceof Y.Map
+          ? getEntity(requireEntity(question, 'targets', 'targets'), choiceId)
+          : undefined);
+      if (!entity) throw new Error('That item no longer exists.');
+      if (picture) entity.set('picture', plain(picture));
+      else entity.delete('picture');
     });
   }
 

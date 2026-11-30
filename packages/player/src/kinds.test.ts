@@ -207,3 +207,39 @@ describe('matching, drag and drop and sequence', () => {
     expect(decodeResume(typed, again)?.quiz.typed).toEqual({ question0001: 'my words' });
   });
 });
+
+describe('pictures on drag and drop items and places (30 Nov)', () => {
+  it('show an icon or picture as design, the words staying the name', () => {
+    const glyph = {
+      name: 'envelope',
+      weight: 'regular' as const,
+      drawing: { viewBox: [0, 0, 256, 256] as [number, number, number, number], nodes: [] },
+    };
+    const course = kind({
+      type: 'dragDrop',
+      targets: [
+        { ...TARGETS[0], picture: { kind: 'image', media: { base: 'report.png' } } },
+        TARGETS[1],
+      ] as NonNullable<Question['targets']>,
+      pairs: { choiceB00001: 'target000001' },
+    });
+    const question = course.slides[1]?.question;
+    const first = question?.choices[0];
+    if (first) first.picture = { kind: 'icon', glyph };
+    const { root, key } = mount(course);
+    const item = root.querySelector<HTMLButtonElement>('[data-item="choiceA00001"]');
+    expect(item?.querySelector('.haoua-pick-art svg')).not.toBeNull();
+    expect(item?.querySelector('.haoua-pick-art')?.getAttribute('aria-hidden')).toBe('true');
+    expect(item?.getAttribute('aria-label')).toBe(question?.choices[0]?.text.en);
+    const place = root.querySelector<HTMLElement>('[data-target="target000001"]');
+    const picture = place?.querySelector<HTMLImageElement>('img.haoua-pick-art');
+    expect(picture?.alt).toBe('');
+    expect(picture?.src).toContain('report.png');
+    expect(place?.getAttribute('aria-label')).toBe('Report');
+    // Announcements use the words, not the picture.
+    key(item, ' ');
+    expect(root.querySelector('.haoua-announcer')?.textContent).toContain(
+      `${question?.choices[0]?.text.en} picked up`,
+    );
+  });
+});

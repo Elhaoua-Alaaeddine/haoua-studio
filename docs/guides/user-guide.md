@@ -168,7 +168,7 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **Multiple response**: learners tick boxes. The answer is right only with every right box ticked and no other.
   - **Graded slides**: any slide, such as one with checkboxes or buttons, becomes a question with **Properties › Grade this slide as a question**. Its right answer is a set of conditions, and Next grades it.
 
-  - **Drag and drop** (Phase 5): learners drag items onto places, such as emails onto "Report" and "Delete". Several items can share a place; an item that goes nowhere is a distractor.
+  - **Drag and drop** (Phase 5): learners drag items onto places, such as emails onto "Report" and "Delete". Several items can share a place; an item that goes nowhere is a distractor. Each item and place can have an icon or picture beside its words (**Icon…** or **Picture…** in the Question tab), as design: the words stay, and are what screen readers say.
   - **Matching:** learners match each item with one of a second list, by dragging, or with a drop-down beside each item (the author's choice per question).
   - **Sequence:** learners put items in order. You write them in the right order; learners get them shuffled.
   - **Text entry:** learners type the answer. It is checked against every right answer in both languages, ignoring case, spaces, Arabic diacritics and tatweel, the alef forms, taa marbuta and haa, yaa and alef maksura, and Arabic-Indic digits, unless the question asks for the exact answer.

@@ -158,3 +158,28 @@ test('text entry takes Arabic typed in an English course, and numeric says "Type
     result: 'correct',
   });
 });
+
+test('an item’s icon is design: its words stay its name, and axe agrees', async ({ page }) => {
+  await asKind(page, (question) => {
+    question.type = 'dragDrop';
+    question.targets = TARGETS;
+    question.pairs = {};
+    const first = question.choices[0] as { picture?: unknown };
+    first.picture = {
+      kind: 'icon',
+      glyph: {
+        name: 'envelope',
+        weight: 'regular',
+        drawing: {
+          viewBox: [0, 0, 256, 256],
+          nodes: [{ tag: 'path', attrs: { d: 'M32 56h192v144H32z' } }],
+        },
+      },
+    };
+  });
+  await page.goto('/dev/index.html?slide=4');
+  const item = page.locator('.haoua-drag-item').first();
+  await expect(item.locator('.haoua-pick-art svg')).toBeVisible();
+  await expect(item).toHaveAccessibleName(/./);
+  expect(describe(await axe(page))).toEqual([]);
+});

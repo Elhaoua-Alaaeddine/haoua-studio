@@ -86,6 +86,14 @@ function nestedGlyph(glyph: IconGlyph, width: number, height: number): SVGElemen
  * An icon in its colour (`currentColor`). Everything sits in one `.haoua-motion` group that its
  * motion moves; a swap's second icon waits, transparent, in `.haoua-glyph-swap`.
  */
+/** A glyph on its own, in the text's colour (30 Nov: pictures on drag and drop items). */
+export function glyphSvg(glyph: IconGlyph): SVGSVGElement {
+  const svg = svgRoot(glyph.drawing);
+  svg.setAttribute('fill', 'currentColor');
+  appendDrawing(svg, glyph.drawing, { fill: 'currentColor', stroke: 'none' });
+  return svg;
+}
+
 export function renderIcon(object: IconObject): HTMLElement {
   const frame = document.createElement('div');
   frame.style.color = object.colour;

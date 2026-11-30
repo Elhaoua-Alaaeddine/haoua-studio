@@ -1,6 +1,8 @@
 import {
   type Asset,
   type BoxStyle,
+  type Choice,
+  type ChoicePicture,
   COURSE_FORMAT_VERSION,
   type Course,
   type CourseMusic,
@@ -658,11 +660,7 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
     reportingId: getString(question, 'reportingId'),
     type,
     prompt: promptText(getString(question, 'promptObjectId'), layers),
-    choices: children(question, 'choices', 'choiceOrder').map((choice) => ({
-      id: getString(choice, 'id'),
-      reportingId: getString(choice, 'reportingId'),
-      text: readLocalized(getEntity(choice, 'text')),
-    })),
+    choices: children(question, 'choices', 'choiceOrder').map(readChoice),
     correctChoiceId: typeof correct === 'string' ? correct : null,
     ...(type === 'multipleResponse'
       ? {
@@ -691,19 +689,28 @@ function readQuestion(question: YEntity, layers: Array<YEntity | undefined>): Qu
   };
 }
 
+/** A choice, item or place, with its picture (30 Nov) when it has a usable one. */
+function readChoice(choice: YEntity): Choice {
+  const picture = choice.get('picture') as ChoicePicture | undefined;
+  const usable =
+    picture &&
+    ((picture.kind === 'icon' && !!picture.glyph?.drawing) ||
+      (picture.kind === 'image' && !!picture.media && typeof picture.media === 'object'));
+  return {
+    id: getString(choice, 'id'),
+    reportingId: getString(choice, 'reportingId'),
+    text: readLocalized(getEntity(choice, 'text')),
+    ...(usable ? { picture: plain(picture) as ChoicePicture } : {}),
+  };
+}
+
 /** Phase 5: the parts of drag and drop, matching, text entry and numeric questions. */
 function readNewKinds(question: YEntity, type: QuestionType): Partial<Question> {
   const parts: Partial<Question> = {};
   if (type === 'dragDrop' || type === 'matching') {
     const targets = question.get('targets');
     parts.targets =
-      targets instanceof Y.Map
-        ? children(question, 'targets', 'targetOrder').map((target) => ({
-            id: getString(target, 'id'),
-            reportingId: getString(target, 'reportingId'),
-            text: readLocalized(getEntity(target, 'text')),
-          }))
-        : [];
+      targets instanceof Y.Map ? children(question, 'targets', 'targetOrder').map(readChoice) : [];
     const pairs = question.get('pairs');
     parts.pairs =
       pairs && typeof pairs === 'object'
@@ -773,6 +780,10 @@ function referencedAssets(
         if (object.type === 'video') collect(object.poster);
       }
       for (const clip of layer.audio ?? []) keys.add(clip.asset);
+    }
+    // 30 Nov: pictures on drag and drop items and places.
+    for (const choice of [...(slide.question?.choices ?? []), ...(slide.question?.targets ?? [])]) {
+      if (choice.picture?.kind === 'image') collect(choice.picture.media);
     }
   }
   return [...keys].flatMap((key) => {

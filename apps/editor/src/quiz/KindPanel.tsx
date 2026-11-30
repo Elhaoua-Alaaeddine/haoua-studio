@@ -1,9 +1,27 @@
-import { LANGUAGES, parseNumber, type Question, type Slide } from '@haoua/course-format';
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import {
+  type Choice,
+  type ChoicePicture,
+  LANGUAGES,
+  parseNumber,
+  type Question,
+  type Slide,
+} from '@haoua/course-format';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ImageIcon,
+  PlusIcon,
+  ShapesIcon,
+  Trash2Icon,
+} from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { IconPicker } from '../icons/IconPicker';
+import { iconTitle } from '../icons/icons';
+import { importPicture } from '../insert/insert-pictures';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { ReportingIdField, SelectField } from './quiz-fields';
 
@@ -103,6 +121,13 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
                   }
                 />
               ))}
+              {type === 'dragDrop' && (
+                <PictureField
+                  slideId={slide.id}
+                  choice={target}
+                  name={t('kind.targetName', { n: index + 1 })}
+                />
+              )}
             </fieldset>
           ))}
           <Button
@@ -180,6 +205,9 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
                     }
                   />
                 ))}
+                {type === 'dragDrop' && (
+                  <PictureField slideId={slide.id} choice={choice} name={name} />
+                )}
                 {hasTargets && (
                   <SelectField
                     label={t(type === 'dragDrop' ? 'kind.goesIn' : 'kind.matchesWith')}
@@ -325,6 +353,88 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
           ))}
         </div>
       </details>
+    </div>
+  );
+}
+
+/**
+ * 30 Nov: an icon or picture on a drag and drop item or place, as design. Its words stay its
+ * name for screen readers, so the picture needs no alt text of its own.
+ */
+function PictureField({
+  slideId,
+  choice,
+  name,
+}: {
+  slideId: string;
+  choice: Choice;
+  name: string;
+}) {
+  const { course, commit, platform, notify } = useEditor();
+  const [picking, setPicking] = useState(false);
+  const picture = choice.picture;
+  const set = (next: ChoicePicture | null) =>
+    commit(() => course.setChoicePicture(slideId, choice.id, next));
+  const choosePicture = async () => {
+    const [path] = await platform.pickPictures();
+    if (!path) return;
+    try {
+      const { asset } = await importPicture(course, platform, path);
+      set({ kind: 'image', media: { base: asset.key } });
+    } catch (error) {
+      notify(error instanceof Error ? error.message : String(error));
+    }
+  };
+  const shown =
+    picture?.kind === 'icon'
+      ? t('kind.pictureIcon', { name: iconTitle(picture.glyph.name) })
+      : picture?.kind === 'image'
+        ? t('kind.picturePicture')
+        : t('kind.pictureNone');
+  return (
+    <div className="grid gap-1">
+      <span className="text-muted-foreground text-xs">{shown}</span>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={t('kind.chooseIconFor', { name })}
+          onClick={() => setPicking(true)}
+        >
+          <ShapesIcon aria-hidden="true" />
+          {t('kind.chooseIcon')}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={t('kind.choosePictureFor', { name })}
+          onClick={() => void choosePicture()}
+        >
+          <ImageIcon aria-hidden="true" />
+          {t('kind.choosePicture')}
+        </Button>
+        {picture && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t('kind.removePictureFrom', { name })}
+            onClick={() => set(null)}
+          >
+            <Trash2Icon aria-hidden="true" />
+            {t('kind.removePicture')}
+          </Button>
+        )}
+      </div>
+      {picking && (
+        <IconPicker
+          title={t('kind.chooseIconFor', { name })}
+          onPick={(glyph) => {
+            setPicking(false);
+            set({ kind: 'icon', glyph });
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
     </div>
   );
 }

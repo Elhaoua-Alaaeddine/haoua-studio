@@ -990,3 +990,27 @@ fieldset.haoua-object {
   inline-size: 1.2em;
   block-size: 1.2em;
 }
+
+/* 30 Nov: an icon or picture on a drag and drop item or place, beside its words. */
+.haoua-drag-item,
+.haoua-drop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.haoua-pick-art {
+  display: inline-flex;
+  flex: none;
+}
+
+.haoua-pick-art svg {
+  inline-size: 1.6em;
+  block-size: 1.6em;
+}
+
+img.haoua-pick-art {
+  max-inline-size: 96px;
+  max-block-size: 72px;
+  object-fit: contain;
+}
