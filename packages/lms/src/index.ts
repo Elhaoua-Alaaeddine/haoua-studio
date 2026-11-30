@@ -12,6 +12,7 @@ export * from './scorm2004';
 export * from './time';
 export * from './tracking';
 export * from './xapi/client';
+export * from './xapi/copy-names';
 export * from './xapi/lrs-sink';
 export * from './xapi/pseudonym';
 export * from './xapi/queue';

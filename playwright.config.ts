@@ -74,17 +74,17 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /e2e[\\/](app|moodle|cmi5)[\\/]/,
+      testIgnore: /e2e[\\/](app|moodle|cmi5|labels)[\\/]/,
     },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },
-      testIgnore: /e2e[\\/](editor|app|moodle|cmi5)[\\/]/,
+      testIgnore: /e2e[\\/](editor|app|moodle|cmi5|labels)[\\/]/,
     },
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
-      testIgnore: /e2e[\\/](editor|app|moodle|cmi5)[\\/]/,
+      testIgnore: /e2e[\\/](editor|app|moodle|cmi5|labels)[\\/]/,
     },
     // On Windows (the team's machines and CI), the font check also runs in the real Chrome
     // and Edge learners use, not only Playwright's Chromium.

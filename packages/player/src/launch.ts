@@ -9,27 +9,12 @@ import {
   Scorm2004Adapter,
   startCmi5,
 } from '@haoua/lms';
+import { LAUNCH_MESSAGES as MESSAGES } from './messages';
 import { Player, type PlayerOptions } from './player';
 import { previewLaunch } from './preview';
 import { canPlay } from './version';
 
 export type LaunchStandard = 'scorm2004' | 'scorm12' | 'cmi5' | 'none';
-
-const MESSAGES = {
-  unavailable: {
-    en: 'This course could not be loaded. Close it and open it again. If that does not help, contact your training team.',
-    ar: 'تعذّر تحميل هذه الدورة. أغلقها ثم افتحها مرة أخرى. إذا استمرت المشكلة، تواصل مع فريق التدريب.',
-  },
-  tooNew: {
-    en: 'This course needs a newer version of the player. Ask your training team to publish it again.',
-    ar: 'تحتاج هذه الدورة إلى إصدار أحدث من المشغّل. اطلب من فريق التدريب نشرها مرة أخرى.',
-  },
-  /** cmi5's one-time token was used already: the page was reloaded (ADR 0039). */
-  sessionUsed: {
-    en: 'This course session has ended. Close it and open the course again from your LMS. You will continue where you left off.',
-    ar: 'انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت.',
-  },
-} as const;
 
 /** Plays the package's course.json in `root`, reporting to the LMS standard it was published for. */
 export async function launch(root: HTMLElement, standard: LaunchStandard): Promise<Player | null> {

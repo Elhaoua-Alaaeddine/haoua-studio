@@ -3,6 +3,7 @@ import { scorm2004Pattern, scorm2004Response } from '../scorm2004';
 import { isoDuration } from '../time';
 import type { NamedChoice, TrackingEvent } from '../tracking';
 import { type Agent, type Statement, statementId } from './client';
+import { COPY_NAMES } from './copy-names';
 
 /**
  * Statements in both languages (ADR 0039). Every activity is named with a language map
@@ -209,13 +210,7 @@ export function copyCategory(courseIri: string) {
   return {
     id: `${courseIri.split('/xapi/')[0]}/xapi/categories/lms-copy`,
     objectType: 'Activity',
-    definition: {
-      name: { en: 'Copy of the LMS record', ar: 'نسخة من سجل نظام إدارة التعلّم' },
-      description: {
-        en: 'A copy of what the course reported to the LMS. The LMS keeps the record.',
-        ar: 'نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم.',
-      },
-    },
+    definition: { name: COPY_NAMES.name, description: COPY_NAMES.description },
   };
 }
 
