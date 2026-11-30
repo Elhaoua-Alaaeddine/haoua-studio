@@ -125,8 +125,9 @@ test('matching by drop-downs, and text entry and numeric typed', async ({ page }
   });
   await page.goto('/dev/index.html?slide=4');
   const selects = page.locator('.haoua-match-select');
-  const count = await selects.count();
-  for (let i = 0; i < count; i++) {
+  // count() doesn't wait: wait for the sample's four items first.
+  await expect(selects).toHaveCount(4);
+  for (let i = 0; i < 4; i++) {
     await selects.nth(i).selectOption(i === 2 ? 'target000001' : 'target000002');
   }
   expect(describe(await axe(page))).toEqual([]);
