@@ -17,7 +17,6 @@ import {
   resolveGeometry,
   resolveMedia,
   resultQuestionIds,
-  rightChoiceIds,
   type Slide,
   textLinks,
 } from '@haoua/course-format';
