@@ -1,4 +1,10 @@
-import { BotIcon, CircleHelpIcon, ClipboardCopyIcon, DownloadIcon } from 'lucide-react';
+import {
+  BotIcon,
+  CircleHelpIcon,
+  ClipboardCopyIcon,
+  DownloadIcon,
+  FileDownIcon,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AiAssistantsDialog } from '../ai/AiAssistantsDialog';
 import { Button } from '../components/ui/button';
@@ -19,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
 import { t } from '../i18n';
+import { joinPath } from '../platform/paths';
 import type { AvailableUpdate, Platform, UpdateStatus } from '../platform/platform';
 
 /** A newer version found at launch, once per run, so every screen's Help menu can say so. */
@@ -100,6 +107,28 @@ export function HelpMenu({ platform }: { platform: Platform }) {
     }
   };
 
+  // Stage AD (ADR 0044): scripts need no markers; the marker template is here, for writers who
+  // want them.
+  const saveTemplate = async () => {
+    const folder = await platform.projectsFolder().catch(() => '');
+    const output = await platform.pickTemplateSave(joinPath(folder, t('template.fileName')));
+    if (!output) return;
+    try {
+      const path = await platform.saveScriptTemplate(output);
+      setMessage({
+        kind: 'text',
+        title: t('template.savedTitle'),
+        text: t('template.saved', { path }),
+      });
+    } catch (problem) {
+      setMessage({
+        kind: 'text',
+        title: t('template.savedTitle'),
+        text: problem instanceof Error ? problem.message : String(problem),
+      });
+    }
+  };
+
   const install = async () => {
     setInstalling(true);
     try {
@@ -153,6 +182,10 @@ export function HelpMenu({ platform }: { platform: Platform }) {
             {t('help.copyDiagnostics')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => void saveTemplate()}>
+            <FileDownIcon aria-hidden="true" />
+            {t('template.menu')}
+          </DropdownMenuItem>
           {/* Stage P (ADR 0037). */}
           <DropdownMenuItem onSelect={() => setAssistants(true)}>
             <BotIcon aria-hidden="true" />

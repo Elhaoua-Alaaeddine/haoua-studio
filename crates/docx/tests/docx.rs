@@ -239,7 +239,7 @@ fn serialises_for_the_editor_in_camel_case_without_empty_fields() {
 #[test]
 fn the_writers_guide_is_read_from_the_markdown_in_both_languages() {
     let guide = haoua_docx::guide_page();
-    assert!(guide.title.starts_with("Writing a course script"));
+    assert!(guide.title.starts_with("Script markers"));
     assert!(guide.arabic_title.contains("كتابة"));
     assert!(guide.markers.len() >= 10);
     assert!(

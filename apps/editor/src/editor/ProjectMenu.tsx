@@ -60,18 +60,6 @@ export function ProjectMenu({
   // The import opens a dialog; focus going back to the menu button would close it again.
   const keepFocus = useRef(false);
 
-  const saveTemplate = async () => {
-    const folder = await platform.projectsFolder().catch(() => '');
-    const output = await platform.pickTemplateSave(joinPath(folder, t('template.fileName')));
-    if (!output) return;
-    try {
-      const path = await platform.saveScriptTemplate(output);
-      notify(t('template.saved', { path }));
-    } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), 'problem');
-    }
-  };
-
   const exportFile = async () => {
     const folder = await platform.projectsFolder().catch(() => '');
     const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Course';
@@ -111,10 +99,6 @@ export function ProjectMenu({
         >
           <FileTextIcon aria-hidden="true" />
           {t('import.menu')}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => void saveTemplate()}>
-          <FileDownIcon aria-hidden="true" />
-          {t('template.menu')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => onRecordings('list')}>

@@ -74,7 +74,7 @@ writeFileSync(join(folder, 'SHA256SUMS.txt'), `${hash}  ${installer}\n`);
 for (const [guide, title] of [
   ['installing', 'Installing Haoua Studio'],
   ['user-guide', 'Haoua Studio user guide'],
-  ['script-writing', 'Writing a script for Haoua Studio'],
+  ['script-writing', 'Script markers for Haoua Studio (optional)'],
   ['ai-authoring-guide', 'Writing a course outline with an AI assistant'],
 ]) {
   const source = readFileSync(join(ROOT, 'docs/guides', `${guide}.md`), 'utf8');
@@ -93,7 +93,7 @@ SHA256SUMS.txt          its SHA-256 code, to check the file before running it
 release-notes.html      what's new in this version
 installing.html         installing, and getting past Windows' warning for an unsigned app
 user-guide.html         how to use Haoua Studio
-script-writing.html     writing a Word script Haoua can import
+script-writing.html     script markers, optional: our usual scripts import without them
 ai-authoring-guide.html writing a course outline with an AI assistant
 THIRD-PARTY-NOTICES.txt the open-source components inside, and their licences
 ${ffmpegSource}/   the exact source of the FFmpeg inside, its build script and record (LGPL 2.1)

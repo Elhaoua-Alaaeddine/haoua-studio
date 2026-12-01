@@ -327,12 +327,17 @@ test('Make a question: roles marked in the Script tab, previewed, built in one u
   await expect(role('S01_02')).toHaveValue('choice');
 });
 
-test('the Word template for scripts is saved from the Project menu', async ({ page }) => {
+// Stage AD (ADR 0044): our scripts need no markers, so the marker template is under Help,
+// on the home screen too, and no longer in the Project menu.
+test('the Word template with script markers is saved from Help, as optional', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: /template|markers/i })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Help' }).click();
   await answerDialogs(page, `${PROJECTS}Script template`);
-  await page.getByRole('menuitem', { name: 'Save the Word template for scripts…' }).click();
-  await expect(
-    page.getByText(`The script template is saved as ${PROJECTS}Script template.dotx.`),
-  ).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Script markers (optional)…' }).click();
+  const saved = page.getByRole('dialog', { name: 'Script markers (optional)' });
+  await expect(saved).toContainText(`The template is saved as ${PROJECTS}Script template.dotx.`);
+  await expect(saved).toContainText('Our usual scripts need no markers');
 });

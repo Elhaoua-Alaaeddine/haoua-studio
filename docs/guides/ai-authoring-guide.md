@@ -18,7 +18,7 @@ Paste only what your company allows into AI services it has approved. Scripts us
 1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", or of its "slideTitle", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out. A link in the script shows as "[words](address)": copy it as it is to keep the link. Never add a link the script doesn't have; Haoua drops it. Where the script itself sets something out as a table (a comparison, contacts), a slide can show a "table" instead of "points": {"rows": [[cell, cell], [cell, cell]]}, each cell with "en", "ar" and "source" copied from the script like any text, every row with the same number of cells. The first row is a header unless "header": false.
 2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03". A title copied from "slideTitle" has no "source". Leave "title" out to keep the title the slide has.
 3. **Use only the names in this guide**: layouts, presets, colour roles, icons and illustrations. Never give positions, sizes, fonts or colour codes: the layout and the client's colours decide them.
-4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result", and slides with a "draw", as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below). Leave a slide marked "scenario": true as exported too: its situation, a button for each option and each option's outcome on its own layer are already built from the script.
+4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result", and slides with a "draw", as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below). A content slide whose script holds a question can become one: see "Marking a question". Leave a slide marked "scenario": true as exported too: its situation, a button for each option and each option's outcome on its own layer are already built from the script.
 5. **Leave "script", "slideTitle" and "scenario" as they are.** They are there to read; Haoua ignores them.
 6. Send the whole outline as one JSON code block.
 
@@ -107,6 +107,27 @@ Quiz slides come from the script, and the author edits them in Haoua. In the exp
 - The outline's "banks" are question banks: questions kept out of the slides. A slide with a "draw" stands where learners get questions drawn from banks, a new draw for each try: from each bank (its "id" in "banks"), a "count", or all of them when "count" is null. Leave banks and draw slides as they are.
 
 Don't change them. If a quiz needs something different, tell the author in a sentence after the JSON.
+
+### Marking a question
+
+When a content slide's script holds a question, its answers and the right answer, Haoua may not have made a question slide of it. Mark it with "question", and nothing else on the slide: "type" ("multipleChoice", "multipleResponse", "trueFalse", "dragDrop", "matching", "sequence", "textEntry", "numeric"), then its parts, each copied word for word from the slide's script with its "source", as on-screen text is. An answer's letter ("A.") isn't part of it.
+- If one of its words isn't in the script, Haoua leaves out the whole question.
+- Mark the right answer the script gives. Where the script doesn't say, the author checks yours before building; never guess one.
+- A numeric question's number must be written in the script.
+- Optionally "feedback": { "correct": …, "incorrect": … }, copied from the script.
+
+Each part, as the writers' guide to markers describes it for Word scripts, and where it goes in the outline:
+
+- `[TYPE]` in a marked script: Before `[Q]`: another kind of question. `drag and drop`, `matching` (add `, drop-downs` to choose from lists rather than drag), `sequence`, `text entry` or `numeric`, in English letters in both columns. In the outline: "type".
+- `[Q]` in a marked script: A question. In the outline: "prompt".
+- `[A]` in a marked script: Its answers, one per line. In the outline: "choices".
+- `[CORRECT]` in a marked script: The right answer: the same letter in both columns, even in Arabic. Several letters, `[CORRECT] A, C`, make a question with several right answers. In the outline: "right": true on each right choice; for drag and drop and matching, each item’s "place", from 1.
+- `[1]` in a marked script: Drag and drop: the places items go. Matching: what items match. Write `[CORRECT] A=1, B=2` for where each item goes; an item left out goes nowhere. For a sequence, write the items `[A]`, `[B]`… in the right order. In the outline: "places".
+- `[ANSWER]` in a marked script: Text entry: a right answer, one per `[ANSWER]`, in each language. Numeric: the number, `9.5 to 10.5`, or `10 ± 0.5`. In the outline: "answers" (text entry), or "number": { "from": …, "to": … } (numeric).
+
+```json
+{ "id": "…", "layout": "custom", "question": { "type": "multipleChoice", "prompt": { "en": "…", "ar": "…", "source": "S05_01" }, "choices": [{ "en": "…", "ar": "…", "source": "S05_02" }, { "en": "…", "ar": "…", "source": "S05_02", "right": true }] } }
+```
 
 ## Course settings you can't change
 

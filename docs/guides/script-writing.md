@@ -1,12 +1,12 @@
-# Writing a course script for Haoua Studio
+# Script markers for Haoua Studio (optional)
 
 **كتابة نص الدورة لـ Haoua Studio**
 
-One page for script writers and translators. Haoua Studio imports the script, so the course is built from your words exactly as you wrote them.
+One page for writers who want markers. They are optional: Haoua Studio imports our usual two-column scripts without them. It reads slides, points, questions with their "Correct answer" lines, scenarios and the pass mark by their shape, lists anything it isn't sure of, and drops nothing silently. Markers make a script import exactly as written, with nothing to check afterwards. Either way, the course is built from your words exactly as you wrote them.
 
 ## The table
 
-- Start from the template: in Haoua Studio, **Project › Save the Word template for scripts…**, then open the `.dotx` in Word.
+- Start from the template: in Haoua Studio, **Help › Script markers (optional)…**, then open the `.dotx` in Word.
 - One table, two columns: **English on the left, Arabic on the right.**
 - Each slide is two rows: a header row with `[SLIDE]` and its title, then a row with its script.
 - Text outside the table isn't imported. Notes to the builder can go there.
@@ -55,10 +55,6 @@ The template's first page shows the markers and this example in both languages. 
 ## Company details
 
 Never write a client's name or details. Write a placeholder in curly brackets, the same in both columns: `{ClientName}`, `{ITSupportEmail}`, `{PolicyName}`. The course fills them in for each client, and a script with placeholders can be shared, or given to an approved AI tool, without client information.
-
-## Scripts without markers
-
-Older scripts without markers still import. Haoua pairs the two columns as best it can and lists anything it isn't sure of, but markers are faster and certain.
 
 ## Translators: the Excel translation table
 

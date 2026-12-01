@@ -6,6 +6,7 @@ import {
   type OutlineContext,
   type OutlinePlan,
 } from '@haoua/schema';
+import markerGuide from '../../../../docs/guides/script-writing.md?raw';
 import { t } from '../i18n';
 import { glyphFor, loadGlyphs, loadIconList } from '../icons/icons';
 import { ILLUSTRATIONS, illustrationContent } from '../illustrations/library';
@@ -50,5 +51,6 @@ export function guideFor(course: CourseDoc): string {
       title: t(entry.title),
       placeholder: entry.placeholder,
     })),
+    markerGuide,
   });
 }
