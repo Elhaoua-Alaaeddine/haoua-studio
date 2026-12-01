@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { appCode, pushedFiles } from './pre-push-e2e.mjs';
 
-// The pre-push hook's Chromium e2e run while CI is paused (ADR 0038, user 24 Nov 2026).
+// The pre-push hook's Chromium e2e run (ADR 0038: user, 24 Nov 2026; kept for good, 1 Dec).
 
 const A = 'a'.repeat(40);
 const B = 'b'.repeat(40);

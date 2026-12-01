@@ -1,7 +1,7 @@
 #!/bin/sh
 # Blocks a push when lint, typecheck or unit tests fail, so a red build never reaches GitHub.
-# While CI is paused (docs/ci.md, ADR 0038), a push that changes player or app code also runs
-# the Playwright suite in Chromium.
+# A push that changes player or app code also runs the Playwright suite in Chromium, which CI
+# runs only on tags, weekly and on demand (docs/ci.md, ADR 0038).
 # It checks the working tree, so commit or stash unrelated changes first.
 set -e
 # What is being pushed, as git gives it: read now, before anything else can take stdin.

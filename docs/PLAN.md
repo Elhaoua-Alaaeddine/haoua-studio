@@ -719,3 +719,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **1 Dec 2026 (CI back):**
   - GitHub has reset. Before the workflows were turned back on, the user moved the Windows job off pushes: pushes run only the Linux jobs, and Windows joins the tag, weekly and on-demand runs (ADR 0038 amended, decision 63). `docs/ci.md` counts Windows minutes at the rate they use the free allowance: about 800 of 2,000 a month.
   - Turned back on: the whole set ran green by hand once the three Playwright failures of 21 Nov, and a fourth found on 1 Dec, waited for what they test instead of a fixed time. Measured, a month is about 500 of the 2,000.
+  - Both local rules kept for good (user): the pre-push hook's Chromium Playwright run for player or app changes, and `pnpm verify --fresh` at the end of each stage and before any release. CLAUDE.md, the hook and its script no longer say "while CI is paused" (ADR 0038's amendment, decision 63).

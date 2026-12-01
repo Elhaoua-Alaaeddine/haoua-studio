@@ -1,5 +1,5 @@
-// Part of the pre-push hook (.githooks/pre-push) while CI is paused (docs/ci.md, ADR 0038): when
-// a push changes player or app code, the Playwright suite runs in Chromium before it goes.
+// Part of the pre-push hook (.githooks/pre-push; docs/ci.md, ADR 0038): when a push changes
+// player or app code, the Playwright suite runs in Chromium before it goes.
 // Reads what git gives the hook on stdin, one line per ref:
 //   <local ref> <local sha> <remote ref> <remote sha>
 // The other two browsers, the real app and Moodle stay with `pnpm verify --fresh`.
