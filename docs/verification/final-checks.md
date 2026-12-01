@@ -29,12 +29,11 @@ Ask for each of these today. Most take days or weeks to come back.
    - When they arrive: Claude Code adds each one's row to `docs/licences.md` and replaces the placeholders in the library.
    - Look for: the written assignment, not just an invoice.
 6. **The voice studio.**
-   1. Ask for their file naming and pass it to Claude Code, which adds it to `packages/schema/src/recording-names.json` (stage N).
+   1. Send them the recording list with each reviewed script (ADR 0044): right after review, import the script into the course's project and use **Project › Export recording list…**. Ask them to name each file as the list does. Only if they can't: ask for their own naming and pass it to Claude Code, which adds it to `packages/schema/src/recording-names.json` as the fallback.
    2. Then ask for a set of real recordings for one course, English and Arabic, with one long recording (30 minutes or more) from a different session. These are used in sitting 5.
 7. **Our real LMS:** a test course and a test learner account (moved from Phase 0). Sitting 6 can't start without them.
 8. **A native Arabic speaker,** in one sitting of about 45 minutes, reviewing:
    - **the player labels not approved yet** in `docs/verification/arabic-labels.html`: English and Arabic side by side, each with a screenshot of it in place, and a box to tick. What screen readers hear is shown in a yellow band. The review of 1 Dec approved 54 labels and changed nine (Accessibility, Space, and minutes by Arabic number rules, shown at 1, 2, 5 and 11 minutes); the page lists only those nine and any label added or changed since, and the approved text is in `arabic-labels-approved.json` (ADR 0043). `pnpm labels:arabic` makes the page again after any change to the words; once approved, a label's row goes into the JSON file;
-   - the script template's first page (what each marker means, and the example);
    - the scrolling policy template's instruction text ("الصق نص السياسة هنا…").
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
@@ -63,6 +62,15 @@ You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.5.0/` on a 
 ### Sitting 2: the editor by hand, building the rollout course (about 4.5 hours, in two or three parts)
 
 Do this in the installed 0.5.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+
+**First: import one of our normal scripts** (stage AD; needs the first release after 0.5.0). Start a new project from one of our usual two-column scripts, with no markers, and check the result.
+- Look for:
+  - every slide with its title, and its parts' codes following the script's numbers ("Slide 4" gives S04);
+  - points with bold headings;
+  - questions with their right answers, and the pass mark;
+  - scenarios with each outcome on its layer.
+- Read the import's list: directions left out, lines kept that aren't a question's answers, and anything to pair or check.
+- If a question didn't come in as one, mark its parts in the Script tab and use Make a question…: check the preview in both languages before building.
 
 **First half: slides, movement and the timeline.**
 1. **Timeline** (stage L).
@@ -148,7 +156,7 @@ You need Claude Desktop signed in to a Free account, LM Studio with a local mode
 You need the studio's recordings, the long recording, the video team's MOV, one of our MP4 videos with an Arabic version and captions in both languages (one as `.srt`), the largest videos we have, and speakers or headphones.
 
 1. **Real recordings** (stage N).
-   - Export the recording list and open it in Excel, then import the folder.
+   - The studio's recordings, named from the recording list sent with the reviewed script: open the list in Excel, then import the folder.
    - Look for: the clips' lengths, points entering with their segments in both languages, the captions' timing, and a language switch mid-slide.
 2. **Converting** (stage Z) on a colleague's PC.
    - Add the MOV and the long recording, watch the progress, and press Cancel once.
