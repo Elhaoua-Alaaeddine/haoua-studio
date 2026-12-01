@@ -1,4 +1,5 @@
 import { type APIRequestContext, expect, type Page, request, test } from '@playwright/test';
+import { playPhase5 } from '../phase5';
 
 // ADL's cmi5 Content Test Suite (CATAPULT) against our packaged sample (stage 4D, ADR 0039). The
 // suite plays the LMS: it launches the course through ADL's cmi5 player and checks every request
@@ -209,4 +210,34 @@ test('the LMS’s own masteryScore decides pass or fail', async ({ page }) => {
   const found = await verdict(session.id);
   expect(found.violated).toEqual([]);
   expect(found.recorded).toContain('passed');
+});
+
+test('Phase 5: every new kind of question and a bank draw, no cmi5 rule broken', async ({
+  page,
+}) => {
+  // The phase5 build (scripts/phase5-builds.mjs) as a course of its own in the suite.
+  const upload = await api.post(`${CTS}/courses`, {
+    headers: { 'Content-Type': 'application/zip' },
+    data: readFileSync('e2e/.output/phase5-cmi5.zip') as never,
+  });
+  expect(upload.ok(), await upload.text()).toBe(true);
+  const phase5 = (await upload.json()).id;
+  const made = await api.post(`${CTS}/tests`, {
+    data: {
+      courseId: phase5,
+      actor: { account: { name: 'learner-phase5', homePage: 'https://haoua.test' } },
+    },
+  });
+  expect(made.ok(), await made.text()).toBe(true);
+  const session = await launch((await made.json()).id);
+  await page.goto(session.launchUrl);
+  await playPhase5(page, page);
+  await leave(page, 'en');
+  await expect.poll(async () => (await verdict(session.id)).recorded).toContain('terminated');
+  const found = await verdict(session.id);
+  expect(found.violated).toEqual([]);
+  expect(found.rejected).toEqual([]);
+  expect(found.recorded).toEqual(
+    expect.arrayContaining(['initialized', 'completed', 'passed', 'terminated']),
+  );
 });

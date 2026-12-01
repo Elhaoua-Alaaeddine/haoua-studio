@@ -12,6 +12,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { limitsCourse, phase5Course } from '../phase5-builds.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const HOME = join(ROOT, 'private', 'moodle');
@@ -22,9 +23,11 @@ const PACKAGE_12 = join(ROOT, 'out', 'phishing-basics-sample-scorm12.zip');
 /**
  * More builds of the sample, in both standards: past its expiry date (ADR 0025), with a
  * multiple response question and a graded slide (stage V, ADR 0026), with a video (stage Y,
- * ADR 0030), and sending detailed tracking to the harness's LRS (stage 4E, ADR 0039).
+ * ADR 0030), sending detailed tracking to the harness's LRS (stage 4E, ADR 0039), with every
+ * new kind of question and a bank draw, and with an attempt and a time limit (Phase 5,
+ * scripts/phase5-builds.mjs).
  */
-const EXTRA_BUILDS = ['expired', 'quiz', 'video', 'lrs'];
+const EXTRA_BUILDS = ['expired', 'quiz', 'video', 'lrs', 'phase5', 'limits'];
 const EXTRA = EXTRA_BUILDS.flatMap((build) =>
   ['2004', '12'].map((standard) => join(ROOT, 'out', `${build}-${standard}.zip`)),
 );
@@ -324,6 +327,8 @@ function packageSample() {
   pack('quiz', quizCourse(sample));
   pack('video', videoCourse(sample), videoAssets());
   pack('lrs', lrsCourse(sample));
+  pack('phase5', phase5Course(sample));
+  pack('limits', limitsCourse(sample));
   packCmi5(sample);
 }
 

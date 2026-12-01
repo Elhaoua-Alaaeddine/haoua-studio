@@ -1,6 +1,7 @@
 // Playwright global setup (plain JS: the e2e sources have no Node types).
 import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { phase5Course } from './phase5-builds.mjs';
 
 /**
  * Builds what the LMS tests play: the player bundle, then the golden sample course packaged
@@ -54,6 +55,20 @@ export default function globalSetup() {
       '--standard cmi5',
       '--out e2e/.output/sample-cmi5.zip',
       '--out-dir e2e/.output/sample-cmi5',
+    ].join(' '),
+  );
+  // Phase 5's quizzes as cmi5 (30 Nov), for ADL's cmi5 suite: every new kind and a bank draw.
+  const phase5 = phase5Course(sample);
+  writeFileSync('e2e/.output/phase5-cmi5-course.json', JSON.stringify(phase5));
+  run(
+    [
+      'cargo run -q -p haoua-packager --bin haoua-pack --',
+      '--course e2e/.output/phase5-cmi5-course.json',
+      '--assets samples/assets',
+      '--player packages/player/dist',
+      '--fonts packages/player/fonts',
+      '--standard cmi5',
+      '--out e2e/.output/phase5-cmi5.zip',
     ].join(' '),
   );
   run(

@@ -73,7 +73,8 @@ test('SCORM 1.2 in Moodle reports: the Interactions report and an attempt', asyn
   const ar12 = report.learners.ar12;
   if (!ar12) throw new Error('the Arabic test left no attempt');
   await login(page, 'admin', 'test');
-  await page.goto(`${MOODLE_URL}/mod/scorm/report.php?id=${cmid}&mode=interactions`);
+  // Only learners with attempts (attemptsmode=1): the whole class runs past the first page.
+  await page.goto(`${MOODLE_URL}/mod/scorm/report.php?id=${cmid}&mode=interactions&attemptsmode=1`);
   // SCORM 1.2 answers fill the report's columns.
   const table = page.locator('table#attempts');
   await expect(table).toContainText('Q01');

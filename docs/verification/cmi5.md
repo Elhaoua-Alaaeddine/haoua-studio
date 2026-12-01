@@ -6,7 +6,7 @@ Stage 4D (ADR 0039). Two automated checks of our cmi5 packages, both in `pnpm ve
 
 `node scripts/cmi5/cmi5.mjs test` starts the harness in Docker, runs `e2e/cmi5/cts.spec.ts` against it, then removes it with its data.
 
-The suite plays the LMS. It launches our packaged sample through ADL's cmi5 player and checks every request and statement the course makes against the cmi5 specification. The spec drives four learners through the suite's API:
+The suite plays the LMS. It launches our packaged sample, and Phase 5's build of it, through ADL's cmi5 player and checks every request and statement the course makes against the cmi5 specification. The spec drives five learners through the suite's API:
 
 | Learner | Checks |
 | --- | --- |
@@ -14,6 +14,7 @@ The suite plays the LMS. It launches our packaged sample through ADL's cmi5 play
 | One who fails, then passes in a new session, in Arabic | the learner's language preference starts the course in Arabic; failed comes in the first session; in the second, passed, and no second completed in the registration |
 | Review and Browse launches | no completed, passed or failed |
 | The LMS's own masteryScore | pass or fail follows it |
+| Phase 5's quizzes (`scripts/phase5-builds.mjs`, as a second course) | every new kind of question and a bank draw answered, then passed: no cmi5 rule broken and no statement refused; completed and passed recorded |
 
 Each run must have no rule broken (the session's `violatedReqIds`) and no statement refused.
 

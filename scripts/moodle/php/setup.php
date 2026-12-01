@@ -68,6 +68,8 @@ $learners = [
     // The LRS build (stage 4E), one learner whose username is an email address, as with
     // Microsoft or Google sign-in.
     'lrs04' => 'en', 'sara.ali@client.example' => 'en',
+    // Phase 5: every new kind and a bank draw, and the attempt and time limits, in each standard.
+    'p5x04' => 'en', 'p5x12' => 'en', 'lim04' => 'en', 'lim12' => 'en',
 ];
 foreach ($learners as $username => $lang) {
     $user = $DB->get_record('user', ['username' => $username]);

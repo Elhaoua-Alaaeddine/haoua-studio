@@ -153,7 +153,8 @@ test('6. Moodle reports: the Arabic question text is readable in the attempt det
   // The Interactions report, with every column on (setup.php). Moodle fills its interaction
   // columns from SCORM 1.2 element names only (cmi.interactions_N.student_response), so a
   // SCORM 2004 package's answers leave them empty; the screenshot shows what an admin sees.
-  await page.goto(`${MOODLE_URL}/mod/scorm/report.php?id=${main}&mode=interactions`);
+  // Only learners with attempts (attemptsmode=1): the whole class runs past the first page.
+  await page.goto(`${MOODLE_URL}/mod/scorm/report.php?id=${main}&mode=interactions&attemptsmode=1`);
   await expect(page.locator('table#attempts')).toContainText('en2@example.com');
   await page.screenshot({
     path: screenshotPath('scorm2004-interactions-report.png'),
