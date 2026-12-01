@@ -712,3 +712,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **30 Nov 2026 (Phase 5 accepted; follow-ups before release 0.5.0):**
   - Decision 27's new wording confirmed by the user.
   - Follow-ups, before anything else: Phase 5's quizzes in the Moodle harness and ADL's cmi5 suite; a quiz fingerprint in the resume data; the 4,096-character budget with typed text dropped first; the statement says "designed to meet" until the WCAG review, with a contact from a company detail; pictures on drag and drop items and places; one page of every Arabic player label with screenshots. Then `pnpm verify --fresh` and release 0.5.0.
+  - Release 0.5.0 carries Phase 5 and its follow-ups. `docs/verification/final-checks.md` now names 0.5.0, with Phase 5's checks folded into sittings 2, 5 and 6; sitting 2 grows to about 4.5 hours, in two or three parts.

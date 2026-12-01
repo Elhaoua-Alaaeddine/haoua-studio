@@ -1,6 +1,6 @@
 # Final checks before the team switches to Haoua
 
-Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
+Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to, and for release 0.5.0 on 1 Dec, with Phase 5's). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
 
 The order:
 - **Part 1** is what other people take time on. Start all of it this week, so it runs while you do the rest.
@@ -39,7 +39,7 @@ Ask for each of these today. Most take days or weeks to come back.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
-10. **A colleague to review the user guide** (`out/release/0.4.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
+10. **A colleague to review the user guide** (`out/release/0.5.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
 11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
 12. **Our Moodle team: cmi5** (Phase 4). Send them `docs/guides/moodle-cmi5.md`: the plugin, a cmi5 player and an LRS, run by us or a paid service, and where learner data would be kept. Sitting 6's cmi5 check waits for it.
 13. **A client with an LRS** (stage 4E), if one wants detailed tracking: ask for a write-only key for their client profile. Sitting 6's LRS check waits for it.
@@ -49,9 +49,9 @@ Ask for each of these today. Most take days or weeks to come back.
 
 ### Sitting 1: installing (about 1 hour)
 
-You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.4.0/` on a USB stick or a share. A Windows N PC too, if there is one.
+You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.5.0/` on a USB stick or a share. A Windows N PC too, if there is one.
 
-1. **Install 0.4.0** on both PCs, following `installing.html` (release checklist step 9).
+1. **Install 0.5.0** on both PCs, following `installing.html` (release checklist step 9).
    - Look for: the SHA-256 matches `SHA256SUMS.txt`, and the browser and SmartScreen warnings look as the guide shows them.
    - Then: open the sample, preview it and publish it. Double-click a `.haoua` file. Use Help › Copy diagnostics, and check it pastes something readable.
    - Uninstall, and check the projects folder is still there.
@@ -60,9 +60,9 @@ You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.4.0/` on a 
    - Look for: Haoua says what to install. The recording goes in marked as not converted, and everything else works.
    - Then: open that project on a normal PC. The recording is converted, with the progress panel.
 
-### Sitting 2: the editor by hand, building the rollout course (about 3.5 hours, two halves)
+### Sitting 2: the editor by hand, building the rollout course (about 4.5 hours, in two or three parts)
 
-Do this in the installed 0.4.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+Do this in the installed 0.5.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
 
 **First half: slides, movement and the timeline.**
 1. **Timeline** (stage L).
@@ -109,6 +109,18 @@ Do this in the installed 0.4.0 on your own PC, at 100%, then 125% and 150% Windo
    - Mark one slide as a scenario in its properties ("A scenario: report the option chosen"), and check the scenario template's slide is marked already.
    - Choose cmi5 under Advanced. Give the company domain when Publish asks, and turn on "Opens in a new window". Switch between Standard and Detailed.
    - Look for: the list of what is sent changes with the level and says who the learner is; the domain is asked once and is then a company detail; with "Also send detailed tracking to an LRS" on, its own list shows the copies of the result and, with pseudonyms on, "as a pseudonym".
+
+**Third part: Phase 5's editing and quizzes.**
+1. **Everyday editing.** Group three objects and animate the group; align and distribute them in both languages; paint one's look onto another; add a table and write in its cells; link words to `{PolicyURL}` with Ctrl+K; find and replace a word in both languages, the translation table included.
+   - Look for: the group shows, hides and animates as one; "start" is the left in English and the right in Arabic; the table's columns run right to left in Arabic; the link opens in a new window in the preview.
+2. **Question banks.** Move four questions into a bank, add a draw slide that asks two, and preview it twice.
+   - Look for: a different pair each attempt, and the same pair after closing and reopening the preview as a returning learner.
+3. **Attempts and time.** Give the result slide two attempts and a two-minute limit. Fail twice in the preview; then let the time run out once, and once ask for more time.
+   - Look for: "You have no attempts left." after the second fail; the time in the bar; the more-time dialog near the end; the result slide saying time ran out.
+4. **The new kinds of question.** One of each: drag and drop (with an icon on one item), matching by drop-downs, sequence, text entry with an Arabic answer, and numeric. Answer each in the preview with the keyboard only.
+   - Look for: Space picks up, the arrows move, Space puts down, Escape puts back, in both languages; the LMS log shows each answer; Arabic typed in an English course is accepted.
+5. **The accessibility statement.** Publish once without a contact, and give it when Publish asks; open Accessibility in the published course's menu.
+   - Look for: it says "designed to meet" WCAG 2.2 AA, names the contact you gave, and gives each timed quiz's extra time.
 
 Publish the rollout course three times, as SCORM 2004, SCORM 1.2 and cmi5, with an expiry date a few days away (for sitting 6). Publish the SCORM 2004 one again with "Also send detailed tracking to an LRS" on, for sitting 6.
 
@@ -163,7 +175,7 @@ Look for, in each:
 2. **Reduced motion:** with Windows' "Show animations" off, nothing moves. Paths jump to their end, effects fade, and only emphasis's colour pulse plays.
 3. **Icons and illustrations:** an icon and a placeholder illustration show, and the zip has `licences/phosphor-icons.txt`.
 4. **Media:** the Start overlay when the course opens without a click, sound, video with captions, the WebVTT files in the zip, music and the seekbar.
-5. **Quizzes:** the Interactions report, for both standards.
+5. **Quizzes:** the Interactions report, for both standards. Phase 5's new kinds, the drawn questions (each by its own ID) and the attempt limit; SCORM 1.2's single-character answers (`a.1,b.2`) for matching.
 6. **States, background and scrolling panel:** the policy panel enables the button and Next at its end, and in Arabic its scroll bar is on the left in each browser. Close the course mid-way, and it resumes on the right slide with the right states.
 7. **The sample's scenarios** in `docs/verification/scorm-checkpoint.md`.
 8. **cmi5** (Phase 4): the cmi5 package, which SCORM Cloud plays too.
@@ -177,6 +189,7 @@ The same rollout course and the client copy from sitting 2, in Chrome, Edge and 
 1. **The package passes** in both languages, and an admin report shows the Arabic correctly.
 2. **The client copy** publishes as a course of its own, with the client's name.
 3. **Everything from sitting 5,** again on the real LMS. Add these:
+   - **Phase 5's quizzes:** leave a timed quiz half-way, come back later, and check the time left is what it was; republish the course with one question's choices reordered, and check a returning learner meets that quiz again, without using an attempt, while the LMS keeps what it had.
    - **Conditions:** resume part-way through a slide with "every point visited".
    - **Navigation:** the resume slide and the reset slide, left and revisited.
    - **Converted media:** the converted video and recording from sitting 4 play.

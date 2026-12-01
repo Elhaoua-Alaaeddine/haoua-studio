@@ -2,7 +2,7 @@
 
 Haoua Studio builds our security-awareness courses in English and Arabic, and publishes them for the LMS as SCORM packages. If you know Storyline, most of it will feel familiar: slides, layers, triggers, states, a timeline and a player, with Arabic built in rather than added on.
 
-This guide is for version 0.4.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
+This guide is for version 0.5.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
 
 ## 1. Projects
 

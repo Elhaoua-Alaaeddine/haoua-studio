@@ -1,12 +1,12 @@
 # Installing Haoua Studio
 
-Haoua Studio 0.4.0 runs on Windows 10 and 11. It installs for your account only, so you don't need administrator rights, and it doesn't touch other users' settings.
+Haoua Studio 0.5.0 runs on Windows 10 and 11. It installs for your account only, so you don't need administrator rights, and it doesn't touch other users' settings.
 
 ## Why Windows warns you
 
 This first version isn't code-signed yet: the certificate that tells Windows who made an app is still being ordered. Until it is, Windows doesn't recognise the installer and warns you before running it. That is expected for this version; it doesn't mean anything is wrong with the file. Signed versions will come later, and the warnings will fade as more people install them.
 
-**Before you install, make sure the file is the one we sent.** You received `Haoua Studio_0.4.0_x64-setup.exe` and a SHA-256 code with it, in the same message or in `SHA256SUMS.txt`:
+**Before you install, make sure the file is the one we sent.** You received `Haoua Studio_0.5.0_x64-setup.exe` and a SHA-256 code with it, in the same message or in `SHA256SUMS.txt`:
 1. Open PowerShell, then type `Get-FileHash` followed by a space.
 2. Drag the installer onto the PowerShell window, and press Enter.
 3. The long code PowerShell shows must match the one we sent, character for character. If it doesn't, don't run the file: ask for it again.
@@ -23,7 +23,7 @@ Other browsers have a similar "Keep" or "Download anyway" choice.
 
 When you open the installer, a blue window may say "Microsoft Defender SmartScreen prevented an unrecognized app from starting".
 1. Click **More info**.
-2. Check that the app is `Haoua Studio_0.4.0_x64-setup.exe`. The publisher shows as "Unknown publisher" until we sign the app.
+2. Check that the app is `Haoua Studio_0.5.0_x64-setup.exe`. The publisher shows as "Unknown publisher" until we sign the app.
 3. Click **Run anyway**.
 
 **If there is no "Run anyway" button**, your company's settings don't allow unsigned apps. Don't try to get round it: tell whoever sent you Haoua Studio. IT can allow it, or you can wait for the signed version.
