@@ -12,12 +12,15 @@ const warning = (page: Page) => page.locator('[data-overflow-warning]');
 const outlined = (page: Page) =>
   page.locator('[role="application"]').locator('..').locator('[data-overflow]');
 const publish = (page: Page) => page.getByRole('dialog', { name: 'Publish for LMS' });
+const editing = (page: Page) => page.locator('[data-text-editor] .ProseMirror');
 
 /** A new text box on slide 2 with `lines` paragraphs, in the language being edited. */
 async function longBox(page: Page, lines: string[]) {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(1).click();
   await page.getByRole('button', { name: 'Text box' }).click();
+  // Keys sent before the new box's editor has focus are lost (CI, 21 Nov: an empty box).
+  await expect(editing(page)).toBeFocused();
   for (const [index, line] of lines.entries()) {
     if (index > 0) await page.keyboard.press('Enter');
     // Typed key by key, "- " starts a list (the editor's input rules don't see insertText).
@@ -25,6 +28,7 @@ async function longBox(page: Page, lines: string[]) {
     if (list) await page.keyboard.type('- ');
     await page.keyboard.insertText(list ? line.slice(2) : line);
   }
+  await expect(editing(page)).toContainText(lines.at(-1)?.replace(/^- /, '') ?? '');
   await page.keyboard.press('Escape');
 }
 
@@ -52,10 +56,12 @@ test('Arabic is measured on its own', async ({ page }) => {
   await page.keyboard.press('F8');
   await slides(page).nth(1).click();
   await page.getByRole('button', { name: 'Text box' }).click();
+  await expect(editing(page)).toBeFocused();
   for (let index = 0; index < 8; index++) {
     if (index > 0) await page.keyboard.press('Enter');
     await page.keyboard.insertText(`السطر ${index + 1} من النص`);
   }
+  await expect(editing(page)).toContainText('السطر 8 من النص');
   await page.keyboard.press('Escape');
   await expect(warning(page)).toContainText('in Arabic');
   await expect(warning(page)).not.toContainText('English');

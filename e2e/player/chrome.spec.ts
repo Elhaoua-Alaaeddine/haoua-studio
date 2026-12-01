@@ -40,9 +40,17 @@ test('Arabic: everything mirrors, menu from the right, progress fills from the r
   expect(next.x).toBeLessThan(previous.x);
   const menuButton = await box(page.locator('.haoua-menu-button'));
   expect(menuButton.x).toBeGreaterThan(previous.x);
-  const track = await box(page.locator('.haoua-progress'));
-  const fill = await box(page.locator('.haoua-progress-fill'));
-  expect(fill.x + fill.width).toBeCloseTo(track.x + track.width, 0);
+  // Both ends read in one frame, until the bar has settled: the track is flexible, and two
+  // separate reads once straddled a late layout (Firefox in CI, 21 Nov: a pixel apart).
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const end = (selector: string) =>
+          document.querySelector(selector)?.getBoundingClientRect().right ?? Number.NaN;
+        return end('.haoua-progress-fill') - end('.haoua-progress');
+      }),
+    )
+    .toBeCloseTo(0, 0);
   await page.getByRole('button', { name: 'القائمة' }).click();
   await expect
     .poll(async () => {

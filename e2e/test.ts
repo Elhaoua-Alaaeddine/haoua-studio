@@ -44,8 +44,9 @@ export const test = base.extend<{ foreground: undefined }, { warmBrowser: undefi
       );
       // And the player itself, once, with its fonts: a cold Firefox on the CI runner spent
       // seconds on the first load of the player page, which made the first test's timings late
-      // (CI, 15 Nov: an object due 0.8 s into a slide still hidden after 5 s).
-      await page.goto(`${PLAYER_PAGE}?slide=2`);
+      // (CI, 15 Nov: an object due 0.8 s into a slide still hidden after 5 s). The load itself
+      // gets the warm-up's time, not the usual 30 s (CI, 21 Nov: Firefox's first goto timed out).
+      await page.goto(`${PLAYER_PAGE}?slide=2`, { timeout: 90_000 });
       await page.locator('.haoua-bar').waitFor({ timeout: 90_000 });
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       // Firefox has thrown an error of its own while closing a context ("_maybeDontRestoreTabs",
