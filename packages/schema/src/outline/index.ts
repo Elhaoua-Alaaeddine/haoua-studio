@@ -3,6 +3,7 @@ export * from './build';
 export * from './export';
 export * from './format';
 export * from './guide';
+export * from './make-question';
 export * from './plan';
 export * from './question';
 export * from './reveal';

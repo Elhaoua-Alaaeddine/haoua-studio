@@ -5,7 +5,15 @@ import {
   plainText,
   type RichText,
 } from '@haoua/course-format';
-import { applyOutline, planOutline, refitLayout, revealOutline, type Segment } from '@haoua/schema';
+import {
+  applyOutline,
+  planOutline,
+  refitLayout,
+  revealOutline,
+  SEGMENT_ROLES,
+  type Segment,
+  type SegmentKind,
+} from '@haoua/schema';
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -14,6 +22,7 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { outlineAssets, outlineContext } from '../outline/outline';
 import { fitButtons } from '../text/fit';
+import { MakeQuestionDialog } from './MakeQuestionDialog';
 import { PairingDialog } from './PairingDialog';
 import { putSegmentOnSlide } from './put-on-slide';
 import { SegmentDialog } from './SegmentDialog';
@@ -48,6 +57,7 @@ export function ScriptPanel() {
   } = useEditor();
   const [editing, setEditing] = useState<Segment | 'new' | null>(null);
   const [pairing, setPairing] = useState(false);
+  const [making, setMaking] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
   const segments = useMemo(
     () => (slideId ? course.segments(slideId) : []),
@@ -60,6 +70,9 @@ export function ScriptPanel() {
   const only = selection.length === 1 ? selection[0] : undefined;
   const box = layer?.objects.find((object) => object.id === only && object.type === 'text');
   const unpaired = segments.some((segment) => !segment.paired);
+  // Stage AD: on a content slide that isn't a scenario, each part's role, for Make a question.
+  const roles = slide.kind === 'content' && !segments.some((segment) => segment.kind === 'outcome');
+  const marked = roles && segments.some((segment) => segment.kind === 'question');
 
   const put = (segment: Segment) => {
     const id = commit(() =>
@@ -152,9 +165,33 @@ export function ScriptPanel() {
                 <span dir="ltr" className="font-medium font-mono text-xs">
                   {segment.code}
                 </span>
-                <span className="text-muted-foreground text-xs">
-                  {t(`script.kind.${segment.kind}`)}
-                </span>
+                {roles ? (
+                  <NativeSelect
+                    aria-label={t('script.roleLabel', { code: segment.code })}
+                    className="h-7 text-xs"
+                    value={segment.kind}
+                    onChange={(event) =>
+                      commit(() =>
+                        course.setSegmentFields(segment.id, {
+                          kind: event.target.value as SegmentKind,
+                        }),
+                      )
+                    }
+                  >
+                    {(SEGMENT_ROLES as readonly SegmentKind[]).includes(segment.kind) ? null : (
+                      <option value={segment.kind}>{t(`script.kind.${segment.kind}`)}</option>
+                    )}
+                    {SEGMENT_ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {t(`script.kind.${role}`)}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                ) : (
+                  <span className="text-muted-foreground text-xs">
+                    {t(`script.kind.${segment.kind}`)}
+                  </span>
+                )}
                 <span className="ms-auto flex items-center">
                   <Button
                     size="icon-sm"
@@ -239,6 +276,11 @@ export function ScriptPanel() {
             })}
           </Button>
         )}
+        {marked && (
+          <Button size="sm" variant="outline" onClick={() => setMaking(true)}>
+            {t('script.makeQuestion')}
+          </Button>
+        )}
         {segments.length > 0 && !unpaired && (
           <Button size="sm" variant="ghost" onClick={() => setPairing(true)}>
             <SplitIcon aria-hidden="true" />
@@ -274,6 +316,7 @@ export function ScriptPanel() {
           }}
         />
       )}
+      {making && <MakeQuestionDialog onClose={() => setMaking(false)} />}
       {pairing && (
         <PairingDialog
           segments={segments}

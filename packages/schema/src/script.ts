@@ -13,9 +13,37 @@ import { getNumber, getString, type YEntity } from './roots';
  * - `point`: a bullet or numbered point with the paragraphs under it.
  * - `question`, `choice`: a quiz question and its answers.
  * - `option`, `outcome`: a scenario's choices and what each leads to.
+ * - Stage AD, roles the author marks in the Script tab for Make a question: `rightChoice` (a
+ *   right answer), `target` (a place or match), `answer` (a typed answer, or a number), and
+ *   `feedbackCorrect` and `feedbackIncorrect`. Older apps read them as `text`.
  */
-export const SEGMENT_KINDS = ['text', 'point', 'question', 'choice', 'option', 'outcome'] as const;
+export const SEGMENT_KINDS = [
+  'text',
+  'point',
+  'question',
+  'choice',
+  'option',
+  'outcome',
+  'rightChoice',
+  'target',
+  'answer',
+  'feedbackCorrect',
+  'feedbackIncorrect',
+] as const;
+
 export type SegmentKind = (typeof SEGMENT_KINDS)[number];
+
+/** Stage AD: the roles the Script tab's menu offers, in its order. */
+export const SEGMENT_ROLES = [
+  'text',
+  'question',
+  'choice',
+  'rightChoice',
+  'target',
+  'answer',
+  'feedbackCorrect',
+  'feedbackIncorrect',
+] as const satisfies readonly SegmentKind[];
 
 export interface Segment {
   id: string;

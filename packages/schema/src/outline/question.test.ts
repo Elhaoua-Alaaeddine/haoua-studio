@@ -6,6 +6,7 @@ import { createUndoManager } from '../undo';
 import { applyOutline, type OutlineAssets } from './build';
 import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION, type OutlineQuestion } from './format';
+import { questionOutline } from './make-question';
 import { changedSlides, planOutline } from './plan';
 
 // Stage AD (ADR 0044): a question marked on a content slide, by an outline or the Script tab.
@@ -239,5 +240,89 @@ describe('a question marked on a content slide', () => {
     expect(invented.misses.map((miss) => miss.text)).toContain(
       "Slide 1, question, number: 10 isn't in the slide's script. The number must be the script's.",
     );
+  });
+});
+
+describe('Make a question, from the roles marked in the Script tab', () => {
+  it('writes the marked parts as a question, which builds in place with its feedback', () => {
+    const { doc, course, slideId, context } = slideWith(SCRIPT);
+    const [prompt, answers, right, wrong] = course.segments(slideId);
+    course.setSegmentFields(prompt?.id as string, { kind: 'question' });
+    course.setSegmentFields(answers?.id as string, { kind: 'choice' });
+    course.setSegmentFields(right?.id as string, { kind: 'feedbackCorrect' });
+    course.setSegmentFields(wrong?.id as string, { kind: 'feedbackIncorrect' });
+    // Two answers in one part, none marked right: each is an item, and the preview asks which
+    // is right; until then, a multiple choice question is a problem to fix.
+    const unmarked = questionOutline(course, slideId);
+    if (!('outline' in unmarked)) throw new Error(unmarked.problem);
+    expect(unmarked.items).toEqual(['IT support', 'Nobody']);
+    expect(unmarked.types).toEqual(['multipleChoice', 'multipleResponse', 'trueFalse', 'sequence']);
+    expect(planOutline(unmarked.outline, context).problems.map((p) => p.text)).toEqual([
+      'Slide 1, question: mark exactly one choice "right": true.',
+    ]);
+    const ticked = questionOutline(course, slideId, { right: [1] });
+    if (!('outline' in ticked)) throw new Error(ticked.problem);
+    expect(planOutline(ticked.outline, context).problems).toEqual([]);
+    // The second answer in a part of its own, marked right.
+    course.replaceSegments(slideId, [
+      { code: prompt?.code as string, kind: 'question', text: prompt?.text ?? { en: [], ar: [] } },
+      {
+        code: answers?.code as string,
+        kind: 'choice',
+        text: { en: paragraph('A. IT support'), ar: paragraph('أ- الدعم الفني') },
+      },
+      { kind: 'rightChoice', text: { en: paragraph('B. Nobody'), ar: paragraph('ب- لا أحد') } },
+      {
+        code: right?.code as string,
+        kind: 'feedbackCorrect',
+        text: right?.text ?? { en: [], ar: [] },
+      },
+      {
+        code: wrong?.code as string,
+        kind: 'feedbackIncorrect',
+        text: wrong?.text ?? { en: [], ar: [] },
+      },
+    ]);
+    const made = questionOutline(course, slideId);
+    if (!('outline' in made)) throw new Error(made.problem);
+    expect(made.types).toEqual(['multipleChoice', 'multipleResponse', 'trueFalse']);
+    const plan = planOutline(made.outline, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses).toEqual([]);
+    // The letters are left off the answers; the words are still the script's.
+    expect(plan.slides[0]?.question?.choices.map((choice) => choice.found.en?.exact)).toEqual([
+      'IT support',
+      'Nobody',
+    ]);
+    applyOutline(course, plan, assets);
+    const json = toCourseJson(doc).slides.find((slide) => slide.id === slideId);
+    expect(json?.question?.choices.map((choice) => choice.text.en)).toEqual([
+      'IT support',
+      'Nobody',
+    ]);
+    expect(course.question(slideId).get('correctChoiceId')).toBe(course.choiceIds(slideId)[1]);
+    expect(course.segments(slideId).at(-1)?.layerId).toBe(course.layerIds(slideId)[1]);
+  });
+
+  it('says what is missing, and offers drag and drop or matching for items with places', () => {
+    const { course, slideId } = slideWith([
+      ['Put each email where it goes.', 'ضع كل رسالة في مكانها.'],
+      ['A prize you never entered\nYour team’s notes', 'جائزة لم تشارك فيها\nملاحظات فريقك'],
+      ['Report\nKeep', 'أبلغ\nاحتفظ'],
+    ]);
+    expect(questionOutline(course, slideId)).toEqual({ problem: 'noQuestion' });
+    const [prompt, items, places] = course.segments(slideId);
+    course.setSegmentFields(prompt?.id as string, { kind: 'question' });
+    expect(questionOutline(course, slideId)).toEqual({ problem: 'noAnswers' });
+    course.setSegmentFields(items?.id as string, { kind: 'choice' });
+    course.setSegmentFields(places?.id as string, { kind: 'target' });
+    const made = questionOutline(course, slideId, { type: 'dragDrop', pairs: [1, 0] });
+    if (!('outline' in made)) throw new Error(made.problem);
+    expect(made.types).toEqual(['dragDrop', 'matching']);
+    expect(made.items).toEqual(['A prize you never entered', 'Your team’s notes']);
+    expect(made.places).toEqual(['Report', 'Keep']);
+    const question = (made.outline as { slides: Array<{ question: OutlineQuestion }> }).slides[0]
+      ?.question;
+    expect(question?.choices?.map((choice) => choice.place)).toEqual([2, 1]);
   });
 });

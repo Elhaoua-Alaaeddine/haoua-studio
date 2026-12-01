@@ -269,6 +269,64 @@ test('the script’s headings become reveals in one step (stage AC)', async ({ p
   await expect(page.locator('.haoua-editor-stage [data-overflow]')).toHaveCount(0);
 });
 
+// Stage AD (ADR 0044): a question the script doesn't mark the importer's way, marked in the
+// Script tab's role menu and made in one step, after a preview, from the script's own words.
+test('Make a question: roles marked in the Script tab, previewed, built in one undo step', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  const rows = [
+    [[p('Slide 1: A question')], [p('الشريحة 1: سؤال')]],
+    [
+      [p('Who may ask for your password?'), p('A. IT support'), p('B. Nobody')],
+      [p('من يحق له أن يطلب كلمة مرورك؟'), p('أ- الدعم الفني'), p('ب- لا أحد')],
+    ],
+  ];
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    { file: FILE, rows },
+  );
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FILE);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 1 slide' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('tab', { name: 'Script' }).click();
+  const role = (code: string) => script(page).getByLabel(`Role of ${code}`);
+  // The importer kept both answers in one part, as it does lines that belong together.
+  await role('S01_01').selectOption({ label: 'Question' });
+  await role('S01_02').selectOption({ label: 'Answer' });
+  await script(page).getByRole('button', { name: 'Make a question…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Make a question' });
+  await expect(dialog.getByLabel('Kind of question')).toHaveValue('multipleChoice');
+  // Each answer line is a choice; which is right is ticked here.
+  const make = dialog.getByRole('button', { name: 'Make the question' });
+  await expect(make).toBeDisabled();
+  await dialog.getByRole('radio', { name: 'Nobody' }).check();
+  await expect(dialog).toContainText('Nobody ✓ Right');
+  await expect(dialog).toContainText('لا أحد');
+  await make.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'The slide is a question now' }),
+  ).toBeVisible();
+  const stage = page.locator('.haoua-editor-stage');
+  await expect(stage).toContainText('Who may ask for your password?');
+  await expect(stage).toContainText('IT support');
+  await expect(
+    page.getByRole('region', { name: 'Layers' }).getByRole('option', { name: /^Correct/ }),
+  ).toBeVisible();
+  // One undo puts the content slide back, with its script.
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(
+    page.getByRole('region', { name: 'Layers' }).getByRole('option', { name: /^Correct/ }),
+  ).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Script' }).click();
+  await expect(role('S01_02')).toHaveValue('choice');
+});
+
 test('the Word template for scripts is saved from the Project menu', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Project', exact: true }).click();
