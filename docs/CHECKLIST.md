@@ -340,6 +340,19 @@ Asked 30 Nov 2026, after Phase 5 was accepted (decision 27's new wording confirm
 - [x] Follow-ups verified: `pnpm verify --fresh` (1 Dec: every step passed in 23.3 minutes: unit 949, Rust 182, Playwright 595 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
 - [x] Release 0.5.0, as 0.4.0; `final-checks.md` brought up to 0.5.0 (1 Dec: built from 2f23952 and tagged v0.5.0 after `pnpm verify --fresh` passed every step; unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.5.0.md`). The installer is 7.7 MB, SHA-256 196282ae…412fdf2c. First launch 1.26 to 1.32 s on repeats, 3.10 s straight after the build (over 3 s, as 0.4.0's was slower then too); later launches 0.95 to 0.98 s. `final-checks.md` names 0.5.0, with Phase 5's checks in sittings 2, 5 and 6)
 
+## Stage AD: building from our real scripts
+
+Approved 1 Dec 2026 (`docs/proposals/real-script-workflow.md`, ADR 0044, decision 70).
+
+- [ ] Nothing dropped silently: lines after a question's choices kept as a part of the script and listed; the import's summary says what it read
+- [ ] Recording codes from the script's own numbers, never renumbered; the script's heading in the recording list
+- [ ] Codes fixed once the recording list is exported: no renaming, and pairing again keeps listed codes with their words
+- [ ] An outline can mark a question on a content slide: every string verbatim, the right answer agreeing with the script or confirmed by the author, the number of a numeric question in the script; the MCP precheck checks its words
+- [ ] The Script tab's role menu and Make a question, with a preview, in one undo step
+- [ ] Wording: the unmarked script first in the app and the user guide; the template under Help as "Script markers (optional)…"; the AI guide's quiz rules from the marker guide
+- [ ] `final-checks.md` and CHECKLIST.md: import one of our normal scripts; the recording list to the studio with the reviewed script
+- [ ] Stage AD verified: `pnpm verify --fresh`
+
 ## Backlog (decided later)
 
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)

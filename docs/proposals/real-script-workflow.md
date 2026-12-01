@@ -1,6 +1,13 @@
 # Proposal: building from our real scripts
 
-1 Dec 2026. Nothing is built or changed until you answer the questions at the end.
+1 Dec 2026. **Decided 1 Dec 2026** with the user's answers, recorded in ADR 0044 and decision 70:
+1. Unmarked scripts are the main path; the template moves to Help as "Script markers (optional)…", and the marker guide is the source of the AI guide's quiz rules.
+2. Answer 9 of Phase 5 and decision 41 change as worded below.
+3. The role menu and Make a question, with a preview of the question before it is built, and one undo step.
+4. Option A, on one condition: recording codes are fixed once the recording list is exported. They come from the script's own slide numbers ("Slide 4" is S04) where the script has them, and are never renumbered when slides are added, moved or deleted. Option B stays the fallback once we know the studio's naming. No option C.
+5. Yes to both.
+
+Also: nothing in a script is dropped silently. Lines after a question's choices are listed in the import summary, and the author can mark them as feedback with the role menu.
 
 Our real workflow:
 1. Writers write the script in Word, in our usual two-column format with no markers, and it goes through reviews.

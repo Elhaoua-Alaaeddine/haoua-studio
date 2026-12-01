@@ -99,6 +99,11 @@ The user's rules (21 Oct, and 2 Nov for stage O):
 
 **Later, the MCP server.** It offers the same steps as tools: read the course as an outline, validate one, apply one. They run through the same validator, builder and review, and the author confirms before changes apply.
 
+## Amended 1 Dec 2026 (user, ADR 0044)
+
+- **Questions on content slides.** An outline may mark a question on a content slide (`question`: type, prompt, choices, places, typed answers or a number, feedback). Every string is found in the slide's script by the verbatim rule, and a question with any string not found is left out whole. Questions the script already made, and results, stay as they are.
+- **The right answer.** Where the script states one, the outline's must agree. Where it doesn't, the review lists the question and Build waits for the author to confirm it. A numeric question's number must appear in the script.
+
 ## Consequences
 
 - Any assistant that can read a guide and write JSON can draft a course, and nothing it invents reaches the slides.

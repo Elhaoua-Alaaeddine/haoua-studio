@@ -381,6 +381,16 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 11. The flaky video timing test; win back first-launch margin (2.98 s against 3 s).
 12. The dry run again on the same scripts, with `docs/verification/dry-run.md` showing each finding fixed or open.
 
+**AD. Building from our real scripts** (approved 1 Dec 2026 with the user's answers to `docs/proposals/real-script-workflow.md`; ADR 0044, decision 70; answer 9 of Phase 5 and decision 41 amended):
+1. Nothing in a script is dropped silently: lines after a question's choices become a part of the script, listed in the import's summary, which also says what it read.
+2. Recording codes from the script's own numbers (Slide 4 is S04, Q2 is Q02), never another slide's; the script's heading kept and shown in the recording list.
+3. Codes fixed once the recording list is exported: a listed part's code can't be renamed, and pairing again keeps each listed code with its words.
+4. The outline's `question` on a content slide: every string verbatim or the question left out; the right answer agreeing with the script or confirmed in the review; a numeric question's number in the script. The slide becomes a question in place. The MCP precheck checks its words too.
+5. The Script tab's role menu and Make a question, with a preview, in one undo step, through the outline's checker.
+6. Wording: the unmarked script first in the app and the user guide; the template under Help as "Script markers (optional)…"; the marker guide renamed, and the source of the AI guide's quiz rules.
+7. `final-checks.md` and CHECKLIST.md: import one of our normal scripts instead of checking the template's first page; the recording list goes to the studio with the reviewed script.
+8. `pnpm verify --fresh`.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -723,3 +733,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **1 Dec 2026 (Arabic labels reviewed):**
   - The native speaker approved 54 of the 63 rows of `docs/verification/arabic-labels.html` and changed nine: الوصول for Accessibility, المحتوى الرقمي for web content, Space written as Space, and minutes by Arabic number rules. The player's own native-speaker items are ticked; the script template's first page, the policy template's instruction text, the Review quiz button and the writers' guide's sentences stay open.
   - Minutes in words by Intl.PluralRules, in the course's digits, also fixing the English "1 minutes"; the approved text is kept, and `pnpm labels:arabic` lists only labels not approved yet (ADR 0043, decision 69).
+- **1 Dec 2026 (real scripts):**
+  - Proposed `docs/proposals/real-script-workflow.md`: our writers don't use markers, and the studio records before Haoua sees the script.
+  - Approved the same day with the user's answers (ADR 0044, decision 70). Stage AD builds it. Answer 9 of Phase 5 (ADR 0041) and decision 41 are amended: a question's words come only from the script, by the importer, the Script tab or an outline, every word verbatim.

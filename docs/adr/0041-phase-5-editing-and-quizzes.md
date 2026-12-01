@@ -23,7 +23,7 @@ The user asked for Phase 5 in this order:
 6. **"Let learners ask for more time"** is on by default. If an author turns it off, the accessibility statement says why.
 7. **Drag and drop, matching and sequence** are all or nothing, as multiple response.
 8. **Matching** is dragged or uses drop-downs, the author's choice per question.
-9. **Questions come only from the Word script.**
+9. **Questions come only from the Word script.** Amended 1 Dec 2026 (user, ADR 0044): a question's words come only from the script; see "Amended 1 Dec 2026" below.
 10. **Typed text-entry answers** go to the LMS (SCORM and cmi5), cut to 250 characters (SCORM 2004 and cmi5) or 255 (SCORM 1.2). They never go to an LRS beyond the LMS, which gets right or wrong only. This extends decision 64, and Publish's "never sent" list, the user guide and the Moodle team guide say exactly this.
 11. **Tables** are a table object (option A), with no new dependency.
 12. **The order:** 5A starts with hyperlinks and find and replace, then the rest of 5A, then 5B, then 5C. Each stage ends with `pnpm verify --fresh`.
@@ -152,6 +152,19 @@ What follows is the design, as proposed and now decided.
 - **Tested in Moodle and ADL's cmi5 suite** (1 Dec): a build of the sample with every new kind and a bank draw, and one with an attempt and a time limit, both played in Moodle 4.5 and 5.3 in each SCORM version, with what Moodle stores read back and its Interactions report; the first build again through ADL's cmi5 suite. Moodle found one bug: moving a held sequence item more than one place from the keyboard put it down after the first step, because moving the focused row in the page blurs it. Fixed, with a browser test.
 - **Pictures on drag and drop** (user, 30 Nov): the script's words stay; the author can add an icon from the library or a picture from the project to each item and place, drawn beside the words. The words are the item's name for screen readers and in the announcements; the picture is hidden from them, so it needs no alt text. A picture's file goes in the package like any other.
 - **The 4,096-character budget.** The biggest test course's fullest state is now 2,806 characters (4,071 before answers were saved by their places). Over an LMS's limit, a save leaves out, least missed first: words typed but not submitted, items placed and choices picked but not submitted, objects' states, the slides played through, the words of submitted typed answers (whether they were right is kept), the layers shown and shuffled orders. The place, what was seen, results, tries, draws and clocks are never left out. The worst case tested, the biggest course with a draw and ten full-length Arabic typed answers, is 4,331 characters, and 4,077 once the unsubmitted words are left out. Publish warns, for SCORM 1.2 and 2004, when a learner who has done everything would come within 10% of the limit.
+
+## Amended 1 Dec 2026 (user, ADR 0044)
+
+Answer 9 now reads:
+
+> **A question's words come only from the Word script.** They reach a question in one of three ways:
+> - the importer reads them, by markers or by the script's shape;
+> - the author marks the slide's script parts in the Script tab;
+> - an outline marks them on a content slide.
+>
+> In an outline, every string of a question must be found in that slide's script by the verbatim rule (decision 41), or the question isn't built. The outline's right answer must agree with the script where the script states one; where it doesn't, the author confirms it in the review. Question slides the script already made, banks, draw slides, attempts and time limits stay read only in outlines.
+
+Our writers don't use markers (`docs/proposals/real-script-workflow.md`), so a question the importer can't read from the script's shape needed another way in that keeps its words the client's.
 
 ## Consequences
 
