@@ -134,7 +134,12 @@ test('a slide with a fade comes in over the one before', async ({ page }) => {
   await page.goto('/dev/index.html?slide=2');
   await expect(page.locator('.haoua-slide')).toHaveCount(1);
   await page.getByRole('button', { name: 'Next', exact: true }).click();
-  // Both slides while it fades; then only the new one.
+  // Both slides while it fades; then only the new one, once the fade has run to its end, however
+  // long the browser takes over it (Firefox in CI, 1 Dec: a 3 s fade not over after 6 s).
   await expect(page.locator('.haoua-slide')).toHaveCount(2);
-  await expect(page.locator('.haoua-slide')).toHaveCount(1, { timeout: 6000 });
+  await page
+    .locator('.haoua-slide')
+    .last()
+    .evaluate((slide) => Promise.all(slide.getAnimations().map((fade) => fade.finished)));
+  await expect(page.locator('.haoua-slide')).toHaveCount(1);
 });
