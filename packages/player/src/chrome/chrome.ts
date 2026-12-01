@@ -3,7 +3,7 @@ import type { Player } from '../player';
 import { numberingFor } from '../render/format';
 import { fontStack } from '../render/objects';
 import { chevron, icon } from './icons';
-import { chromeNumber, label } from './labels';
+import { chromeNumber, label, minutesInWords } from './labels';
 
 /**
  * The player chrome (decision 27, ADR 0008): one bar under the slide with the menu, the
@@ -218,6 +218,7 @@ export class Chrome {
       text.id = 'haoua-more-time-text';
       text.className = 'haoua-resume-text';
       text.textContent = label(course, language, body.key, {
+        duration: minutesInWords(course, language, body.minutes),
         minutes: chromeNumber(course, language, body.minutes),
       });
       dialog.setAttribute('aria-describedby', text.id);
@@ -297,16 +298,19 @@ export class Chrome {
       const limit = slide.result?.timeLimit;
       if (!limit) continue;
       const quiz = slide.title[language] || slide.title.en || slide.title.ar;
+      // The phrase in words (ADR 0043), and the bare number for labels overridden before it.
+      const duration = minutesInWords(course, language, limit.minutes);
       const minutes = chromeNumber(course, language, limit.minutes);
       const reason = limit.noMoreTimeReason;
       lines.push(
         limit.moreTime === false
           ? t('statementNotExtended', {
               quiz,
+              duration,
               minutes,
               reason: reason?.[language] || reason?.en || reason?.ar || '',
             })
-          : t('statementTimed', { quiz, minutes }),
+          : t('statementTimed', { quiz, duration, minutes }),
       );
     }
     // Whom to contact: the company detail Publish asked for; "your administrator" until then.

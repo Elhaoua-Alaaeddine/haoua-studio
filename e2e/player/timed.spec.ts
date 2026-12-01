@@ -75,7 +75,7 @@ test('the accessibility statement, in each language, gives the reason a limit is
   const statement = page.getByRole('dialog', { name: 'Accessibility' });
   await expect(statement).toContainText('WCAG) 2.2 at level AA');
   await expect(statement).toContainText(
-    'has a time limit of 1 minutes that can’t be extended: It is a timed test.',
+    'has a time limit of 1 minute that can’t be extended: It is a timed test.',
   );
   await expect(statement.getByRole('button', { name: 'Close' })).toBeFocused();
   expect(describe(await axe(page))).toEqual([]);
@@ -85,9 +85,9 @@ test('the accessibility statement, in each language, gives the reason a limit is
 
   await page.getByRole('button', { name: 'العربية' }).click();
   await page.getByRole('button', { name: 'القائمة' }).click();
-  await page.getByRole('button', { name: 'إمكانية الوصول' }).click();
-  const arabic = page.getByRole('dialog', { name: 'إمكانية الوصول' });
-  await expect(arabic).toContainText('إنه اختبار موقوت.');
+  await page.getByRole('button', { name: 'الوصول' }).click();
+  const arabic = page.getByRole('dialog', { name: 'الوصول' });
+  await expect(arabic).toContainText('حدّ زمني قدره دقيقة واحدة لا يمكن تمديده: إنه اختبار موقوت.');
   await expect(arabic).toHaveAttribute('dir', 'rtl');
   expect(describe(await axe(page))).toEqual([]);
 });

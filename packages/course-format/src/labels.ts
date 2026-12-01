@@ -65,7 +65,10 @@ export type PlayerLabel = (typeof PLAYER_LABEL_KEYS)[number];
 
 /**
  * Built-in labels (decision 18). `{current}` and `{total}` are filled with numbers formatted
- * in the course numerals. `languageName` is how each language names itself on the switch.
+ * in the course numerals. `{duration}` is a number of minutes in words, by the language's
+ * plural rules ("1 minute", "دقيقتان", "5 دقائق"); `{minutes}` beside it is the bare number,
+ * for courses that overrode a label before 1 Dec 2026 (ADR 0043). `languageName` is how each
+ * language names itself on the switch.
  */
 export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>> = {
   en: {
@@ -103,7 +106,7 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     oneMinuteLeft: '1 minute left.',
     timeUp: 'Time ran out. Questions you didn’t answer count as wrong.',
     moreTimeTitle: 'Time is almost up',
-    moreTimeText: 'Do you need more time? You can have up to {minutes} minutes in all.',
+    moreTimeText: 'Do you need more time? You can have up to {duration} in all.',
     moreTimeYes: 'Yes, more time',
     moreTimeNo: 'No, thanks',
     accessibility: 'Accessibility',
@@ -115,9 +118,9 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     statementLanguage: 'The language button in the bar changes the course’s language.',
     statementZoom: 'Zoom in with your browser, and the slide grows with it.',
     statementTimed:
-      '“{quiz}” has a time limit of {minutes} minutes. About 20 seconds before it runs out, you can ask for more time.',
+      '“{quiz}” has a time limit of {duration}. About 20 seconds before it runs out, you can ask for more time.',
     statementNotExtended:
-      '“{quiz}” has a time limit of {minutes} minutes that can’t be extended: {reason}',
+      '“{quiz}” has a time limit of {duration} that can’t be extended: {reason}',
     statementContact: 'If something in this course doesn’t work for you, contact {contact}.',
     close: 'Close',
     yourAdministrator: 'your administrator',
@@ -166,20 +169,20 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     oneMinuteLeft: 'بقيت دقيقة واحدة.',
     timeUp: 'انتهى الوقت. الأسئلة التي لم تُجب عنها تُحسب خاطئة.',
     moreTimeTitle: 'أوشك الوقت على الانتهاء',
-    moreTimeText: 'هل تحتاج إلى وقت إضافي؟ يمكنك الحصول على ما يصل إلى {minutes} دقيقة في المجموع.',
+    moreTimeText: 'هل تحتاج إلى وقت إضافي؟ يمكنك الحصول على ما يصل إلى {duration} في المجموع.',
     moreTimeYes: 'نعم، أريد وقتاً إضافياً',
     moreTimeNo: 'لا، شكراً',
-    accessibility: 'إمكانية الوصول',
+    accessibility: 'الوصول',
     statementAim:
-      'صُمّمت هذه الدورة لتستوفي إرشادات إمكانية الوصول إلى محتوى الويب (WCAG) 2.2 بالمستوى AA.',
+      'صُمّمت هذه الدورة لتستوفي إرشادات الوصول إلى المحتوى الرقمي (WCAG) 2.2 بالمستوى AA.',
     statementKeyboard:
-      'يمكنك استخدامها بلوحة المفاتيح: ينتقل Tab بين العناصر، ويختار Enter أو المسافة عنصراً، ويغلق Escape القائمة. وتوقف المسافةُ الدورةَ مؤقتاً حين لا يكون شيء آخر محدداً.',
+      'يمكنك استخدامها بلوحة المفاتيح: ينتقل Tab بين العناصر، ويختار Enter أو Space عنصراً، ويغلق Escape القائمة. ويوقف Space الدورةَ مؤقتاً حين لا يكون شيء آخر محدداً.',
     statementCaptions: 'يُظهر زر CC في الشريط التسميات التوضيحية ويخفيها.',
     statementLanguage: 'يغيّر زر اللغة في الشريط لغة الدورة.',
     statementZoom: 'كبّر العرض في متصفحك، فتكبر الشريحة معه.',
     statementTimed:
-      'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة. وقبل انتهائه بنحو ٢٠ ثانية، يمكنك طلب وقت إضافي.',
-    statementNotExtended: 'للاختبار «{quiz}» حدّ زمني قدره {minutes} دقيقة لا يمكن تمديده: {reason}',
+      'للاختبار «{quiz}» حدّ زمني قدره {duration}. وقبل انتهائه بنحو ٢٠ ثانية، يمكنك طلب وقت إضافي.',
+    statementNotExtended: 'للاختبار «{quiz}» حدّ زمني قدره {duration} لا يمكن تمديده: {reason}',
     statementContact: 'إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع {contact}.',
     close: 'إغلاق',
     yourAdministrator: 'المسؤول لديك',
@@ -187,10 +190,10 @@ export const DEFAULT_PLAYER_LABELS: Record<Language, Record<PlayerLabel, string>
     typeNumber: 'اكتب رقماً',
     yourAnswer: 'إجابتك',
     itemsToPlace: 'لم يوضع بعد',
-    pickedUp: 'التُقط «{item}». انتقل إلى مكان ثم اضغط المسافة. يعيده Escape إلى مكانه.',
+    pickedUp: 'التُقط «{item}». انتقل إلى مكان ثم اضغط Space. يعيده Escape إلى مكانه.',
     placedIn: 'وُضع «{item}» في «{place}».',
     putBack: 'أُعيد «{item}» إلى مكانه.',
-    pickedUpInOrder: 'التُقط «{item}». استخدم سهمَي الأعلى والأسفل ثم اضغط المسافة.',
+    pickedUpInOrder: 'التُقط «{item}». استخدم سهمَي الأعلى والأسفل ثم اضغط Space.',
     movedTo: '«{item}»: {position} من {total}.',
   },
 };

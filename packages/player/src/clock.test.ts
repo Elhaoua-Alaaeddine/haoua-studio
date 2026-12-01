@@ -141,7 +141,7 @@ describe('a timed quiz as the learner plays it', () => {
     // No AccessibilityContact in this course: the administrator.
     expect(statement?.textContent).toContain('contact your administrator.');
     expect(statement?.textContent).toContain(
-      '“Result” has a time limit of 1 minutes that can’t be extended: It is a timed test.',
+      '“Result” has a time limit of 1 minute that can’t be extended: It is a timed test.',
     );
     $('.haoua-statement-close')?.click();
     expect($('.haoua-statement')).toBeNull();
