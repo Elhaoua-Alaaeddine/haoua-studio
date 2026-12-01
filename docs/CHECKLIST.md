@@ -337,8 +337,8 @@ Asked 30 Nov 2026, after Phase 5 was accepted (decision 27's new wording confirm
 - [x] The accessibility statement says "designed to meet" WCAG 2.2 AA until the WCAG review is done, with a contact line from a company detail that Publish asks for (30 Nov: the company detail `AccessibilityContact`, asked for by Publish, which won't publish without it; the sample course has a made-up one; sitting 7 now ends by changing the wording once the review passes)
 - [x] Drag and drop: an icon or picture on each item and place, as design, the text kept as its accessible name (30 Nov: Icon… and Picture… in the Question tab; drawn beside the words, hidden from screen readers; the picture's file packaged. Tested in units and in Playwright)
 - [x] `docs/verification/arabic-labels.html`: every player label and message in English and Arabic, grouped by where it appears, each with a screenshot in place (30 Nov: `pnpm labels:arabic` drives the dev player into every state and writes the page and 61 screenshots, from the synthetic sample only; it fails if a label in the player's list has no screenshot; final-checks.md's native-speaker item now uses it)
-- [ ] Follow-ups verified: `pnpm verify --fresh`
-- [ ] Release 0.5.0, as 0.4.0; `final-checks.md` brought up to 0.5.0
+- [x] Follow-ups verified: `pnpm verify --fresh` (1 Dec: every step passed in 23.3 minutes: unit 949, Rust 182, Playwright 595 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
+- [x] Release 0.5.0, as 0.4.0; `final-checks.md` brought up to 0.5.0 (1 Dec: built from 2f23952 and tagged v0.5.0 after `pnpm verify --fresh` passed every step; unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.5.0.md`). The installer is 7.7 MB, SHA-256 196282ae…412fdf2c. First launch 1.26 to 1.32 s on repeats, 3.10 s straight after the build (over 3 s, as 0.4.0's was slower then too); later launches 0.95 to 0.98 s. `final-checks.md` names 0.5.0, with Phase 5's checks in sittings 2, 5 and 6)
 
 ## Backlog (decided later)
 
