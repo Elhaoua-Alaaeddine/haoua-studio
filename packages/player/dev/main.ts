@@ -13,6 +13,7 @@ import {
   PLAYER_LABEL_KEYS,
 } from '@haoua/course-format';
 import { COPY_NAMES, MockAdapter } from '@haoua/lms';
+import { minutesInWords } from '../src/chrome/labels';
 import { Player } from '../src/index';
 import { LAUNCH_MESSAGES } from '../src/messages';
 
@@ -47,5 +48,12 @@ Object.assign(window, {
     keys: PLAYER_LABEL_KEYS,
     launch: LAUNCH_MESSAGES,
     copies: COPY_NAMES,
+    minutes: (language: 'en' | 'ar', n: number) => minutesInWords(course, language, n),
+    /** Opens the more-time dialog for `n` minutes in all, as the player does. */
+    askMoreTime: (n: number) => {
+      void (
+        player as unknown as { chrome: { askMoreTime(n: number): Promise<boolean> } }
+      ).chrome.askMoreTime(n);
+    },
   },
 });

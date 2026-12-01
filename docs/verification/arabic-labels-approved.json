@@ -1,0 +1,222 @@
+{
+  "about": "Player labels whose Arabic a native speaker approved, with the text approved. pnpm labels:arabic lists only labels not here, or whose Arabic is no longer this text (ADR 0043).",
+  "reviewed": "2026-12-01",
+  "labels": {
+    "previous": {
+      "en": "Previous",
+      "ar": "السابق"
+    },
+    "next": {
+      "en": "Next",
+      "ar": "التالي"
+    },
+    "menu": {
+      "en": "Menu",
+      "ar": "القائمة"
+    },
+    "controls": {
+      "en": "Course controls",
+      "ar": "أدوات التحكم في الدورة"
+    },
+    "progress": {
+      "en": "Progress",
+      "ar": "التقدّم"
+    },
+    "seekbar": {
+      "en": "Position in the slide",
+      "ar": "الموضع في الشريحة"
+    },
+    "volume": {
+      "en": "Volume",
+      "ar": "مستوى الصوت"
+    },
+    "muteMusic": {
+      "en": "Mute music",
+      "ar": "كتم الموسيقى"
+    },
+    "captions": {
+      "en": "Captions",
+      "ar": "التسميات التوضيحية"
+    },
+    "pause": {
+      "en": "Pause",
+      "ar": "إيقاف مؤقت"
+    },
+    "play": {
+      "en": "Play",
+      "ar": "تشغيل"
+    },
+    "slideOf": {
+      "en": "Slide {current} of {total}",
+      "ar": "الشريحة {current} من {total}"
+    },
+    "languageName": {
+      "en": "English",
+      "ar": "العربية"
+    },
+    "visited": {
+      "en": "Visited",
+      "ar": "تمّت زيارته"
+    },
+    "opensInNewWindow": {
+      "en": "(opens in a new window)",
+      "ar": "(يُفتح في نافذة جديدة)"
+    },
+    "start": {
+      "en": "Start",
+      "ar": "ابدأ"
+    },
+    "closeMenu": {
+      "en": "Close menu",
+      "ar": "إغلاق القائمة"
+    },
+    "exitCourse": {
+      "en": "Exit course",
+      "ar": "الخروج من الدورة"
+    },
+    "submit": {
+      "en": "Submit",
+      "ar": "إرسال"
+    },
+    "answerCorrect": {
+      "en": "Correct answer",
+      "ar": "إجابة صحيحة"
+    },
+    "answerIncorrect": {
+      "en": "Incorrect answer",
+      "ar": "إجابة غير صحيحة"
+    },
+    "reviewCorrect": {
+      "en": "You answered this question correctly.",
+      "ar": "أجبت عن هذا السؤال إجابة صحيحة."
+    },
+    "reviewIncorrect": {
+      "en": "Your answer to this question was incorrect.",
+      "ar": "إجابتك عن هذا السؤال غير صحيحة."
+    },
+    "reviewUnanswered": {
+      "en": "You didn’t answer this question.",
+      "ar": "لم تُجب عن هذا السؤال."
+    },
+    "resumeTitle": {
+      "en": "Do you want to continue where you left off?",
+      "ar": "هل تريد المتابعة من حيث توقفت؟"
+    },
+    "resumeYes": {
+      "en": "Continue",
+      "ar": "متابعة"
+    },
+    "resumeNo": {
+      "en": "Start over",
+      "ar": "البدء من جديد"
+    },
+    "expired": {
+      "en": "This course is no longer available. Contact your administrator.",
+      "ar": "هذه الدورة لم تعد متاحة. تواصل مع المسؤول لديك."
+    },
+    "sessionUsed": {
+      "en": "This course session has ended. Close it and open the course again from your LMS. You will continue where you left off.",
+      "ar": "انتهت جلسة هذه الدورة. أغلقها ثم افتح الدورة مرة أخرى من نظام إدارة التعلّم. ستتابع من حيث توقفت."
+    },
+    "unavailable": {
+      "en": "This course could not be loaded. Close it and open it again. If that does not help, contact your training team.",
+      "ar": "تعذّر تحميل هذه الدورة. أغلقها ثم افتحها مرة أخرى. إذا استمرت المشكلة، تواصل مع فريق التدريب."
+    },
+    "tooNew": {
+      "en": "This course needs a newer version of the player. Ask your training team to publish it again.",
+      "ar": "تحتاج هذه الدورة إلى إصدار أحدث من المشغّل. اطلب من فريق التدريب نشرها مرة أخرى."
+    },
+    "statementCaptions": {
+      "en": "CC in the bar turns captions on and off.",
+      "ar": "يُظهر زر CC في الشريط التسميات التوضيحية ويخفيها."
+    },
+    "statementLanguage": {
+      "en": "The language button in the bar changes the course’s language.",
+      "ar": "يغيّر زر اللغة في الشريط لغة الدورة."
+    },
+    "statementZoom": {
+      "en": "Zoom in with your browser, and the slide grows with it.",
+      "ar": "كبّر العرض في متصفحك، فتكبر الشريحة معه."
+    },
+    "statementContact": {
+      "en": "If something in this course doesn’t work for you, contact {contact}.",
+      "ar": "إذا لم يعمل شيء في هذه الدورة كما يناسبك، فتواصل مع {contact}."
+    },
+    "yourAdministrator": {
+      "en": "your administrator",
+      "ar": "المسؤول لديك"
+    },
+    "close": {
+      "en": "Close",
+      "ar": "إغلاق"
+    },
+    "timeLeft": {
+      "en": "Time left {time}",
+      "ar": "الوقت المتبقي {time}"
+    },
+    "moreTimeTitle": {
+      "en": "Time is almost up",
+      "ar": "أوشك الوقت على الانتهاء"
+    },
+    "moreTimeYes": {
+      "en": "Yes, more time",
+      "ar": "نعم، أريد وقتاً إضافياً"
+    },
+    "moreTimeNo": {
+      "en": "No, thanks",
+      "ar": "لا، شكراً"
+    },
+    "timeUp": {
+      "en": "Time ran out. Questions you didn’t answer count as wrong.",
+      "ar": "انتهى الوقت. الأسئلة التي لم تُجب عنها تُحسب خاطئة."
+    },
+    "fiveMinutesLeft": {
+      "en": "5 minutes left.",
+      "ar": "بقيت ٥ دقائق."
+    },
+    "oneMinuteLeft": {
+      "en": "1 minute left.",
+      "ar": "بقيت دقيقة واحدة."
+    },
+    "noAttemptsLeft": {
+      "en": "You have no attempts left.",
+      "ar": "لم تَعُد لديك محاولات."
+    },
+    "chooseOption": {
+      "en": "Choose…",
+      "ar": "اختر…"
+    },
+    "typeNumber": {
+      "en": "Type a number",
+      "ar": "اكتب رقماً"
+    },
+    "yourAnswer": {
+      "en": "Your answer",
+      "ar": "إجابتك"
+    },
+    "itemsToPlace": {
+      "en": "Not placed yet",
+      "ar": "لم يوضع بعد"
+    },
+    "placedIn": {
+      "en": "{item} placed in {place}.",
+      "ar": "وُضع «{item}» في «{place}»."
+    },
+    "putBack": {
+      "en": "{item} put back.",
+      "ar": "أُعيد «{item}» إلى مكانه."
+    },
+    "movedTo": {
+      "en": "{item}: {position} of {total}.",
+      "ar": "«{item}»: {position} من {total}."
+    },
+    "LRS copies: name": {
+      "en": "Copy of the LMS record",
+      "ar": "نسخة من سجل نظام إدارة التعلّم"
+    },
+    "LRS copies: description": {
+      "en": "A copy of what the course reported to the LMS. The LMS keeps the record.",
+      "ar": "نسخة مما أبلغت به الدورة نظام إدارة التعلّم. السجل المعتمد في نظام إدارة التعلّم."
+    }
+  }
+}

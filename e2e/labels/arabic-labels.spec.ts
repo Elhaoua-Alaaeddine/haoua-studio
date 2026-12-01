@@ -8,19 +8,29 @@ import { AU, CORS, lmsState } from '../lms/fake-cmi5-lms.mjs';
 //
 // What screen readers hear but nobody sees is shown in a yellow band at the top of its
 // screenshot, and the element it belongs to is outlined in red.
+//
+// The page lists only labels whose Arabic isn't approved yet (ADR 0043): new ones, and ones whose
+// Arabic changed since the native speaker approved it. The approved text is kept in
+// docs/verification/arabic-labels-approved.json. The player is still driven into every state, so
+// a label that can't be shown fails here even when it is approved.
 
 test.describe.configure({ mode: 'serial' });
 
 /** Node's fs and path, typed by hand: the e2e sources have no Node types. */
-const { mkdirSync, writeFileSync } = (
+const { mkdirSync, readFileSync, rmSync, writeFileSync } = (
   globalThis as unknown as { process: { getBuiltinModule(name: string): unknown } }
 ).process.getBuiltinModule('node:fs') as {
   mkdirSync(path: string, options: { recursive: boolean }): void;
+  readFileSync(path: string, encoding: 'utf-8'): string;
+  rmSync(path: string, options: { recursive: boolean; force: boolean }): void;
   writeFileSync(path: string, data: string): void;
 };
 
 const DIR = 'docs/verification/arabic-labels';
 const PAGE = 'docs/verification/arabic-labels.html';
+const APPROVED = 'docs/verification/arabic-labels-approved.json';
+/** The timed labels are shown at each of these, for Arabic's number rules. */
+const MINUTES = [1, 2, 5, 11] as const;
 
 type Key = string;
 interface Bilingual {
@@ -32,9 +42,16 @@ let DEFAULT_PLAYER_LABELS: Record<'en' | 'ar', Record<string, string>>;
 let PLAYER_LABEL_KEYS: string[];
 let LAUNCH_MESSAGES: Record<string, Bilingual>;
 let COPY_NAMES: { name: Bilingual; description: Bilingual };
+/** Approved Arabic, by entry name. */
+let approved: Record<string, Bilingual>;
 interface Entry {
   group: string;
+  /** What the row is called; for a timed label, with its minutes. */
   name: string;
+  /** The name its approval is kept under. */
+  key: string;
+  /** The text as written, which is what gets approved. */
+  template: Bilingual;
   en: string;
   ar: string;
   how: 'Shown' | 'Heard' | 'In a client’s LRS';
@@ -46,6 +63,19 @@ const label = (key: Key): Bilingual => ({
   en: DEFAULT_PLAYER_LABELS.en[key] ?? '',
   ar: DEFAULT_PLAYER_LABELS.ar[key] ?? '',
 });
+/** Not approved yet: new, or its Arabic changed since it was approved. */
+const pending = (key: string, template: Bilingual) => approved[key]?.ar !== template.ar;
+
+/** Adds a row whose screenshot is taken by `take`, which runs only if the label is pending. */
+async function row(
+  entry: Omit<Entry, 'shot'>,
+  file: string,
+  take: (path: string) => Promise<unknown>,
+) {
+  const keep = pending(entry.key, entry.template);
+  if (keep) await take(`${DIR}/${file}`);
+  entries.push({ ...entry, ...(keep ? { shot: file } : {}) });
+}
 
 /** Marks `target`, shows `heard` in a band when given, and saves a screenshot of `area`. */
 async function shot(
@@ -54,8 +84,27 @@ async function shot(
   key: Key,
   where: string,
   target: string,
-  options: { heard?: string; area?: string; how?: Entry['how'] } = {},
+  options: {
+    heard?: string;
+    area?: string;
+    how?: Entry['how'];
+    /** A row of its own for this rendering: its name, file and words. */
+    variant?: { name: string; file: string; en: string; ar: string };
+  } = {},
 ) {
+  const template = label(key);
+  if (!pending(key, template)) {
+    entries.push({
+      group,
+      name: options.variant?.name ?? key,
+      key,
+      template,
+      ...(options.variant ? { en: options.variant.en, ar: options.variant.ar } : template),
+      how: options.how ?? (options.heard ? 'Heard' : 'Shown'),
+      where,
+    });
+    return;
+  }
   await page.evaluate(() => {
     for (const element of document.querySelectorAll('.labels-target')) {
       element.classList.remove('labels-target');
@@ -74,13 +123,15 @@ async function shot(
       document.body.append(band);
     }, options.heard);
   }
-  const file = `${key}.png`;
+  const file = options.variant?.file ?? `${key}.png`;
   const area = options.area && !options.heard ? page.locator(options.area).first() : page;
   await area.screenshot({ path: `${DIR}/${file}`, animations: 'disabled' });
   entries.push({
     group,
-    name: key,
-    ...label(key),
+    name: options.variant?.name ?? key,
+    key,
+    template,
+    ...(options.variant ? { en: options.variant.en, ar: options.variant.ar } : template),
     how: options.how ?? (options.heard ? 'Heard' : 'Shown'),
     where,
     shot: file,
@@ -125,8 +176,38 @@ type CourseJson = any;
 const result = (course: CourseJson) => course.slides.find((slide: CourseJson) => slide.result);
 const question = (course: CourseJson) => course.slides.find((slide: CourseJson) => slide.question);
 
+const fill = (template: string, values: Record<string, string>) =>
+  template.replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder);
+
+/** A timed label's row at `minutes`: the Arabic as shown in `shown`, the English filled in. */
+async function atMinutes(
+  page: Page,
+  key: Key,
+  minutes: number,
+  shown: string,
+  values: Record<string, string> = {},
+) {
+  const duration = await page.evaluate(
+    (n) =>
+      (
+        window as unknown as { words: { minutes(language: 'en', n: number): string } }
+      ).words.minutes('en', n),
+    minutes,
+  );
+  return {
+    name: `${key} (${duration})`,
+    file: `${key}-${minutes}.png`,
+    en: fill(label(key).en, { ...values, duration, minutes: String(minutes) }),
+    ar: (await page.locator(shown).first().textContent()) ?? '',
+  };
+}
+
 test.beforeAll(async ({ browser }) => {
+  // Only the pending labels' screenshots stay.
+  rmSync(DIR, { recursive: true, force: true });
   mkdirSync(DIR, { recursive: true });
+  approved = (JSON.parse(readFileSync(APPROVED, 'utf-8')) as { labels: Record<string, Bilingual> })
+    .labels;
   const page = await browser.newPage({ baseURL: 'http://127.0.0.1:5174' });
   await page.goto('/dev/index.html');
   const words = await page.evaluate(
@@ -456,10 +537,30 @@ test('a timed quiz', async ({ page }) => {
     'The dialog 20 seconds before the end',
     '#haoua-more-time-title',
   );
-  await shot(page, group, 'moreTimeText', 'Its question', '#haoua-more-time-text');
   await shot(page, group, 'moreTimeYes', 'Its first button', '.haoua-more-time .haoua-resume-yes');
   await shot(page, group, 'moreTimeNo', 'Its second button', '.haoua-more-time .haoua-resume-no');
   await page.keyboard.press('Escape');
+  await expect(page.locator('.haoua-more-time')).toHaveCount(0);
+  // Its question at each number of minutes in all. The player offers ten times the limit, so
+  // the dialog is opened by hand for these.
+  for (const minutes of MINUTES) {
+    await page.evaluate(
+      (n) =>
+        (window as unknown as { words: { askMoreTime(n: number): void } }).words.askMoreTime(n),
+      minutes,
+    );
+    await expect(page.locator('#haoua-more-time-text')).toBeVisible();
+    await shot(
+      page,
+      group,
+      'moreTimeText',
+      `Its question, when the time in all with the extra time is ${minutes} minutes`,
+      '#haoua-more-time-text',
+      { variant: await atMinutes(page, 'moreTimeText', minutes, '#haoua-more-time-text') },
+    );
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.haoua-more-time')).toHaveCount(0);
+  }
   await page.clock.runFor(20_000);
   await expect(page.locator('.haoua-time-up')).toBeVisible();
   await shot(page, group, 'timeUp', 'The line over the result slide', '.haoua-time-up', {
@@ -506,65 +607,71 @@ test('attempts', async ({ page }) => {
 
 test('the accessibility statement', async ({ page }) => {
   const group = 'The accessibility statement';
-  for (const moreTime of [true, false]) {
+  const reason = { en: 'It is a timed test.', ar: 'إنه اختبار موقوت.' };
+  let quiz = '';
+  const statement = async (minutes: number, moreTime: boolean) => {
     await open(page, {
       slide: 2,
       change: (course) => {
+        quiz = result(course).title.en;
         result(course).result.timeLimit = moreTime
-          ? { minutes: 10, moreTime: true }
-          : {
-              minutes: 10,
-              moreTime: false,
-              noMoreTimeReason: { en: 'It is a timed test.', ar: 'إنه اختبار موقوت.' },
-            };
+          ? { minutes, moreTime: true }
+          : { minutes, moreTime: false, noMoreTimeReason: reason };
         delete course.accessibilityContact;
       },
     });
     await page.locator('.haoua-menu-button').click();
     await page.locator('.haoua-menu-statement button').click();
-    const line = (text: string) => `.haoua-statement p >> text=${text}`;
-    if (moreTime) {
-      await shot(page, group, 'statementAim', 'Its first line', line('WCAG'));
-      await shot(page, group, 'statementKeyboard', 'Using the course with a keyboard', line('Tab'));
-      await shot(page, group, 'statementLanguage', 'In a course in two languages', line('اللغة'));
-      await shot(page, group, 'statementZoom', 'Zooming in', line('كبّر'));
+  };
+  const line = (text: string) => `.haoua-statement p >> text=${text}`;
+
+  await statement(10, true);
+  await shot(page, group, 'statementAim', 'Its first line', line('WCAG'));
+  await shot(page, group, 'statementKeyboard', 'Using the course with a keyboard', line('Tab'));
+  await shot(page, group, 'statementLanguage', 'In a course in two languages', line('اللغة'));
+  await shot(page, group, 'statementZoom', 'Zooming in', line('كبّر'));
+  await shot(page, group, 'statementContact', 'Its last line', line('فتواصل'));
+  await shot(
+    page,
+    group,
+    'yourAdministrator',
+    'Whom it names before a course has a contact',
+    line('المسؤول'),
+  );
+  await shot(page, group, 'close', 'Its button', '.haoua-statement-close');
+  await row(
+    {
+      group,
+      name: 'accessibility (title)',
+      key: 'accessibility (title)',
+      template: label('accessibility'),
+      ...label('accessibility'),
+      how: 'Shown',
+      where: 'The statement’s title, as the menu item',
+    },
+    'accessibility-title.png',
+    (path) => page.locator('.haoua-statement-title').screenshot({ path }),
+  );
+  await page.unrouteAll();
+
+  // The timed lines at each number of minutes, for Arabic's number rules.
+  for (const minutes of MINUTES) {
+    for (const moreTime of [true, false]) {
+      await statement(minutes, moreTime);
+      const key = moreTime ? 'statementTimed' : 'statementNotExtended';
+      const target = line(moreTime ? 'وقت إضافي' : 'لا يمكن تمديده');
       await shot(
         page,
         group,
-        'statementTimed',
-        'For each timed quiz with more time',
-        line('وقت إضافي'),
+        key,
+        moreTime
+          ? `For each timed quiz with more time, here ${minutes} minutes long`
+          : `For a timed quiz without more time, with the author’s reason, here ${minutes} minutes long`,
+        target,
+        { variant: await atMinutes(page, key, minutes, target, { quiz, reason: reason.en }) },
       );
-      await shot(page, group, 'statementContact', 'Its last line', line('فتواصل'));
-      await shot(
-        page,
-        group,
-        'yourAdministrator',
-        'Whom it names before a course has a contact',
-        line('المسؤول'),
-      );
-      await shot(page, group, 'close', 'Its button', '.haoua-statement-close');
-      entries.push({
-        group,
-        name: 'accessibility (title)',
-        ...label('accessibility'),
-        how: 'Shown',
-        where: 'The statement’s title, as the menu item',
-        shot: 'accessibility-title.png',
-      });
-      await page
-        .locator('.haoua-statement-title')
-        .screenshot({ path: `${DIR}/accessibility-title.png` });
-    } else {
-      await shot(
-        page,
-        group,
-        'statementNotExtended',
-        'For a timed quiz without more time, with the author’s reason',
-        line('لا يمكن تمديده'),
-      );
+      await page.unrouteAll();
     }
-    await page.unrouteAll();
   }
 });
 
@@ -733,15 +840,20 @@ test('cmi5: Exit course, and the message after a reload', async ({ page, context
   await page.reload();
   await expect(page.getByRole('alert')).toBeVisible();
   await page.addStyleTag({ content: STYLE });
-  await page.screenshot({ path: `${DIR}/sessionUsed.png` });
-  entries.push({
-    group: 'Messages instead of the course',
-    name: 'sessionUsed',
-    ...(LAUNCH_MESSAGES.sessionUsed as Bilingual),
-    how: 'Shown',
-    where: 'After a cmi5 course’s page is reloaded',
-    shot: 'sessionUsed.png',
-  });
+  const words = LAUNCH_MESSAGES.sessionUsed as Bilingual;
+  await row(
+    {
+      group: 'Messages instead of the course',
+      name: 'sessionUsed',
+      key: 'sessionUsed',
+      template: words,
+      ...words,
+      how: 'Shown',
+      where: 'After a cmi5 course’s page is reloaded',
+    },
+    'sessionUsed.png',
+    (path) => page.screenshot({ path }),
+  );
 });
 
 test('a package that can’t start', async ({ page }) => {
@@ -758,46 +870,61 @@ test('a package that can’t start', async ({ page }) => {
     });
     await page.goto('http://127.0.0.1:5175/package/index.html');
     await expect(page.getByRole('alert')).toBeVisible();
-    await page.screenshot({ path: `${DIR}/${name}.png` });
-    entries.push({
-      group: 'Messages instead of the course',
-      name,
-      ...(LAUNCH_MESSAGES[name] as Bilingual),
-      how: 'Shown',
-      where,
-      shot: `${name}.png`,
-    });
+    const words = LAUNCH_MESSAGES[name] as Bilingual;
+    await row(
+      {
+        group: 'Messages instead of the course',
+        name,
+        key: name,
+        template: words,
+        ...words,
+        how: 'Shown',
+        where,
+      },
+      `${name}.png`,
+      (path) => page.screenshot({ path }),
+    );
     await page.unrouteAll();
   }
 });
 
 test.afterAll(() => {
-  // Every label in the player's list has its screenshot.
-  const listed = new Set(entries.map((entry) => entry.name));
+  // Every label in the player's list was shown in place.
+  const listed = new Set(entries.map((entry) => entry.key));
   const missing = PLAYER_LABEL_KEYS.filter((key) => !listed.has(key));
-  if (missing.length) throw new Error(`No screenshot for: ${missing.join(', ')}`);
-  entries.push(
-    {
+  if (missing.length) throw new Error(`Not shown in place: ${missing.join(', ')}`);
+  for (const [name, words, where] of [
+    [
+      'LRS copies: name',
+      COPY_NAMES.name,
+      'The category marking copies of the LMS record, in a client’s LRS. Not in the course.',
+    ],
+    ['LRS copies: description', COPY_NAMES.description, 'Its description'],
+  ] as const) {
+    entries.push({
       group: 'In a client’s LRS',
-      name: 'LRS copies: name',
-      ...COPY_NAMES.name,
+      name,
+      key: name,
+      template: words,
+      ...words,
       how: 'In a client’s LRS',
-      where: 'The category marking copies of the LMS record, in a client’s LRS. Not in the course.',
-    },
-    {
-      group: 'In a client’s LRS',
-      name: 'LRS copies: description',
-      ...COPY_NAMES.description,
-      how: 'In a client’s LRS',
-      where: 'Its description',
-    },
+      where,
+    });
+  }
+  // An approval for a label the player no longer has is out of date.
+  const known = new Set(entries.map((entry) => entry.key));
+  const stale = Object.keys(approved).filter((key) => !known.has(key));
+  if (stale.length) throw new Error(`${APPROVED} names labels that are gone: ${stale.join(', ')}`);
+  const shown = entries.filter((entry) => pending(entry.key, entry.template));
+  console.log(
+    `Arabic labels: ${shown.length} rows to review (${new Set(shown.map((entry) => entry.key)).size} labels); ${Object.keys(approved).length} approved.`,
   );
   const html = (text: string) =>
     text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const groups = [...new Set(entries.map((entry) => entry.group))];
+  const groups = [...new Set(shown.map((entry) => entry.group))];
   const sections = groups
     .map((group) => {
-      const rows = entries
+      const rows = shown
         .filter((entry) => entry.group === group)
         .map(
           (entry) => `<tr>
@@ -837,9 +964,9 @@ ${rows}
 </head>
 <body>
 <h1>Arabic player labels</h1>
-<p>Every word the player shows or says, in English and Arabic, grouped by where it appears, with a screenshot of it in place in Arabic. What screen readers hear but nobody sees is in the yellow band at the top of its screenshot; what it belongs to is outlined in red. Generic words only: nothing from a company's scripts. Made by <code>pnpm labels:arabic</code> from the synthetic sample course.</p>
-<p>Note anything to change next to it; a course can override any label (Course settings › Player labels), and Haoua's own wording changes for every course.</p>
-${sections}
+<p>The words the player shows or says whose Arabic a native speaker hasn't approved yet: new ones, and ones changed since they were approved. Each is in English and Arabic, grouped by where it appears, with a screenshot of it in place in Arabic. Labels with a number of minutes are shown at ${MINUTES.join(', ')} minutes. What screen readers hear but nobody sees is in the yellow band at the top of its screenshot; what it belongs to is outlined in red. Generic words only: nothing from a company's scripts. Made by <code>pnpm labels:arabic</code> from the synthetic sample course.</p>
+<p>The ${Object.keys(approved).length} approved labels are in <code>arabic-labels-approved.json</code>, with the text approved; once these are approved, they go there too. Note anything to change next to it; a course can override any label (Course settings › Player labels), and Haoua's own wording changes for every course.</p>
+${sections || '<p><strong>Every label is approved.</strong></p>'}
 </body>
 </html>
 `,
