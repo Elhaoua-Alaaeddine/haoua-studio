@@ -736,3 +736,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **1 Dec 2026 (real scripts):**
   - Proposed `docs/proposals/real-script-workflow.md`: our writers don't use markers, and the studio records before Haoua sees the script.
   - Approved the same day with the user's answers (ADR 0044, decision 70). Stage AD builds it. Answer 9 of Phase 5 (ADR 0041) and decision 41 are amended: a question's words come only from the script, by the importer, the Script tab or an outline, every word verbatim.
+  - Stage AD built and pushed in seven commits, one per item; `pnpm verify --fresh` passed every step (unit 967, Rust 183, Playwright 597, real app 12, cmi5 5, Moodle 32 in each version).
