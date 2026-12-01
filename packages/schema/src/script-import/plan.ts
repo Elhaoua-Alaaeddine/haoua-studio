@@ -97,7 +97,12 @@ export type ScriptIssue =
   /** Stage AC: the script's header row has the slide's title in one language only. */
   | { kind: 'titleMissing'; slide: number; language: Language }
   /** Stage AC: directions to the builder ("Narration:", "Prompt on screen:") left out. */
-  | { kind: 'directionsRemoved'; slide: number; count: number };
+  | { kind: 'directionsRemoved'; slide: number; count: number }
+  /**
+   * Stage AD: lines of a question or scenario slide that aren't its question, answers, options
+   * or outcomes. Nothing is dropped silently: they are kept as a part of the slide's script.
+   */
+  | { kind: 'notInQuestion'; slide: number; count: number };
 
 export class NoScriptTableError extends Error {
   constructor() {
@@ -473,6 +478,12 @@ function planQuestion(
   const segments: SegmentDraft[] = [
     { ...whole(prompt.en, prompt.ar, placeholders, true), kind: 'question' },
   ];
+  // Stage AD: what is neither the question, an answer nor the right answer's line, such as
+  // feedback after the choices, stays as a part of the script, and the import lists it.
+  const rest = {
+    en: unused(en, prompt.en, (line) => CHOICE_EN.test(line.text) || CORRECT_EN.test(line.text)),
+    ar: unused(ar, prompt.ar, (line) => CHOICE_AR.test(line.text)),
+  };
   if (paired) {
     for (let index = 0; index < count; index++) {
       const pick = (lines: ScriptLine[], language: Language) => {
@@ -487,6 +498,7 @@ function planQuestion(
   } else {
     segments.push({ ...whole(choices.en, choices.ar, placeholders, false), kind: 'choice' });
   }
+  keepRest(rest, number, segments, placeholders, issues);
   return {
     ...base,
     kind: 'question',
@@ -494,6 +506,30 @@ function planQuestion(
     pairing: paired ? 'full' : 'none',
     question: planned,
   };
+}
+
+/** The lines not in `used`, nor matching `skip`, in their order. */
+function unused(
+  lines: readonly ScriptLine[],
+  used: readonly ScriptLine[],
+  skip: (line: ScriptLine) => boolean = () => false,
+): ScriptLine[] {
+  const taken = new Set(used.map((line) => line.text));
+  return lines.filter((line) => !taken.has(line.text) && !skip(line) && line.text.trim());
+}
+
+/** Stage AD: lines nothing else took, as a part of the script, and listed. */
+function keepRest(
+  rest: Record<Language, ScriptLine[]>,
+  number: number,
+  segments: SegmentDraft[],
+  placeholders: Placeholders,
+  issues: ScriptIssue[],
+): void {
+  const count = Math.max(rest.en.length, rest.ar.length);
+  if (count === 0) return;
+  segments.push(whole(rest.en, rest.ar, placeholders, true));
+  issues.push({ kind: 'notInQuestion', slide: number, count });
 }
 
 function all(lines: readonly ScriptLine[]): string {
@@ -534,7 +570,11 @@ function planScenario(
     const setup = firstChoice === -1 ? before : before.slice(0, firstChoice);
     // The question the learner answers: the last line before the choices that asks one.
     const asks = [...setup].reverse().find((line) => /[?؟]\s*$/.test(line.text));
-    return { setup, choices, outcomes, prompt: asks ? stripLabel(asks.text) : '' };
+    // Stage AD: lines among the options that aren't options are kept, not dropped.
+    const rest = unused(before, setup, (line) =>
+      (language === 'en' ? CHOICE_EN : CHOICE_AR).test(line.text),
+    );
+    return { setup, choices, outcomes, rest, prompt: asks ? stripLabel(asks.text) : '' };
   };
   const left = split(en, 'en');
   const right = split(ar, 'ar');
@@ -561,6 +601,7 @@ function planScenario(
     lines.map((line) => [choiceBody(line, language)]);
   pairs(strip(left.choices, 'en'), strip(right.choices, 'ar'), 'option', !optionsPair);
   pairs(left.outcomes, right.outcomes, 'outcome', !outcomesPair);
+  keepRest({ en: left.rest, ar: right.rest }, number, segments, placeholders, issues);
   const count = Math.max(left.choices.length, right.choices.length);
   return {
     ...base,

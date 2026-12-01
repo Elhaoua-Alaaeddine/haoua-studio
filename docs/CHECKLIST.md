@@ -344,7 +344,7 @@ Asked 30 Nov 2026, after Phase 5 was accepted (decision 27's new wording confirm
 
 Approved 1 Dec 2026 (`docs/proposals/real-script-workflow.md`, ADR 0044, decision 70).
 
-- [ ] Nothing dropped silently: lines after a question's choices kept as a part of the script and listed; the import's summary says what it read
+- [x] Nothing dropped silently: lines after a question's choices kept as a part of the script and listed; the import's summary says what it read (1 Dec: a question's or scenario's lines that aren't its question, answers, options or outcomes become a part of its script, listed as "not the question or its answers"; the summary says whether the script was read by markers or by its shape, and how many questions came with their right answer)
 - [ ] Recording codes from the script's own numbers, never renumbered; the script's heading in the recording list
 - [ ] Codes fixed once the recording list is exported: no renaming, and pairing again keeps listed codes with their words
 - [ ] An outline can mark a question on a content slide: every string verbatim, the right answer agreeing with the script or confirmed by the author, the number of a numeric question in the script; the MCP precheck checks its words

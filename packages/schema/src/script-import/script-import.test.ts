@@ -394,6 +394,78 @@ describe('planning a script import', () => {
     expect(issues).toEqual([{ kind: 'answerDisagrees', slide: 2 }]);
   });
 
+  // Stage AD (user, 1 Dec): nothing in a script is dropped silently.
+  it('keeps lines after a question’s choices as a part of its script, and lists them', () => {
+    const { slides, issues } = plan([
+      [
+        'Question 1',
+        'السؤال 1',
+        [
+          p('Is it safe to share your password with IT?'),
+          p('A. Yes\nB. No'),
+          p('Correct answer: B'),
+          p('Right: IT never asks for it.'),
+          p('Not quite: IT never asks for your password.'),
+        ],
+        [
+          p('هل من الآمن مشاركة كلمة المرور مع قسم التقنية؟'),
+          p('أ- نعم'),
+          green('ب- لا'),
+          p('صحيح: لا يطلبها القسم أبداً.'),
+          p('ليس تماماً: لا يطلب القسم كلمة المرور أبداً.'),
+        ],
+      ],
+    ]);
+    const [question] = slides;
+    expect(question?.kind).toBe('question');
+    expect(question?.question?.correct).toBe(1);
+    expect(question?.segments.map((segment) => segment.kind)).toEqual([
+      'question',
+      'choice',
+      'choice',
+      'text',
+    ]);
+    const kept = question?.segments.at(-1);
+    expect(text(kept?.text.en)).toBe(
+      'Right: IT never asks for it.\nNot quite: IT never asks for your password.',
+    );
+    expect(text(kept?.text.ar)).toContain('ليس تماماً');
+    expect(issues).toEqual([{ kind: 'notInQuestion', slide: 1, count: 2 }]);
+  });
+
+  it('keeps a scenario’s lines among its options that aren’t options', () => {
+    const { slides, issues } = plan([
+      [
+        'Slide 1: Scenario',
+        'الشريحة 1: سيناريو',
+        [
+          p('Which choice keeps Sam safe?'),
+          p('A. Lock the screen'),
+          p('B. Leave it open'),
+          p('Choose one to see what happens.'),
+          p('Option A'),
+          p('The screen is safe.'),
+          p('Option B'),
+          p('Anyone can read it.'),
+        ],
+        [
+          p('أي خيار يحمي سامي؟'),
+          p('أ- قفل الشاشة'),
+          p('ب- تركها مفتوحة'),
+          p('اختر واحداً لترى ما يحدث.'),
+          p('الخيار أ'),
+          p('الشاشة آمنة.'),
+          p('الخيار ب'),
+          p('يمكن لأي شخص قراءتها.'),
+        ],
+      ],
+    ]);
+    const kept = slides[0]?.segments.at(-1);
+    expect(kept?.kind).toBe('text');
+    expect(text(kept?.text.en)).toBe('Choose one to see what happens.');
+    expect(issues).toEqual([{ kind: 'notInQuestion', slide: 1, count: 1 }]);
+  });
+
   it('reads a scenario: the situation, the options and what each one leads to', () => {
     const { slides, issues } = plan([
       [

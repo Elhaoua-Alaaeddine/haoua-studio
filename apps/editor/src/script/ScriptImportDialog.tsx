@@ -69,6 +69,11 @@ export function describeIssue(issue: ScriptIssue, plan: ScriptPlan): string {
       return t('import.issue.slidesDiffer', { en: issue.en, ar: issue.ar });
     case 'titleMissing':
       return t('import.issue.titleMissing', { ...at, language });
+    case 'notInQuestion':
+      return t(`import.issue.notInQuestion.${issue.count === 1 ? 'one' : 'other'}` as const, {
+        ...at,
+        count: issue.count,
+      });
     case 'directionsRemoved':
       return t(`import.issue.directionsRemoved.${issue.count === 1 ? 'one' : 'other'}` as const, {
         ...at,
@@ -211,6 +216,26 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
       </div>
     );
 
+  // Stage AD: how many questions came with their right answer, so the author knows what to check.
+  const answers = (plan: ScriptPlan) => {
+    const questions = plan.slides.filter((slide) => slide.kind === 'question' && slide.question);
+    if (questions.length === 0) return null;
+    const found = questions.filter(
+      (slide) =>
+        slide.question?.correct !== null ||
+        slide.question?.correctAll?.length ||
+        slide.question?.kind,
+    ).length;
+    return (
+      <p className="text-sm">
+        {t(`import.answers.${questions.length === 1 ? 'one' : 'other'}` as const, {
+          found,
+          count: questions.length,
+        })}
+      </p>
+    );
+  };
+
   const after = current.slides.find((slide) => slide.id === slideId);
 
   return (
@@ -241,7 +266,8 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         {(step.kind === 'plan' || step.kind === 'report') && (
           <div className="grid gap-4">
             <p className="text-sm">{counts(step.plan)}</p>
-            {step.plan.marked && <p className="text-sm">{t('import.marked')}</p>}
+            <p className="text-sm">{t(step.plan.marked ? 'import.marked' : 'import.shape')}</p>
+            {answers(step.plan)}
             {step.plan.passMark !== null && (
               <p className="text-sm">{t('import.passMark', { mark: step.plan.passMark })}</p>
             )}
