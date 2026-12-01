@@ -208,13 +208,13 @@ test('Put on slide makes a text box; with a box selected it adds the next point'
   await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('tab', { name: 'Script' }).click();
   await expect(script(page).getByRole('listitem')).toHaveCount(2);
-  await script(page).getByRole('button', { name: 'Put S02_01 on the slide' }).click();
-  await expect(page.getByText('S02_01 is on the slide in a new text box.')).toBeVisible();
+  await script(page).getByRole('button', { name: 'Put S01_01 on the slide' }).click();
+  await expect(page.getByText('S01_01 is on the slide in a new text box.')).toBeVisible();
   // The new box is selected, so the next one becomes its next point.
   await script(page)
-    .getByRole('button', { name: 'Add S02_02 as the next point of the selected text box' })
+    .getByRole('button', { name: 'Add S01_02 as the next point of the selected text box' })
     .click();
-  await expect(page.getByText('S02_02 is the selected box’s next point.')).toBeVisible();
+  await expect(page.getByText('S01_02 is the selected box’s next point.')).toBeVisible();
   const stage = page.locator('.haoua-editor-stage');
   await expect(stage).toContainText('Strong passwords');
   await expect(stage.locator('li')).toContainText('Lock your screen');
@@ -242,7 +242,7 @@ test('a segment dragged onto the stage lands where it was dropped', async ({ pag
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.75, { steps: 8 });
   await page.mouse.up();
-  await expect(page.getByText('S02_01 is on the slide in a new text box.')).toBeVisible();
+  await expect(page.getByText('S01_01 is on the slide in a new text box.')).toBeVisible();
   await expect(page.locator('.haoua-editor-stage')).toContainText('Strong passwords');
 });
 

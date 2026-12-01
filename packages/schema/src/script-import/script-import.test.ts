@@ -589,6 +589,58 @@ describe('planning a script import', () => {
 });
 
 describe('applying a script import', () => {
+  // Stage AD (user, 1 Dec): the studio records from the script before Haoua sees it, so the
+  // codes follow the script's own numbers and never move once made.
+  it('codes parts by the script’s numbers, never renumbered when slides come and go', () => {
+    const { course } = newTestCourse();
+    const language = course.addSlide({ title: { en: 'Language' } });
+    const ids = applyScriptPlan(
+      course,
+      plan([
+        ['Slide 4: Passwords', 'الشريحة 4: كلمات المرور', [p('Long ones.')], [p('الطويلة.')]],
+        ['Slide 5: Screens', 'الشريحة ٥: الشاشات', [p('Lock it.')], [p('اقفلها.')]],
+        ['Slide 5: Again', 'الشريحة 5: مجدداً', [p('Twice.')], [p('مرتين.')]],
+        ['Wrap-up', 'الشريحة : الخلاصة', [p('Done.')], [p('انتهينا.')]],
+        [
+          'Question 2',
+          'السؤال 2',
+          [p('Safe?'), p('A. Yes\nB. No'), p('Correct answer: B')],
+          [p('آمن؟'), p('أ- نعم'), green('ب- لا')],
+        ],
+      ]),
+    );
+    const codes = () => ids.map((id) => course.segments(id).map((segment) => segment.code));
+    const first = codes();
+    expect(first).toEqual([
+      ['S04_01'],
+      ['S05_01'],
+      // The same number twice: the second takes its place's prefix (4), or the next one no
+      // slide and no heading uses.
+      ['S06_01'],
+      // No number: the same, from its place (5).
+      ['S07_01'],
+      ['Q02_01', 'Q02_02', 'Q02_03'],
+    ]);
+    expect(ids.map((id) => course.scriptHeading(id))).toEqual([
+      'Slide 4',
+      'Slide 5',
+      'Slide 5',
+      null,
+      'Question 2',
+    ]);
+    // A language slide removed, slides moved, a draw slide added: nothing is renumbered.
+    course.removeSlide(language);
+    course.moveSlide(ids[4] as string, 0);
+    course.addSlide({ title: { en: 'Another' }, index: 0 });
+    expect(codes()).toEqual(first);
+    // A new part on a slide keeps its prefix; a slide's first part never takes another's.
+    course.addSegment(ids[0] as string, { text: { en: [], ar: [] } });
+    expect(course.segments(ids[0] as string).at(-1)?.code).toBe('S04_02');
+    const fresh = course.addSlide({ title: { en: 'Fresh' }, index: 3 });
+    course.addSegment(fresh, { text: { en: [], ar: [] } });
+    expect(course.segments(fresh)[0]?.code).toBe('S08_01');
+  });
+
   it('adds the slides, their scripts and the pass mark in one undo step', () => {
     const { doc, course } = newTestCourse();
     const existing = course.addSlide({ title: { en: 'Language' } });
@@ -650,13 +702,16 @@ describe('applying a script import', () => {
       'content',
       'result',
     ]);
-    expect(course.segments(ids[0] as string).map((s) => s.code)).toEqual(['S02_01']);
+    // Stage AD: codes from the script's own numbers, not the slides' places behind the
+    // language slide: "Slide 1" is S01, "Q1" is Q01.
+    expect(course.segments(ids[0] as string).map((s) => s.code)).toEqual(['S01_01']);
     expect(course.segments(ids[1] as string).map((s) => s.code)).toEqual([
-      'S03_01',
-      'S03_02',
-      'S03_03',
-      'S03_04',
+      'Q01_01',
+      'Q01_02',
+      'Q01_03',
+      'Q01_04',
     ]);
+    expect(course.scriptHeading(ids[1] as string)).toBe('Q1');
 
     const question = ids[1] as string;
     const choices = course.choiceIds(question);

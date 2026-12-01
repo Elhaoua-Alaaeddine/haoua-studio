@@ -84,30 +84,30 @@ test('export, check, build and review: only the script’s words reach the slide
     'Copied. Paste it into the assistant’s chat.',
   );
   await exportDialog.getByRole('button', { name: 'Close' }).first().click();
-  const slide = exported.slides.find((s) => s.script?.[0]?.code === 'S02_01');
+  const slide = exported.slides.find((s) => s.script?.[0]?.code === 'S01_01');
   if (!slide) throw new Error('no scripted slide');
   expect(slide.script?.[1]?.en).toBe('Lock your screen\nPress Windows+L.');
 
   // The assistant's reply: a design, one point it made up, Arabic typed without diacritics.
   Object.assign(slide, {
     layout: 'titlePointsIllustration',
-    title: { en: 'Strong passwords', ar: 'كلمات مرور قوية', source: 'S02_01' },
+    title: { en: 'Strong passwords', ar: 'كلمات مرور قوية', source: 'S01_01' },
     points: [
       {
         en: 'Use at least twelve characters.',
         ar: 'استخدم اثني عشر حرفا على الاقل.',
-        source: 'S02_01',
+        source: 'S01_01',
         icon: 'lock',
       },
-      { en: 'Change it every week.', ar: 'غيّرها كل أسبوع.', source: 'S02_01' },
+      { en: 'Change it every week.', ar: 'غيّرها كل أسبوع.', source: 'S01_01' },
     ],
     illustration: 'placeholder-idea',
     animation: { points: 'pointsOneByOne' },
     layers: [
       {
         name: 'Lock it',
-        button: { en: 'Lock your screen', ar: 'اقفل شاشتك', source: 'S02_02' },
-        points: [{ en: 'Press Windows+L.', ar: 'اضغط ويندوز+L.', source: 'S02_02' }],
+        button: { en: 'Lock your screen', ar: 'اقفل شاشتك', source: 'S01_02' },
+        points: [{ en: 'Press Windows+L.', ar: 'اضغط ويندوز+L.', source: 'S01_02' }],
       },
     ],
   });

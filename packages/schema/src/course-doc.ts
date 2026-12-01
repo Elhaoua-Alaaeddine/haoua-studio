@@ -1324,12 +1324,42 @@ export class CourseDoc {
     });
   }
 
-  private segmentPrefix(slideId: string): string {
+  /**
+   * The code prefix for a slide's new parts: the one its parts already use; else, for its
+   * first, `S` and its place (stage AD: never a prefix another slide's parts use, since the
+   * script's own numbers no longer follow the slides' places).
+   */
+  segmentPrefix(slideId: string): string {
     for (const segment of this.segments(slideId)) {
       const prefix = codePrefix(segment.code);
       if (prefix) return prefix;
     }
-    return slideCodePrefix(this.slideIds().indexOf(slideId) + 1);
+    return this.freePrefix(slideCodePrefix(Math.max(1, this.slideIds().indexOf(slideId) + 1)));
+  }
+
+  /** `wanted`, or the next `S` number after it that no slide's parts use. */
+  freePrefix(wanted: string, taken: ReadonlySet<string> = new Set()): string {
+    const used = new Set([
+      ...taken,
+      ...this.segmentCodes().flatMap((code) => codePrefix(code) ?? []),
+    ]);
+    if (!used.has(wanted)) return wanted;
+    let number = Number(/\d+/.exec(wanted)?.[0] ?? 0);
+    while (used.has(slideCodePrefix(number))) number++;
+    return slideCodePrefix(number);
+  }
+
+  /** Stage AD: the slide's own heading in the script ("Slide 4", "Q2"), for the recording list. */
+  scriptHeading(slideId: string): string | null {
+    const heading = this.slide(slideId).get('scriptHeading');
+    return typeof heading === 'string' && heading ? heading : null;
+  }
+
+  setScriptHeading(slideId: string, heading: string | null): void {
+    this.transact(() => {
+      if (heading) this.slide(slideId).set('scriptHeading', heading);
+      else this.slide(slideId).delete('scriptHeading');
+    });
   }
 
   /** Puts a segment at `index` of its slide's script, within the course-wide order. */

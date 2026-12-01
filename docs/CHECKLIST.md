@@ -345,7 +345,7 @@ Asked 30 Nov 2026, after Phase 5 was accepted (decision 27's new wording confirm
 Approved 1 Dec 2026 (`docs/proposals/real-script-workflow.md`, ADR 0044, decision 70).
 
 - [x] Nothing dropped silently: lines after a question's choices kept as a part of the script and listed; the import's summary says what it read (1 Dec: a question's or scenario's lines that aren't its question, answers, options or outcomes become a part of its script, listed as "not the question or its answers"; the summary says whether the script was read by markers or by its shape, and how many questions came with their right answer)
-- [ ] Recording codes from the script's own numbers, never renumbered; the script's heading in the recording list
+- [x] Recording codes from the script's own numbers, never renumbered; the script's heading in the recording list (1 Dec: "Slide 4" gives S04, "Q2" or "Question 2" gives Q02, an Arabic heading's number when the English has none; a repeated number or a slide without one takes its place's prefix or the next that no slide and no heading uses; a slide's first part never shares another slide's prefix; tested with a language slide in front, slides removed, moved and added. The recording list has an "In the script" column)
 - [ ] Codes fixed once the recording list is exported: no renaming, and pairing again keeps listed codes with their words
 - [ ] An outline can mark a question on a content slide: every string verbatim, the right answer agreeing with the script or confirmed by the author, the number of a numeric question in the script; the MCP precheck checks its words
 - [ ] The Script tab's role menu and Make a question, with a preview, in one undo step

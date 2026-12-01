@@ -1,5 +1,6 @@
 import { LANGUAGES, type LocalizedText, type RichText } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
+import { codePrefix, nextSegmentCode } from '../script';
 import {
   addDrawSlide,
   addQuestionSlide,
@@ -38,6 +39,28 @@ export function applyScriptPlan(
     const ids: string[] = [];
     // Phase 5: banks by name, with the draw slide that stands where the first question was.
     const banks = new Map<string, { bankId: string; drawId: string }>();
+    // Stage AD: each slide's parts take the script's own number ("Slide 4" is S04), unless
+    // another slide's parts already use it; then, and without a number, a prefix of its own.
+    const assigned = new Set<string>();
+    // The script's numbers are kept for their own slides, so a slide without one never takes
+    // a number a later slide's heading has.
+    const reserved = new Set(plan.slides.flatMap((slide) => slide.heading?.prefix ?? []));
+    const inCourse = new Set(course.segmentCodes().flatMap((code) => codePrefix(code) ?? []));
+    const codes = (id: string, slide: PlannedSlide) => {
+      const own = slide.heading?.prefix;
+      const prefix =
+        own && !inCourse.has(own) && !assigned.has(own)
+          ? own
+          : course.freePrefix(course.segmentPrefix(id), new Set([...reserved, ...assigned]));
+      assigned.add(prefix);
+      if (slide.heading) course.setScriptHeading(id, slide.heading.text);
+      const taken = course.segmentCodes();
+      return slide.segments.map((segment) => {
+        const code = nextSegmentCode(prefix, taken);
+        taken.push(code);
+        return course.addSegment(id, { ...segment, code });
+      });
+    };
     for (const slide of plan.slides) {
       const id = addPlannedSlide(course, slide, previous);
       if (slide.kind === 'question' && slide.bank) {
@@ -61,11 +84,11 @@ export function applyScriptPlan(
           });
         }
         course.moveSlideToBank(id, bank.bankId);
-        for (const segment of slide.segments) course.addSegment(id, segment);
+        codes(id, slide);
         ids.push(id);
         continue;
       }
-      const added = slide.segments.map((segment) => course.addSegment(id, segment));
+      const added = codes(id, slide);
       if (slide.kind === 'scenario') {
         // Each outcome is heard on its option's layer, in order.
         const layers = course.layerIds(id);

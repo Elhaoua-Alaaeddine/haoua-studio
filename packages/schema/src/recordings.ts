@@ -128,6 +128,8 @@ export interface RecordingListLabels {
   sheet: string;
   code: string;
   slide: string;
+  /** Stage AD: the column with the slide's own heading in the script ("Slide 4"). */
+  heading?: string;
   text: Record<Language, string>;
   file: Record<Language, string>;
   /**
@@ -143,7 +145,13 @@ export interface RecordingListLabels {
  * recording.
  */
 export function recordingListTable(
-  slides: ReadonlyArray<{ number: number; title: string; segments: readonly Segment[] }>,
+  slides: ReadonlyArray<{
+    number: number;
+    title: string;
+    segments: readonly Segment[];
+    /** Stage AD: the slide's heading in the script, so the studio finds each row. */
+    heading?: string | null;
+  }>,
   labels: RecordingListLabels,
   naming: RecordingNaming = RECORDING_NAMING,
 ): SheetTable {
@@ -153,6 +161,7 @@ export function recordingListTable(
     columns: [
       { header: labels.code, width: 12 },
       { header: labels.slide, width: 24 },
+      ...(labels.heading ? [{ header: labels.heading, width: 14 }] : []),
       ...LANGUAGES.map((language) => ({
         header: labels.text[language],
         width: 60,
@@ -164,6 +173,7 @@ export function recordingListTable(
       slide.segments.map((segment) => [
         cell(segment.code),
         cell(slide.title ? `${slide.number}. ${slide.title}` : String(slide.number)),
+        ...(labels.heading ? [cell(slide.heading ?? '')] : []),
         ...LANGUAGES.map((language) => cell(plainText(segment.text[language]))),
         ...LANGUAGES.map((language) =>
           cell(

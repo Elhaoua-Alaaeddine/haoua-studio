@@ -133,6 +133,27 @@ describe('the recording list', () => {
     ]);
   });
 
+  it('shows each slide’s heading in the script, so the studio finds the row (stage AD)', () => {
+    const { course, slideId } = courseWithScript();
+    const table = recordingListTable(
+      [{ number: 2, title: 'Phishing', segments: course.segments(slideId), heading: 'Slide 7' }],
+      {
+        sheet: 'Recordings',
+        code: 'Code',
+        slide: 'Slide',
+        heading: 'In the script',
+        text: { en: 'English', ar: 'Arabic' },
+        file: { en: 'English file', ar: 'Arabic file' },
+      },
+    );
+    expect(table.columns.map((column) => column.header).slice(0, 3)).toEqual([
+      'Code',
+      'Slide',
+      'In the script',
+    ]);
+    expect(table.rows[0]?.[2]?.[0]?.text).toBe('Slide 7');
+  });
+
   it('asks for no recording of a segment that has no text in a language (stage AC)', () => {
     const { course, slideId } = courseWithScript();
     course.addSegment(slideId, { kind: 'text', text: { en: paragraph('Only English.'), ar: [] } });

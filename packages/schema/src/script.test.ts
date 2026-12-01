@@ -39,8 +39,9 @@ describe('script segments', () => {
     course.addSegment(second);
     course.addSegment(first);
     expect(course.segments(second).map((s) => s.code)).toEqual(['S02_01', 'S02_02']);
-    // The first slide is now second, and S02 is taken: its codes still don't collide.
-    expect(course.segments(first)[0]?.code).toBe('S02_03');
+    // The first slide is now second, and S02 is another slide's: it takes a prefix of its own
+    // (stage AD), so a recording named for one slide never lands on another.
+    expect(course.segments(first)[0]?.code).toBe('S03_01');
   });
 
   it('refuses a code that is taken or unsafe in a file name', () => {

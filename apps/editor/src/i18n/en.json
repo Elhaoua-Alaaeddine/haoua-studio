@@ -1408,6 +1408,7 @@
   "recordings.noTextArabic": "No Arabic text yet: nothing to record",
   "recordings.column.code": "Code",
   "recordings.column.slide": "Slide",
+  "recordings.column.heading": "In the script",
   "recordings.column.english": "English text",
   "recordings.column.arabic": "Arabic text",
   "recordings.column.englishFile": "English file name",

@@ -51,6 +51,12 @@ export interface PlannedSlide {
   attempts?: number;
   /** Phase 5: a result slide's `[TIME]`, its quiz's time limit in minutes, 1 to 120. */
   minutes?: number;
+  /**
+   * Stage AD: the slide's own number in the script, as its heading writes it ("Slide 4", "Q2"),
+   * and the code prefix it gives the slide's parts ("S04", "Q02"), so the studio's recordings
+   * and the script's headings line up.
+   */
+  heading?: { text: string; prefix: string };
 }
 
 export interface PlannedQuestion {
@@ -189,6 +195,8 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
     const removed = fromEn.removed + fromAr.removed;
     if (removed > 0) issues.push({ kind: 'directionsRemoved', slide: number, count: removed });
     const slide = planSlide(number, title(group.header), en, ar, placeholders, issues);
+    const heading = scriptHeading(group.header);
+    if (heading) slide.heading = heading;
     // A question row headed only "Q2" or "Question 1" is named after its question.
     if (slide.kind === 'question' && slide.question) {
       for (const language of ['en', 'ar'] as const) {
@@ -290,6 +298,37 @@ function shortTitle(prompt: string): string {
   const cut = sentence.slice(0, 60);
   const space = cut.lastIndexOf(' ');
   return `${(space > 30 ? cut.slice(0, space) : cut).trim()}…`;
+}
+
+/**
+ * Stage AD: a slide's own number in the script: "Slide 4" gives S04, "Q2" or "Question 2"
+ * gives Q02, and an Arabic heading's number when the English has none. Null without a number.
+ */
+export function scriptHeading(header: {
+  en: WordBlock[];
+  ar: WordBlock[];
+}): { text: string; prefix: string } | null {
+  const western = (digits: string) =>
+    digits.replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660));
+  const make = (letter: 'S' | 'Q', digits: string, text: string) => {
+    const number = Number(western(digits));
+    if (!Number.isInteger(number) || number < 1) return null;
+    return {
+      text: text.replace(/\s+/g, ' ').trim(),
+      prefix: `${letter}${String(number).padStart(2, '0')}`,
+    };
+  };
+  const en = blocksText(header.en).replace(/\s+/g, ' ').trim();
+  const slide = /^\s*((?:slide|screen)\s*(\d+))/i.exec(en);
+  if (slide?.[1] && slide[2]) return make('S', slide[2], slide[1]);
+  const question = /^\s*((?:q|question)\s*(\d+))\b/i.exec(en);
+  if (question?.[1] && question[2]) return make('Q', question[2], question[1]);
+  const ar = blocksText(header.ar).replace(/\s+/g, ' ').trim();
+  const arabic = /^\s*((الشريحة|الشاشة|السؤال|س)\s*([0-9٠-٩]+))/.exec(ar);
+  if (arabic?.[1] && arabic[2] && arabic[3]) {
+    return make(arabic[2] === 'السؤال' || arabic[2] === 'س' ? 'Q' : 'S', arabic[3], arabic[1]);
+  }
+  return null;
 }
 
 /** "Slide 2: Warning signs" gives "Warning signs"; "Q1" stays "Q1". */

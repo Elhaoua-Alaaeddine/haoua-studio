@@ -52,6 +52,7 @@ export async function exportRecordingList(
       number: index + 1,
       title: slide.title.en || slide.title.ar,
       segments: course.segments(slide.id),
+      heading: course.scriptHeading(slide.id),
     }))
     .filter((slide) => slide.segments.length > 0);
   if (slides.length === 0) {
@@ -68,6 +69,7 @@ export async function exportRecordingList(
     sheet: t('recordings.sheet'),
     code: t('recordings.column.code'),
     slide: t('recordings.column.slide'),
+    heading: t('recordings.column.heading'),
     text: { en: t('recordings.column.english'), ar: t('recordings.column.arabic') },
     file: { en: t('recordings.column.englishFile'), ar: t('recordings.column.arabicFile') },
     noText: { en: t('recordings.noTextEnglish'), ar: t('recordings.noTextArabic') },
