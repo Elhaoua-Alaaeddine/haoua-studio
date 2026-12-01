@@ -716,3 +716,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **1 Dec 2026 (release 0.5.0):**
   - The follow-ups done. Moodle's harness found a sequence bug, fixed before the release: an item moved more than one place from the keyboard was put down after the first step.
   - Built and tagged v0.5.0 (from 2f23952) after `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 1.26 to 1.32 s (3.10 s straight after the build), later launches 0.95 to 0.98 s.
+- **1 Dec 2026 (CI back):**
+  - GitHub has reset. Before the workflows were turned back on, the user moved the Windows job off pushes: pushes run only the Linux jobs, and Windows joins the tag, weekly and on-demand runs (ADR 0038 amended, decision 63). `docs/ci.md` counts Windows minutes at the rate they use the free allowance: about 800 of 2,000 a month.

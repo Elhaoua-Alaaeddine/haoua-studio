@@ -44,26 +44,39 @@ On this laptop, a fresh run took about 30 minutes (23 Nov): Playwright 14, Moodl
 ## The workflows
 
 `.github/workflows/ci.yml`:
-- **Every push:**
-  - Linux runs lint, typecheck, unit tests, Rust formatting and crate licences.
-  - Windows runs only what needs Windows: clippy and the Rust tests (the Tauri app, the named pipe, Haoua's FFmpeg), and Playwright in Chromium. The player's screenshot baselines and the editor's layouts were made on Windows. Both run in one Windows job, so the Rust setup is paid once.
-  - A push that changes only documentation (files under `docs/` and Markdown files, except the AI authoring guide, which is built into the app) skips Windows.
-- **Version tags, every Monday at 04:00 UTC, and on demand** (`gh workflow run CI`): also Firefox, WebKit, Chrome and Edge on Windows, and the Moodle 4.5 and 5.3 harness on Linux, where Docker runs Moodle's containers.
+- **Every push:** only Linux: lint, typecheck, unit tests, Rust formatting and crate licences (user, 1 Dec 2026).
+- **Version tags, every Monday at 04:00 UTC, and on demand** (`gh workflow run CI`): the whole set.
+  - Windows runs what needs Windows: clippy and the Rust tests (the Tauri app, the named pipe, Haoua's FFmpeg), and Playwright in Chromium, Firefox, WebKit, Chrome and Edge. The player's screenshot baselines and the editor's layouts were made on Windows. Both run in one Windows job, so the Rust setup is paid once.
+  - Linux runs the Moodle 4.5 and 5.3 harness and ADL's cmi5 suite, where Docker runs their containers.
+- **Locally:** `pnpm verify --fresh` runs everything the Windows job does, and more, at the end of each stage and before each release, and the pre-push hook runs lint, typecheck, unit and Rust tests, and Playwright in Chromium when a push changes player or app code.
 - **Cancelling:** a newer push cancels the run of the push before it. Tags, the weekly run and runs started by hand are never cancelled by pushes.
 - **Time limits:** each job has one (15 to 60 minutes), so a hung job can't use hours.
 - **No pull_request trigger.** The branch's push already ran the same commit.
 
 `.github/workflows/ffmpeg.yml` only runs when started by hand.
 
-### Minutes per push, before and after
+### What a month costs
 
-GitHub rounds each job up to whole minutes, and a Windows minute counts as two Linux minutes against the included minutes (at the time of writing; check Billing & plans). Job times are from the last successful runs (20 Nov). The "after" times are estimates until the new workflow has run: Chromium was 59% of the Playwright test time in the last local run.
+GitHub Free includes $12 of Actions use a month for private repositories. Each minute takes its runner's rate from it: $0.006 for Linux (2 cores) and $0.010 for Windows (2 cores), so a Windows minute uses the allowance 1.67 times as fast as a Linux one. Each job is rounded up to whole minutes. Below, Windows minutes are counted at that rate, as Linux minutes: $12 is 2,000 of them. (GitHub's billing pages, read 1 Dec 2026; check Billing & plans for the current rates.)
 
-| | Before | After |
+This repository is public, and GitHub doesn't count standard runners in public repositories against the allowance. The estimate assumes it does, in case the repository goes private or the billing hold of 21 Nov applies anyway.
+
+Job times are from the last successful runs (20 Nov), with Playwright and Moodle grown by about a tenth for Phase 5's tests; they are estimates until the new workflow has run.
+
+| | Before (23 Nov workflow) | Now |
 | --- | --- | --- |
-| A push that changes code | Linux 1 to 2, Windows Rust 3 to 4 (×2 = 6 to 8), Windows Playwright in all browsers 16 (×2 = 32): **about 40** | Linux 3 (what changed, lint to licences), Windows Rust and Chromium about 14 (×2 = 28): **about 31** |
-| A push that changes only documentation | The same as code: **about 40** | Linux only: **about 3** |
-| A version tag, the weekly run or one started by hand | (the same as any push) | Linux 3, Windows Rust and all browsers about 20 (×2 = 40), Moodle on Linux about 25 with cmi5, cmi5 conformance on Linux about 10: **about 78** |
-| Pushes that a newer push overtakes | Cancelled already | Cancelled |
+| A push that changes code | Linux 3, Windows Rust and Chromium 14 (×1.67 = 23): **26** | Linux 3: **3** |
+| A push that changes only documentation | Linux 3: **3** | Linux 3: **3** |
+| A version tag, the weekly run or one started by hand | Linux 3, Windows Rust and all browsers 22 (×1.67 = 37), Moodle with cmi5 on Linux 25, cmi5 conformance on Linux 10: **75** | The same: **75** |
+| Pushes that a newer push overtakes | Cancelled | Cancelled |
 
-For a month of 60 pushes, a third of them documentation only, plus four weekly runs and one tag: about 2,400 minutes before, and about 1,700 after.
+A month of 60 pushes, 40 of them code; four weekly runs, two tags and two runs started by hand; and one FFmpeg build (Windows, about 8 minutes on 15 Nov, ×1.67 = 14):
+
+| | Before | Now |
+| --- | --- | --- |
+| Pushes | 40 × 26 + 20 × 3 = 1,100 | 60 × 3 = 180 |
+| Whole sets | 8 × 75 = 600 | 8 × 75 = 600 |
+| FFmpeg build | 14 | 14 |
+| **The month** | **1,714 of 2,000 ($10.28 of $12)** | **794 of 2,000 ($4.76 of $12)** |
+
+Each extra whole set is 75 (45 cents); the allowance has room for 16 more a month.

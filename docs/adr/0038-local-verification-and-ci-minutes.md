@@ -28,3 +28,11 @@ The numbers and the steps for turning CI back on are in `docs/ci.md`.
 - A stage isn't finished until `pnpm verify --fresh` passes, which takes about 40 minutes and needs Docker Desktop.
 - Between tags, Firefox, WebKit, Chrome and Edge run weekly in CI, not on every push. `pnpm verify` still runs them at the end of each stage.
 - Moodle moves to Linux in CI, since Windows runners can't run its Linux containers. Until GitHub is back, that job is untested.
+
+## Amended 1 Dec 2026 (user)
+
+GitHub has reset. Before the workflows were turned back on, the user moved the Windows job off pushes: pushes run only the Linux jobs (lint, typecheck, unit tests, Rust formatting and crate licences), and the Windows job (clippy, the Rust tests and Playwright in every browser) joins the tag, weekly and on-demand runs with Moodle and cmi5. `pnpm verify --fresh` already runs everything the Windows job does at the end of each stage and before each release.
+
+- With every push on Linux, a documentation-only push no longer needs to be told apart, so the "What changed" job is gone.
+- GitHub now gives the free allowance as $12 a month, a Windows minute taking $0.010 and a Linux one $0.006: Windows counts 1.67 times, not double. `docs/ci.md` counts the month that way: about 800 of 2,000 Linux minutes, down from about 1,700 with the 23 Nov workflow.
+- Between tags and the weekly run, clippy and the Rust tests on Windows run only in the pre-push hook and `pnpm verify`, and Playwright only in the hook (Chromium, for player or app code) and `pnpm verify`.

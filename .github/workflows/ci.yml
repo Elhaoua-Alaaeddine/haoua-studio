@@ -1,17 +1,16 @@
 name: CI
 
-# Fewer minutes (docs/ci.md, 23 Nov 2026):
-# - Every push: Linux runs lint, typecheck, unit tests, Rust formatting and crate licences. Windows
-#   (whose minutes count double) runs only what needs Windows: clippy and the Rust tests (the
-#   Tauri app, the named pipe, Haoua's FFmpeg) and Playwright in Chromium, whose screenshots and
-#   layouts were made on Windows. A push that changes only documentation skips Windows.
-# - Version tags, every Monday and on demand: also Firefox, WebKit, Chrome and Edge, and the
+# Fewer minutes (docs/ci.md, ADR 0038):
+# - Every push: only Linux, lint, typecheck, unit tests, Rust formatting and crate licences
+#   (user, 1 Dec 2026).
+# - Version tags, every Monday and on demand: also Windows, for what needs Windows: clippy and the
+#   Rust tests (the Tauri app, the named pipe, Haoua's FFmpeg) and Playwright in Chromium,
+#   Firefox, WebKit, Chrome and Edge, whose screenshots and layouts were made on Windows. And the
 #   Moodle 4.5 and 5.3 harness (SCORM, and cmi5 with ADL's plugin and player) and ADL's cmi5
 #   Content Test Suite, on Linux, where Docker runs their containers.
+# - `pnpm verify --fresh` runs all of it locally at the end of each stage and before each release.
 # - A newer push cancels the run of the push before it. No pull_request trigger: the branch's
 #   push already ran the same commit.
-# Until GitHub Actions is available again, the workflows are disabled and `pnpm verify` runs all
-# of this locally (docs/ci.md).
 
 on:
   push:
@@ -27,38 +26,7 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  # The whole set: version tags, the weekly run and runs started by hand.
-  FULL: ${{ github.event_name != 'push' || startsWith(github.ref, 'refs/tags/') }}
-
 jobs:
-  changes:
-    name: What changed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      code: ${{ steps.diff.outputs.code }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      # Documentation only: files under docs/ and Markdown files, except the AI authoring guide,
-      # which is built into the app (crates/mcp). Anything unclear counts as code.
-      - id: diff
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$FULL" = "true" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
-            || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
-          other=$(printf '%s\n' "$files" | grep -v -E '^docs/|\.md$' || true)
-          guide=$(printf '%s\n' "$files" | grep -x 'docs/guides/ai-authoring-guide.md' || true)
-          if [ -n "$other$guide" ]; then code=true; else code=false; fi
-          echo "Changed: $(printf '%s' "$files" | wc -l) files; code: $code"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-
   js:
     name: Lint, typecheck, unit tests, Rust formatting and licences
     runs-on: ubuntu-latest
@@ -83,8 +51,10 @@ jobs:
 
   windows:
     name: Rust and Playwright on Windows
-    needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Version tags, the weekly run and runs started by hand only (user, 1 Dec 2026): a Windows
+    # minute uses the free allowance at 1.67 times a Linux one, and `pnpm verify --fresh` already
+    # runs all of this locally at the end of each stage and before each release.
+    if: github.event_name != 'push' || startsWith(github.ref, 'refs/tags/')
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -116,20 +86,14 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           path: ~\AppData\Local\ms-playwright
-          key: playwright-${{ runner.os }}-${{ env.FULL }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Playwright browsers
         if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          if [ "$FULL" = "true" ]; then pnpm exec playwright install chromium firefox webkit
-          else pnpm exec playwright install chromium; fi
-      # Every push: Chromium (the player, the test LMS and the editor). The whole set adds Firefox,
-      # WebKit, Chrome and Edge.
+        run: pnpm exec playwright install chromium firefox webkit
+      # The player, the test LMS and the editor in Chromium, Firefox, WebKit, Chrome and Edge.
       - name: Playwright
         if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          if [ "$FULL" = "true" ]; then pnpm e2e; else pnpm e2e --project=chromium; fi
+        run: pnpm e2e
       # The Playwright setup built the player: its bundle must not contain Yjs (ADR 0001).
       - run: node scripts/check-player-boundary.mjs --bundle
         if: ${{ !cancelled() }}
