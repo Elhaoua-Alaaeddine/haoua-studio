@@ -5,7 +5,8 @@
 //! - the layouts, icons and illustrations it names;
 //! - each on-screen text against the script the outline carries, found as the window finds it
 //!   (ignoring spaces, invisible marks, tatweel, diacritics, the letter variants أ/إ/آ/ٱ/ا,
-//!   ى/ي and ة/ه, and quote marks).
+//!   ى/ي and ة/ه, and quote marks), and each word of a question marked on a content slide
+//!   (stage AD, ADR 0044). The window checks the rest: the right answer, a number, the shape.
 
 use std::collections::HashSet;
 use std::sync::OnceLock;
@@ -281,6 +282,31 @@ fn texts_of<'a>(slide: &'a Value) -> Vec<(String, &'a Value)> {
             }
         }
     }
+    // Stage AD: a question marked on a content slide, every word from the script.
+    if let Some(question) = slide.get("question") {
+        add("question, prompt".into(), question.get("prompt"));
+        for (name, label) in [
+            ("choices", "choice"),
+            ("places", "place"),
+            ("answers", "answer"),
+        ] {
+            if let Some(list) = question.get(name).and_then(Value::as_array) {
+                for (i, item) in list.iter().enumerate() {
+                    add(format!("question, {label} {}", i + 1), Some(item));
+                }
+            }
+        }
+        if let Some(feedback) = question.get("feedback") {
+            add(
+                "question, feedback if right".into(),
+                feedback.get("correct"),
+            );
+            add(
+                "question, feedback if wrong".into(),
+                feedback.get("incorrect"),
+            );
+        }
+    }
     out
 }
 
@@ -305,6 +331,25 @@ mod tests {
             "title": { "en": "Account safety", "ar": "أمان الحساب" },
             "points": points
         })
+    }
+
+    #[test]
+    fn checks_the_words_of_a_question_marked_on_a_content_slide() {
+        let mut slide = script_slide(json!([]));
+        slide.as_object_mut().unwrap().remove("points");
+        slide["question"] = json!({
+            "type": "multipleChoice",
+            "prompt": { "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة مكتبك." },
+            "choices": [
+                { "en": "Report odd emails", "ar": "أبلغ عن الرسائل الغريبة", "right": true },
+                { "en": "Share your password", "ar": "شارك كلمة مرورك" }
+            ],
+            "feedback": { "correct": { "en": "Lock your screen", "ar": "اقفل شاشتك" } }
+        });
+        let problems = check(&outline(json!([slide])));
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert!(problems[0].contains("question, choice 2 (English): \"Share your password\""));
+        assert!(problems[1].contains("question, choice 2 (Arabic)"));
     }
 
     #[test]

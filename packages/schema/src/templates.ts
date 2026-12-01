@@ -113,7 +113,6 @@ export function addQuestionSlide(
   bankId?: string,
 ): string {
   return course.transact(() => {
-    const at = scaler(course);
     const inBank = bankId ? course.bankSlideIds(bankId) : [];
     const slideId = course.addSlide({
       kind: 'question',
@@ -127,6 +126,31 @@ export function addQuestionSlide(
           }
         : { index: insertAt(course, afterId) }),
     });
+    addQuestionParts(course, slideId, type);
+    return slideId;
+  });
+}
+
+/** What a question slide is made of: its question box and its two feedback layers. */
+export interface QuestionParts {
+  prompt: string;
+  choices: string;
+  correct: string;
+  incorrect: string;
+}
+
+/**
+ * The question template's parts on a question slide (a new one, or one made in place, stage
+ * AD): the question box, the choice list with its first empty choices (and places), and the
+ * Correct and Incorrect feedback layers, whose Continue button goes to the next slide.
+ */
+export function addQuestionParts(
+  course: CourseDoc,
+  slideId: string,
+  type: QuestionType,
+): QuestionParts {
+  return course.transact(() => {
+    const at = scaler(course);
     const base = course.baseLayerId(slideId);
     const prompt = course.addObject(slideId, base, {
       type: 'text',
@@ -134,7 +158,7 @@ export function addQuestionSlide(
       rect: at({ x: 80, y: 60, width: 1120, height: 130 }),
       style: { text: { size: 30 } },
     });
-    course.addObject(slideId, base, {
+    const choices = course.addObject(slideId, base, {
       type: 'choiceList',
       name: 'Choices',
       rect: at({ x: 80, y: 210, width: 1120, height: 360 }),
@@ -182,7 +206,35 @@ export function addQuestionSlide(
       promptObjectId: prompt,
       feedback: { correctLayerId: correct, incorrectLayerId: incorrect },
     });
-    return slideId;
+    return { prompt, choices, correct, incorrect };
+  });
+}
+
+/**
+ * Stage AD: a content slide made a question in place. Its text boxes, buttons and what an
+ * outline built give way to the question template's parts; its script, recordings, pictures,
+ * icons and illustrations stay.
+ */
+export function makeQuestionOnSlide(
+  course: CourseDoc,
+  slideId: string,
+  type: Exclude<QuestionType, 'graded'>,
+): QuestionParts {
+  return course.transact(() => {
+    for (const layerId of course.layerIds(slideId)) {
+      if (course.layer(slideId, layerId).get('outline')) course.removeLayer(slideId, layerId);
+    }
+    const base = course.baseLayerId(slideId);
+    for (const objectId of course.objectIds(slideId, base)) {
+      if (!course.objectIds(slideId, base).includes(objectId)) continue;
+      const object = course.object(slideId, base, objectId);
+      const kind = object.get('type');
+      if (kind === 'text' || kind === 'button' || object.get('outline')) {
+        course.removeObject({ slideId, layerId: base, objectId });
+      }
+    }
+    course.convertToQuestion(slideId, type);
+    return addQuestionParts(course, slideId, type);
   });
 }
 

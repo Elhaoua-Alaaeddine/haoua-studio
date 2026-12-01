@@ -212,3 +212,84 @@ test('the AI authoring guide, with the confidentiality note, saved as Markdown',
   );
   expect(saved).toBe(guide);
 });
+
+// Stage AD (ADR 0044): an outline marks a question on a content slide, every word the script's.
+// The script states no right answer, so the author confirms it before Build.
+test('an outline’s question: confirmed by the author, built in place from the script’s words', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  const rows = [
+    [[p('Slide 1: A question')], [p('الشريحة 1: سؤال')]],
+    [
+      [p('Who may ask for your password?'), p('A. IT support'), p('B. Nobody')],
+      [p('من يحق له أن يطلب كلمة مرورك؟'), p('أ- الدعم الفني'), p('ب- لا أحد')],
+    ],
+  ];
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    { file: SCRIPT, rows },
+  );
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, SCRIPT);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await page
+    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('button', { name: /^Import 1 slide/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Script imported' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+  const exported = async () => {
+    await menu(page, 'Export as outline…');
+    const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+    const value = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
+      slides: ExportedSlide[];
+    };
+    await exportDialog.getByRole('button', { name: 'Close' }).first().click();
+    return value.slides.find((slide) => slide.script?.[0]?.code === 'S01_01');
+  };
+  const slideId = (await exported())?.id ?? '';
+  const outline = {
+    format: 'haoua-outline',
+    version: 1,
+    slides: [
+      {
+        id: slideId,
+        layout: 'custom',
+        question: {
+          type: 'multipleChoice',
+          prompt: { en: 'Who may ask for your password?', ar: 'من يحق له أن يطلب كلمة مرورك؟' },
+          choices: [
+            { en: 'IT support', ar: 'الدعم الفني' },
+            { en: 'Nobody', ar: 'لا أحد', right: true },
+          ],
+        },
+      },
+    ],
+  };
+  await menu(page, 'Import outline…');
+  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  await dialog.getByLabel('The outline').fill(JSON.stringify(outline));
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(dialog).toContainText('Right answers to confirm');
+  await expect(dialog).toContainText('Nobody ✓ Right');
+  const build = dialog.getByRole('button', { name: 'Build 1 slides' });
+  await expect(build).toBeDisabled();
+  await dialog.getByLabel('The right answer is right').check();
+  await build.click();
+  const review = page.getByRole('dialog', { name: 'Check the text against the script' });
+  await review.getByRole('button', { name: 'Close' }).last().click();
+  // The same slide, a question now: read only in outlines, with the script's words on it.
+  const after = await exported();
+  expect(after?.id).toBe(slideId);
+  expect(after?.question).toEqual({ type: 'multipleChoice' });
+  const stage = page.locator('.haoua-editor-stage');
+  await expect(stage).toContainText('Who may ask for your password?');
+  await expect(stage).toContainText('Nobody');
+});

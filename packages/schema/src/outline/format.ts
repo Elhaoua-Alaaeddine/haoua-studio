@@ -98,19 +98,11 @@ export interface OutlineSlide {
    * again), the bar's buttons the slide hides, and "menu": false to leave it out of the menu.
    */
   navigation?: OutlineNavigation;
-  /** Read only (stage V): a question slide's kind of question. */
-  question?: {
-    type:
-      | 'multipleChoice'
-      | 'trueFalse'
-      | 'multipleResponse'
-      | 'graded'
-      | 'dragDrop'
-      | 'matching'
-      | 'sequence'
-      | 'textEntry'
-      | 'numeric';
-  };
+  /**
+   * A question slide's kind of question, read only (stage V). On a content slide (stage AD, ADR
+   * 0044), a question to make of it: every string copied from the slide's script.
+   */
+  question?: OutlineQuestion;
   /**
    * Read only (stage V): a result slide's questions (by slide "id"), whether its result goes
    * to the LMS, and whether it has a Review quiz button.
@@ -140,6 +132,40 @@ export interface OutlineSlide {
    * each option's outcome on its own layer), already built: kept as exported.
    */
   scenario?: true;
+}
+
+/** The kinds of question an outline can mark on a content slide (stage AD). */
+export const OUTLINE_QUESTION_TYPES = [
+  'multipleChoice',
+  'multipleResponse',
+  'trueFalse',
+  'dragDrop',
+  'matching',
+  'sequence',
+  'textEntry',
+  'numeric',
+] as const;
+export type OutlineQuestionType = (typeof OUTLINE_QUESTION_TYPES)[number];
+
+/** A string of a question, copied from the script, with the segment it comes from. */
+export type OutlineSourced = OutlineText & { source?: string };
+
+/**
+ * A question (stage AD). Exported question slides carry only "type", to read. On a content
+ * slide it makes the slide a question: "prompt"; "choices" (the answers, or the items of drag
+ * and drop, matching and sequence, in the right order for a sequence), each "right": true for
+ * a right answer and, for drag and drop and matching, "place": the place it goes, from 1;
+ * "places"; "answers" for text entry; "number" for numeric; "feedback" if right and if wrong.
+ */
+export interface OutlineQuestion {
+  type: OutlineQuestionType | 'graded';
+  prompt?: OutlineSourced;
+  choices?: Array<OutlineSourced & { right?: boolean; place?: number }>;
+  places?: OutlineSourced[];
+  answers?: OutlineSourced[];
+  number?: { from: number; to: number };
+  matchBy?: 'drag' | 'dropdown';
+  feedback?: { correct?: OutlineSourced; incorrect?: OutlineSourced };
 }
 
 /**

@@ -23,8 +23,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { CheckboxField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { QuestionSummary } from '../quiz/question-summary';
 import { fitButtons } from '../text/fit';
 import { outlineAssets, outlineContext } from './outline';
 
@@ -70,6 +72,8 @@ export function OutlineImportDialog({
   const [step, setStep] = useState<Step>({ kind: 'enter' });
   const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
+  /** Stage AD: questions whose right answer the author has confirmed, by slide ID. */
+  const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
   /** Help › AI assistants…, opened from here too (user, 23 Nov). */
   const [assistants, setAssistants] = useState(false);
 
@@ -84,6 +88,7 @@ export function OutlineImportDialog({
       return;
     }
     const plan = planOutline(parsed.outline, await outlineContext(course));
+    setConfirmed(new Set());
     // Stage AC: the course as it would be once built, checked on a copy.
     const after =
       plan.problems.length === 0 ? courseAfterOutline(course, plan, await outlineAssets(plan)) : [];
@@ -180,7 +185,22 @@ export function OutlineImportDialog({
               )}
             </div>
           )}
-          {step.kind === 'checked' && <Checked plan={step.plan} />}
+          {step.kind === 'checked' && (
+            <Checked
+              plan={step.plan}
+              confirmed={confirmed}
+              onConfirm={(slideId, on) =>
+                setConfirmed((now) => {
+                  const next = new Set(now);
+                  if (on) next.add(slideId);
+                  else next.delete(slideId);
+                  return next;
+                })
+              }
+              slideNumber={slideNumber}
+              slideTitle={slideTitle}
+            />
+          )}
           {step.kind === 'review' && (
             <Review
               built={step.built}
@@ -236,7 +256,16 @@ export function OutlineImportDialog({
                 {t('outline.back')}
               </Button>
               <Button
-                disabled={step.plan.problems.length > 0 || changedSlides(step.plan).length === 0}
+                disabled={
+                  step.plan.problems.length > 0 ||
+                  changedSlides(step.plan).length === 0 ||
+                  toConfirm(step.plan).some((slide) => !confirmed.has(slide.slideId))
+                }
+                title={
+                  toConfirm(step.plan).some((slide) => !confirmed.has(slide.slideId))
+                    ? t('outline.confirmFirst')
+                    : undefined
+                }
                 onClick={() => void build(step.plan)}
               >
                 {t('outline.build', { count: changedSlides(step.plan).length })}
@@ -294,7 +323,25 @@ function Messages({
   );
 }
 
-function Checked({ plan }: { plan: OutlinePlan }) {
+/** Stage AD: questions to build whose right answer the script doesn't state. */
+function toConfirm(plan: OutlinePlan) {
+  return plan.slides.filter((slide) => slide.question?.usable && slide.question.confirm);
+}
+
+function Checked({
+  plan,
+  confirmed,
+  onConfirm,
+  slideNumber,
+  slideTitle,
+}: {
+  plan: OutlinePlan;
+  confirmed: ReadonlySet<string>;
+  onConfirm(slideId: string, on: boolean): void;
+  slideNumber(slideId: string): number;
+  slideTitle(slideId: string): string;
+}) {
+  const confirming = plan.problems.length === 0 ? toConfirm(plan) : [];
   return (
     <div className="grid gap-4">
       {plan.problems.length > 0 ? (
@@ -310,6 +357,30 @@ function Checked({ plan }: { plan: OutlinePlan }) {
       <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
       <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
       <Messages title={t('outline.courseAfter')} items={plan.course ?? []} tone="miss" />
+      {confirming.length > 0 && (
+        <section className="grid gap-2">
+          <h3 className="font-medium">{t('outline.confirmTitle')}</h3>
+          <p className="text-muted-foreground">{t('outline.confirmHelp')}</p>
+          {confirming.map((slide) =>
+            slide.question ? (
+              <div key={slide.slideId} className="grid gap-2 rounded-md border p-3">
+                <h4 className="font-medium">
+                  {t('outline.confirmSlide', {
+                    number: slideNumber(slide.slideId),
+                    title: slideTitle(slide.slideId),
+                  })}
+                </h4>
+                <QuestionSummary question={slide.question} />
+                <CheckboxField
+                  label={t('outline.confirmLabel')}
+                  checked={confirmed.has(slide.slideId)}
+                  onChange={(on) => onConfirm(slide.slideId, on)}
+                />
+              </div>
+            ) : null,
+          )}
+        </section>
+      )}
     </div>
   );
 }

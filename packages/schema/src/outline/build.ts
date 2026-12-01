@@ -24,6 +24,7 @@ import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline
 import { projectVideos } from '../video';
 import { PATH_DISTANCE } from './format';
 import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText, PlannedRules } from './plan';
+import { buildQuestion } from './question';
 
 /**
  * Building from an outline (stage O, ADR 0016), one undo step. Each slide is laid out from its
@@ -286,6 +287,14 @@ function buildSlide(
     );
   const record = (text: PlannedOutlineText, layerId: string, objectId: string | null) =>
     built.push({ text, slideId, layerId, objectId });
+
+  // Stage AD: a question marked on a content slide makes it a question slide in place.
+  if (planned.question) {
+    for (const made of buildQuestion(course, slideId, planned.question)) {
+      record(made.text, made.layerId, made.objectId);
+    }
+    return built;
+  }
 
   if (planned.layout === 'custom') {
     applyGraded(course, slideId, planned.rules?.graded);

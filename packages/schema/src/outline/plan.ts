@@ -39,6 +39,7 @@ import {
   ROLE_IDS,
 } from './format';
 import { splitLinks, withLinks } from './links';
+import { marksQuestion, type PlannedOutlineQuestion, planQuestion } from './question';
 import { closestPassage, findSpan, likeness } from './verbatim';
 
 /**
@@ -77,7 +78,13 @@ export type TextRole =
   | 'layerPoint'
   | 'confirm'
   /** Phase 5: a table cell. */
-  | 'cell';
+  | 'cell'
+  /** Stage AD: a question's parts. */
+  | 'prompt'
+  | 'choice'
+  | 'place'
+  | 'answer'
+  | 'feedback';
 
 export interface PlannedOutlineText {
   role: TextRole;
@@ -111,6 +118,8 @@ export interface PlannedOutlineSlide {
   rules?: PlannedRules;
   /** Stage W: the slide's navigation, when the outline gives it. */
   navigation?: Partial<SlideNavigation>;
+  /** Stage AD: the question the outline marks on this content slide. */
+  question?: PlannedOutlineQuestion;
 }
 
 export interface PlannedRules {
@@ -249,8 +258,22 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
       return;
     }
-    checkSlide(slide, place, context, problem);
     const segments = course.segments(slideId);
+    // Stage AD: a question marked on a content slide is the slide's only content.
+    if (marksQuestion(slide)) {
+      const question = planQuestion(slide, place, course, slideId, segments, plan);
+      plan.slides.push({
+        place,
+        slideId,
+        layout: 'custom',
+        outline: slide,
+        texts: [],
+        ...(question ? { question } : {}),
+        ...(slide.navigation ? { navigation: navigationOf(slide.navigation) } : {}),
+      });
+      return;
+    }
+    checkSlide(slide, place, context, problem);
     // The slide's own title, as the script import gave it, can be on screen too.
     const titles = readLocalized(getEntity(course.slide(slideId), 'title'));
     // A custom slide's box whose words haven't changed is left alone: it may not be from a
@@ -313,7 +336,8 @@ export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
       slide.texts.length > 0 ||
       slide.hideBackground !== undefined ||
       slide.transition !== undefined ||
-      slide.rules !== undefined,
+      slide.rules !== undefined ||
+      slide.question !== undefined,
   );
 }
 
@@ -889,7 +913,7 @@ function slideTexts(
  * Finds a string in its slide's script in both languages. The segment `source` names comes
  * first, then the nearest segments to it, then the slide's title.
  */
-function findText(
+export function findText(
   item: Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string },
   segments: readonly Segment[],
   titles: Record<Language, string>,

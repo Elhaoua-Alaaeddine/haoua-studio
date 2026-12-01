@@ -2583,6 +2583,34 @@ export class CourseDoc {
     });
   }
 
+  /**
+   * Stage AD (ADR 0044): a content slide becomes a question slide in place, for Make a question
+   * and an outline's question. It keeps its ID, script, recordings and objects; Next's own
+   * trigger gives way to Submit's, as a new question slide has.
+   */
+  convertToQuestion(slideId: string, type: Exclude<QuestionType, 'graded'>): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (getString(slide, 'kind') !== 'content' || this.bankOf(slideId)) {
+        throw new Error('Only a content slide can become a question.');
+      }
+      slide.set('kind', 'question');
+      this.attachQuestion(slide, slideId, type);
+      const base = this.baseLayerId(slideId);
+      for (const trigger of [...this.triggers(slideId, base)]) {
+        const event = trigger.get('event') as TriggerEvent | undefined;
+        if (
+          event?.type === 'click' &&
+          event.target.kind === 'player' &&
+          event.target.button === 'next'
+        ) {
+          this.removeTrigger(slideId, base, getString(trigger, 'id'));
+        }
+      }
+      this.addTrigger(slideId, base, plain(DEFAULT_TRIGGERS.question));
+    });
+  }
+
   /** A graded slide back to a plain one: no question, and its triggers no longer submit. */
   stopGrading(slideId: string): void {
     this.transact(() => {
