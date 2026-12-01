@@ -105,6 +105,12 @@ test('the recording list names every file the studio should record', async ({ pa
     'S01_01_ar.mp3',
   ]);
   expect(rows?.[1]?.[0]).toBe('S01_02');
+  // Stage AD: the studio names its files by these codes now, so they stay.
+  const script = page.getByRole('region', { name: 'The slide’s script' });
+  await script.getByRole('button', { name: 'Edit S01_01' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit this part of the script' });
+  await expect(edit.getByLabel(/^Code/)).toHaveAttribute('readonly', '');
+  await expect(edit).toContainText('the recording list sent to the studio names its files');
 });
 
 test('a folder of recordings: what matched, what didn’t, then the text follows the audio', async ({

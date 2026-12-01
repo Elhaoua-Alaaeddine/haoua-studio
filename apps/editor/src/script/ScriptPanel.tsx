@@ -279,10 +279,18 @@ export function ScriptPanel() {
           segments={segments}
           onClose={() => setPairing(false)}
           onPair={(parts) => {
+            const listed = segments.filter((segment) => segment.listed).map((s) => s.code);
             commit(() => course.replaceSegments(slideId, parts));
             setPairing(false);
             setSideTab('script');
-            notify(t('script.paired', { count: parts.length }));
+            // Stage AD: listed parts whose words changed need recording again.
+            const kept = new Set(course.segments(slideId).map((segment) => segment.code));
+            const changed = listed.filter((code) => !kept.has(code));
+            notify(
+              changed.length
+                ? t('script.pairedListed', { count: parts.length, codes: changed.join(', ') })
+                : t('script.paired', { count: parts.length }),
+            );
           }}
         />
       )}

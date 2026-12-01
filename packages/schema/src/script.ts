@@ -36,6 +36,11 @@ export interface Segment {
    * layer's timeline when the layer opens. Null for the slide itself (its base layer).
    */
   layerId: string | null;
+  /**
+   * Stage AD: the part was in a recording list sent to the studio, which named its files by its
+   * code. Its code is fixed from then on.
+   */
+  listed: boolean;
 }
 
 export interface SegmentInit {
@@ -91,6 +96,7 @@ export function readSegment(entity: YEntity): Segment {
     level: getNumber(entity, 'level', 0),
     paired: entity.get('paired') !== false,
     layerId: getString(entity, 'layerId') || null,
+    listed: entity.get('listed') === true,
     text: Object.fromEntries(
       LANGUAGES.map((language) => [
         language,

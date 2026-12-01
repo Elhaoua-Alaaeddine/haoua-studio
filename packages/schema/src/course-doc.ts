@@ -68,7 +68,7 @@ import { localizedMap } from './localized';
 import { type AudioImport, readAudioImport, readDate, readMusic } from './media';
 import { type SlideNavigation, writeNavigation } from './navigation';
 import { moveId, orderedIds, removeId } from './order';
-import { LOCAL_ORIGIN } from './origins';
+import { LOCAL_ORIGIN, RECORD_ORIGIN } from './origins';
 import { readPalette } from './palette';
 import { readPaths, readTransition } from './paths';
 import { readGeometry } from './read';
@@ -1183,6 +1183,22 @@ export class CourseDoc {
   }
 
   /**
+   * Stage AD: codes a recording list named whose parts are gone. The studio may have files
+   * named by them, so no other words ever take them.
+   */
+  retiredCodes(): string[] {
+    const codes = this.roots.meta.get('retiredCodes');
+    return Array.isArray(codes)
+      ? codes.filter((code): code is string => typeof code === 'string')
+      : [];
+  }
+
+  /** Codes no new part may take: those in use and those retired. */
+  private takenCodes(): string[] {
+    return [...this.segmentCodes(), ...this.retiredCodes()];
+  }
+
+  /**
    * Adds a segment to a slide's script at `index` (the end by default). Without a code it
    * takes the next one under the prefix the slide's segments use, or `S` and the slide's
    * position for its first.
@@ -1191,9 +1207,9 @@ export class CourseDoc {
     return this.transact(() => {
       this.slide(slideId);
       const id = this.createId();
-      const code = init.code ?? nextSegmentCode(this.segmentPrefix(slideId), this.segmentCodes());
+      const code = init.code ?? nextSegmentCode(this.segmentPrefix(slideId), this.takenCodes());
       if (!isSegmentCode(code)) throw new Error(SEGMENT_CODE_RULE);
-      if (this.segmentCodes().includes(code)) throw new Error(codeTaken(code));
+      if (this.takenCodes().includes(code)) throw new Error(codeTaken(code));
       const segment = new Y.Map<unknown>();
       this.roots.segments.set(id, segment);
       segment.set('id', id);
@@ -1227,13 +1243,30 @@ export class CourseDoc {
     });
   }
 
-  /** Renames a segment's code. Codes are unique in the course. */
+  /**
+   * Stage AD: marks the parts a recording list named, once it is saved for the studio. Their
+   * codes are fixed from then on. Haoua's record, not an edit: undo doesn't take it back.
+   */
+  markListed(codes: readonly string[]): void {
+    const wanted = new Set(codes);
+    this.doc.transact(() => {
+      for (const segment of this.roots.segments.values()) {
+        if (wanted.has(getString(segment, 'code'))) segment.set('listed', true);
+      }
+    }, RECORD_ORIGIN);
+  }
+
+  /**
+   * Renames a segment's code. Codes are unique in the course, and a code a recording list sent
+   * to the studio named is fixed (stage AD).
+   */
   setSegmentCode(segmentId: string, code: string): void {
     this.transact(() => {
       const segment = this.segment(segmentId);
       if (!isSegmentCode(code)) throw new Error(SEGMENT_CODE_RULE);
       if (getString(segment, 'code') === code) return;
-      if (this.segmentCodes().includes(code)) throw new Error(codeTaken(code));
+      if (segment.get('listed') === true) throw new Error(codeListed(getString(segment, 'code')));
+      if (this.takenCodes().includes(code)) throw new Error(codeTaken(code));
       const old = getString(segment, 'code');
       segment.set('code', code);
       // Its recordings keep covering it under the new code.
@@ -1289,6 +1322,13 @@ export class CourseDoc {
 
   removeSegment(segmentId: string): void {
     this.transact(() => {
+      // Stage AD: a code the studio has files for is never given to other words.
+      const segment = this.roots.segments.get(segmentId);
+      if (segment?.get('listed') === true) {
+        const code = getString(segment, 'code');
+        const retired = this.retiredCodes();
+        if (!retired.includes(code)) this.roots.meta.set('retiredCodes', [...retired, code]);
+      }
       this.roots.segments.delete(segmentId);
       removeId(this.roots.segmentOrder, segmentId);
     });
@@ -1298,8 +1338,9 @@ export class CourseDoc {
    * Replaces a slide's whole script in one step (the pairing view, a re-import). A segment
    * given an existing code keeps that segment's ID, so what refers to it stays connected.
    */
-  replaceSegments(slideId: string, segments: SegmentInit[]): string[] {
+  replaceSegments(slideId: string, given: SegmentInit[]): string[] {
     return this.transact(() => {
+      const segments = keepListedCodes(this.segments(slideId), given);
       const byCode = new Map(this.segments(slideId).map((segment) => [segment.code, segment.id]));
       const kept = new Set<string>();
       for (const init of segments) {
@@ -2769,6 +2810,58 @@ function contentFragment(object: YEntity, language: Language): Y.XmlFragment {
 }
 
 const SEGMENT_CODE_RULE = 'A segment code uses only letters, digits, _ and -, up to 32 characters.';
+
+function codeListed(code: string): string {
+  return `${code} was in the recording list sent to the studio, which names its files by it, so its code stays.`;
+}
+
+/** A part's words in both languages, for telling whether they changed. */
+function wordsOf(text: Partial<Record<Language, RichText>> | undefined): string {
+  return LANGUAGES.map((language) =>
+    plainText(text?.[language] ?? [])
+      .replace(/\s+/g, ' ')
+      .trim(),
+  ).join('\n---\n');
+}
+
+/**
+ * Stage AD: pairing a slide again keeps each code the recording list named with its own words.
+ * A part whose words a listed part had takes that code; a listed code whose words changed is
+ * not given to other words, so a studio file never lands on text it wasn't recorded for.
+ */
+export function keepListedCodes(
+  existing: readonly Segment[],
+  given: readonly SegmentInit[],
+): SegmentInit[] {
+  const listed = existing.filter((segment) => segment.listed);
+  if (listed.length === 0) return [...given];
+  const listedCodes = new Set(listed.map((segment) => segment.code));
+  const byWords = new Map<string, string>();
+  for (const segment of listed) {
+    const words = wordsOf(segment.text);
+    if (!byWords.has(words)) byWords.set(words, segment.code);
+  }
+  const used = new Set<string>();
+  // Listed words first, so a listed code goes to its own words wherever they now are.
+  const claimed = given.map((init) => {
+    const code = byWords.get(wordsOf(init.text));
+    if (code && !used.has(code)) {
+      used.add(code);
+      return code;
+    }
+    return null;
+  });
+  return given.map((init, index) => {
+    const { code: _old, ...rest } = init;
+    const own = claimed[index];
+    if (own) return { ...rest, code: own };
+    if (init.code && !listedCodes.has(init.code) && !used.has(init.code)) {
+      used.add(init.code);
+      return { ...rest, code: init.code };
+    }
+    return rest;
+  });
+}
 
 function codeTaken(code: string): string {
   return `Another part of the script already uses the code ${code}.`;

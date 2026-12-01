@@ -49,7 +49,7 @@ export function SegmentDialog({
   const [code, setCode] = useState(segment?.code ?? '');
   const [words, setWords] = useState(initial);
   const [problem, setProblem] = useState<string | null>(null);
-  const ids = { code: useId(), en: useId(), ar: useId(), problem: useId() };
+  const ids = { code: useId(), en: useId(), ar: useId(), problem: useId(), listed: useId() };
   const formatted = segment && LANGUAGES.some((language) => isFormatted(segment.text[language]));
 
   const submit = (event: FormEvent) => {
@@ -78,13 +78,20 @@ export function SegmentDialog({
               dir="ltr"
               value={code}
               placeholder={segment ? undefined : t('script.codeAuto')}
+              // Stage AD: a code the studio's recording list named stays.
+              readOnly={segment?.listed}
               aria-invalid={!!problem}
-              aria-describedby={problem ? ids.problem : undefined}
+              aria-describedby={problem ? ids.problem : segment?.listed ? ids.listed : undefined}
               onChange={(event) => {
                 setCode(event.target.value);
                 setProblem(null);
               }}
             />
+            {segment?.listed && !problem && (
+              <p id={ids.listed} className="text-muted-foreground text-xs">
+                {t('script.codeListed')}
+              </p>
+            )}
             {problem && (
               <p id={ids.problem} role="alert" className="text-destructive text-sm">
                 {problem}

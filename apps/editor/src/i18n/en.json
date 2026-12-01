@@ -1016,6 +1016,8 @@
   "script.putOnSlide": "{code} is on the slide in a new text box.",
   "script.addedToBox": "{code} is the selected box’s next point.",
   "script.paired": "The script is in {count} parts, paired in both languages.",
+  "script.pairedListed": "The script is in {count} parts, paired in both languages. The words of {codes} changed since the recording list went to the studio, so they need recording again; the other listed parts kept their codes.",
+  "script.codeListed": "Fixed: the recording list sent to the studio names its files by this code.",
   "script.kind.text": "Text",
   "script.kind.point": "Point",
   "script.kind.question": "Question",

@@ -76,6 +76,8 @@ export async function exportRecordingList(
   });
   try {
     const path = await platform.exportRecordingList(table, output);
+    // Stage AD: the studio names its files by these codes, so they are fixed from now on.
+    course.markListed(slides.flatMap((slide) => slide.segments.map((segment) => segment.code)));
     notify(t('recordings.listSaved', { path, count: table.rows.length }));
   } catch (error) {
     notify(error instanceof Error ? error.message : String(error), 'problem');

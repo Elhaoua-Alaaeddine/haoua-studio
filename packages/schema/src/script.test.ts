@@ -44,6 +44,45 @@ describe('script segments', () => {
     expect(course.segments(first)[0]?.code).toBe('S03_01');
   });
 
+  // Stage AD (user, 1 Dec): once the recording list is exported, the studio names its files by
+  // its codes, so they are fixed.
+  it('fixes the codes a recording list named: no renaming, and pairing keeps them with their words', () => {
+    const { doc, course } = newTestCourse();
+    const slide = course.addSlide();
+    const words = (en: string) => ({ en: para(en), ar: para(`${en} ع`) });
+    course.addSegment(slide, { text: words('One.') });
+    course.addSegment(slide, { text: words('Two.') });
+    course.addSegment(slide, { text: words('Three.') });
+    const undo = createUndoManager(doc, { captureTimeoutMs: 0 });
+    course.markListed(['S01_01', 'S01_02', 'S01_03']);
+    // Haoua's record, not an edit: undo doesn't take it back.
+    undo.undo();
+    expect(course.segments(slide).every((segment) => segment.listed)).toBe(true);
+    const [first] = course.segments(slide);
+    expect(() => course.setSegmentCode(first?.id as string, 'Intro_01')).toThrow(
+      /recording list sent to the studio/,
+    );
+    // Paired again with a new first part and the third part's words changed: the second keeps
+    // S01_02, wherever it now is; the changed one and the new one get new codes.
+    course.replaceSegments(slide, [
+      { code: 'S01_01', text: words('Zero.') },
+      { code: 'S01_02', text: words('One.') },
+      { code: 'S01_03', text: words('Two.') },
+      { text: words('Three, longer.') },
+    ]);
+    expect(
+      course.segments(slide).map((segment) => [segment.code, segment.text.en, segment.listed]),
+    ).toEqual([
+      ['S01_04', para('Zero.'), false],
+      ['S01_01', para('One.'), true],
+      ['S01_02', para('Two.'), true],
+      ['S01_05', para('Three, longer.'), false],
+    ]);
+    // S01_03's words are gone, and the studio may have its file: no other words take it.
+    expect(course.retiredCodes()).toEqual(['S01_03']);
+    expect(() => course.addSegment(slide, { code: 'S01_03' })).toThrow(/S01_03/);
+  });
+
   it('refuses a code that is taken or unsafe in a file name', () => {
     const { course } = newTestCourse();
     const slide = course.addSlide();
