@@ -1,22 +1,12 @@
 # Continuous integration
 
-## CI is paused (since 23 Nov 2026)
+## Back since 1 Dec 2026
 
-GitHub stopped starting this repository's jobs on 21 Nov: "recent account payments have failed or your spending limit needs to be increased". Both workflows (CI and FFmpeg build) are disabled with `gh workflow disable`, so pushes don't queue runs that can't start. Pushing carries on as usual.
+GitHub stopped starting this repository's jobs on 21 Nov over billing; the workflows were disabled until it reset on 1 Dec (ADR 0038). They were turned back on after the change below (pushes run only Linux), and the whole set ran green by hand. The three Playwright failures of 21 Nov, and one more found on 1 Dec, now wait for what they test instead of a fixed time.
 
-Until GitHub Actions is available again, checks are local only:
-- **Every push:** the pre-push hook (`.githooks/pre-push`) runs lint, typecheck, unit tests, and Rust formatting, clippy and tests.
-- **A push that changes player or app code:** the hook also runs the Playwright suite in Chromium (`scripts/pre-push-e2e.mjs`, about 4 minutes). App code is `packages/`, `apps/`, `crates/`, `e2e/`, Playwright's set-up and the dependency files; a push of documentation or scripts alone skips it. The hook reads what is being pushed from git, and runs the suite when that can't be worked out.
+Checks on this PC:
+- **Every push:** the pre-push hook (`.githooks/pre-push`) runs lint, typecheck, unit tests, and Rust formatting, clippy and tests; a push that changes player or app code also runs Playwright in Chromium (`scripts/pre-push-e2e.mjs`, about 4 minutes). App code is `packages/`, `apps/`, `crates/`, `e2e/`, Playwright's set-up and the dependency files.
 - **The end of each stage, and before any release:** `pnpm verify --fresh` (below).
-
-**When GitHub is back** (the user says so):
-1. `gh workflow enable CI` and `gh workflow enable "FFmpeg build"`.
-2. `gh workflow run CI` to start the whole set (all browsers and Moodle) by hand, and check it is green.
-3. Fix the three Playwright failures of the last run that did start (21 Nov), so they don't depend on timing or machine speed:
-   - `e2e/editor/overflow.spec.ts`, "what doesn't fit moves to a copy of the slide right after it" (a click timed out);
-   - `e2e/player/chrome.spec.ts` in Firefox, "Arabic: everything mirrors…" (the progress fill's end, off by a pixel or more);
-   - `e2e/player/panel-scrollbar.spec.ts` in Firefox (the page didn't load within 30 s).
-4. Confirm the run is green, then remove this section.
 
 ## `pnpm verify`
 
@@ -59,24 +49,24 @@ On this laptop, a fresh run took about 30 minutes (23 Nov): Playwright 14, Moodl
 
 GitHub Free includes $12 of Actions use a month for private repositories. Each minute takes its runner's rate from it: $0.006 for Linux (2 cores) and $0.010 for Windows (2 cores), so a Windows minute uses the allowance 1.67 times as fast as a Linux one. Each job is rounded up to whole minutes. Below, Windows minutes are counted at that rate, as Linux minutes: $12 is 2,000 of them. (GitHub's billing pages, read 1 Dec 2026; check Billing & plans for the current rates.)
 
-This repository is public, and GitHub doesn't count standard runners in public repositories against the allowance. The estimate assumes it does, in case the repository goes private or the billing hold of 21 Nov applies anyway.
+This repository is public, and GitHub doesn't count standard runners in public repositories against the allowance. The estimate assumes it does, in case the repository goes private or a billing hold like 21 Nov's applies anyway.
 
-Job times are from the last successful runs (20 Nov), with Playwright and Moodle grown by about a tenth for Phase 5's tests; they are estimates until the new workflow has run.
+"Now" is measured from the first runs of this workflow (1 Dec: three whole sets and two pushes), taking the longer time of each job. "Before" is the 23 Nov workflow, estimated from the runs of 20 Nov.
 
-| | Before (23 Nov workflow) | Now |
+| | Before (23 Nov workflow, estimated) | Now (measured 1 Dec) |
 | --- | --- | --- |
-| A push that changes code | Linux 3, Windows Rust and Chromium 14 (×1.67 = 23): **26** | Linux 3: **3** |
-| A push that changes only documentation | Linux 3: **3** | Linux 3: **3** |
-| A version tag, the weekly run or one started by hand | Linux 3, Windows Rust and all browsers 22 (×1.67 = 37), Moodle with cmi5 on Linux 25, cmi5 conformance on Linux 10: **75** | The same: **75** |
+| A push that changes code | Linux 3, Windows Rust and Chromium 14 (×1.67 = 23): **26** | Linux 1 to 2: **2** |
+| A push that changes only documentation | Linux 3: **3** | Linux 1 to 2: **2** |
+| A version tag, the weekly run or one started by hand | Linux 3, Windows Rust and all browsers 22 (×1.67 = 37), Moodle with cmi5 on Linux 25, cmi5 conformance on Linux 10: **75** | Linux 2, Windows Rust and all browsers 10 to 16 (×1.67 = 27), Moodle with cmi5 on Linux 15 to 16, cmi5 conformance on Linux 3: **48** |
 | Pushes that a newer push overtakes | Cancelled | Cancelled |
 
 A month of 60 pushes, 40 of them code; four weekly runs, two tags and two runs started by hand; and one FFmpeg build (Windows, about 8 minutes on 15 Nov, ×1.67 = 14):
 
 | | Before | Now |
 | --- | --- | --- |
-| Pushes | 40 × 26 + 20 × 3 = 1,100 | 60 × 3 = 180 |
-| Whole sets | 8 × 75 = 600 | 8 × 75 = 600 |
+| Pushes | 40 × 26 + 20 × 3 = 1,100 | 60 × 2 = 120 |
+| Whole sets | 8 × 75 = 600 | 8 × 48 = 384 |
 | FFmpeg build | 14 | 14 |
-| **The month** | **1,714 of 2,000 ($10.28 of $12)** | **794 of 2,000 ($4.76 of $12)** |
+| **The month** | **1,714 of 2,000 ($10.28 of $12)** | **518 of 2,000 ($3.11 of $12)** |
 
-Each extra whole set is 75 (45 cents); the allowance has room for 16 more a month.
+Each extra whole set is 48 (29 cents); the allowance has room for 30 more a month.

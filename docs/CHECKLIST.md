@@ -21,7 +21,7 @@ Tick an item (`- [x]`) in the same commit that completes it. Phase 0 and Phase 1
 - [x] pnpm + Cargo workspace with editor, schema, player, lms, packager packages
 - [x] Tauri 2 app shell starts on Windows 11
 - [x] Tauri security: strict CSP, minimal command allowlist, filesystem scoped to the project folder
-- [x] CI: lint, typecheck, Vitest, cargo test, Playwright on every push
+- [x] CI: lint, typecheck, Vitest, cargo test, Playwright on every push (since 1 Dec, pushes run only the Linux jobs; cargo test on Windows and Playwright run on tags, weekly and on demand, and in `pnpm verify --fresh`: ADR 0038)
 - [x] CI: licence check of the whole dependency tree (player runtime, editor, build tools, Rust)
 - [x] Strings externalized in the editor UI from the first screen
 - [x] ADR 0001: repo layout and package boundaries
