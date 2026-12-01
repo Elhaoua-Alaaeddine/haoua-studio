@@ -183,3 +183,20 @@ test('an item’s icon is design: its words stay its name, and axe agrees', asyn
   await expect(item).toHaveAccessibleName(/./);
   expect(describe(await axe(page))).toEqual([]);
 });
+
+test('a sequence’s item moves several places from the keyboard in one go', async ({ page }) => {
+  await asKind(page, (question) => {
+    question.type = 'sequence';
+  });
+  await page.goto('/dev/index.html?slide=4');
+  const items = page.locator('.haoua-seq-item');
+  await expect(items).toHaveCount(4);
+  const last = await items.nth(3).getAttribute('data-item');
+  // Moving the row in the page blurs it; held, it must stay held all the way up.
+  await items.nth(3).focus();
+  await page.keyboard.press('Space');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Space');
+  await expect(items.first()).toHaveAttribute('data-item', last ?? '');
+  await expect(items.first()).toBeFocused();
+});

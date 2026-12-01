@@ -387,13 +387,17 @@ function sequence(container: HTMLElement, context: KindContext): void {
     );
   };
   /** Moves an item's row up (-1) or down (+1). */
+  // Moving a focused row in the page blurs it: the blur that comes of a move isn't leaving.
+  let moving = false;
   const step = (button: HTMLButtonElement, by: -1 | 1) => {
     const row = button.closest('li');
     const other = by < 0 ? row?.previousElementSibling : row?.nextElementSibling;
     if (!row || !other) return;
+    moving = true;
     if (by < 0) other.before(row);
     else other.after(row);
     button.focus();
+    moving = false;
   };
 
   shown.forEach((choice) => {
@@ -452,7 +456,7 @@ function sequence(container: HTMLElement, context: KindContext): void {
     });
     button.addEventListener('blur', () => {
       // Leaving a held item keeps where it was moved to.
-      if (!before) return;
+      if (!before || moving) return;
       before = null;
       hold(false);
       context.arrange(order());
