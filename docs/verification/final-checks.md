@@ -263,8 +263,9 @@ Watch without helping, and write down the times and where each person got stuck.
 - `docs/verification/phase-4-usability.md` (publishing as cmi5, explaining to a client what is reported, a client profile for cmi5 and Detailed, scenario slides, detailed tracking to a client's LRS).
 
 - **Phase 5's five tasks,** below (everyday editing, question banks, attempts and time limits, and the new kinds of question).
+- **Stage AD's five tasks,** below (building from our usual scripts: the import, the studio's list, a question Haoua missed, a change after recording, an assistant's question).
 
-That's 30 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
+That's 35 tasks in all, too many for one session. Give each colleague two of the scripts, so each script is done by at least two people.
 
 #### Phase 5's tasks
 
@@ -285,6 +286,26 @@ Have ready: Haoua Studio with Phase 5 on the colleague's machine; a course from 
 5. **New kinds of question.** "Make a question where learners sort four emails into 'Report' and 'Delete', and one where they type the word for this kind of attack, in English or Arabic. Try both in the preview using only the keyboard."
    - Watch: More kinds of slide, the Question tab's places and items, the right answers in both languages; in the preview, Space to pick up, the arrows, Space to put down, and typing Arabic in an English course.
    - Done when: both questions report the right answer in the preview's LMS log, answered without the mouse.
+
+#### Stage AD's tasks: building from our usual scripts
+
+Have ready: Haoua Studio 0.6.0 on the colleague's machine; one of our usual two-column scripts, with no markers, that has a question without a "Correct answer" line; an AI assistant they may use. Give one card at a time; stop a task after 15 minutes. Don't explain the features first.
+
+- [ ] **1. Start from our script.** "Start a new course from this script. Tell me what Haoua read, and what it wants you to check."
+  - Watch: New project from a Word script; whether they read the import's summary and its list; Go to.
+  - Done when: they can say how many questions came with their right answer, and name one thing the list asks them to check.
+- [ ] **2. The list for the studio.** "The script has just been reviewed. Get the voice studio what it needs, and tell me what they should call the English recording of the first part of Slide 4."
+  - Watch: Project › Export recording list…, the list in Excel, the "In the script" column.
+  - Done when: they read the file name off the list (`S04_01_en.mp3`).
+- [ ] **3. A question Haoua missed.** "This slide should be a question. Make it one, with the right answer the script gives."
+  - Watch: the role menus in the Script tab, Make a question…, the preview, ticking the right answer, the Question tab afterwards.
+  - Done when: the preview of the course marks the script's right answer right, in both languages.
+- [ ] **4. A change after recording.** "The studio has recorded this slide, and now the writer has changed one sentence. Make the change, and tell me what needs recording again."
+  - Watch: Edit or Pair in the Script tab, the code that stays fixed, and whether Haoua tells them which part needs recording again (Pair does; Edit doesn't yet).
+  - Done when: they name the part to record again, and the other parts keep their codes.
+- [ ] **5. An assistant marks a question.** "Ask the assistant to make this slide a question from its script, and build what it sends back."
+  - Watch: Export as outline…, the guide, Import outline…, the "Right answers to confirm" list, the tick before Build.
+  - Done when: the slide is a question in the script's words, and they checked its right answer before building.
 
 Look for: the top issues each script brings up, sent to Claude Code to fix.
 
