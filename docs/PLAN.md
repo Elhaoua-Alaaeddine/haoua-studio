@@ -740,3 +740,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **2 Dec 2026 (stage AD accepted; release 0.6.0):**
   - Stage AD accepted by the user. Its five usability tasks are in `docs/verification/final-checks.md`, sitting 10.
   - Release 0.6.0 carries stage AD and the Arabic label changes of 1 Dec. `final-checks.md` now names 0.6.0.
+  - Built and tagged v0.6.0 (from 8d7c32f) after `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 1.06 to 1.20 s (3.04 s straight after the build), later launches 0.77 to 0.97 s.
