@@ -1,6 +1,6 @@
 # Final checks before the team switches to Haoua
 
-Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to, and for release 0.5.0 on 1 Dec, with Phase 5's). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
+Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to, for release 0.5.0 on 1 Dec, with Phase 5's, and for release 0.6.0 on 2 Dec, with stage AD's). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
 
 The order:
 - **Part 1** is what other people take time on. Start all of it this week, so it runs while you do the rest.
@@ -38,7 +38,7 @@ Ask for each of these today. Most take days or weeks to come back.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
-10. **A colleague to review the user guide** (`out/release/0.5.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
+10. **A colleague to review the user guide** (`out/release/0.6.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
 11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
 12. **Our Moodle team: cmi5** (Phase 4). Send them `docs/guides/moodle-cmi5.md`: the plugin, a cmi5 player and an LRS, run by us or a paid service, and where learner data would be kept. Sitting 6's cmi5 check waits for it.
 13. **A client with an LRS** (stage 4E), if one wants detailed tracking: ask for a write-only key for their client profile. Sitting 6's LRS check waits for it.
@@ -48,9 +48,9 @@ Ask for each of these today. Most take days or weeks to come back.
 
 ### Sitting 1: installing (about 1 hour)
 
-You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.5.0/` on a USB stick or a share. A Windows N PC too, if there is one.
+You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.6.0/` on a USB stick or a share. A Windows N PC too, if there is one.
 
-1. **Install 0.5.0** on both PCs, following `installing.html` (release checklist step 9).
+1. **Install 0.6.0** on both PCs, following `installing.html` (release checklist step 9).
    - Look for: the SHA-256 matches `SHA256SUMS.txt`, and the browser and SmartScreen warnings look as the guide shows them.
    - Then: open the sample, preview it and publish it. Double-click a `.haoua` file. Use Help › Copy diagnostics, and check it pastes something readable.
    - Uninstall, and check the projects folder is still there.
@@ -61,9 +61,9 @@ You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.5.0/` on a 
 
 ### Sitting 2: the editor by hand, building the rollout course (about 4.5 hours, in two or three parts)
 
-Do this in the installed 0.5.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+Do this in the installed 0.6.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
 
-**First: import one of our normal scripts** (stage AD; needs the first release after 0.5.0). Start a new project from one of our usual two-column scripts, with no markers, and check the result.
+**First: import one of our normal scripts** (stage AD). Start a new project from one of our usual two-column scripts, with no markers, and check the result.
 - Look for:
   - every slide with its title, and its parts' codes following the script's numbers ("Slide 4" gives S04);
   - points with bold headings;
