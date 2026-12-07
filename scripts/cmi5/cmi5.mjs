@@ -49,18 +49,30 @@ function dockerRunning() {
   return spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0;
 }
 
-/** Waits until the suite answers. */
+/**
+ * Waits until the suite answers. Each try has its own time limit: while the suite starts,
+ * Docker's port proxy can take the connection and never answer, and a fetch left waiting on it
+ * let Node exit with the wait unsettled (7 Dec 2026, three runs of pnpm verify). A timer keeps
+ * Node running until the wait ends.
+ */
 async function waitForSuite() {
-  for (let i = 0; i < 90; i++) {
-    try {
-      const response = await fetch('http://127.0.0.1:63399/');
-      if (response.status < 500) return;
-    } catch {
-      // Not up yet.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    for (let i = 0; i < 90; i++) {
+      try {
+        const response = await fetch('http://127.0.0.1:63399/', {
+          signal: AbortSignal.timeout(5000),
+        });
+        if (response.status < 500) return;
+      } catch {
+        // Not up yet.
+      }
+      await new Promise((done) => setTimeout(done, 2000));
     }
-    await new Promise((done) => setTimeout(done, 2000));
+    throw new Error('The cmi5 Content Test Suite did not start.');
+  } finally {
+    clearInterval(keepAlive);
   }
-  throw new Error('The cmi5 Content Test Suite did not start.');
 }
 
 async function up() {
