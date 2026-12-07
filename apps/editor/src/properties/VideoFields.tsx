@@ -1,5 +1,11 @@
-import { LANGUAGES, type Language, resolveMedia, type VideoObject } from '@haoua/course-format';
-import type { ObjectAddress } from '@haoua/schema';
+import {
+  LANGUAGES,
+  type Language,
+  plainText,
+  resolveMedia,
+  type VideoObject,
+} from '@haoua/course-format';
+import { type ObjectAddress, scriptCaptions } from '@haoua/schema';
 import { useId } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup } from '../components/ui/fields';
@@ -30,6 +36,23 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
   const file = current.assets.find((asset) => asset.key === key);
   const setFields = (fields: Parameters<typeof course.setObjectFields>[1]) =>
     commit(() => course.setObjectFields(address, fields));
+  // Stage AE (ADR 0045): a scenario video's captions can start from its slide's script.
+  const scenario = course.isScenarioVideo(address.slideId);
+  const segments = scenario ? course.segments(address.slideId) : [];
+  const lengthIn = (captionLanguage: Language) =>
+    current.assets.find((asset) => asset.key === resolveMedia(object.media, captionLanguage))
+      ?.durationMs ?? 0;
+  const fromScript = (captionLanguage: Language) => {
+    const captions = scriptCaptions(segments, captionLanguage, lengthIn(captionLanguage));
+    if (captions.length === 0) return;
+    commit(() => course.setVideoCaptions(address, captionLanguage, captions));
+    notify(
+      t('video.captionsFromScript', {
+        count: captions.length,
+        language: t(LANGUAGE_NAMES[captionLanguage]),
+      }),
+    );
+  };
 
   const replace = async (variant: 'base' | Language) => {
     const path = await platform.pickVideoFile();
@@ -144,6 +167,21 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
                 {t('video.importCaptions')}
                 <span className="sr-only">{t('video.captionsFor', { language: name })}</span>
               </Button>
+              {count === 0 &&
+                segments.some((segment) => plainText(segment.text[captionLanguage]).trim()) && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={lengthIn(captionLanguage) === 0}
+                    title={
+                      lengthIn(captionLanguage) === 0 ? t('video.scriptNeedsVideo') : undefined
+                    }
+                    onClick={() => fromScript(captionLanguage)}
+                  >
+                    {t('video.startFromScript')}
+                    <span className="sr-only">{t('video.captionsFor', { language: name })}</span>
+                  </Button>
+                )}
               {count > 0 && (
                 <Button
                   size="sm"
@@ -162,6 +200,7 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
         <p className="text-muted-foreground">
           {object.muted ? t('video.captionsHelpMuted') : t('video.captionsHelp')}
         </p>
+        {scenario && <p className="text-muted-foreground">{t('video.scriptHelp')}</p>}
       </fieldset>
     </FieldGroup>
   );

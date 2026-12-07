@@ -35,6 +35,7 @@ import { IconFields, IllustrationFields } from './DrawingFields';
 import { EmphasisFields } from './EmphasisFields';
 import { NavigationFields } from './NavigationFields';
 import { PathFields } from './PathFields';
+import { ScenarioVideoFields } from './ScenarioVideoFields';
 import { StateFields } from './StateFields';
 import { TableFields } from './TableFields';
 import { VideoFields } from './VideoFields';
@@ -131,6 +132,7 @@ function SlideProperties({ slideId }: { slideId: string }) {
       />
       <TransitionField slideId={slideId} />
       <NavigationFields slide={slide} />
+      {slide.scenarioVideo && <ScenarioVideoFields slideId={slideId} />}
       {slide.kind === 'content' && (
         <div className="grid gap-1 border-t pt-3">
           <Button

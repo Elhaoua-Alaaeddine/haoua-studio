@@ -174,10 +174,16 @@ export async function replaceVideo(
   path: string,
 ): Promise<string | null> {
   try {
-    const { asset, poster } = await importVideo(course, platform, path);
+    const { asset, poster, probe } = await importVideo(course, platform, path);
     course.transact(() => {
       course.setMedia(address, variant, asset.key);
       if (poster || variant !== 'base') course.setPoster(address, variant, poster?.key ?? null);
+      // As when it is inserted: a timeline shorter than the video is lengthened to hold it, so
+      // a video put in an empty place (a scenario video, stage AE) plays to its end.
+      const { slideId, layerId } = address;
+      if (probe.durationMs > course.timelineDuration(slideId, layerId)) {
+        course.setTimelineDuration(slideId, layerId, probe.durationMs);
+      }
     });
     return null;
   } catch (error) {
