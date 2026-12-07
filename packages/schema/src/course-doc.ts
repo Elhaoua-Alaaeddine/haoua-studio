@@ -1492,6 +1492,44 @@ export class CourseDoc {
     });
   }
 
+  /** Stage AE (ADR 0045): a slide made from a script's "Interactive scenario" slide. */
+  isScenarioVideo(slideId: string): boolean {
+    return this.slide(slideId).get('scenarioVideo') === true;
+  }
+
+  setScenarioVideo(slideId: string, on: boolean): void {
+    this.transact(() => {
+      if (slideId === BACKGROUND_ID) return;
+      const slide = this.slide(slideId);
+      if (on) slide.set('scenarioVideo', true);
+      else {
+        slide.delete('scenarioVideo');
+        slide.delete('scenarioVoices');
+      }
+    });
+  }
+
+  /** Stage AE: the studio records a scenario video's voices, so its parts are in the list. */
+  scenarioVoices(slideId: string): boolean {
+    return this.slide(slideId).get('scenarioVoices') === true;
+  }
+
+  setScenarioVoices(slideId: string, on: boolean): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      if (on) slide.set('scenarioVoices', true);
+      else slide.delete('scenarioVoices');
+    });
+  }
+
+  /**
+   * Stage AE: a slide whose parts the studio records: every slide but a scenario video whose
+   * voices the studio doesn't record.
+   */
+  inRecordingList(slideId: string): boolean {
+    return !this.isScenarioVideo(slideId) || this.scenarioVoices(slideId);
+  }
+
   /** Shows or hides the course background behind a slide (stage Q). */
   setHideBackground(slideId: string, hide: boolean): void {
     this.transact(() => {

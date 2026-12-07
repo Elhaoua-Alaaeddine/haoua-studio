@@ -3,6 +3,7 @@ import {
   type Inline,
   type Language,
   type LocalizedText,
+  plainText,
   type Rect,
   type RichText,
   roleColour,
@@ -10,6 +11,7 @@ import {
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
 import type { CourseDoc, QuestionType, StyleInit } from './course-doc';
+import { readLocalized } from './localized';
 import { getEntity, type YEntity } from './roots';
 
 /**
@@ -508,9 +510,26 @@ export function addScenarioSlide(
   content: ScenarioContent = {},
 ): string {
   return course.transact(() => {
-    const at = scaler(course);
     const title = content.title ?? { en: 'What would you do?', ar: 'ماذا ستفعل؟' };
     const slideId = course.addSlide({ title, index: insertAt(course, afterId) });
+    addScenarioParts(course, slideId, { ...content, title });
+    return slideId;
+  });
+}
+
+/**
+ * The scenario template's parts on a slide (a new one, or a scenario video made interactive,
+ * stage AE): its title, the situation, a button per option and each option's layer. Returns
+ * the layers, in the options' order.
+ */
+export function addScenarioParts(
+  course: CourseDoc,
+  slideId: string,
+  content: ScenarioContent & { title: LocalizedText },
+): string[] {
+  return course.transact(() => {
+    const at = scaler(course);
+    const { title } = content;
     // Its choices go to Detailed reporting (ADR 0039).
     course.setSlideScenario(slideId, true);
     const base = course.baseLayerId(slideId);
@@ -530,6 +549,7 @@ export function addScenarioSlide(
     const gap = 80;
     const width = Math.min(320, Math.floor((1120 - gap * (options.length - 1)) / options.length));
     const left = (1280 - (width * options.length + gap * (options.length - 1))) / 2;
+    const layers: string[] = [];
     options.forEach((option, index) => {
       const name = `Option ${String.fromCharCode(65 + index)}`;
       const rect = at({ x: left + index * (width + gap), y: 310, width, height: 64 });
@@ -553,8 +573,93 @@ export function addScenarioSlide(
         event: { type: 'click', target: { kind: 'object', objectId: button } },
         actions: [{ type: 'showLayer', layerId: layer }],
       });
+      layers.push(layer);
+    });
+    return layers;
+  });
+}
+
+/**
+ * Stage AE (ADR 0045): a scenario video after `afterId`, from a script's "Interactive
+ * scenario" slide. An empty video place for the video team's file, playing with the slide, and
+ * nothing else: no text, options or outcome layers. Returns its ID.
+ */
+export function addScenarioVideoSlide(
+  course: CourseDoc,
+  afterId: string | null,
+  title: LocalizedText,
+): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const slideId = course.addSlide({ title, index: insertAt(course, afterId) });
+    course.setScenarioVideo(slideId, true);
+    course.addObject(slideId, course.baseLayerId(slideId), {
+      type: 'video',
+      name: 'Scenario video',
+      // 16:9, centred, clear of the background's logo slots.
+      rect: at({ x: 160, y: 90, width: 960, height: 540 }),
+      media: { base: null },
+      poster: { base: null },
+      start: 'timeline',
     });
     return slideId;
+  });
+}
+
+/** A part's paragraphs, without empty ones. */
+function lines(rich: RichText): string[] {
+  return plainText(rich)
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Stage AE: a scenario video made an interactive scenario after all, on the same slide and from
+ * its script: the situation's question, a button per option and each outcome on its layer,
+ * heard there. Its empty video place goes; a video with a file stays.
+ */
+export function makeInteractiveScenario(course: CourseDoc, slideId: string): void {
+  course.transact(() => {
+    if (!course.isScenarioVideo(slideId)) throw new Error('This slide is not a scenario video.');
+    const segments = course.segments(slideId);
+    const localized = (pick: (language: Language) => string): LocalizedText => ({
+      en: pick('en'),
+      ar: pick('ar'),
+    });
+    const setup = segments.filter((segment) => segment.kind === 'text');
+    // The question the learner answers: the last line of the situation that asks one.
+    const asks = (language: Language) => {
+      const all = setup.flatMap((segment) => lines(segment.text[language]));
+      return [...all].reverse().find((line) => /[?؟]$/.test(line)) ?? all[0] ?? '';
+    };
+    const options = segments
+      .filter((segment) => segment.kind === 'option')
+      .map((segment) => localized((language) => lines(segment.text[language]).join(' ')));
+    const outcomes = segments.filter((segment) => segment.kind === 'outcome');
+    const base = course.baseLayerId(slideId);
+    for (const objectId of course.objectIds(slideId, base)) {
+      const object = course.object(slideId, base, objectId);
+      const media = object.get('media') as
+        | Partial<Record<'base' | Language, string | null>>
+        | undefined;
+      if (object.get('type') === 'video' && !media?.base && !media?.en && !media?.ar) {
+        course.removeObject({ slideId, layerId: base, objectId });
+      }
+    }
+    course.setScenarioVideo(slideId, false);
+    const title = readLocalized(getEntity(course.slide(slideId), 'title'));
+    const situation = localized(asks);
+    const layers = addScenarioParts(course, slideId, {
+      title,
+      ...(situation.en || situation.ar ? { situation } : {}),
+      ...(options.length ? { options } : {}),
+      ...(outcomes.length ? { outcomes: outcomes.map((segment) => segment.text) } : {}),
+    });
+    outcomes.forEach((segment, index) => {
+      const layer = layers[index];
+      if (layer) course.setSegmentLayer(segment.id, layer);
+    });
   });
 }
 

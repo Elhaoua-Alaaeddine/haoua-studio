@@ -69,6 +69,8 @@ export function describeIssue(issue: ScriptIssue, plan: ScriptPlan): string {
       return t('import.issue.slidesDiffer', { en: issue.en, ar: issue.ar });
     case 'titleMissing':
       return t('import.issue.titleMissing', { ...at, language });
+    case 'scenarioVideo':
+      return t('import.issue.scenarioVideo', at);
     case 'notInQuestion':
       return t(`import.issue.notInQuestion.${issue.count === 1 ? 'one' : 'other'}` as const, {
         ...at,
@@ -151,13 +153,24 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
       const id = slideIds[issue.slide - 1];
       if (id) selectSlide(id);
     }
-    setSideTab(issue.kind === 'passMarkDisagrees' ? 'properties' : tabFor(issue));
+    setSideTab(
+      issue.kind === 'passMarkDisagrees' || issue.kind === 'scenarioVideo'
+        ? 'properties'
+        : tabFor(issue),
+    );
     onClose();
   };
 
   const counts = (plan: ScriptPlan) => {
     const of = (kind: string) => plan.slides.filter((slide) => slide.kind === kind).length;
-    type Counted = 'slides' | 'content' | 'questions' | 'scenarios' | 'results' | 'parts';
+    type Counted =
+      | 'slides'
+      | 'content'
+      | 'questions'
+      | 'scenarios'
+      | 'scenarioVideos'
+      | 'results'
+      | 'parts';
     const count = (what: Counted, n: number) =>
       t(`import.count.${what}.${n === 1 ? 'one' : 'other'}` as const, { count: n });
     const kinds = (
@@ -165,6 +178,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         ['content', of('content')],
         ['questions', of('question')],
         ['scenarios', of('scenario')],
+        ['scenarioVideos', of('scenarioVideo')],
         ['results', of('result')],
       ] as const
     )

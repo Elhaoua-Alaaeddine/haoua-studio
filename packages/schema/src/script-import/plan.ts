@@ -1,4 +1,5 @@
 import type { Language, LocalizedText, RichText } from '@haoua/course-format';
+import { isScenarioVideoTitle } from '../scenario-video';
 import { withoutDirections } from './directions';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
 import { planMarked, REVIEW_QUIZ, usesMarkers } from './markers';
@@ -27,7 +28,8 @@ export interface ScriptPlan {
   marked: boolean;
 }
 
-export type PlannedSlideKind = 'content' | 'question' | 'scenario' | 'result';
+/** Stage AE: `scenarioVideo` is a script's "Interactive scenario" slide, a video (ADR 0045). */
+export type PlannedSlideKind = 'content' | 'question' | 'scenario' | 'result' | 'scenarioVideo';
 
 export interface PlannedSlide {
   /** 1-based, in the script's order. */
@@ -108,7 +110,9 @@ export type ScriptIssue =
    * Stage AD: lines of a question or scenario slide that aren't its question, answers, options
    * or outcomes. Nothing is dropped silently: they are kept as a part of the slide's script.
    */
-  | { kind: 'notInQuestion'; slide: number; count: number };
+  | { kind: 'notInQuestion'; slide: number; count: number }
+  /** Stage AE: a scenario video, which needs the video team's file. */
+  | { kind: 'scenarioVideo'; slide: number };
 
 export class NoScriptTableError extends Error {
   constructor() {
@@ -153,6 +157,7 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
       }),
       issues,
     );
+    markScenarioVideos(marked.slides, issues);
     return { ...marked, issues, marked: true };
   }
   const slides: PlannedSlide[] = [];
@@ -232,7 +237,24 @@ export function planScriptImport(document: WordDocument, options: PlanOptions = 
     if (en !== null && ar !== null && en !== ar) issues.push({ kind: 'passMarkDisagrees', slide });
     else mark = en ?? ar;
   }
+  markScenarioVideos(slides, issues);
   return { slides, passMark: mark, issues, marked: false };
+}
+
+/**
+ * Stage AE (ADR 0045): a slide titled "Interactive scenario" is a video of the scenario. Its
+ * script stays, with its parts' kinds (situation, options, outcomes), so it can still become an
+ * interactive scenario; the slide itself gets only a place for the video.
+ */
+function markScenarioVideos(slides: PlannedSlide[], issues: ScriptIssue[]): void {
+  for (const slide of slides) {
+    if (slide.kind !== 'content' && slide.kind !== 'scenario') continue;
+    if (!isScenarioVideoTitle(slide.title)) continue;
+    slide.kind = 'scenarioVideo';
+    delete slide.scenario;
+    delete slide.screen;
+    issues.push({ kind: 'scenarioVideo', slide: slide.number });
+  }
 }
 
 // The table ------------------------------------------------------------------------------------

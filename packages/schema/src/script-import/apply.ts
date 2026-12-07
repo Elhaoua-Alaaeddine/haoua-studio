@@ -6,6 +6,7 @@ import {
   addQuestionSlide,
   addResultSlide,
   addScenarioSlide,
+  addScenarioVideoSlide,
   addTitle,
   removeReviewButton,
   type ScenarioContent,
@@ -207,6 +208,9 @@ function addPlannedSlide(course: CourseDoc, slide: PlannedSlide, afterId: string
       if (outcomes.length) content.outcomes = outcomes.map((segment) => segment.text);
       return addScenarioSlide(course, afterId, content);
     }
+    case 'scenarioVideo':
+      // Stage AE (ADR 0045): a place for the video team's file, and its script.
+      return addScenarioVideoSlide(course, afterId, slide.title);
     case 'result': {
       const id = addResultSlide(course, afterId);
       setTitle(course, id, slide.title);

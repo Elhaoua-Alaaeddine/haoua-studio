@@ -358,7 +358,7 @@ Approved 1 Dec 2026 (`docs/proposals/real-script-workflow.md`, ADR 0044, decisio
 
 Asked 7 Dec 2026 (ADR 0045, decision 71).
 
-- [ ] The importer reads a slide titled "Interactive scenario", in either language, as a scenario video: an empty video place, no text, options or outcome layers, its script kept; "Scenario video: add the video" in the summary
+- [x] The importer reads a slide titled "Interactive scenario", in either language, as a scenario video: an empty video place, no text, options or outcome layers, its script kept; "Scenario video: add the video" in the summary (7 Dec: before, all three of our scripts' scenario slides became the scenario template, read from their "Option A/B" lines. Now the English title matches whatever its capitals, and the Arabic السيناريو التفاعلي or سيناريو تفاعلي, with or without the article, diacritics or tatweel; the slide gets a 16:9 video place with no file, its parts keep their kinds and codes, and the summary counts scenario videos and says "Scenario video: add the video". Tested with a synthetic script)
 - [ ] Left out of the recording list unless "The studio records its voices" is on; the check flags a scenario video with no video; "Make it an interactive scenario" rebuilds it
 - [ ] The video's captions can start from the slide's script, in both languages
 - [ ] Outlines and the AI guide keep a scenario video as it is; the user guide and `final-checks.md` sitting 3

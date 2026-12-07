@@ -54,7 +54,11 @@ export async function exportRecordingList(
       segments: course.segments(slide.id),
       heading: course.scriptHeading(slide.id),
     }))
-    .filter((slide) => slide.segments.length > 0);
+    // Stage AE: a scenario video's voices are in the list only if the studio records them.
+    .filter((slide, index) => {
+      const id = current.slides[index]?.id;
+      return slide.segments.length > 0 && !!id && course.inRecordingList(id);
+    });
   if (slides.length === 0) {
     notify(t('recordings.noScript'), 'problem');
     return;

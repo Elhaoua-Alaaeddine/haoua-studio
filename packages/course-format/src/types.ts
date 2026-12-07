@@ -753,6 +753,11 @@ export interface Slide {
    */
   scenario?: true;
   /**
+   * Stage AE (ADR 0045): a scenario video, made from a script's "Interactive scenario" slide.
+   * The check before publishing wants its video; the player plays it as any slide.
+   */
+  scenarioVideo?: true;
+  /**
    * Phase 5 (ADR 0041): the question bank this slide belongs to. Bank slides come after the
    * course's slides, bank by bank, and are never played in place: only drawn.
    */

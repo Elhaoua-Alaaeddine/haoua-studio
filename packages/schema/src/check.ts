@@ -92,7 +92,9 @@ export type IssueCode =
   /** Phase 5: such a reason, in an accessibility statement learners can't reach (no menu). */
   | 'statementHidden'
   /** 30 Nov: the resume data can come close to what the LMS keeps (detail: size/limit). */
-  | 'resumeNearLimit';
+  | 'resumeNearLimit'
+  /** Stage AE (ADR 0045): a scenario video slide still without its video. */
+  | 'scenarioVideoEmpty';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -117,6 +119,33 @@ export interface Issue {
   detail?: string;
 }
 
+/**
+ * Stage AE (ADR 0045): a scenario video slide whose video the video team hasn't delivered yet:
+ * no video on it with a file in either language.
+ */
+function scenarioVideoIssues(slide: Course['slides'][number]): Issue[] {
+  if (!slide.scenarioVideo) return [];
+  const videos = [slide.base, ...slide.layers].flatMap((layer) =>
+    layer.objects.flatMap((object) =>
+      object.type === 'video' ? [{ layerId: layer.id, object }] : [],
+    ),
+  );
+  if (
+    videos.some(({ object }) => LANGUAGES.some((language) => resolveMedia(object.media, language)))
+  ) {
+    return [];
+  }
+  const first = videos[0];
+  return [
+    {
+      severity: 'error',
+      code: 'scenarioVideoEmpty',
+      slideId: slide.id,
+      ...(first ? { layerId: first.layerId, objectId: first.object.id } : {}),
+    },
+  ];
+}
+
 /** A picture larger than this slows the course down for every learner. */
 export const LARGE_PICTURE_BYTES = 2 * 1024 * 1024;
 export const LARGE_PICTURE_PIXELS = 3840;
@@ -136,7 +165,8 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
     issues.push(...duplicateIdIssues(slide, seenQuestionIds));
     issues.push(...triggerIssues(course, slide));
     for (const layer of [slide.base, ...slide.layers])
-      issues.push(...objectIssues(slide.id, layer));
+      issues.push(...objectIssues(slide.id, layer, slide.scenarioVideo === true));
+    issues.push(...scenarioVideoIssues(slide));
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
     issues.push(...contrastIssues(slide));
@@ -482,7 +512,7 @@ function hotspotIssues(slide: Slide): Issue[] {
 }
 
 /** Alt text and placeholder drawings, for each object on a layer. */
-function objectIssues(slideId: string, layer: Layer): Issue[] {
+function objectIssues(slideId: string, layer: Layer, scenarioVideo = false): Issue[] {
   // Stage Y: a voiceover with no captions, once per language on the layer.
   const uncaptioned = LANGUAGES.filter((language) =>
     (layer.audio ?? []).some((clip) => clip.language === language && clip.captions.length === 0),
@@ -501,7 +531,12 @@ function objectIssues(slideId: string, layer: Layer): Issue[] {
     if (needsAltText(object) && LANGUAGES.every((l) => !object.altText[l].trim())) {
       issues.push({ severity: 'warning', code: 'missingAltText', ...at });
     }
-    if (object.type === 'video') {
+    // Stage AE: a scenario video with no file yet is flagged once, for the slide, below.
+    const emptyScenario =
+      scenarioVideo &&
+      object.type === 'video' &&
+      LANGUAGES.every((language) => !resolveMedia(object.media, language));
+    if (object.type === 'video' && !emptyScenario) {
       for (const language of LANGUAGES) {
         // Stage Y: a language with no file can't play; one with sound and no captions leaves
         // deaf and hard-of-hearing learners out (WCAG 1.2.2).

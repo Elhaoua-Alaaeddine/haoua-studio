@@ -76,11 +76,15 @@ export function matchRecordings(
   return { matched, unmatched };
 }
 
-/** Segments with no recording in a language, by slide, after the import. */
+/**
+ * Segments with no recording in a language, by slide, after the import. A scenario video whose
+ * voices the studio doesn't record has none to wait for (stage AE).
+ */
 export function segmentsWithoutAudio(
   course: CourseDoc,
 ): Array<{ slideId: string; code: string; language: Language }> {
   return course.slideIds().flatMap((slideId) => {
+    if (!course.inRecordingList(slideId)) return [];
     const clips = course.clips(slideId);
     return course
       .segments(slideId)

@@ -63,6 +63,7 @@ import {
   type YEntity,
 } from './roots';
 import { readScenario } from './scenario';
+import { readScenarioVideo } from './scenario-video';
 import type { Segment } from './script';
 import { effectiveStates, layerOpeners, readStoredStates, type StoredStates } from './states';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
@@ -369,6 +370,7 @@ function readSlide(slide: YEntity, roots: ReturnType<typeof getRoots>): Slide {
     ...(slide.get('hideBackground') === true ? { hideBackground: true } : {}),
     ...readNavigation(slide),
     ...readScenario(slide),
+    ...readScenarioVideo(slide),
     ...(readTransition(slide.get('transition'))
       ? { transition: readTransition(slide.get('transition')) as SlideTransition }
       : {}),

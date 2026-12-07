@@ -185,6 +185,14 @@ export function describeIssue(
       return { text: t('check.emptyLogoSlot', values), fix: at() };
     case 'videoMissing':
       return { text: t('check.videoMissing', values), fix: at() };
+    case 'scenarioVideoEmpty':
+      return {
+        text: t('check.scenarioVideoEmpty', {
+          slide: number,
+          title: slide?.title.en || slide?.title.ar || '',
+        }),
+        fix: at(),
+      };
     case 'missingCaptions':
       return { text: t('check.missingCaptions', values), fix: at() };
     case 'missingNarrationCaptions':
