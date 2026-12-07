@@ -138,6 +138,7 @@ You need Claude Desktop signed in to a Free account, LM Studio with a local mode
 
 1. **The AI authoring guide with two assistants,** one on a free plan, following `docs/verification/ai-authoring.md` (about an hour, stage O).
    - Look for: what each assistant invented or changed, and how many slides were built without fixes.
+   - The Interactive scenario slide comes in as a video slide, and the assistants leave it as it is (stage AE).
 2. **Claude Desktop on a Free account** (stage P).
    1. Open Help › AI assistants…, turn it on and read the warning, then click Add to Claude Desktop and confirm in Claude.
    2. Ask Claude to read the guide, export the open course, then check and import an outline. Then ask it to start a new project from an outline.

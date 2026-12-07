@@ -258,6 +258,11 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
       return;
     }
+    // Stage AE: a scenario video is the video team's file, its script the video's: kept as it is.
+    if (course.isScenarioVideo(slideId)) {
+      plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
+      return;
+    }
     const segments = course.segments(slideId);
     // Stage AD: a question marked on a content slide is the slide's only content.
     if (marksQuestion(slide)) {

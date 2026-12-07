@@ -82,7 +82,9 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       }));
       // A slide an outline graded (stage V) is still a content slide to the outline.
       const gradedByOutline = course.slide(slide.id).get('outlineGraded') === true;
-      const isScenario = segments.some((segment) => segment.kind === 'outcome');
+      // Stage AE: a scenario video's script has a scenario's parts, but the slide is a video.
+      const isVideo = slide.scenarioVideo === true;
+      const isScenario = !isVideo && segments.some((segment) => segment.kind === 'outcome');
       const base: OutlineSlide = {
         id: slide.id,
         kind: gradedByOutline ? 'content' : slide.kind,
@@ -92,6 +94,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           ? { slideTitle: { en: slide.title.en, ar: slide.title.ar } }
           : {}),
         ...(isScenario ? { scenario: true as const } : {}),
+        ...(isVideo ? { scenarioVideo: true as const } : {}),
         ...(slide.hideBackground ? { hideBackground: true } : {}),
         ...(slide.transition ? { transition: 'fade' as const } : {}),
         ...navigationOf(slide),

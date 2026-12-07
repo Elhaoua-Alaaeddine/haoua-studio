@@ -196,6 +196,10 @@ pub fn check(outline: &Value) -> Vec<String> {
             // Questions and results keep what the script import made of them.
             continue;
         }
+        if slide.get("scenarioVideo").and_then(Value::as_bool) == Some(true) {
+            // Stage AE: a scenario video is kept as it is; its script is the video's.
+            continue;
+        }
         if let Some(layout) = slide.get("layout").and_then(Value::as_str)
             && layout != "custom"
             && !layouts.contains(layout)
@@ -350,6 +354,13 @@ mod tests {
         assert_eq!(problems.len(), 2, "{problems:?}");
         assert!(problems[0].contains("question, choice 2 (English): \"Share your password\""));
         assert!(problems[1].contains("question, choice 2 (Arabic)"));
+    }
+
+    #[test]
+    fn leaves_a_scenario_video_as_it_is() {
+        let mut slide = script_slide(json!([{ "en": "Not in the script", "ar": "ليس في النص" }]));
+        slide["scenarioVideo"] = json!(true);
+        assert_eq!(check(&outline(json!([slide]))), Vec::<String>::new());
     }
 
     #[test]

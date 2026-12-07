@@ -132,6 +132,11 @@ export interface OutlineSlide {
    * each option's outcome on its own layer), already built: kept as exported.
    */
   scenario?: true;
+  /**
+   * Read only (stage AE, ADR 0045): a scenario video, from the script's "Interactive scenario"
+   * slide. The author adds the video team's file; its script is the video's. Kept as exported.
+   */
+  scenarioVideo?: true;
 }
 
 /** The kinds of question an outline can mark on a content slide (stage AD). */

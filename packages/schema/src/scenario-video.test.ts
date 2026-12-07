@@ -2,6 +2,8 @@ import { plainText, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { checkCourse } from './check';
 import { toCourseJson } from './export';
+import { exportOutline } from './outline/export';
+import { changedSlides, planOutline } from './outline/plan';
 import { segmentsWithoutAudio } from './recording-import';
 import { isScenarioVideoTitle, scriptCaptions } from './scenario-video';
 import { applyScriptPlan } from './script-import/apply';
@@ -163,5 +165,30 @@ describe('importing a scenario video', () => {
       true,
     );
     expect(scriptCaptions(course.segments(video), 'en', 0)).toEqual([]);
+  });
+});
+
+describe('a scenario video in an outline', () => {
+  it('is exported as a scenario video, read only, and an outline leaves it as it is', () => {
+    const { doc, course, video } = imported();
+    const exported = exportOutline(course, toCourseJson(doc));
+    const slide = exported.slides.find((each) => each.id === video);
+    expect(slide?.scenarioVideo).toBe(true);
+    expect(slide?.scenario).toBeUndefined();
+    const plan = planOutline(
+      {
+        ...exported,
+        slides: [
+          {
+            id: video,
+            layout: 'titleAndBody',
+            points: [{ en: 'What should Sam do?', ar: 'ماذا يجب أن يفعل سامي؟' }],
+          },
+        ],
+      },
+      { course, icons: new Set(), illustrations: new Set() },
+    );
+    expect(plan.problems).toEqual([]);
+    expect(changedSlides(plan)).toEqual([]);
   });
 });
