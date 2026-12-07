@@ -354,6 +354,16 @@ Approved 1 Dec 2026 (`docs/proposals/real-script-workflow.md`, ADR 0044, decisio
 - [x] Stage AD verified: `pnpm verify --fresh` (1 Dec: every step passed in 40.3 minutes, on a clean Rust build: unit 967, Rust 183, Playwright 597 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. A first run failed before any test, on a damaged build cache in the temp folder; deleted and run again)
 - [x] Release 0.6.0, as 0.5.0; `final-checks.md` brought up to 0.6.0, with stage AD's five usability tasks in sitting 10 (2 Dec: built from 8d7c32f and tagged v0.6.0 after `pnpm verify --fresh` passed every step in 29.8 minutes: unit 967, Rust 183, Playwright 597 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.6.0.md`). The installer is 7.7 MB, SHA-256 f6866312…5d46a78b. First launch 1.06 to 1.20 s on repeats, 3.04 s straight after the build, as 0.5.0's was then too; later launches 0.77 to 0.97 s)
 
+## Stage AE: scenario video slides
+
+Asked 7 Dec 2026 (ADR 0045, decision 71).
+
+- [ ] The importer reads a slide titled "Interactive scenario", in either language, as a scenario video: an empty video place, no text, options or outcome layers, its script kept; "Scenario video: add the video" in the summary
+- [ ] Left out of the recording list unless "The studio records its voices" is on; the check flags a scenario video with no video; "Make it an interactive scenario" rebuilds it
+- [ ] The video's captions can start from the slide's script, in both languages
+- [ ] Outlines and the AI guide keep a scenario video as it is; the user guide and `final-checks.md` sitting 3
+- [ ] Stage AE verified: `pnpm verify --fresh`
+
 ## Backlog (decided later)
 
 - [ ] .story salvage tool: copy a .story's pictures, narration and captions into a project, write its slide text into our Word template, and report what it used (user, 3 Nov: decided after the timed benchmark and a check of which courses have current scripts; about 7 days)

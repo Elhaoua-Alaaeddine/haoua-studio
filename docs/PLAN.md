@@ -391,6 +391,13 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 7. `final-checks.md` and CHECKLIST.md: import one of our normal scripts instead of checking the template's first page; the recording list goes to the studio with the reviewed script.
 8. `pnpm verify --fresh`.
 
+**AE. Scenario video slides** (asked 7 Dec 2026; ADR 0045, decision 71):
+1. The importer reads a slide titled "Interactive scenario" as a scenario video: an empty video place, no text, options or outcome layers; its script kept; "Scenario video: add the video" in the summary.
+2. Left out of the recording list unless the slide's "The studio records its voices" is on; the check flags a scenario video with no video; "Make it an interactive scenario" rebuilds it.
+3. The video's captions can start from the slide's script.
+4. Outlines and the AI guide keep it as it is; the user guide and `final-checks.md` sitting 3.
+5. `pnpm verify --fresh`.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -741,3 +748,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage AD accepted by the user. Its five usability tasks are in `docs/verification/final-checks.md`, sitting 10.
   - Release 0.6.0 carries stage AD and the Arabic label changes of 1 Dec. `final-checks.md` now names 0.6.0.
   - Built and tagged v0.6.0 (from 8d7c32f) after `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 1.06 to 1.20 s (3.04 s straight after the build), later launches 0.77 to 0.97 s.
+- **7 Dec 2026 (scenario video slides):**
+  - The user asked for the scripts' "Interactive scenario" slide to import as a video slide (ADR 0045, decision 71). Stage AE builds it. Our three scripts each have one, which the importer had made the scenario template.
