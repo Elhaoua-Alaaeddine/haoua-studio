@@ -4,6 +4,11 @@ import { openEditor } from './helpers';
 // Preview (stage F16): the published player in a frame, from any slide and in either
 // language, with the LMS log beside it. On the sample course.
 
+/**
+ * The preview's first load builds the course and loads the player in its frame, which takes
+ * longer than a check's 5 s while the pre-push hook runs every test at once (8 Dec 2026).
+ */
+const FIRST_LOAD = { timeout: 20_000 };
 const slides = (page: Page) =>
   page.locator(
     '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
@@ -26,7 +31,10 @@ test('Preview plays the course from this slide and logs what an LMS would get', 
   await openSlide(page, 'Spot the phishing email');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   await expect(preview(page)).toBeVisible();
-  await expect(player(page).locator('.haoua-stage')).toContainText('Spot the phishing email');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'Spot the phishing email',
+    FIRST_LOAD,
+  );
   await expect(preview(page)).toContainText('Slide 2: Spot the phishing email');
   await expect(log(page)).toContainText('Session started');
   await expect(log(page)).toContainText(/Resume data saved: \d+ characters/);
@@ -54,16 +62,25 @@ test('preview in Arabic, switch the start language, F5 from the first slide, Esc
   const html = player(page).locator('html');
   await expect(html).toHaveAttribute('lang', 'ar');
   await expect(html).toHaveAttribute('dir', 'rtl');
-  await expect(player(page).locator('.haoua-stage')).toContainText('اكتشف رسالة التصيّد الاحتيالي');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'اكتشف رسالة التصيّد الاحتيالي',
+    FIRST_LOAD,
+  );
 
   await page.getByRole('button', { name: 'Start in English' }).click();
   await expect(html).toHaveAttribute('lang', 'en');
-  await expect(player(page).locator('.haoua-stage')).toContainText('Spot the phishing email');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'Spot the phishing email',
+    FIRST_LOAD,
+  );
 
   // Keys work with focus in the player: F5 starts again from the first slide.
   await player(page).getByRole('button', { name: 'Next' }).focus();
   await page.keyboard.press('F5');
-  await expect(player(page).locator('.haoua-stage')).toContainText('Choose your language');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'Choose your language',
+    FIRST_LOAD,
+  );
   await expect(preview(page)).toContainText('Slide 1: Choose your language');
 
   await player(page).locator('.haoua-stage button').first().focus();
@@ -108,7 +125,10 @@ test('"As a returning learner" starts again with the resume data saved so far', 
   });
   await expect(question).toBeVisible();
   await question.getByRole('button', { name: 'Continue' }).click();
-  await expect(player(page).locator('.haoua-stage')).toContainText('Three warning signs');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'Three warning signs',
+    FIRST_LOAD,
+  );
   await expect(log(page)).toContainText('Resume data read');
 });
 
@@ -117,7 +137,10 @@ test('the preview runs on an origin of its own, fully sandboxed, and can send no
 }) => {
   await openSlide(page, 'Three warning signs');
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
-  await expect(player(page).locator('.haoua-stage')).toContainText('Three warning signs');
+  await expect(player(page).locator('.haoua-stage')).toContainText(
+    'Three warning signs',
+    FIRST_LOAD,
+  );
   const frame = page.frames().find((candidate) => candidate.url().endsWith('/preview/index.html'));
   if (!frame) throw new Error('preview frame not found');
   const probe = await frame.evaluate(async () => {
