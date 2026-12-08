@@ -755,3 +755,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage AE accepted with Claude's four choices. Three timing tests that failed once each in `pnpm verify` now wait for what they check, as does the preview tests' first load; the stage measures its area as it mounts.
   - Video captions can be timed by hand (Edit…, Start here and End here, each caption played on its own) and exported as .srt for the video team.
   - Release 0.7.0 carries stage AE and these. `final-checks.md` now names 0.7.0, with the caption timing in sitting 4.
+  - Built and tagged v0.7.0 (from d3a7725, after the quiz-clock test's pause was fixed) once `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 2.30 to 2.48 s (5.01 s straight after the build), later launches 1.70 to 1.83 s, with the processor busy with another program.
