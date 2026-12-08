@@ -34,7 +34,17 @@ async function timed(page: Page, moreTime: boolean) {
 async function pause(page: Page): Promise<number> {
   const clock = page.locator('.haoua-clock');
   await expect(clock).toContainText(/\d:\d\d/);
-  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // A moment ahead of the page's time to pause at, far enough that a slow browser hasn't passed it
+  // by the time the pause arrives (WebKit in pnpm verify, 8 Dec 2026, was past 100 ms). The tests
+  // go by what the clock shows once paused, so how far ahead doesn't matter.
+  for (let ahead = 3000; ; ahead *= 2) {
+    try {
+      await page.clock.pauseAt(await page.evaluate((by) => Date.now() + by, ahead));
+      break;
+    } catch (error) {
+      if (ahead > 20_000 || !String(error).includes('past')) throw error;
+    }
+  }
   // The display catches up with the pause on its next tick.
   await page.clock.runFor(1000);
   const shown = /(\d+):(\d\d)/.exec((await clock.textContent()) ?? '');
