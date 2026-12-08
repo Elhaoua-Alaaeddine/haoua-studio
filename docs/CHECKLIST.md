@@ -366,6 +366,18 @@ Asked 7 Dec 2026 (ADR 0045, decision 71).
 - [x] Video captions: each caption's start and end adjustable, and the captions exported as .srt for the video team (8 Dec, asked after stage AE: Edit… beside a language's captions; times typed in seconds or set from where the video is paused, Start here and End here, a caption played on its own; words changed, captions added or removed; an end before its start or a caption without words can't be saved, overlaps and captions past the video's end are shown. Export as .srt… writes SubRip with Windows line endings and a byte-order mark, which reads back unchanged. Tested in units, Rust and Playwright, and the real app)
 - [x] Release 0.7.0, as 0.6.0; `final-checks.md` brought up to 0.7.0, with caption timing in sitting 4 (8 Dec: built from d3a7725 and tagged v0.7.0 after `pnpm verify --fresh` passed every step in 48.6 minutes: unit 976, Rust 185, Playwright 599 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The release commit before it, 00a2a49, failed one quiz-clock test in WebKit, a bug in that test's new pause, fixed in d3a7725. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.7.0.md`). The installer is 7.7 MB, SHA-256 c7f97b0d…c6a9c2ab. First launch 2.30 to 2.48 s on repeats, 5.01 s straight after the build; later launches 1.70 to 1.83 s, all measured while another program kept the processor about a quarter busy. Measured again with nothing else running, alternating with a fresh build of v0.6.0: first launch 1.52 to 1.59 s against 0.6.0's 1.41 to 1.46 s, later launches 0.99 to 1.06 s against 1.01 to 1.09 s; in the release notes)
 
+## Stage AF: importing the audio we have
+
+Asked 8 Dec 2026 (ADR 0046, decision 72).
+
+- [ ] A forgiving matcher: slide (Slide N, Intro, QN, to the script's own numbers), language (ENG/EN/English, ARB/AR/Arabic, also in Arabic), the rest a label; files named by code still go to their parts
+- [ ] A review table before placing: slide, language and order editable, unmatched files to assign, one-language slides flagged, scenario video files marked; nothing changes until Place
+- [ ] Several files per slide play in order; the slide's parts are spread across them by text length, in each language
+- [ ] On any recording: Replace audio… (or a file dropped on it), Edit captions…, Remove; replacing keeps the timing and says what moved
+- [ ] Importing a folder again replaces only the files that changed; corrected matches are remembered
+- [ ] The user guide, and `final-checks.md` session 3
+- [ ] Stage AF verified: `pnpm verify --fresh`
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

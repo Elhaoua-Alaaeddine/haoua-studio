@@ -398,6 +398,14 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 4. Outlines and the AI guide keep it as it is; the user guide and `final-checks.md` sitting 3.
 5. `pnpm verify --fresh`.
 
+**AF. Importing the audio we have** (asked 8 Dec 2026; ADR 0046, decision 72; decision 70 amended):
+1. A forgiving matcher for our file names, to the script's own slide numbers; files named by code still go to their parts.
+2. A review table: slide, language and order editable, unmatched files to assign, one-language slides flagged, scenario video files marked; nothing changes until Place.
+3. Several files per slide in order; the slide's parts spread across them by text length in each language.
+4. On any recording: Replace audio… (or a dropped file), Edit captions…, Remove; replacing keeps the timing and says what moved.
+5. Importing again replaces only changed files; corrections remembered.
+6. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -756,3 +764,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Video captions can be timed by hand (Edit…, Start here and End here, each caption played on its own) and exported as .srt for the video team.
   - Release 0.7.0 carries stage AE and these. `final-checks.md` now names 0.7.0, with the caption timing in sitting 4.
   - Built and tagged v0.7.0 (from d3a7725, after the quiz-clock test's pause was fixed) once `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 2.30 to 2.48 s (5.01 s straight after the build), later launches 1.70 to 1.83 s, with the processor busy with another program.
+- **8 Dec 2026 (importing the audio we have):**
+  - Our audio comes before the course and is named loosely, by slide and language. The user made importing it the main path, the recording list an option (ADR 0046, decision 72; decision 70 amended). Stage AF builds it.

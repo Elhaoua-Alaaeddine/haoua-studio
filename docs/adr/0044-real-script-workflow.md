@@ -62,3 +62,7 @@ Also (user): **nothing in a script is dropped silently.** Lines after a question
 - Questions an outline marks need the author's tick only where the script doesn't state the answer.
 - A course written before this change keeps its codes. Only new imports take the script's numbers.
 - No new dependency, and no schema change: new part roles are new values of a part's kind (older apps read them as text), and the script's heading and a part's "listed" mark are new optional fields.
+
+## Amended 8 Dec 2026 (user, ADR 0046)
+
+Our audio is recorded from the reviewed script before Haoua sees it, so importing it as it is named is now the main path (ADR 0046). Answer 4's recording list, sent to the studio right after review, stays as an option; its codes from the script's numbers and their fixing once exported are unchanged.
