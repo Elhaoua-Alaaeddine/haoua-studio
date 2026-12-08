@@ -1,6 +1,6 @@
 # Final checks before the team switches to Haoua
 
-Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to, for release 0.5.0 on 1 Dec, with Phase 5's, and for release 0.6.0 on 2 Dec, with stage AD's). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
+Every open item from "Before team rollout" and "Before sharing the code" in `docs/CHECKLIST.md`, put in one order (22 Nov 2026, release 0.3.0; brought up to date for release 0.4.0 on 26 Nov, with Phase 4's checks in the sittings they belong to, for release 0.5.0 on 1 Dec, with Phase 5's, for release 0.6.0 on 2 Dec, with stage AD's, and for release 0.7.0 on 8 Dec, with stage AE's). The checklist stays the record: tick an item there when its check passes, and note the date and anything you found.
 
 The order:
 - **Part 1** is what other people take time on. Start all of it this week, so it runs while you do the rest.
@@ -38,7 +38,7 @@ Ask for each of these today. Most take days or weeks to come back.
 
    Look for: words that are correct but not what an Arabic course would normally say. Each one ticks a separate checklist item.
 9. **Someone who knows WCAG,** to read `docs/verification/wcag-2.2.md` with you (about an hour). Book them for sitting 7.
-10. **A colleague to review the user guide** (`out/release/0.6.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
+10. **A colleague to review the user guide** (`out/release/0.7.0/user-guide.html`). About an hour of their time. Look for: steps they couldn't follow, and words they use differently.
 11. **Colleagues for the usability tests:** 2 or 3 who build courses in Storyline today. Book them for sitting 10.
 12. **Our Moodle team: cmi5** (Phase 4). Send them `docs/guides/moodle-cmi5.md`: the plugin, a cmi5 player and an LRS, run by us or a paid service, and where learner data would be kept. Sitting 6's cmi5 check waits for it.
 13. **A client with an LRS** (stage 4E), if one wants detailed tracking: ask for a write-only key for their client profile. Sitting 6's LRS check waits for it.
@@ -48,9 +48,9 @@ Ask for each of these today. Most take days or weeks to come back.
 
 ### Sitting 1: installing (about 1 hour)
 
-You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.6.0/` on a USB stick or a share. A Windows N PC too, if there is one.
+You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.7.0/` on a USB stick or a share. A Windows N PC too, if there is one.
 
-1. **Install 0.6.0** on both PCs, following `installing.html` (release checklist step 9).
+1. **Install 0.7.0** on both PCs, following `installing.html` (release checklist step 9).
    - Look for: the SHA-256 matches `SHA256SUMS.txt`, and the browser and SmartScreen warnings look as the guide shows them.
    - Then: open the sample, preview it and publish it. Double-click a `.haoua` file. Use Help › Copy diagnostics, and check it pastes something readable.
    - Uninstall, and check the projects folder is still there.
@@ -61,7 +61,7 @@ You need a clean Windows 11 PC, a colleague's PC, and `out/release/0.6.0/` on a 
 
 ### Sitting 2: the editor by hand, building the rollout course (about 4.5 hours, in two or three parts)
 
-Do this in the installed 0.6.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
+Do this in the installed 0.7.0 on your own PC, at 100%, then 125% and 150% Windows scaling (Settings › System › Display), in English and Arabic. Build everything into one project, the rollout course.
 
 **First: import one of our normal scripts** (stage AD). Start a new project from one of our usual two-column scripts, with no markers, and check the result.
 - Look for:
@@ -165,6 +165,8 @@ You need the studio's recordings, the long recording, the video team's MOV, one 
    - Look for: even loudness, and Cancel leaves nothing half-added.
 3. **Video** (stage Y).
    - The MP4 with its Arabic version and captions. In the preview, play, pause, move the seekbar and switch language. Add a video started by a button.
+   - Then: Edit… the Arabic captions, move one caption's start and end to the speech with Start here and End here, and Export as .srt…; open the file in the video team's subtitle tool, or in Notepad.
+   - Look for: each caption shows when its words are spoken, and the .srt's Arabic reads correctly outside Haoua.
 4. **Music, volume and seekbar** (stage U).
    - Music under a real voiceover (it should duck), and mute kept after resume.
    - On a slide with a voiceover, the seekbar read-only, then free.
@@ -290,7 +292,7 @@ Have ready: Haoua Studio with Phase 5 on the colleague's machine; a course from 
 
 #### Stage AD's tasks: building from our usual scripts
 
-Have ready: Haoua Studio 0.6.0 on the colleague's machine; one of our usual two-column scripts, with no markers, that has a question without a "Correct answer" line; an AI assistant they may use. Give one card at a time; stop a task after 15 minutes. Don't explain the features first.
+Have ready: Haoua Studio 0.7.0 on the colleague's machine; one of our usual two-column scripts, with no markers, that has a question without a "Correct answer" line; an AI assistant they may use. Give one card at a time; stop a task after 15 minutes. Don't explain the features first.
 
 - [ ] **1. Start from our script.** "Start a new course from this script. Tell me what Haoua read, and what it wants you to check."
   - Watch: New project from a Word script; whether they read the import's summary and its list; Go to.

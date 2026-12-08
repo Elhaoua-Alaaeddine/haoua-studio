@@ -751,3 +751,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **7 Dec 2026 (scenario video slides):**
   - The user asked for the scripts' "Interactive scenario" slide to import as a video slide (ADR 0045, decision 71). Stage AE builds it. Our three scripts each have one, which the importer had made the scenario template.
   - Stage AE built and pushed; `pnpm verify --fresh` passed every step (unit 974, Rust 184, Playwright 598, real app 12, cmi5 5, Moodle 32 in each version). On the way, the cmi5 harness's wait for its suite got a time limit: it had let Node exit before the tests three times.
+- **8 Dec 2026 (stage AE accepted; release 0.7.0):**
+  - Stage AE accepted with Claude's four choices. Three timing tests that failed once each in `pnpm verify` now wait for what they check, as does the preview tests' first load; the stage measures its area as it mounts.
+  - Video captions can be timed by hand (Edit…, Start here and End here, each caption played on its own) and exported as .srt for the video team.
+  - Release 0.7.0 carries stage AE and these. `final-checks.md` now names 0.7.0, with the caption timing in sitting 4.
