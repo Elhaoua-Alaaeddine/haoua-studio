@@ -1148,14 +1148,32 @@ export class CourseDoc {
   updateClip(
     clipId: string,
     patch: Partial<
-      Pick<StoredClip, 'startMs' | 'layerId' | 'marks' | 'durationMs' | 'asset' | 'name'>
-    >,
+      Pick<
+        StoredClip,
+        | 'startMs'
+        | 'layerId'
+        | 'codes'
+        | 'marks'
+        | 'durationMs'
+        | 'asset'
+        | 'name'
+        | 'label'
+        | 'source'
+      >
+    > & {
+      /** Stage AF: the author's captions; null goes back to the script's. */
+      captions?: StoredClip['captions'] | null;
+    },
   ): void {
     this.transact(() => {
       this.clip(clipId);
       const entity = this.roots.clips.get(clipId) as YEntity;
       for (const [key, value] of Object.entries(patch)) {
         if (value === undefined) continue;
+        if (value === null && key === 'captions') {
+          entity.delete('captions');
+          continue;
+        }
         entity.set(key, key === 'startMs' ? Math.max(0, value as number) : plain(value));
       }
     });

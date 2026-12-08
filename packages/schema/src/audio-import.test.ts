@@ -1,0 +1,269 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type AudioFile,
+  oneLanguageSlides,
+  placeAudio,
+  planAudioImport,
+  readAudioName,
+  rememberAudio,
+  replaceClipAudio,
+  spreadParts,
+} from './audio-import';
+import { toCourseJson } from './export';
+import { applyScriptPlan } from './script-import/apply';
+import { planScriptImport } from './script-import/plan';
+import type { WordBlock, WordDocument, WordParagraph } from './script-import/word';
+import { newTestCourse } from './test-utils';
+import { createUndoManager } from './undo';
+
+// Stage AF (ADR 0046): importing the audio we already have, named loosely by slide and
+// language. Synthetic names and scripts only.
+
+const p = (text: string): WordParagraph => ({ type: 'paragraph', runs: [{ text }] });
+
+function course() {
+  const { doc, course } = newTestCourse();
+  const rows: WordBlock[][][] = [];
+  const slides: Array<[string, string, string[], string[]]> = [
+    ['Slide 1: Welcome', 'الشريحة 1: مرحباً', ['Welcome to the course.'], ['مرحباً بك في الدورة.']],
+    [
+      'Slide 2: Passwords',
+      'الشريحة 2: كلمات المرور',
+      ['Use a long password.', 'Never share it.', 'Change it if in doubt.'],
+      ['استخدم كلمة مرور طويلة.', 'لا تشاركها أبداً.', 'غيّرها عند الشك.'],
+    ],
+    [
+      'Slide 3: Interactive Scenario',
+      'الشريحة 3 : سيناريو تفاعلي',
+      ['Sam finds a USB stick.'],
+      ['يجد سامي ذاكرة USB.'],
+    ],
+    ['Q1', 'س 1', ['Safe?', 'A. Yes', 'B. No', 'Correct answer: B'], ['آمن؟', 'أ- نعم', 'ب- لا']],
+  ];
+  for (const [en, ar, left, right] of slides) {
+    rows.push([[p(en)], [p(ar)]], [left.map(p), right.map(p)]);
+  }
+  const document: WordDocument = { blocks: [{ type: 'table', rows }] };
+  const ids = applyScriptPlan(course, planScriptImport(document));
+  return { doc, course, ids };
+}
+
+const file = (name: string, size = 1000, modified = 1): AudioFile => ({
+  path: `C:\\Audio\\${name}`,
+  name,
+  size,
+  modified,
+});
+
+describe('reading a file’s name', () => {
+  it('finds the slide, the language and a label, whatever the spacing, hyphens or capitals', () => {
+    expect(readAudioName('slide 7 eng.wav')).toEqual({
+      slide: { kind: 'slide', number: 7 },
+      language: 'en',
+      label: '',
+      order: null,
+    });
+    expect(readAudioName('Slide12-ARB-Host.mp3')).toMatchObject({
+      slide: { kind: 'slide', number: 12 },
+      language: 'ar',
+      label: 'host',
+    });
+    expect(readAudioName('SLIDE3 -  English - voice 2.m4a')).toMatchObject({
+      slide: { kind: 'slide', number: 3 },
+      language: 'en',
+      label: 'voice 2',
+      order: 2,
+    });
+    expect(readAudioName('Intro Slide_AR.wav')).toMatchObject({
+      slide: { kind: 'intro' },
+      language: 'ar',
+    });
+    expect(readAudioName('intro - en.wav')).toMatchObject({
+      slide: { kind: 'intro' },
+      language: 'en',
+    });
+    expect(readAudioName('Question 3 Arabic.wav')).toMatchObject({
+      slide: { kind: 'question', number: 3 },
+      language: 'ar',
+    });
+    expect(readAudioName('q4 - eng.wav')).toMatchObject({ slide: { kind: 'question', number: 4 } });
+    expect(readAudioName('الشريحة ٥ - عربي - الراوي.wav')).toMatchObject({
+      slide: { kind: 'slide', number: 5 },
+      language: 'ar',
+      label: 'الراوي',
+    });
+    // Nothing to go on, or both languages: left for the author.
+    expect(readAudioName('notes.wav')).toMatchObject({
+      slide: null,
+      language: null,
+      label: 'notes',
+    });
+    expect(readAudioName('slide 2 eng ar.wav').language).toBeNull();
+  });
+});
+
+describe('the review table', () => {
+  it('matches files to the script’s own slide numbers, orders them, flags and marks', () => {
+    const { course: doc, ids } = course();
+    const rows = planAudioImport(doc, [
+      file('Slide 2 - ENG - voice 2.wav'),
+      file('Slide 2 - ENG - voice 1.wav'),
+      file('slide2-arb.wav'),
+      file('Slide 1 - ENG.wav'),
+      file('slide 3 eng.wav'),
+      file('Q1 - eng.wav'),
+      file('notes.wav'),
+    ]);
+    const row = (name: string) => rows.find((each) => each.name === name);
+    expect(row('Slide 2 - ENG - voice 1.wav')).toMatchObject({
+      slideId: ids[1],
+      language: 'en',
+      order: 1,
+      how: 'name',
+    });
+    expect(row('Slide 2 - ENG - voice 2.wav')).toMatchObject({ order: 2 });
+    expect(row('slide2-arb.wav')).toMatchObject({ slideId: ids[1], language: 'ar', order: 1 });
+    expect(row('Q1 - eng.wav')).toMatchObject({ slideId: ids[3] });
+    // The scenario video's file is marked, not placed.
+    expect(row('slide 3 eng.wav')).toMatchObject({ slideId: ids[2], forScenarioVideo: true });
+    expect(row('notes.wav')).toMatchObject({ slideId: null, how: 'none' });
+    // Slides 1 and the question have English only.
+    expect(
+      oneLanguageSlides(doc, rows)
+        .map((flag) => flag.slideId)
+        .sort(),
+    ).toEqual([ids[0], ids[3]].sort());
+  });
+
+  it('remembers what the author corrected, for the next import with the same naming', () => {
+    const { course: doc, ids } = course();
+    const planned = planAudioImport(doc, [file('Opening - ENG.wav'), file('Opening - ARB.wav')]);
+    expect(planned.every((row) => row.slideId === null)).toBe(true);
+    const reviewed = planned.map((row) =>
+      row.language === 'en' ? { ...row, slideId: ids[0] as string } : row,
+    );
+    rememberAudio(doc, planned, reviewed);
+    const again = planAudioImport(doc, [file('Opening - ENG.wav'), file('Opening - ARB.wav')]);
+    // The Arabic file follows the English one's slide: remembered without the language.
+    expect(again.map((row) => [row.slideId, row.how])).toEqual([
+      [ids[0], 'remembered'],
+      [ids[0], 'remembered'],
+    ]);
+  });
+});
+
+describe('placing', () => {
+  it('plays a slide’s files one after another and spreads its parts across them by length', () => {
+    const { doc, course: c, ids } = course();
+    const undo = createUndoManager(doc, { captureTimeoutMs: 0 });
+    const rows = planAudioImport(c, [
+      file('Slide 2 - ENG - voice 1.wav'),
+      file('Slide 2 - ENG - voice 2.wav'),
+      file('slide 3 eng.wav'),
+    ]);
+    const asset = (name: string, durationMs: number) => {
+      const row = rows.find((each) => each.name === name);
+      if (!row) throw new Error(name);
+      return { row, asset: `key-${durationMs}`, name: name.replace('.wav', '.m4a'), durationMs };
+    };
+    placeAudio(c, [
+      asset('Slide 2 - ENG - voice 2.wav', 4000),
+      asset('Slide 2 - ENG - voice 1.wav', 6000),
+      asset('slide 3 eng.wav', 9000),
+    ]);
+    const clips = c.clips(ids[1] as string);
+    expect(clips.map((clip) => [clip.name, clip.startMs, clip.durationMs, clip.label])).toEqual([
+      ['Slide 2 - ENG - voice 1.m4a', 0, 6000, 'voice 1'],
+      ['Slide 2 - ENG - voice 2.m4a', 6000, 4000, 'voice 2'],
+    ]);
+    // Three parts across 10 s: every part is in one of the two, in script order.
+    const codes = clips.flatMap((clip) => clip.codes);
+    expect(codes).toEqual(c.segments(ids[1] as string).map((segment) => segment.code));
+    // Captions come with them, in each recording.
+    const json = toCourseJson(doc).slides.find((slide) => slide.id === ids[1]);
+    expect(json?.base.audio?.every((clip) => clip.captions.length > 0)).toBe(true);
+    // Nothing on the scenario video slide.
+    expect(c.clips(ids[2] as string)).toEqual([]);
+    undo.undo();
+    expect(c.clips(ids[1] as string)).toEqual([]);
+  });
+
+  it('spreads parts by the length of their text in each language', () => {
+    const parts = [
+      { code: 'A', short: 'One two three four.', layerId: null },
+      { code: 'B', short: 'Five.', layerId: null },
+    ].map(({ code, short, layerId }) => ({
+      id: code,
+      slideId: 's',
+      code,
+      kind: 'text' as const,
+      level: 0,
+      paired: true,
+      listed: false,
+      layerId,
+      text: {
+        en: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text: short }] }],
+        ar: [],
+      },
+    }));
+    expect(spreadParts(parts, 'en', [5000, 5000])).toEqual([
+      { codes: ['A'], marks: null },
+      { codes: ['B'], marks: null },
+    ]);
+    // No Arabic text: nothing to spread in Arabic.
+    expect(spreadParts(parts, 'ar', [5000])).toEqual([{ codes: [], marks: null }]);
+  });
+
+  it('replaces a recording keeping the timing, moving those after it, and says so', () => {
+    const { course: c, ids } = course();
+    const rows = planAudioImport(c, [
+      file('Slide 2 - ENG - voice 1.wav'),
+      file('Slide 2 - ENG - voice 2.wav'),
+    ]);
+    placeAudio(
+      c,
+      rows.map((row, index) => ({ row, asset: `k${index}`, name: row.name, durationMs: 5000 })),
+    );
+    const [first, second] = c.clips(ids[1] as string);
+    const replaced = replaceClipAudio(c, first?.id as string, {
+      asset: 'k9',
+      name: 'new.m4a',
+      durationMs: 7000,
+    });
+    expect(replaced).toMatchObject({ deltaMs: 2000, moved: [second?.name] });
+    expect(
+      c.clips(ids[1] as string).map((clip) => [clip.name, clip.startMs, clip.durationMs]),
+    ).toEqual([
+      ['new.m4a', 0, 7000],
+      [second?.name, 7000, 5000],
+    ]);
+  });
+
+  it('importing again replaces only the files that changed', () => {
+    const { course: c, ids } = course();
+    const first = planAudioImport(c, [
+      file('slide 1 eng.wav', 100, 1),
+      file('slide 1 arb.wav', 100, 1),
+    ]);
+    placeAudio(
+      c,
+      first.map((row, i) => ({ row, asset: `a${i}`, name: row.name, durationMs: 3000 })),
+    );
+    const again = planAudioImport(c, [
+      file('slide 1 eng.wav', 100, 1),
+      file('slide 1 arb.wav', 120, 2),
+    ]);
+    expect(again.map((row) => [row.name, row.existing?.changed])).toEqual([
+      ['slide 1 arb.wav', true],
+      ['slide 1 eng.wav', false],
+    ]);
+    const changed = again.filter((row) => row.existing?.changed);
+    placeAudio(
+      c,
+      changed.map((row) => ({ row, asset: 'b', name: row.name, durationMs: 3500 })),
+    );
+    const clips = c.clips(ids[0] as string);
+    expect(clips).toHaveLength(2);
+    expect(clips.find((clip) => clip.language === 'ar')?.asset).toBe('b');
+  });
+});

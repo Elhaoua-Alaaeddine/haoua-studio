@@ -1,0 +1,622 @@
+import {
+  type Caption,
+  clipCaptions,
+  type Language,
+  plainText,
+  shareByLength,
+} from '@haoua/course-format';
+import type { ClipSource, StoredClip } from './clips';
+import type { CourseDoc } from './course-doc';
+import { RECORDING_NAMING, readRecordingName, recordingCodes } from './recordings';
+import { codePrefix, type Segment } from './script';
+
+/**
+ * Importing the audio we already have (stage AF, ADR 0046). Our recordings are made from the
+ * reviewed script before Haoua sees it, named loosely by slide and language, and split however
+ * whoever recorded them chose. A forgiving matcher reads each file's slide, language and label;
+ * the author checks and corrects them in a review table; then each slide's files play one after
+ * another, the slide's parts of the script spread across them by length.
+ */
+
+/** Which slide a file names: by the script's own number, or the intro. */
+export type AudioSlide = { kind: 'slide' | 'question'; number: number } | { kind: 'intro' };
+
+export interface AudioName {
+  slide: AudioSlide | null;
+  language: Language | null;
+  /** What else the name says, such as a speaker or a part number: "narrator 2". */
+  label: string;
+  /** The first number in the label, which puts a slide's files in order. */
+  order: number | null;
+}
+
+const ENGLISH = new Set([
+  'eng',
+  'en',
+  'english',
+  'انجليزي',
+  'إنجليزي',
+  'الانجليزي',
+  'الإنجليزي',
+  'انجليزية',
+  'إنجليزية',
+  'الانجليزية',
+  'الإنجليزية',
+]);
+const ARABIC = new Set(['arb', 'ar', 'arabic', 'عربي', 'العربي', 'عربية', 'العربية']);
+const SLIDE_WORDS = new Set(['slide', 'شريحة', 'الشريحة']);
+const QUESTION_WORDS = new Set(['q', 'question', 'سؤال', 'السؤال']);
+const INTRO_WORDS = new Set(['intro', 'introduction', 'مقدمة', 'المقدمة']);
+
+/**
+ * A file name as words: without its extension, lower case, Western digits, with spaces for
+ * hyphens, underscores and dots, and between letters and the digits next to them ("Slide6-"
+ * is "slide 6").
+ */
+export function audioWords(fileName: string): string[] {
+  return fileName
+    .replace(/\.[^.\\/]+$/, '')
+    .toLowerCase()
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .replace(/[-_.,()[\]]+/g, ' ')
+    .replace(/(\p{L})(\d)/gu, '$1 $2')
+    .replace(/(\d)(\p{L})/gu, '$1 $2')
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+/** What a file's name says, as far as it can be read. */
+export function readAudioName(fileName: string): AudioName {
+  const words = audioWords(fileName);
+  const english = words.filter((word) => ENGLISH.has(word));
+  const arabic = words.filter((word) => ARABIC.has(word));
+  const language: Language | null =
+    english.length && !arabic.length ? 'en' : arabic.length && !english.length ? 'ar' : null;
+  let rest = words.filter((word) => !ENGLISH.has(word) && !ARABIC.has(word));
+  let slide: AudioSlide | null = null;
+  for (let i = 0; i < rest.length && !slide; i++) {
+    const word = rest[i] as string;
+    const next = rest[i + 1];
+    const number = next !== undefined && /^\d+$/.test(next) ? Number(next) : null;
+    if (number !== null && (SLIDE_WORDS.has(word) || QUESTION_WORDS.has(word))) {
+      slide = { kind: SLIDE_WORDS.has(word) ? 'slide' : 'question', number };
+      rest = [...rest.slice(0, i), ...rest.slice(i + 2)];
+    } else if (INTRO_WORDS.has(word)) {
+      slide = { kind: 'intro' };
+      const also = rest[i + 1] && SLIDE_WORDS.has(rest[i + 1] as string) ? 2 : 1;
+      rest = [...rest.slice(0, i), ...rest.slice(i + also)];
+    }
+  }
+  const label = rest.join(' ');
+  const number = rest.find((word) => /^\d+$/.test(word));
+  return { slide, language, label, order: number === undefined ? null : Number(number) };
+}
+
+/** A slide's key in the matcher: "S4", "Q2" or "INTRO". */
+const keyOf = (slide: AudioSlide) =>
+  slide.kind === 'intro' ? 'INTRO' : `${slide.kind === 'slide' ? 'S' : 'Q'}${slide.number}`;
+
+/**
+ * The course's slides by the script's own numbers: from each slide's heading in the script
+ * ("Slide 4", "Q2"), else from its parts' codes (S04, Q02); and the intro, a slide whose heading
+ * or English title starts with "Intro".
+ */
+export function audioSlideKeys(course: CourseDoc): Map<string, string> {
+  const keys = new Map<string, string>();
+  for (const slideId of course.slideIds()) {
+    const heading = course.scriptHeading(slideId);
+    const fromHeading = heading ? readAudioName(heading).slide : null;
+    const prefix = course
+      .segments(slideId)
+      .map((segment) => codePrefix(segment.code))
+      .find(Boolean);
+    const fromCode = prefix ? /^([SQ])(\d+)$/i.exec(prefix) : null;
+    const key = fromHeading
+      ? keyOf(fromHeading)
+      : fromCode
+        ? `${(fromCode[1] as string).toUpperCase()}${Number(fromCode[2])}`
+        : null;
+    if (key && !keys.has(key)) keys.set(key, slideId);
+    const title = course.slide(slideId).get('title') as { get?(key: string): unknown } | undefined;
+    const english = typeof title?.get === 'function' ? String(title.get('en') ?? '') : '';
+    if (!keys.has('INTRO') && /^intro/i.test(`${heading ?? ''} ${english}`.trim())) {
+      keys.set('INTRO', slideId);
+    }
+  }
+  return keys;
+}
+
+// Remembered corrections ----------------------------------------------------------------------
+
+/**
+ * What the author corrected on earlier imports, kept in the project (stage AF): a slide by the
+ * file's name without its language, so the other language's file follows; a language by the
+ * whole name.
+ */
+export interface AudioMemory {
+  slides: Record<string, string>;
+  languages: Record<string, Language>;
+}
+
+const slideKey = (fileName: string) =>
+  audioWords(fileName)
+    .filter((word) => !ENGLISH.has(word) && !ARABIC.has(word))
+    .join(' ');
+const languageKey = (fileName: string) => audioWords(fileName).join(' ');
+
+export function readAudioMemory(course: CourseDoc): AudioMemory {
+  const stored = course.roots.meta.get('audioMemory') as Partial<AudioMemory> | undefined;
+  return {
+    slides: { ...(stored?.slides ?? {}) },
+    languages: { ...(stored?.languages ?? {}) },
+  };
+}
+
+// Planning ------------------------------------------------------------------------------------
+
+export interface AudioFile {
+  path: string;
+  name: string;
+  /** Bytes, and when it last changed (ms since 1970): with the name, whether it changed. */
+  size: number;
+  modified: number;
+}
+
+export interface AudioRow extends AudioFile {
+  slideId: string | null;
+  language: Language | null;
+  label: string;
+  /** Its place among its slide's files in its language, from 1. */
+  order: number;
+  /**
+   * How it was matched: its name, our own code (a recording list's name, to its parts), the
+   * author's earlier correction, or not at all.
+   */
+  how: 'name' | 'code' | 'remembered' | 'none';
+  /** For a name in our own code: the parts it records. */
+  codes?: string[];
+  /** For a scenario video slide (stage AE): not placed on it. */
+  forScenarioVideo: boolean;
+  /** Importing again: the recording already placed from a file of this name, and whether the file changed. */
+  existing?: { clipId: string; changed: boolean };
+}
+
+/**
+ * Reads a folder's files into the review table: each file's slide, language, label and order,
+ * as its name says, as the author corrected before, or by our own code. Changes nothing.
+ */
+export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]): AudioRow[] {
+  const keys = audioSlideKeys(course);
+  const memory = readAudioMemory(course);
+  const slides = course.slideIds();
+  const rows = [...files]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((file): AudioRow => {
+      const name = readAudioName(file.name);
+      const remembered = memory.slides[slideKey(file.name)];
+      let slideId = remembered && slides.includes(remembered) ? remembered : null;
+      let how: AudioRow['how'] = slideId ? 'remembered' : 'none';
+      let codes: string[] | undefined;
+      let language = memory.languages[languageKey(file.name)] ?? name.language;
+      // A recording list's name (S04_03_en) goes to its parts, as before.
+      const coded = readRecordingName(file.name, RECORDING_NAMING);
+      if (!slideId && coded) {
+        for (const candidate of slides) {
+          const found = recordingCodes(coded, course.segments(candidate));
+          if (found.length) {
+            slideId = candidate;
+            codes = found;
+            language = coded.language;
+            how = 'code';
+            break;
+          }
+        }
+      }
+      if (!slideId && name.slide) {
+        slideId = keys.get(keyOf(name.slide)) ?? null;
+        if (slideId) how = 'name';
+      }
+      return {
+        ...file,
+        slideId,
+        language,
+        label: name.label,
+        order: name.order ?? 0,
+        how,
+        ...(codes ? { codes } : {}),
+        forScenarioVideo: !!slideId && course.isScenarioVideo(slideId),
+      };
+    });
+  return markExisting(course, orderRows(rows));
+}
+
+/**
+ * Puts each slide's files in order, in each language: those with a number in their name first,
+ * by that number, then the others by label. Each row's order becomes its place, from 1.
+ */
+export function orderRows(rows: readonly AudioRow[]): AudioRow[] {
+  const placeOf = new Map<AudioRow, number>();
+  const groups = new Map<string, AudioRow[]>();
+  for (const row of rows) {
+    if (!row.slideId || !row.language) continue;
+    const key = `${row.slideId}:${row.language}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  for (const group of groups.values()) {
+    const numbered = (row: AudioRow) => (/\d/.test(row.label) ? 0 : 1);
+    [...group]
+      .sort(
+        (a, b) =>
+          numbered(a) - numbered(b) ||
+          a.order - b.order ||
+          a.label.localeCompare(b.label) ||
+          a.name.localeCompare(b.name),
+      )
+      .forEach((row, index) => {
+        placeOf.set(row, index + 1);
+      });
+  }
+  return rows.map((row) => ({ ...row, order: placeOf.get(row) ?? row.order }));
+}
+
+/** Importing again: a file a recording on its slide was imported from, and whether it changed. */
+function markExisting(course: CourseDoc, rows: AudioRow[]): AudioRow[] {
+  return rows.map((row) => {
+    if (!row.slideId || !row.language) return row;
+    const clip = course
+      .clips(row.slideId)
+      .find(
+        (candidate) =>
+          candidate.language === row.language &&
+          candidate.source?.name.toLowerCase() === row.name.toLowerCase(),
+      );
+    if (!clip?.source) return row;
+    const changed = clip.source.size !== row.size || clip.source.modified !== row.modified;
+    return { ...row, existing: { clipId: clip.id, changed } };
+  });
+}
+
+/** Slides with audio, placed or to be placed, in only one language. */
+export function oneLanguageSlides(
+  course: CourseDoc,
+  rows: readonly AudioRow[],
+): Array<{ slideId: string; language: Language }> {
+  const languages = new Map<string, Set<Language>>();
+  const add = (slideId: string, language: Language) =>
+    languages.set(slideId, new Set([...(languages.get(slideId) ?? []), language]));
+  for (const row of rows) {
+    if (row.slideId && row.language && !row.forScenarioVideo) add(row.slideId, row.language);
+  }
+  for (const slideId of languages.keys()) {
+    for (const clip of course.clips(slideId)) add(slideId, clip.language);
+  }
+  return [...languages].flatMap(([slideId, found]) =>
+    found.size === 1 ? [{ slideId, language: [...found][0] as Language }] : [],
+  );
+}
+
+// Placing -------------------------------------------------------------------------------------
+
+/**
+ * A slide's parts heard on the slide, spread across its recordings in one language by the
+ * length of their text: each part goes in the recording its estimated start falls in, and its
+ * start there is marked, for the author to drag to the voice.
+ */
+export function spreadParts(
+  segments: readonly Segment[],
+  language: Language,
+  durations: readonly number[],
+): Array<Pick<StoredClip, 'codes' | 'marks'>> {
+  const parts = segments.filter(
+    (segment) => segment.layerId === null && plainText(segment.text[language]).trim(),
+  );
+  const total = durations.reduce((sum, ms) => sum + ms, 0);
+  const starts = shareByLength(
+    parts.map((segment) => plainText(segment.text[language]).length),
+    total,
+  );
+  const offsets: number[] = [];
+  durations.reduce((at, ms) => {
+    offsets.push(at);
+    return at + ms;
+  }, 0);
+  const inClip = parts.map((_, index) => {
+    const at = starts[index] ?? 0;
+    let clip = 0;
+    for (let i = 0; i < offsets.length; i++) if (at >= (offsets[i] ?? 0)) clip = i;
+    return clip;
+  });
+  return durations.map((_, clip) => {
+    const mine = parts.flatMap((segment, index) =>
+      inClip[index] === clip
+        ? [{ code: segment.code, at: (starts[index] ?? 0) - (offsets[clip] ?? 0) }]
+        : [],
+    );
+    return {
+      codes: mine.map((part) => part.code),
+      marks: mine.length > 1 ? mine.slice(1).map((part) => Math.round(part.at)) : null,
+    };
+  });
+}
+
+/**
+ * The captions of a slide's parts heard on the slide, spread across its recordings in one
+ * language by length, whatever the parts' boundaries: each recording's share, timed from its
+ * own start, a caption cut at the recording it ends in.
+ */
+export function spreadCaptions(
+  segments: readonly Segment[],
+  language: Language,
+  durations: readonly number[],
+): Caption[][] {
+  const text = segments
+    .filter((segment) => segment.layerId === null)
+    .map((segment) => plainText(segment.text[language]).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' ');
+  const total = durations.reduce((sum, ms) => sum + ms, 0);
+  const all = text ? clipCaptions([{ code: '', atMs: 0, text }], total) : [];
+  let offset = 0;
+  return durations.map((ms) => {
+    const start = offset;
+    const end = offset + ms;
+    offset = end;
+    return all
+      .filter((caption) => caption.atMs >= start && caption.atMs < end)
+      .map((caption) => ({
+        atMs: caption.atMs - start,
+        endMs: Math.min(caption.endMs, end) - start,
+        lines: caption.lines,
+      }));
+  });
+}
+
+export interface PlacedAudio {
+  row: AudioRow;
+  /** The converted file in the project, as it is named there, and its length. */
+  asset: string;
+  name: string;
+  durationMs: number;
+}
+
+export interface AudioPlacement {
+  added: string[];
+  /** Recordings whose file was replaced by a changed one, and what moved because of it. */
+  replaced: ReplacedAudio[];
+  /** Slides whose new files went after recordings the author had already timed. */
+  appended: string[];
+}
+
+const sourceOf = (row: AudioRow): ClipSource => ({
+  name: row.name,
+  size: row.size,
+  modified: row.modified,
+});
+
+/**
+ * Places the reviewed files, in one step: a changed file replaces the recording it came from;
+ * on a slide with no recordings in its language, its files play one after another in their
+ * order, the slide's parts spread across them; a recording list's files go to their parts.
+ */
+export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): AudioPlacement {
+  return course.transact(() => {
+    const result: AudioPlacement = { added: [], replaced: [], appended: [] };
+    const groups = new Map<string, PlacedAudio[]>();
+    for (const item of placed) {
+      const { row } = item;
+      if (!row.slideId || !row.language || row.forScenarioVideo) continue;
+      if (row.existing) {
+        result.replaced.push(
+          replaceClipAudio(course, row.existing.clipId, {
+            asset: item.asset,
+            name: item.name,
+            durationMs: item.durationMs,
+            source: sourceOf(row),
+          }),
+        );
+        continue;
+      }
+      if (row.how === 'code' && row.codes) {
+        result.added.push(...placeCoded(course, item));
+        continue;
+      }
+      const key = `${row.slideId}:${row.language}`;
+      groups.set(key, [...(groups.get(key) ?? []), item]);
+    }
+    for (const group of groups.values()) {
+      const [{ row }] = group as [PlacedAudio];
+      const slideId = row.slideId as string;
+      const language = row.language as Language;
+      const base = course.baseLayerId(slideId);
+      const before = course
+        .clips(slideId)
+        .filter((clip) => clip.language === language && clip.layerId === base);
+      const ordered = [...group].sort((a, b) => a.row.order - b.row.order);
+      // The author's timing stays: new files go after recordings already timed by hand.
+      const timed = before.some((clip) => clip.marks !== null || clip.captions);
+      let at = before.reduce((end, clip) => Math.max(end, clip.startMs + clip.durationMs), 0);
+      const ids = ordered.map((item) => {
+        const id = course.addClip({
+          slideId,
+          layerId: base,
+          language,
+          asset: item.asset,
+          name: item.name,
+          startMs: at,
+          durationMs: item.durationMs,
+          codes: [],
+          marks: null,
+          ...(item.row.label ? { label: item.row.label } : {}),
+          source: sourceOf(item.row),
+        });
+        at += item.durationMs;
+        return id;
+      });
+      result.added.push(...ids);
+      if (timed) {
+        result.appended.push(slideId);
+        continue;
+      }
+      // The slide's parts, spread across all its recordings in this language.
+      const clips = course
+        .clips(slideId)
+        .filter((clip) => clip.language === language && clip.layerId === base)
+        .sort((a, b) => a.startMs - b.startMs);
+      const spread = spreadParts(
+        course.segments(slideId),
+        language,
+        clips.map((clip) => clip.durationMs),
+      );
+      // With several recordings, the captions are spread across all of them by length too, so
+      // none is left without: each keeps its share, for the caption editor.
+      const shares =
+        clips.length > 1
+          ? spreadCaptions(
+              course.segments(slideId),
+              language,
+              clips.map((clip) => clip.durationMs),
+            )
+          : [];
+      clips.forEach((clip, index) => {
+        const parts = spread[index];
+        if (!parts) return;
+        course.updateClip(clip.id, {
+          codes: parts.codes,
+          marks: parts.marks,
+          ...(shares[index] ? { captions: shares[index] } : {}),
+        });
+      });
+    }
+    return result;
+  });
+}
+
+/** A recording list's file (ADR 0020), placed by its parts as before. */
+function placeCoded(course: CourseDoc, item: PlacedAudio): string[] {
+  const { row } = item;
+  const slideId = row.slideId as string;
+  const language = row.language as Language;
+  const codes = row.codes as string[];
+  for (const clip of course.clips(slideId)) {
+    if (clip.language === language && clip.codes.some((code) => codes.includes(code))) {
+      course.removeClip(clip.id);
+    }
+  }
+  const segments = course.segments(slideId);
+  const layerId =
+    segments.find((segment) => segment.code === codes[0])?.layerId ?? course.baseLayerId(slideId);
+  const end = course
+    .clips(slideId)
+    .filter((clip) => clip.language === language && clip.layerId === layerId)
+    .reduce((at, clip) => Math.max(at, clip.startMs + clip.durationMs), 0);
+  return [
+    course.addClip({
+      slideId,
+      layerId,
+      language,
+      asset: item.asset,
+      name: item.name,
+      startMs: end,
+      durationMs: item.durationMs,
+      codes,
+      marks: null,
+      source: sourceOf(row),
+    }),
+  ];
+}
+
+// Replacing -----------------------------------------------------------------------------------
+
+export interface ReplacedAudio {
+  clipId: string;
+  /** How much longer (or, below 0, shorter) the new file is. */
+  deltaMs: number;
+  /** Recordings after it, on its layer in its language, that moved by that much. */
+  moved: string[];
+  /** Its marks or edited captions were stretched to its new length. */
+  stretched: boolean;
+}
+
+/**
+ * Puts another file in a recording, keeping the slide's timing where it can (stage AF): its
+ * marks and edited captions stretch to the new length, and the recordings after it on its layer
+ * in its language move by the difference, so they keep their gaps.
+ */
+export function replaceClipAudio(
+  course: CourseDoc,
+  clipId: string,
+  file: { asset: string; name: string; durationMs: number; source?: ClipSource },
+): ReplacedAudio {
+  return course.transact(() => {
+    const clip = course.clip(clipId);
+    const ratio = clip.durationMs > 0 ? file.durationMs / clip.durationMs : 1;
+    const stretch = (ms: number) => Math.round(ms * ratio);
+    const deltaMs = file.durationMs - clip.durationMs;
+    const end = clip.startMs + clip.durationMs;
+    const after = course
+      .clips(clip.slideId)
+      .filter(
+        (other) =>
+          other.id !== clip.id &&
+          other.layerId === clip.layerId &&
+          other.language === clip.language &&
+          other.startMs >= end - 1,
+      );
+    course.updateClip(clipId, {
+      asset: file.asset,
+      name: file.name,
+      durationMs: file.durationMs,
+      ...(file.source ? { source: file.source } : {}),
+      ...(clip.marks ? { marks: clip.marks.map(stretch) } : {}),
+      ...(clip.captions
+        ? {
+            captions: clip.captions.map(
+              (caption): Caption => ({
+                ...caption,
+                atMs: stretch(caption.atMs),
+                endMs: stretch(caption.endMs),
+              }),
+            ),
+          }
+        : {}),
+    });
+    if (deltaMs !== 0) {
+      for (const other of after) {
+        course.updateClip(other.id, { startMs: other.startMs + deltaMs });
+      }
+    }
+    return {
+      clipId,
+      deltaMs,
+      moved: deltaMs === 0 ? [] : after.map((other) => other.name),
+      stretched: !!clip.marks || !!clip.captions,
+    };
+  });
+}
+
+/**
+ * Remembers what the author corrected in the review table (stage AF), so the next import with
+ * the same naming gets it right: the slide of each file moved to another one, or assigned; the
+ * language of each file whose language was changed.
+ */
+export function rememberAudio(
+  course: CourseDoc,
+  planned: readonly AudioRow[],
+  reviewed: readonly AudioRow[],
+): void {
+  const memory = readAudioMemory(course);
+  let changed = false;
+  for (const row of reviewed) {
+    const before = planned.find((candidate) => candidate.path === row.path);
+    if (!before) continue;
+    if (row.slideId && row.slideId !== before.slideId) {
+      memory.slides[slideKey(row.name)] = row.slideId;
+      changed = true;
+    }
+    if (row.language && row.language !== before.language) {
+      memory.languages[languageKey(row.name)] = row.language;
+      changed = true;
+    }
+  }
+  if (changed) course.transact(() => course.roots.meta.set('audioMemory', memory));
+}

@@ -1,6 +1,7 @@
 import {
   type AudioClip,
   type Block,
+  type Caption,
   type ClipSegment,
   clipCaptions,
   LANGUAGES,
@@ -38,6 +39,22 @@ export interface StoredClip {
    * has moved them; null while they are estimated from the length of their text.
    */
   marks: number[] | null;
+  /**
+   * Stage AF (ADR 0046): what the file's name said besides slide and language, such as a
+   * speaker or a part number.
+   */
+  label?: string;
+  /** Stage AF: the file it was imported from, to tell on a later import whether it changed. */
+  source?: ClipSource;
+  /** Stage AF: its captions as the author edited them, in place of those from the script. */
+  captions?: Caption[];
+}
+
+/** The file a recording came from: its name, size and when it was last changed. */
+export interface ClipSource {
+  name: string;
+  size: number;
+  modified: number;
 }
 
 export const AUDIO_MIGRATION: Migration = {
@@ -64,6 +81,34 @@ export function readClip(entity: YEntity): StoredClip | null {
     durationMs: Math.max(0, getNumber(entity, 'durationMs', 0)),
     codes: codes.filter((code): code is string => typeof code === 'string'),
     marks: Array.isArray(marks) && marks.every((mark) => typeof mark === 'number') ? marks : null,
+    ...optionalClipFields(entity),
+  };
+}
+
+/** Stage AF's optional fields, when they are there and well formed. */
+function optionalClipFields(entity: YEntity): Pick<StoredClip, 'label' | 'source' | 'captions'> {
+  const label = entity.get('label');
+  const source = entity.get('source') as Partial<ClipSource> | undefined;
+  const captions = entity.get('captions');
+  return {
+    ...(typeof label === 'string' && label ? { label } : {}),
+    ...(source &&
+    typeof source.name === 'string' &&
+    typeof source.size === 'number' &&
+    typeof source.modified === 'number'
+      ? { source: { name: source.name, size: source.size, modified: source.modified } }
+      : {}),
+    ...(Array.isArray(captions)
+      ? {
+          captions: captions.filter(
+            (caption): caption is Caption =>
+              !!caption &&
+              typeof caption.atMs === 'number' &&
+              typeof caption.endMs === 'number' &&
+              Array.isArray(caption.lines),
+          ),
+        }
+      : {}),
   };
 }
 
@@ -126,10 +171,13 @@ export function layerAudio(
         startMs: clip.startMs,
         durationMs: clip.durationMs,
         segments: starts,
-        captions: clipCaptions(
-          starts.map((start) => ({ ...start, text: text(start.code) })),
-          clip.durationMs,
-        ),
+        // The author's own captions (stage AF), or the script's, timed by its parts.
+        captions:
+          clip.captions ??
+          clipCaptions(
+            starts.map((start) => ({ ...start, text: text(start.code) })),
+            clip.durationMs,
+          ),
       };
     });
 }

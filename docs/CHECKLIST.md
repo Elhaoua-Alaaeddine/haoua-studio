@@ -370,7 +370,7 @@ Asked 7 Dec 2026 (ADR 0045, decision 71).
 
 Asked 8 Dec 2026 (ADR 0046, decision 72).
 
-- [ ] A forgiving matcher: slide (Slide N, Intro, QN, to the script's own numbers), language (ENG/EN/English, ARB/AR/Arabic, also in Arabic), the rest a label; files named by code still go to their parts
+- [x] A forgiving matcher: slide (Slide N, Intro, QN, to the script's own numbers), language (ENG/EN/English, ARB/AR/Arabic, also in Arabic), the rest a label; files named by code still go to their parts (8 Dec: case, spaces, hyphens, underscores and dots don't matter, and letters and digits are split (SlideN); Arabic الشريحة N and السؤال N count too; the slide matched by its heading in the script, else its parts' codes, the intro by a heading or title starting with Intro; both languages in one name, or none, leaves the language to the author. Tested with synthetic names)
 - [ ] A review table before placing: slide, language and order editable, unmatched files to assign, one-language slides flagged, scenario video files marked; nothing changes until Place
 - [ ] Several files per slide play in order; the slide's parts are spread across them by text length, in each language
 - [ ] On any recording: Replace audio… (or a file dropped on it), Edit captions…, Remove; replacing keeps the timing and says what moved
