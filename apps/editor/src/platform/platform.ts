@@ -1,4 +1,4 @@
-import type { SheetTable, WordDocument } from '@haoua/schema';
+import type { AudioFile, SheetTable, WordDocument } from '@haoua/schema';
 import type { ProjectBackend } from '../project/backend';
 import type { ProjectSession } from '../project/session';
 import type { ImportedAsset, ProjectInfo } from '../project/tauri-backend';
@@ -225,10 +225,7 @@ export interface Platform {
   /** Asks for the folder of recordings to import, starting in `start`. Null when cancelled. */
   pickRecordingsFolder(start: string): Promise<string | null>;
   /** The audio files directly in `folder` with one of `extensions`, by name (stage N). */
-  listRecordings(
-    folder: string,
-    extensions: string[],
-  ): Promise<Array<{ path: string; name: string }>>;
+  listRecordings(folder: string, extensions: string[]): Promise<AudioFile[]>;
   /** Asks where to save an outline (.json) or the AI authoring guide (.md). Null when cancelled. */
   pickTextSave(suggested: string, kind: TextKind): Promise<string | null>;
   /** Saves an outline or the guide (stage O); returns where. */

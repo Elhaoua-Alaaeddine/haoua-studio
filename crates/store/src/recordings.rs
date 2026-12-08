@@ -12,6 +12,10 @@ use crate::error::{Result, StoreError};
 pub struct RecordingFile {
     pub path: String,
     pub name: String,
+    /// Bytes, and when it was last changed (ms since 1970): with the name, they tell a later
+    /// import whether the file changed (stage AF, ADR 0046).
+    pub size: u64,
+    pub modified: u64,
 }
 
 /// The files in `folder` (not its subfolders) whose extension is one of `extensions`, in
@@ -27,13 +31,25 @@ pub fn list_recordings(folder: &Path, extensions: &[String]) -> Result<Vec<Recor
                 .extension()
                 .and_then(|ext| ext.to_str())?
                 .to_ascii_lowercase();
-            extensions
+            let wanted = extensions
                 .iter()
-                .any(|wanted| wanted.eq_ignore_ascii_case(&extension))
-                .then(|| RecordingFile {
-                    path: entry.path().display().to_string(),
-                    name,
-                })
+                .any(|wanted| wanted.eq_ignore_ascii_case(&extension));
+            if !wanted {
+                return None;
+            }
+            let metadata = entry.metadata().ok();
+            let modified = metadata
+                .as_ref()
+                .and_then(|data| data.modified().ok())
+                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
+                .map(|since| since.as_millis() as u64)
+                .unwrap_or(0);
+            Some(RecordingFile {
+                path: entry.path().display().to_string(),
+                name,
+                size: metadata.map(|data| data.len()).unwrap_or(0),
+                modified,
+            })
         })
         .collect();
     files.sort_by(|a, b| a.name.cmp(&b.name));
@@ -59,6 +75,15 @@ mod tests {
             .map(|file| file.name)
             .collect();
         assert_eq!(names, ["S04_01_AR.MP3", "S04_02_en.mp3", "S04_en.wav"]);
+    }
+
+    #[test]
+    fn gives_each_file_its_size_and_when_it_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("slide 2 eng.wav"), b"12345").unwrap();
+        let files = list_recordings(dir.path(), &["wav".to_string()]).unwrap();
+        assert_eq!(files[0].size, 5);
+        assert!(files[0].modified > 1_700_000_000_000);
     }
 
     #[test]

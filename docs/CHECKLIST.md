@@ -371,11 +371,11 @@ Asked 7 Dec 2026 (ADR 0045, decision 71).
 Asked 8 Dec 2026 (ADR 0046, decision 72).
 
 - [x] A forgiving matcher: slide (Slide N, Intro, QN, to the script's own numbers), language (ENG/EN/English, ARB/AR/Arabic, also in Arabic), the rest a label; files named by code still go to their parts (8 Dec: case, spaces, hyphens, underscores and dots don't matter, and letters and digits are split (SlideN); Arabic الشريحة N and السؤال N count too; the slide matched by its heading in the script, else its parts' codes, the intro by a heading or title starting with Intro; both languages in one name, or none, leaves the language to the author. Tested with synthetic names)
-- [ ] A review table before placing: slide, language and order editable, unmatched files to assign, one-language slides flagged, scenario video files marked; nothing changes until Place
-- [ ] Several files per slide play in order; the slide's parts are spread across them by text length, in each language
-- [ ] On any recording: Replace audio… (or a file dropped on it), Edit captions…, Remove; replacing keeps the timing and says what moved
-- [ ] Importing a folder again replaces only the files that changed; corrected matches are remembered
-- [ ] The user guide, and `final-checks.md` session 3
+- [x] A review table before placing: slide, language and order editable, unmatched files to assign, one-language slides flagged, scenario video files marked; nothing changes until Place (8 Dec: Project › Import audio…, replacing Import recordings…; each file's note says how it matched: by its name, by our code, as corrected last time, or changed or unchanged since it was imported. Tested in Playwright)
+- [x] Several files per slide play in order; the slide's parts are spread across them by text length, in each language (8 Dec: numbered files first; with several files, the captions are spread across them too, each keeping its share for the caption editor; new files on a slide already timed by hand go after its recordings, and the report says so)
+- [x] On any recording: Replace audio… (or a file dropped on it), Edit captions…, Remove; replacing keeps the timing and says what moved (8 Dec: in the recording's right-click menu on the timeline; moving was already by dragging or the arrow keys. The caption editor is 0.7.0's, now for recordings too)
+- [x] Importing a folder again replaces only the files that changed; corrected matches are remembered (8 Dec: a file's size and date, with its name, tell whether it changed; a corrected slide is remembered by the name without its language, so the other language's file follows, and a corrected language by the whole name)
+- [x] The user guide, and `final-checks.md` session 3 (8 Dec: the user guide's Recordings rewritten around Import audio…; final-checks' voice studio line, session 3 and session 5 updated in its style)
 - [ ] Stage AF verified: `pnpm verify --fresh`
 
 ## Optional, not needed for rollout

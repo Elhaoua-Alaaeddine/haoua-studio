@@ -1,5 +1,5 @@
 import type { Caption, Language } from '@haoua/course-format';
-import { captionProblems, captionsToSrt, type ObjectAddress } from '@haoua/schema';
+import { captionProblems, captionsToSrt } from '@haoua/schema';
 import { PauseIcon, PlayIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -26,7 +26,8 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1);
  * video team, who can time them in their own tools and send the file back to import.
  */
 export function CaptionsDialog({
-  address,
+  title,
+  onSave,
   language,
   captions,
   videoUrl,
@@ -34,7 +35,10 @@ export function CaptionsDialog({
   name,
   onClose,
 }: {
-  address: ObjectAddress;
+  /** The dialog's title: a video's captions in a language, or a recording's. */
+  title: string;
+  /** Keeps the edited captions, in time order, as one undo step. */
+  onSave(captions: Caption[]): void;
   language: Language;
   captions: readonly Caption[];
   videoUrl: string | null;
@@ -43,7 +47,7 @@ export function CaptionsDialog({
   name: string;
   onClose(): void;
 }) {
-  const { course, commit, notify, platform } = useEditor();
+  const { commit, notify, platform } = useEditor();
   const [rows, setRows] = useState<Caption[]>(() => captions.map((caption) => ({ ...caption })));
   const video = useRef<HTMLVideoElement>(null);
   const stopAt = useRef<number | null>(null);
@@ -87,7 +91,7 @@ export function CaptionsDialog({
 
   const save = () => {
     const sorted = [...rows].sort((a, b) => a.atMs - b.atMs);
-    commit(() => course.setVideoCaptions(address, language, sorted));
+    commit(() => onSave(sorted));
     notify(t('captions.saved', { language: languageName, count: sorted.length }));
     onClose();
   };
@@ -113,7 +117,7 @@ export function CaptionsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{t('captions.title', { language: languageName })}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t('captions.help')}</DialogDescription>
         </DialogHeader>
         <div className="grid min-h-0 content-start gap-3 overflow-y-auto text-sm">

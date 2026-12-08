@@ -1,3 +1,4 @@
+import type { AudioFile } from '@haoua/schema';
 import { newId, type SheetTable, type WordDocument } from '@haoua/schema';
 import { Channel, convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -299,10 +300,7 @@ export class TauriPlatform implements Platform {
     return typeof picked === 'string' ? picked : null;
   }
 
-  listRecordings(
-    folder: string,
-    extensions: string[],
-  ): Promise<Array<{ path: string; name: string }>> {
+  listRecordings(folder: string, extensions: string[]): Promise<AudioFile[]> {
     return invoke('list_recordings', { folder, extensions });
   }
 

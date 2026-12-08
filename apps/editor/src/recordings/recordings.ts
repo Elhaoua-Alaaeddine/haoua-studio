@@ -1,10 +1,17 @@
 import type { Course, Language } from '@haoua/course-format';
 import {
+  type AudioPlacement,
+  type AudioRow,
   type CourseDoc,
   type MatchedRecording,
+  type PlacedAudio,
+  placeAudio,
   placeRecordings,
   RECORDING_NAMING,
+  type ReplacedAudio,
   recordingListTable,
+  rememberAudio,
+  replaceClipAudio,
   timeTextToRecordings,
 } from '@haoua/schema';
 import { t } from '../i18n';
@@ -174,3 +181,153 @@ export const LANGUAGE_WORD: Record<Language, Parameters<typeof t>[0]> = {
 
 /** The naming the import understands, for its help text. */
 export const NAMING = RECORDING_NAMING;
+
+// The audio we already have (stage AF, ADR 0046) -------------------------------------------------
+
+export interface AudioImportResult {
+  placed: number;
+  /** One line per recording replaced by a changed file, saying what moved. */
+  replaced: string[];
+  /** Slides whose new files went after recordings the author had already timed. */
+  appended: string[];
+  problems: string[];
+  timed: number;
+  cancelled: boolean;
+  unconverted: boolean;
+}
+
+/** A converted file in the project, measured and registered: what placing needs. */
+async function convertVoice(
+  platform: Platform,
+  course: CourseDoc,
+  path: string,
+  position?: { index: number; count: number },
+): Promise<{ asset: string; name: string; durationMs: number; unconverted: boolean }> {
+  const converted = await convertWithProgress(
+    platform,
+    { source: path, kind: 'voice', ...course.audioImport() },
+    fileName(path),
+    position ? { position, place: 'dialog' } : {},
+  );
+  const {
+    durationMs: _measured,
+    width: _w,
+    height: _h,
+    converted: _c,
+    encodersMissing,
+    ...asset
+  } = converted;
+  const durationMs = await measureAudio(platform.assetUrl(asset.key));
+  course.registerAsset({ ...asset, durationMs, ...(encodersMissing ? { unconverted: true } : {}) });
+  return { asset: asset.key, name: asset.name, durationMs, unconverted: !!encodersMissing };
+}
+
+/** "Replaced “…”: 2.3 s longer; 1 recording after it moved." */
+export function describeReplaced(course: CourseDoc, replaced: ReplacedAudio): string {
+  const clip = course.clip(replaced.clipId);
+  const seconds = (Math.abs(replaced.deltaMs) / 1000).toFixed(1);
+  const length =
+    replaced.deltaMs === 0
+      ? t('audio.sameLength')
+      : t(replaced.deltaMs > 0 ? 'audio.longer' : 'audio.shorter', { seconds });
+  const moved = replaced.moved.length
+    ? t('audio.moved', { count: replaced.moved.length, names: replaced.moved.join(', ') })
+    : '';
+  const stretched = replaced.stretched ? t('audio.stretched') : '';
+  return [t('audio.replacedOne', { name: clip.name, length }), moved, stretched]
+    .filter(Boolean)
+    .join(' ');
+}
+
+/**
+ * Places the reviewed files (stage AF): converts each one to place (M4A, loudness evened out),
+ * then, in one undo step, places them, times the slides' text to them when asked, and remembers
+ * what the author corrected. Unchanged files and those for a scenario video are left.
+ */
+export async function importAudio(
+  platform: Platform,
+  course: CourseDoc,
+  planned: readonly AudioRow[],
+  rows: readonly AudioRow[],
+  options: { timeText: boolean },
+  commit: <T>(change: () => T) => T,
+): Promise<AudioImportResult> {
+  const wanted = rows.filter(
+    (row) =>
+      row.slideId &&
+      row.language &&
+      !row.forScenarioVideo &&
+      (!row.existing || row.existing.changed),
+  );
+  const problems: string[] = [];
+  const ready: PlacedAudio[] = [];
+  let cancelled = false;
+  let unconverted = false;
+  for (const [index, row] of wanted.entries()) {
+    try {
+      const file = await convertVoice(platform, course, row.path, {
+        index: index + 1,
+        count: wanted.length,
+      });
+      if (file.unconverted) unconverted = true;
+      ready.push({ row, asset: file.asset, name: file.name, durationMs: file.durationMs });
+    } catch (error) {
+      if (error instanceof MediaCancelled) {
+        cancelled = true;
+        break;
+      }
+      const reason = error instanceof Error ? error.message : String(error);
+      problems.push(t('recordings.failed', { name: fileName(row.path), reason }));
+    }
+  }
+  let timed = 0;
+  let placement: AudioPlacement = { added: [], replaced: [], appended: [] };
+  commit(() =>
+    course.transact(() => {
+      placement = placeAudio(course, ready);
+      rememberAudio(course, planned, rows);
+      if (options.timeText) {
+        for (const slideId of new Set(ready.map((item) => item.row.slideId as string))) {
+          timed += timeTextToRecordings(course, slideId).length;
+        }
+      }
+    }),
+  );
+  return {
+    placed: placement.added.length,
+    replaced: placement.replaced.map((item) => describeReplaced(course, item)),
+    appended: placement.appended,
+    problems,
+    timed,
+    cancelled,
+    unconverted,
+  };
+}
+
+/**
+ * Replace audio… on a recording, or a file dropped on it (stage AF): the new file in its place,
+ * keeping the slide's timing where it can. Returns what to tell the author.
+ */
+export async function replaceRecording(
+  platform: Platform,
+  course: CourseDoc,
+  clipId: string,
+  path: string,
+  commit: <T>(change: () => T) => T,
+): Promise<{ text: string; problem: boolean }> {
+  try {
+    const file = await convertVoice(platform, course, path);
+    const replaced = commit(() =>
+      replaceClipAudio(course, clipId, {
+        asset: file.asset,
+        name: file.name,
+        durationMs: file.durationMs,
+      }),
+    );
+    return { text: describeReplaced(course, replaced), problem: false };
+  } catch (error) {
+    if (error instanceof MediaCancelled) return { text: '', problem: false };
+    const reason = error instanceof Error ? error.message : String(error);
+    return { text: t('recordings.failed', { name: fileName(path), reason }), problem: true };
+  }
+}

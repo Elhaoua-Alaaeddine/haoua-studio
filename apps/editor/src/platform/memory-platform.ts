@@ -1,4 +1,4 @@
-import type { SheetTable, WordDocument } from '@haoua/schema';
+import type { AudioFile, SheetTable, WordDocument } from '@haoua/schema';
 import * as Y from 'yjs';
 import type { ProjectBackend } from '../project/backend';
 import { MemoryProjectFolder } from '../project/memory-backend';
@@ -63,6 +63,9 @@ export class MemoryPlatform implements Platform {
   >();
   /** Files on the pretend disk, for picture imports. */
   readonly files = new Map<string, Uint8Array>();
+  /** When each pretend file last changed, as a count of changes (stage AF). */
+  readonly modified = new Map<string, number>();
+  private changes = 0;
   /** How long a pretend conversion takes (stage Z); tests make it longer to press Cancel. */
   conversionMs = 300;
   /**
@@ -458,14 +461,16 @@ export class MemoryPlatform implements Platform {
     return this.dialogAnswers.shift() ?? null;
   }
 
-  async listRecordings(
-    folder: string,
-    extensions: string[],
-  ): Promise<Array<{ path: string; name: string }>> {
+  async listRecordings(folder: string, extensions: string[]): Promise<AudioFile[]> {
     return [...this.files.keys()]
       .filter((path) => samePath(parentFolder(path), folder))
       .filter((path) => extensions.includes(extension(path).toLowerCase()))
-      .map((path) => ({ path, name: fileName(path) }))
+      .map((path) => ({
+        path,
+        name: fileName(path),
+        size: this.files.get(path)?.length ?? 0,
+        modified: this.modified.get(path) ?? 0,
+      }))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
@@ -560,6 +565,7 @@ export class MemoryPlatform implements Platform {
       path,
       Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)),
     );
+    this.modified.set(path, ++this.changes);
   }
 
   /** Pretends files were dropped on the window from Explorer at a point (CSS px). */

@@ -16,9 +16,17 @@ import {
   useState,
 } from 'react';
 import { Button } from '../components/ui/button';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '../components/ui/context-menu';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
+import { CaptionsDialog } from '../properties/CaptionsDialog';
+import { replaceRecording } from '../recordings/recordings';
 
 /** Pixels per second of timeline. */
 const SCALE = 80;
@@ -109,7 +117,11 @@ export function TimelinePanel() {
     setPlayhead,
     language,
     assetUrl,
+    platform,
+    notify,
   } = useEditor();
+  // Stage AF: the recording whose captions are being edited.
+  const [captioning, setCaptioning] = useState<string | null>(null);
   const slide = current.slides.find((candidate) => candidate.id === slideId);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -134,6 +146,27 @@ export function TimelinePanel() {
   );
   const cues: CuePoint[] = (layer?.cuePoints ?? []).map((cue) =>
     live?.cueId === cue.id && live.atMs !== undefined ? { ...cue, atMs: live.atMs } : cue,
+  );
+
+  // Stage AF (ADR 0046): another file in a recording, keeping the slide's timing where it can.
+  const replaceWith = async (clipId: string, path: string) => {
+    const result = await replaceRecording(platform, course, clipId, path, commit);
+    if (result.text) notify(result.text, result.problem ? 'problem' : 'info');
+  };
+  const replaceFrom = async (clipId: string) => {
+    const path = await platform.pickAudioFile();
+    if (path) await replaceWith(clipId, path);
+  };
+  // A sound file dropped from Explorer onto a recording replaces its audio.
+  const onDroppedOnClip = useRef<(paths: string[], at: { x: number; y: number }) => void>(() => {});
+  onDroppedOnClip.current = (paths, at) => {
+    const target = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-clip-id]');
+    const path = paths.find((candidate) => /\.(wav|mp3|m4a|aac)$/i.test(candidate));
+    if (target?.dataset.clipId && path) void replaceWith(target.dataset.clipId, path);
+  };
+  useEffect(
+    () => platform.onFilesDropped((paths, at) => onDroppedOnClip.current(paths, at)),
+    [platform],
   );
 
   // Playing moves the playhead in real time, from where it is, and stops at the end.
@@ -482,6 +515,9 @@ export function TimelinePanel() {
                   <ClipBar
                     key={clip.id}
                     clip={clip}
+                    onReplace={() => void replaceFrom(clip.id)}
+                    onCaptions={() => setCaptioning(clip.id)}
+                    onRemove={() => commit(() => course.removeClip(clip.id))}
                     durationMs={durationMs}
                     onPointerDown={(event) =>
                       begin(event, {
@@ -695,6 +731,21 @@ export function TimelinePanel() {
           {t('timeline.help')}
         </span>
       </div>
+      {(() => {
+        const clip = clips.find((candidate) => candidate.id === captioning);
+        return clip ? (
+          <CaptionsDialog
+            title={t('audio.captionsTitle', { name: clip.name })}
+            language={clip.language}
+            captions={clip.captions}
+            videoUrl={assetUrl(clip.asset)}
+            durationMs={clip.durationMs}
+            name={clip.name.replace(/\.[^.]+$/, '')}
+            onSave={(captions) => course.updateClip(clip.id, { captions })}
+            onClose={() => setCaptioning(null)}
+          />
+        ) : null;
+      })()}
     </section>
   );
 }
@@ -776,9 +827,16 @@ function ClipBar({
   onKey,
   onMarkPointerDown,
   onMarkKey,
+  onReplace,
+  onCaptions,
+  onRemove,
 }: {
   clip: AudioClip;
   durationMs: number;
+  /** Stage AF: Replace audio…, Edit captions… and Remove, in its right-click menu. */
+  onReplace(): void;
+  onCaptions(): void;
+  onRemove(): void;
   onPointerDown(event: ReactPointerEvent): void;
   onKey(event: KeyboardEvent): void;
   onMarkPointerDown(event: ReactPointerEvent, index: number): void;
@@ -786,45 +844,55 @@ function ClipBar({
 }) {
   const end = clip.startMs + clip.durationMs;
   return (
-    <div
-      role="slider"
-      tabIndex={0}
-      aria-label={t('timeline.clip', { name: clip.name })}
-      aria-valuemin={0}
-      aria-valuemax={durationMs}
-      aria-valuenow={clip.startMs}
-      aria-valuetext={t('timeline.barValue', { from: seconds(clip.startMs), to: seconds(end) })}
-      title={t('timeline.clipHint', { name: clip.name })}
-      className="absolute top-1 bottom-1 flex cursor-grab items-center overflow-hidden rounded-sm bg-emerald-500/30 outline-none ring-emerald-700 focus-visible:ring-2"
-      style={{ left: px(clip.startMs), width: Math.max(4, px(clip.durationMs)) }}
-      onPointerDown={onPointerDown}
-      onKeyDown={onKey}
-    >
-      <span className="pointer-events-none truncate px-1 text-[10px]" dir="ltr">
-        {clip.name}
-      </span>
-      {clip.segments.map((segment, index) =>
-        index === 0 ? null : (
-          <span
-            key={segment.code}
-            role="slider"
-            tabIndex={0}
-            aria-label={t('timeline.mark', { code: segment.code })}
-            aria-valuemin={0}
-            aria-valuemax={clip.durationMs}
-            aria-valuenow={segment.atMs}
-            aria-valuetext={seconds(clip.startMs + segment.atMs)}
-            title={t('timeline.markHint', { code: segment.code })}
-            className="absolute inset-y-0 w-1 cursor-ew-resize bg-emerald-700 outline-none focus-visible:ring-2"
-            style={{ left: px(segment.atMs) }}
-            onPointerDown={(event) => onMarkPointerDown(event, index)}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              onMarkKey(event, index);
-            }}
-          />
-        ),
-      )}
-    </div>
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div
+          data-clip-id={clip.id}
+          role="slider"
+          tabIndex={0}
+          aria-label={t('timeline.clip', { name: clip.name })}
+          aria-valuemin={0}
+          aria-valuemax={durationMs}
+          aria-valuenow={clip.startMs}
+          aria-valuetext={t('timeline.barValue', { from: seconds(clip.startMs), to: seconds(end) })}
+          title={t('timeline.clipHint', { name: clip.name })}
+          className="absolute top-1 bottom-1 flex cursor-grab items-center overflow-hidden rounded-sm bg-emerald-500/30 outline-none ring-emerald-700 focus-visible:ring-2"
+          style={{ left: px(clip.startMs), width: Math.max(4, px(clip.durationMs)) }}
+          onPointerDown={onPointerDown}
+          onKeyDown={onKey}
+        >
+          <span className="pointer-events-none truncate px-1 text-[10px]" dir="ltr">
+            {clip.name}
+          </span>
+          {clip.segments.map((segment, index) =>
+            index === 0 ? null : (
+              <span
+                key={segment.code}
+                role="slider"
+                tabIndex={0}
+                aria-label={t('timeline.mark', { code: segment.code })}
+                aria-valuemin={0}
+                aria-valuemax={clip.durationMs}
+                aria-valuenow={segment.atMs}
+                aria-valuetext={seconds(clip.startMs + segment.atMs)}
+                title={t('timeline.markHint', { code: segment.code })}
+                className="absolute inset-y-0 w-1 cursor-ew-resize bg-emerald-700 outline-none focus-visible:ring-2"
+                style={{ left: px(segment.atMs) }}
+                onPointerDown={(event) => onMarkPointerDown(event, index)}
+                onKeyDown={(event) => {
+                  event.stopPropagation();
+                  onMarkKey(event, index);
+                }}
+              />
+            ),
+          )}
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem onSelect={onReplace}>{t('audio.replace')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onCaptions}>{t('audio.editCaptions')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onRemove}>{t('audio.remove')}</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

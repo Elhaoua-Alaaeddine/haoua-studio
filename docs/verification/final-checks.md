@@ -14,7 +14,7 @@ These take days or weeks, so send them first.
 - [ ] **Moodle team:** send them `docs/guides/moodle-cmi5.md` so they can set up cmi5.
 - [ ] **Our real LMS:** a test course and a test learner account.
 - [ ] **Video team:** which video formats they use, and one real MOV file.
-- [ ] **Voice studio:** from now on, send them the recording list with each reviewed script (import the script into Haoua, then Project › Export recording list…), and ask them to name files as the list does. Also ask for real English and Arabic recordings for one course, plus one long recording (30+ minutes).
+- [ ] **Voice studio:** real English and Arabic recordings for one course, named as they usually name them, plus one long recording (30+ minutes).
 - [ ] **Designer:** the first 12 illustrations, with copyright given to the company in writing.
 - [ ] **Devices to borrow:** a clean Windows 11 PC, a second PC with OneDrive, a Mac, and an iPhone or iPad.
 - [ ] **Accessibility reviewer** for one hour in session 8 (optional).
@@ -47,9 +47,10 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 
 **Start from one of your real scripts**
 - [ ] Start a new project from one of your normal scripts. Read the import summary: it lists anything it didn't place, and nothing should be missing without being listed.
-- [ ] Project › Export recording list… Open it in Excel. "Slide 4" in your script is S04, and the "In the script" column shows each slide's heading.
+- [ ] Project › Export recording list (optional)… Open it in Excel. "Slide 4" in your script is S04, and the "In the script" column shows each slide's heading.
 - [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make a question…, tick the right answer and build it. One undo puts it back.
 - [ ] Change a few words in one part, then pair the slide again. Haoua says which recordings need redoing.
+- [ ] Project › Import audio… with a folder of your real audio files. Check each file's slide, language and order, and assign any it couldn't match. Place them: a slide's files play one after another. Right-click one recording and Replace audio…; then import the folder again: only the changed file is offered.
 - [ ] Have an AI mark a question in an outline. If the script doesn't say which answer is right, Haoua waits for you to confirm it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 
@@ -112,7 +113,7 @@ When it's done, publish four versions, with the expiry a few days ahead (for ses
 
 ### Session 5: Real recordings and video (2 hours, once the studio and video team reply)
 
-- [ ] Export the recording list to Excel, then import the studio's folder. Points line up with their recordings in both languages, captions match, and switching language mid-slide works.
+- [ ] Import the studio's folder with Import audio… Points line up with their recordings in both languages, captions match, and switching language mid-slide works.
 - [ ] Add the MOV and the long recording. Watch the progress bar and press Cancel once: nothing is left half-added.
 - [ ] Play two recordings from different sessions back to back. Same loudness.
 - [ ] A video with an Arabic version and captions: play, pause, seek and switch language.

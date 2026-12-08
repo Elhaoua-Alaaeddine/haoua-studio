@@ -78,7 +78,7 @@ async function recordingListHeadings(page: Page, name: string): Promise<string[]
   const file = `${PROJECTS}\\${name}.xlsx`;
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, file);
-  await page.getByRole('menuitem', { name: 'Export recording list…' }).click();
+  await page.getByRole('menuitem', { name: 'Export recording list (optional)…' }).click();
   const saved = page.getByRole('status').filter({ hasText: 'Saved the recording list' });
   await expect(saved).toBeVisible();
   // Out of the way of the next export's menu.

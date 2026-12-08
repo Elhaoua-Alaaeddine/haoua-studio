@@ -471,6 +471,8 @@ export function Stage() {
   useEffect(() => {
     onDropped.current = async (paths, at) => {
       if (!slide) return;
+      // A file dropped on a recording in the timeline replaces its audio (stage AF), there.
+      if (document.elementFromPoint(at.x, at.y)?.closest('[data-clip-id]')) return;
       const rect = host.current?.getBoundingClientRect();
       const inside =
         rect && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom;

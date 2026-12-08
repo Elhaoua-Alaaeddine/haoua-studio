@@ -212,7 +212,8 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
       </fieldset>
       {editing && (
         <CaptionsDialog
-          address={address}
+          title={t('captions.title', { language: t(LANGUAGE_NAMES[editing]) })}
+          onSave={(captions) => course.setVideoCaptions(address, editing, captions)}
           language={editing}
           captions={object.captions[editing]}
           videoUrl={(() => {
