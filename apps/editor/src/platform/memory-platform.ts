@@ -21,6 +21,7 @@ import {
   type Published,
   type PublishRequest,
   type SaveProfileRequest,
+  type TextKind,
   type UpdateStatus,
 } from './platform';
 
@@ -438,8 +439,8 @@ export class MemoryPlatform implements Platform {
     return this.dialogAnswers.shift() ?? null;
   }
 
-  async saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string> {
-    const extension = kind === 'outline' ? '.json' : '.md';
+  async saveTextFile(path: string, contents: string, kind: TextKind): Promise<string> {
+    const extension = { outline: '.json', guide: '.md', captions: '.srt' }[kind];
     const saved = path.toLowerCase().endsWith(extension) ? path : `${path}${extension}`;
     this.texts.set(saved, contents);
     return saved;

@@ -1,6 +1,7 @@
 //! Course outlines and the AI authoring guide (stage O, ADR 0016): the editor makes the text;
 //! these commands only write it, as a .json outline or a .md guide, to the path the author chose
-//! in the save dialog, and read an outline back from the one chosen in the open dialog.
+//! in the save dialog, and read an outline back from the one chosen in the open dialog. Since
+//! 8 Dec 2026 they also write a video's captions as a SubRip (.srt) file for the video team.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,7 +16,12 @@ pub fn save(path: &Path, contents: &str, kind: &str) -> Result<String, String> {
     let extension = match kind {
         "outline" => "json",
         "guide" => "md",
-        _ => return Err("Haoua saves only outlines and the authoring guide this way.".into()),
+        "captions" => "srt",
+        _ => {
+            return Err(
+                "Haoua saves only outlines, the authoring guide and captions this way.".into(),
+            );
+        }
     };
     let mut output = PathBuf::from(path);
     let has = output
@@ -105,5 +111,16 @@ mod tests {
         let guide = save(&dir.path().join("guide.MD"), "# Guide", "guide").unwrap();
         assert!(guide.ends_with("guide.MD"));
         assert!(save(&dir.path().join("x.exe"), "", "program").is_err());
+    }
+
+    #[test]
+    fn saves_captions_as_subrip() {
+        let dir = tempfile::tempdir().unwrap();
+        let srt = "1\r\n00:00:00,000 --> 00:00:01,200\r\nلنبدأ.\r\n";
+        let saved = save(&dir.path().join("Welcome.ar"), srt, "captions").unwrap();
+        assert!(saved.ends_with("Welcome.ar.srt"));
+        assert_eq!(fs::read_to_string(&saved).unwrap(), srt);
+        let kept = save(&dir.path().join("Welcome.SRT"), srt, "captions").unwrap();
+        assert!(kept.ends_with("Welcome.SRT"));
     }
 }

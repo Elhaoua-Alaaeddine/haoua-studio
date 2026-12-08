@@ -123,3 +123,61 @@ export function parseCaptionFile(text: string): ParsedCaptions {
   captions.sort((a, b) => a.atMs - b.atMs);
   return { captions, skipped };
 }
+
+// Writing and checking captions (8 Dec 2026) -----------------------------------------------------
+
+/** `00:01:02,500`: SubRip's time. */
+function srtTime(ms: number): string {
+  const whole = Math.max(0, Math.round(ms));
+  const hours = Math.floor(whole / 3_600_000);
+  const minutes = Math.floor((whole % 3_600_000) / 60_000);
+  const seconds = Math.floor((whole % 60_000) / 1000);
+  const pad = (value: number, width = 2) => String(value).padStart(width, '0');
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)},${pad(whole % 1000, 3)}`;
+}
+
+/**
+ * Captions as a SubRip (.srt) file, for the video team's tools: numbered cues in time order,
+ * Windows line endings and a byte-order mark, which Windows players need to show Arabic.
+ */
+export function captionsToSrt(captions: readonly Caption[]): string {
+  const cues = [...captions]
+    .sort((a, b) => a.atMs - b.atMs)
+    .map(
+      (caption, index) =>
+        `${index + 1}\r\n${srtTime(caption.atMs)} --> ${srtTime(caption.endMs)}\r\n${caption.lines.join('\r\n')}\r\n`,
+    );
+  return `\uFEFF${cues.join('\r\n')}`;
+}
+
+export interface CaptionProblem {
+  kind: 'endBeforeStart' | 'noWords' | 'overlaps' | 'pastVideo';
+  /** The caption's place, from 0, in the order given. */
+  index: number;
+  /** It can't be saved like this; the others are worth a look. */
+  blocks: boolean;
+}
+
+/**
+ * What is wrong with captions as an author edits them: one that ends before it starts or has
+ * no words can't be kept; one that runs into the next, or past the video's end, is shown.
+ */
+export function captionProblems(
+  captions: readonly Caption[],
+  durationMs: number,
+): CaptionProblem[] {
+  const problems: CaptionProblem[] = [];
+  captions.forEach((caption, index) => {
+    if (caption.endMs <= caption.atMs)
+      problems.push({ kind: 'endBeforeStart', index, blocks: true });
+    if (!caption.lines.some((line) => line.trim()))
+      problems.push({ kind: 'noWords', index, blocks: true });
+    const next = captions[index + 1];
+    if (next && caption.endMs > next.atMs)
+      problems.push({ kind: 'overlaps', index, blocks: false });
+    if (durationMs > 0 && caption.endMs > durationMs) {
+      problems.push({ kind: 'pastVideo', index, blocks: false });
+    }
+  });
+  return problems;
+}

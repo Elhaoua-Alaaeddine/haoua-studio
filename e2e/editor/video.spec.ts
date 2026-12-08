@@ -142,6 +142,47 @@ test('captions come from a WebVTT or SubRip file for each language, and can be r
   await expect(captions).toContainText('Arabic: 2 captions');
 });
 
+// 8 Dec 2026: captions timed by length, or from a file, are fixed to the speech here, and saved
+// as SubRip for the video team.
+test('each caption’s start and end can be adjusted, and the captions exported as .srt', async ({
+  page,
+}) => {
+  await openSlide3WithVideo(page);
+  const captions = panel(page).locator('[data-video-captions]');
+  await answerDialogs(page, CAPTIONS_AR);
+  await captions.getByRole('button', { name: 'Import… Arabic captions' }).click();
+  await expect(captions).toContainText('Arabic: 2 captions');
+  await captions.getByRole('button', { name: 'Edit… Arabic captions' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Arabic captions' });
+  await expect(dialog.getByLabel('Caption 2’s words, one or two rows')).toHaveValue('لنبدأ.');
+  // An end before its start can't be saved.
+  await dialog.getByLabel('Caption 1 ends at (seconds)').fill('0');
+  await expect(dialog.getByRole('alert')).toContainText('Caption 1 ends before it starts.');
+  await expect(dialog.getByRole('button', { name: 'Save captions' })).toBeDisabled();
+  await dialog.getByLabel('Caption 1 ends at (seconds)').fill('1.2');
+  await dialog.getByLabel('Caption 2 starts at (seconds)').fill('1.2');
+  await expect(dialog).not.toContainText('ends before it starts');
+  await expect(dialog.getByRole('button', { name: 'Save captions' })).toBeEnabled();
+  // Saved as SubRip for the video team.
+  const file = `${PROJECTS}\\Welcome.ar`;
+  await answerDialogs(page, file);
+  await dialog.getByRole('button', { name: 'Export as .srt…' }).click();
+  // The notice, behind the open dialog (which hides the page's roles from the accessibility tree).
+  await expect(page.getByText('The captions are saved as')).toBeAttached();
+  const srt = await page.evaluate(
+    (path) =>
+      (
+        window as unknown as TestWindow & { haouaTest: { texts: Map<string, string> } }
+      ).haouaTest.texts.get(path),
+    `${file}.srt`,
+  );
+  expect(srt).toContain('1\r\n00:00:00,000 --> 00:00:01,200\r\nمرحباً بك في الدورة.');
+  expect(srt).toContain('2\r\n00:00:01,200 --> 00:00:03,000\r\nلنبدأ.');
+  await dialog.getByRole('button', { name: 'Save captions' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(captions).toContainText('Arabic: 2 captions');
+});
+
 test('Arabic can have its own version, and go back to the shared one', async ({ page }) => {
   await openSlide3WithVideo(page);
   await page.keyboard.press('F8');

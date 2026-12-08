@@ -6,7 +6,7 @@ import {
   type VideoObject,
 } from '@haoua/course-format';
 import { type ObjectAddress, scriptCaptions } from '@haoua/schema';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
@@ -15,6 +15,7 @@ import { t } from '../i18n';
 import { importCaptions, replaceVideo } from '../insert/insert-video';
 import { withProgress } from '../lib/progress';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { CaptionsDialog } from './CaptionsDialog';
 
 /** A length as minutes and seconds, such as 1:05. */
 function length(ms: number): string {
@@ -29,6 +30,7 @@ function length(ms: number): string {
 export function VideoFields({ object, address }: { object: VideoObject; address: ObjectAddress }) {
   const { course, current, platform, language, commit, notify } = useEditor();
   const startId = useId();
+  const [editing, setEditing] = useState<Language | null>(null);
   const fitId = useId();
   const languageName = t(LANGUAGE_NAMES[language]);
   const own = object.media[language];
@@ -183,6 +185,12 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
                   </Button>
                 )}
               {count > 0 && (
+                <Button size="sm" variant="outline" onClick={() => setEditing(captionLanguage)}>
+                  {t('captions.edit')}
+                  <span className="sr-only">{t('video.captionsFor', { language: name })}</span>
+                </Button>
+              )}
+              {count > 0 && (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -202,6 +210,20 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
         </p>
         {scenario && <p className="text-muted-foreground">{t('video.scriptHelp')}</p>}
       </fieldset>
+      {editing && (
+        <CaptionsDialog
+          address={address}
+          language={editing}
+          captions={object.captions[editing]}
+          videoUrl={(() => {
+            const key = resolveMedia(object.media, editing);
+            return key ? platform.assetUrl(key) : null;
+          })()}
+          durationMs={lengthIn(editing)}
+          name={file?.name.replace(/\.[^.]+$/, '') || object.name}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </FieldGroup>
   );
 }

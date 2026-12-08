@@ -133,6 +133,9 @@ export interface AvailableUpdate {
   notes: string | null;
 }
 
+/** A text file the editor writes: an outline (.json), the AI guide (.md) or captions (.srt). */
+export type TextKind = 'outline' | 'guide' | 'captions';
+
 export interface Platform {
   /** Reads and writes the open project. */
   readonly backend: ProjectBackend;
@@ -227,9 +230,9 @@ export interface Platform {
     extensions: string[],
   ): Promise<Array<{ path: string; name: string }>>;
   /** Asks where to save an outline (.json) or the AI authoring guide (.md). Null when cancelled. */
-  pickTextSave(suggested: string, kind: 'outline' | 'guide'): Promise<string | null>;
+  pickTextSave(suggested: string, kind: TextKind): Promise<string | null>;
   /** Saves an outline or the guide (stage O); returns where. */
-  saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string>;
+  saveTextFile(path: string, contents: string, kind: TextKind): Promise<string>;
   /** Stage AC: an outline from the open dialog, read as text. */
   pickOutlineFile(): Promise<string | null>;
   readOutlineFile(path: string): Promise<string>;

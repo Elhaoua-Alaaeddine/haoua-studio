@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCourse } from './check';
 import { toCourseJson } from './export';
 import { newTestCourse } from './test-utils';
-import { parseCaptionFile } from './video';
+import { captionProblems, captionsToSrt, parseCaptionFile } from './video';
 
 // Video (stage Y, ADR 0030).
 
@@ -244,5 +244,42 @@ describe('caption files', () => {
       captions: [],
       skipped: 0,
     });
+  });
+});
+
+describe('captions as SubRip, and their problems (8 Dec 2026)', () => {
+  const captions = [
+    { atMs: 1500, endMs: 3000, lines: ['تحقّق من المرسل.'] },
+    { atMs: 0, endMs: 1500, lines: ['Check the sender', 'before you click.'] },
+  ];
+
+  it('writes numbered cues in time order that read back as they were', () => {
+    const srt = captionsToSrt(captions);
+    expect(srt.startsWith('\uFEFF1\r\n00:00:00,000 --> 00:00:01,500\r\nCheck the sender\r\n')).toBe(
+      true,
+    );
+    expect(srt).toContain('2\r\n00:00:01,500 --> 00:00:03,000\r\nتحقّق من المرسل.\r\n');
+    expect(parseCaptionFile(srt).captions).toEqual([captions[1], captions[0]]);
+    expect(captionsToSrt([{ atMs: 3_723_004, endMs: 3_724_000, lines: ['x'] }])).toContain(
+      '01:02:03,004 --> 01:02:04,000',
+    );
+  });
+
+  it('stops an end before its start or a caption without words; shows overlaps and overruns', () => {
+    expect(
+      captionProblems(
+        [
+          { atMs: 0, endMs: 2000, lines: ['One'] },
+          { atMs: 1500, endMs: 1500, lines: ['Two'] },
+          { atMs: 3000, endMs: 6000, lines: [' '] },
+        ],
+        5000,
+      ),
+    ).toEqual([
+      { kind: 'overlaps', index: 0, blocks: false },
+      { kind: 'endBeforeStart', index: 1, blocks: true },
+      { kind: 'noWords', index: 2, blocks: true },
+      { kind: 'pastVideo', index: 2, blocks: false },
+    ]);
   });
 });

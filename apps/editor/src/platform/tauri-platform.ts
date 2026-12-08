@@ -35,10 +35,18 @@ import {
   type Published,
   type PublishRequest,
   type SaveProfileRequest,
+  type TextKind,
   type UpdateStatus,
 } from './platform';
 
 /** The desktop app: project files through the Tauri commands, Windows file dialogs. */
+/** The save dialog's words and filter for each kind of text file. */
+const TEXT_FILES = {
+  outline: { title: 'outline.saveTitle', files: 'outline.files', extension: 'json' },
+  guide: { title: 'guide.saveTitle', files: 'guide.files', extension: 'md' },
+  captions: { title: 'captions.saveTitle', files: 'captions.files', extension: 'srt' },
+} as const;
+
 export class TauriPlatform implements Platform {
   readonly backend = new TauriBackend();
 
@@ -240,20 +248,16 @@ export class TauriPlatform implements Platform {
     return picked ?? null;
   }
 
-  async pickTextSave(suggested: string, kind: 'outline' | 'guide'): Promise<string | null> {
+  async pickTextSave(suggested: string, kind: TextKind): Promise<string | null> {
     const picked = await save({
-      title: t(kind === 'outline' ? 'outline.saveTitle' : 'guide.saveTitle'),
+      title: t(TEXT_FILES[kind].title),
       defaultPath: suggested,
-      filters: [
-        kind === 'outline'
-          ? { name: t('outline.files'), extensions: ['json'] }
-          : { name: t('guide.files'), extensions: ['md'] },
-      ],
+      filters: [{ name: t(TEXT_FILES[kind].files), extensions: [TEXT_FILES[kind].extension] }],
     });
     return picked ?? null;
   }
 
-  saveTextFile(path: string, contents: string, kind: 'outline' | 'guide'): Promise<string> {
+  saveTextFile(path: string, contents: string, kind: TextKind): Promise<string> {
     return invoke<string>('save_text_file', { path, contents, kind });
   }
 
