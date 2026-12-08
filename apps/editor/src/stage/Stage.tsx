@@ -28,6 +28,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -303,9 +304,13 @@ export function Stage() {
     if (!inside) setEntered(null);
   }, [entered, selection, items]);
 
-  useEffect(() => {
+  // Measured once at once, then kept up to date: the observer reports only at the next frame,
+  // and a busy or backgrounded page can go seconds without one, leaving the stage no size (a
+  // test that waited 5 s for it, 7 Dec 2026). No padding, so its client size is its content.
+  useLayoutEffect(() => {
     const element = area.current;
     if (!element) return;
+    setAreaSize({ width: element.clientWidth, height: element.clientHeight });
     const observer = new ResizeObserver(([entry]) => {
       if (entry) setAreaSize({ width: entry.contentRect.width, height: entry.contentRect.height });
     });

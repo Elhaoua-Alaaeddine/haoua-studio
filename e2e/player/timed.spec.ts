@@ -3,7 +3,9 @@ import { expect, type Page, test } from '../test';
 
 // A timed quiz (Phase 5, stage 5B3, ADR 0041) and the accessibility statement in the menu
 // (ADR 0042): the sample's result slide with a one-minute limit. The page's clock is Playwright's,
-// so a minute passes in a moment.
+// so a minute passes in a moment. It is paused once the slide is up, and the tests go by what the
+// clock then shows: the seconds a slow browser takes to get there don't count (WebKit in pnpm
+// verify, 7 Dec 2026, read 0:54 where five seconds should have left 0:55).
 
 interface Course {
   slides: Array<{ result?: Record<string, unknown> }>;
@@ -28,6 +30,21 @@ async function timed(page: Page, moreTime: boolean) {
   await page.clock.install();
 }
 
+/** Pauses the page's clock, and gives the seconds the quiz clock shows then. */
+async function pause(page: Page): Promise<number> {
+  const clock = page.locator('.haoua-clock');
+  await expect(clock).toContainText(/\d:\d\d/);
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+  // The display catches up with the pause on its next tick.
+  await page.clock.runFor(1000);
+  const shown = /(\d+):(\d\d)/.exec((await clock.textContent()) ?? '');
+  if (!shown) throw new Error('no time in the clock');
+  return Number(shown[1]) * 60 + Number(shown[2]);
+}
+
+const shows = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
 test('the time left shows in the bar, more time is offered, and at 0 the quiz ends', async ({
   page,
 }) => {
@@ -35,14 +52,18 @@ test('the time left shows in the bar, more time is offered, and at 0 the quiz en
   await page.goto('/dev/index.html?slide=4');
   const clock = page.locator('.haoua-clock');
   await expect(clock).toBeVisible();
-  await page.clock.runFor(30_000);
+  const left = await pause(page);
+  await page.clock.runFor((left - 30) * 1000);
   await expect(clock).toContainText('Time left');
   await expect(clock).toContainText('0:30');
 
+  // Offered 20 seconds before the end.
   await page.clock.runFor(11_000);
   const offer = page.getByRole('dialog', { name: 'Time is almost up' });
   await expect(offer).toBeVisible();
   await expect(offer).toContainText('You can have up to 10 minutes in all.');
+  // axe runs on timers of its own; from here the time only has to run out.
+  await page.clock.resume();
   expect(describe(await axe(page))).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(offer).toBeHidden();
@@ -59,10 +80,12 @@ test('in Arabic the clock reads left to right inside the mirrored bar', async ({
   await timed(page, true);
   await page.goto('/dev/index.html?slide=4');
   await page.getByRole('button', { name: 'العربية' }).click();
-  await page.clock.runFor(5_000);
   const clock = page.locator('.haoua-clock');
+  const left = await pause(page);
+  await page.clock.runFor(5_000);
   await expect(clock).toContainText('الوقت المتبقي');
-  await expect(clock).toContainText('0:55');
+  // Western digits, left to right, isolated inside the right-to-left bar.
+  await expect(clock).toContainText(`\u2066${shows(left - 5)}\u2069`);
 });
 
 test('the accessibility statement, in each language, gives the reason a limit is fixed', async ({

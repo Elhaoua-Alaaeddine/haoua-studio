@@ -66,19 +66,35 @@ test('an object appears at its time and flies in from the start side', async ({ 
   const objectId = await timedSample(page);
   await page.goto('/dev/index.html?slide=2');
   const id = await objectId();
-  // Drawn but not yet shown: its time comes 0.8 s into the slide. (Hidden alone would also
-  // pass before the page has drawn anything, leaving the page load inside the wait below.)
   await expect(object(page, id)).toBeAttached();
-  await expect(object(page, id)).toBeHidden();
-  // It appears at its time on the slide's timeline; a slow runner may draw it later. Should it
-  // not, the report says whether the browser thought the page was in the background.
-  test.info().annotations.push({
-    type: 'visibility',
-    description: await page.evaluate(
-      () => `${document.visibilityState}, focus ${document.hasFocus()}`,
-    ),
-  });
-  await expect(object(page, id)).toBeVisible({ timeout: 15_000 });
+  // Its time is 0.8 s into the slide. The slide's position and whether the object shows are read
+  // together until it shows, so a slow browser can't make either look wrong: hidden whenever the
+  // slide is before its time, shown only once the slide is at it (Firefox in pnpm verify, 7 Dec
+  // 2026, had passed 0.8 s before a separate look for "hidden").
+  const samples: Array<{ atMs: number; shown: boolean }> = [];
+  await expect
+    .poll(
+      async () => {
+        const sample = await page.evaluate((objectId) => {
+          const player = (window as unknown as { player: { slidePosition: { atMs: number } } })
+            .player;
+          const element = document.querySelector<HTMLElement>(`[data-object-id="${objectId}"]`);
+          const style = element ? getComputedStyle(element) : null;
+          const shown =
+            !!element &&
+            style?.display !== 'none' &&
+            style?.visibility !== 'hidden' &&
+            element.getBoundingClientRect().width > 0;
+          return { atMs: player.slidePosition.atMs, shown };
+        }, id);
+        samples.push(sample);
+        return sample.shown;
+      },
+      { timeout: 15_000, intervals: [50] },
+    )
+    .toBe(true);
+  expect(samples.filter((sample) => sample.atMs < 750 && sample.shown)).toEqual([]);
+  expect(samples.find((sample) => sample.shown)?.atMs ?? 0).toBeGreaterThanOrEqual(750);
   // From the left in English: a negative offset.
   await expect.poll(() => firstFrame(page, id)).toMatch(/translate\(-\d/);
 });
