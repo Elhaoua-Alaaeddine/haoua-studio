@@ -378,6 +378,7 @@ Asked 8 Dec 2026 (ADR 0046, decision 72).
 - [x] The user guide, and `final-checks.md` session 3 (8 Dec: the user guide's Recordings rewritten around Import audio…; final-checks' voice studio line, session 3 and session 5 updated in its style)
 - [x] A reveal's own recording: in the review table, a file can go to one of its slide's layers, with that layer's parts, and the choice is remembered (9 Dec, asked after stage AF; ADR 0046 amended. Tested in units and Playwright)
 - [x] Stage AF verified: `pnpm verify --fresh` (9 Dec: every step passed in 50.4 minutes, at the first run: unit 983, Rust 186, Playwright 600 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
+- [x] Release 0.8.0, as 0.7.0; `final-checks.md` brought up to 0.8.0 (9 Dec: built from 1b20a1b and tagged v0.8.0 after `pnpm verify --fresh` passed every step in 48.2 minutes: unit 984, Rust 186, Playwright 601 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first run stopped at Rust on a damaged build cache in the verify's temp folder, which was deleted. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.0.md`). The installer is 7.7 MB, SHA-256 f01420b5…240a7e23. Startup measured with nothing else running, alternating with a fresh build of v0.7.0: first launch 1.49 to 1.58 s against 0.7.0's 1.47 to 1.53 s, later launches 1.06 to 1.18 s against 1.06 to 1.16 s; the very first runs 2.72 s and 1.94 s; in the release notes)
 
 ## Optional, not needed for rollout
 
