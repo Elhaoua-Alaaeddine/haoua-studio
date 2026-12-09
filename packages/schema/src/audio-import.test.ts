@@ -267,3 +267,41 @@ describe('placing', () => {
     expect(clips.find((clip) => clip.language === 'ar')?.asset).toBe('b');
   });
 });
+
+describe('a reveal’s own recording', () => {
+  it('goes to the layer the author sends it to, with that layer’s parts, and is remembered', () => {
+    const { course: c, ids } = course();
+    const slideId = ids[1] as string;
+    const layer = c.addLayer(slideId, 'Why it matters');
+    // The reveal's own part of the script, heard on its layer.
+    const part = c.addSegment(slideId, {
+      text: {
+        en: [{ type: 'paragraph', content: [{ type: 'text', text: 'One leak costs more.' }] }],
+        ar: [{ type: 'paragraph', content: [{ type: 'text', text: 'تسريب واحد يكلّف أكثر.' }] }],
+      },
+    });
+    c.setSegmentLayer(part, layer);
+    const second = c.segments(slideId).find((segment) => segment.id === part);
+    const files = [file('Slide 2 - ENG.wav'), file('Slide 2 - ENG - reveal.wav')];
+    const planned = planAudioImport(c, files);
+    expect(planned.every((row) => row.layerId === null)).toBe(true);
+    const reviewed = planned.map((row) =>
+      row.name.includes('reveal') ? { ...row, layerId: layer } : row,
+    );
+    placeAudio(
+      c,
+      reviewed.map((row, index) => ({ row, asset: `r${index}`, name: row.name, durationMs: 4000 })),
+    );
+    const onLayer = c.clips(slideId).filter((clip) => clip.layerId === layer);
+    expect(onLayer.map((clip) => [clip.name, clip.startMs, clip.codes])).toEqual([
+      ['Slide 2 - ENG - reveal.wav', 0, [second?.code]],
+    ]);
+    // The slide's own recording has the slide's parts, not the layer's.
+    const onSlide = c.clips(slideId).filter((clip) => clip.layerId === c.baseLayerId(slideId));
+    expect(onSlide[0]?.codes).not.toContain(second?.code);
+    // Remembered: the next import with the same naming sends it there, the Arabic file too.
+    rememberAudio(c, planned, reviewed);
+    const again = planAudioImport(c, [file('Slide 2 - ARB - reveal.wav')]);
+    expect(again[0]).toMatchObject({ slideId, layerId: layer, how: 'remembered' });
+  });
+});

@@ -44,3 +44,7 @@ The user's brief (8 Dec):
 - No schema change. A recording gains optional fields: its label, the file it came from (name, size, date), and its own captions once edited. The project remembers corrections in its metadata. Older apps ignore all of these.
 - Parts heard on a layer (a reveal) aren't spread across the slide's audio. A layer's recording is still added by its code, or by hand.
 - The recording list, and ADR 0044's sending it to the studio right after review, become an option: for a studio that records after Haoua has the script.
+
+## Amended 9 Dec 2026 (user)
+
+Our click-to-reveal slides can have a recording per reveal. In the review table, a file can go to one of its slide's layers instead of the slide itself. It plays on that layer's timeline, after what the layer already has, with the parts of the script heard on that layer spread across it. The choice is remembered like the other corrections, by the file's name without its language. A file named by our code still goes to the layer its first part is heard on.

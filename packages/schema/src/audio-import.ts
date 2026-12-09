@@ -129,12 +129,14 @@ export function audioSlideKeys(course: CourseDoc): Map<string, string> {
 // Remembered corrections ----------------------------------------------------------------------
 
 /**
- * What the author corrected on earlier imports, kept in the project (stage AF): a slide by the
- * file's name without its language, so the other language's file follows; a language by the
- * whole name.
+ * What the author corrected on earlier imports, kept in the project (stage AF): a slide, and
+ * the layer (a reveal) a file plays on, by the file's name without its language, so the other
+ * language's file follows; a language by the whole name.
  */
 export interface AudioMemory {
   slides: Record<string, string>;
+  /** A layer's ID, or "" for the slide itself. */
+  layers: Record<string, string>;
   languages: Record<string, Language>;
 }
 
@@ -148,6 +150,7 @@ export function readAudioMemory(course: CourseDoc): AudioMemory {
   const stored = course.roots.meta.get('audioMemory') as Partial<AudioMemory> | undefined;
   return {
     slides: { ...(stored?.slides ?? {}) },
+    layers: { ...(stored?.layers ?? {}) },
     languages: { ...(stored?.languages ?? {}) },
   };
 }
@@ -164,6 +167,11 @@ export interface AudioFile {
 
 export interface AudioRow extends AudioFile {
   slideId: string | null;
+  /**
+   * The slide's layer it plays on, such as a click-to-reveal layer with its own recording; null
+   * for the slide itself.
+   */
+  layerId: string | null;
   language: Language | null;
   label: string;
   /** Its place among its slide's files in its language, from 1. */
@@ -216,9 +224,23 @@ export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]):
         slideId = keys.get(keyOf(name.slide)) ?? null;
         if (slideId) how = 'name';
       }
+      // A reveal's own recording: by its code's layer, or as the author sent it before.
+      const layers = slideId ? course.layerIds(slideId) : [];
+      const coded0 = codes?.[0];
+      const codedLayer = coded0
+        ? course.segments(slideId as string).find((segment) => segment.code === coded0)?.layerId
+        : null;
+      const rememberedLayer = memory.layers[slideKey(file.name)];
+      const layerId =
+        codedLayer && layers.includes(codedLayer)
+          ? codedLayer
+          : rememberedLayer && layers.includes(rememberedLayer)
+            ? rememberedLayer
+            : null;
       return {
         ...file,
         slideId,
+        layerId,
         language,
         label: name.label,
         order: name.order ?? 0,
@@ -239,7 +261,7 @@ export function orderRows(rows: readonly AudioRow[]): AudioRow[] {
   const groups = new Map<string, AudioRow[]>();
   for (const row of rows) {
     if (!row.slideId || !row.language) continue;
-    const key = `${row.slideId}:${row.language}`;
+    const key = `${row.slideId}:${row.layerId ?? ''}:${row.language}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
   for (const group of groups.values()) {
@@ -272,7 +294,12 @@ function markExisting(course: CourseDoc, rows: AudioRow[]): AudioRow[] {
       );
     if (!clip?.source) return row;
     const changed = clip.source.size !== row.size || clip.source.modified !== row.modified;
-    return { ...row, existing: { clipId: clip.id, changed } };
+    const base = course.baseLayerId(row.slideId);
+    return {
+      ...row,
+      layerId: clip.layerId === base ? null : clip.layerId,
+      existing: { clipId: clip.id, changed },
+    };
   });
 }
 
@@ -306,9 +333,11 @@ export function spreadParts(
   segments: readonly Segment[],
   language: Language,
   durations: readonly number[],
+  /** The layer the recordings play on: its parts are the ones heard there. Null: the slide. */
+  layerId: string | null = null,
 ): Array<Pick<StoredClip, 'codes' | 'marks'>> {
   const parts = segments.filter(
-    (segment) => segment.layerId === null && plainText(segment.text[language]).trim(),
+    (segment) => segment.layerId === layerId && plainText(segment.text[language]).trim(),
   );
   const total = durations.reduce((sum, ms) => sum + ms, 0);
   const starts = shareByLength(
@@ -348,9 +377,10 @@ export function spreadCaptions(
   segments: readonly Segment[],
   language: Language,
   durations: readonly number[],
+  layerId: string | null = null,
 ): Caption[][] {
   const text = segments
-    .filter((segment) => segment.layerId === null)
+    .filter((segment) => segment.layerId === layerId)
     .map((segment) => plainText(segment.text[language]).replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' ');
@@ -420,14 +450,17 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
         result.added.push(...placeCoded(course, item));
         continue;
       }
-      const key = `${row.slideId}:${row.language}`;
+      const key = `${row.slideId}:${row.layerId ?? ''}:${row.language}`;
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
     for (const group of groups.values()) {
       const [{ row }] = group as [PlacedAudio];
       const slideId = row.slideId as string;
       const language = row.language as Language;
-      const base = course.baseLayerId(slideId);
+      // The slide itself, or the layer (a reveal) the author sent its files to.
+      const target =
+        row.layerId && course.layerIds(slideId).includes(row.layerId) ? row.layerId : null;
+      const base = target ?? course.baseLayerId(slideId);
       const before = course
         .clips(slideId)
         .filter((clip) => clip.language === language && clip.layerId === base);
@@ -457,7 +490,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
         result.appended.push(slideId);
         continue;
       }
-      // The slide's parts, spread across all its recordings in this language.
+      // The parts heard there, spread across all its recordings in this language.
       const clips = course
         .clips(slideId)
         .filter((clip) => clip.language === language && clip.layerId === base)
@@ -466,6 +499,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
         course.segments(slideId),
         language,
         clips.map((clip) => clip.durationMs),
+        target,
       );
       // With several recordings, the captions are spread across all of them by length too, so
       // none is left without: each keeps its share, for the caption editor.
@@ -475,6 +509,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
               course.segments(slideId),
               language,
               clips.map((clip) => clip.durationMs),
+              target,
             )
           : [];
       clips.forEach((clip, index) => {
@@ -611,6 +646,12 @@ export function rememberAudio(
     if (!before) continue;
     if (row.slideId && row.slideId !== before.slideId) {
       memory.slides[slideKey(row.name)] = row.slideId;
+      changed = true;
+    }
+    // A file sent to a reveal (or back to the slide): its slide and layer, for next time.
+    if (row.slideId && (row.layerId ?? null) !== (before.layerId ?? null)) {
+      memory.slides[slideKey(row.name)] = row.slideId;
+      memory.layers[slideKey(row.name)] = row.layerId ?? '';
       changed = true;
     }
     if (row.language && row.language !== before.language) {

@@ -142,3 +142,40 @@ test('loosely named files: reviewed, assigned, placed in order, replaced and imp
   await again.getByRole('button', { name: 'Place 1 file' }).click();
   await expect(again.getByRole('status')).toContainText('1 replaced');
 });
+
+test('a reveal’s own recording goes to its layer, and next time it goes there by itself', async ({
+  page,
+}) => {
+  await course(page);
+  // Slide 2 has a reveal layer.
+  await page.getByRole('option', { name: /Clear desk/ }).click();
+  await page.getByRole('button', { name: 'New layer' }).click();
+  await addFiles(page, {
+    'Slide 2 - ENG.wav': testClip(2),
+    'Slide 2 - ENG - why.wav': testClip(1, 'tone'),
+  });
+  const dialog = await openImport(page);
+  const why = dialog.locator('[data-audio-row="Slide 2 - ENG - why.wav"]');
+  await why
+    .getByLabel('Where Slide 2 - ENG - why.wav plays on its slide')
+    .selectOption({ label: 'The layer “Layer 1”' });
+  await dialog.getByRole('button', { name: 'Place 2 files' }).click();
+  await expect(dialog.getByRole('status')).toContainText('2 recordings placed');
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+  // On the layer's own timeline.
+  await page
+    .getByRole('listbox', { name: 'Layers of this slide, top first' })
+    .getByRole('option', { name: /Layer 1/ })
+    .click();
+  await expect(
+    page.getByRole('region', { name: 'Timeline' }).getByRole('slider', {
+      name: 'Recording “Slide 2 - ENG - why.m4a”',
+    }),
+  ).toHaveAttribute('aria-valuetext', 'From 0.0 s to 1.0 s');
+  // The Arabic file of the same name follows it there.
+  await addFiles(page, { 'slide 2 - arb - why.wav': testClip(1) });
+  const again = await openImport(page);
+  const arabic = again.locator('[data-audio-row="slide 2 - arb - why.wav"]');
+  await expect(arabic.getByLabel(/^Where slide 2 - arb - why\.wav plays/)).toHaveValue(/.+/);
+  await expect(arabic).toContainText('As you set it last time');
+});

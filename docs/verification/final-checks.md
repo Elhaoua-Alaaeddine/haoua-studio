@@ -50,7 +50,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Project › Export recording list (optional)… Open it in Excel. "Slide 4" in your script is S04, and the "In the script" column shows each slide's heading.
 - [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make a question…, tick the right answer and build it. One undo puts it back.
 - [ ] Change a few words in one part, then pair the slide again. Haoua says which recordings need redoing.
-- [ ] Project › Import audio… with a folder of your real audio files. Check each file's slide, language and order, and assign any it couldn't match. Place them: a slide's files play one after another. Right-click one recording and Replace audio…; then import the folder again: only the changed file is offered.
+- [ ] Project › Import audio… with a folder of your real audio files. Check each file's slide, language and order, and assign any it couldn't match. Place them: a slide's files play one after another. Send one file to a reveal's layer: it plays when the reveal opens. Right-click one recording and Replace audio…; then import the folder again: only the changed file is offered.
 - [ ] Have an AI mark a question in an outline. If the script doesn't say which answer is right, Haoua waits for you to confirm it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 

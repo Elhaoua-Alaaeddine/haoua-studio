@@ -93,8 +93,13 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
       const rows = now.rows.map((row) => {
         if (row.path !== path) return row;
         const next = { ...row, ...patch };
-        // A file moved to another slide or language is a new one there.
-        const moved = patch.slideId !== undefined || patch.language !== undefined;
+        // Another slide: it plays on that slide itself until the author picks one of its layers.
+        if (patch.slideId !== undefined && patch.layerId === undefined) next.layerId = null;
+        // A file moved to another slide, layer or language is a new one there.
+        const moved =
+          patch.slideId !== undefined ||
+          patch.language !== undefined ||
+          patch.layerId !== undefined;
         if (moved) {
           const { existing: _existing, codes: _codes, ...rest } = next;
           return {
@@ -137,6 +142,27 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
           </option>
         ))}
       </NativeSelect>
+      {(() => {
+        // Stage AF: a reveal's own recording plays on its layer.
+        const layers = current.slides.find((slide) => slide.id === row.slideId)?.layers ?? [];
+        return layers.length ? (
+          <NativeSelect
+            aria-label={t('audio.layerOf', { name: row.name })}
+            className="h-8 text-xs"
+            value={row.layerId ?? ''}
+            onChange={(event) => change(row.path, { layerId: event.target.value || null })}
+          >
+            <option value="">{t('audio.onSlide')}</option>
+            {layers.map((layer) => (
+              <option key={layer.id} value={layer.id}>
+                {t('audio.onLayer', { layer: layer.name })}
+              </option>
+            ))}
+          </NativeSelect>
+        ) : (
+          <span />
+        );
+      })()}
       <NativeSelect
         aria-label={t('audio.languageOf', { name: row.name })}
         className="h-8 text-xs"
@@ -334,7 +360,9 @@ function Review({
                   {row.label && <span className="block text-muted-foreground">{row.label}</span>}
                 </td>
                 <td className="py-1 pe-2">
-                  <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-1">{rowFields(row)}</div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,9rem)_7rem] gap-1">
+                    {rowFields(row)}
+                  </div>
                 </td>
                 <td className="py-1 pe-2">
                   <input
@@ -363,7 +391,7 @@ function Review({
             {unmatched.map((row) => (
               <li
                 key={row.path}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,16rem)_7rem] items-center gap-2"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,14rem)_minmax(0,9rem)_7rem] items-center gap-2"
                 data-audio-row={row.name}
               >
                 <span dir="ltr" className="break-all font-mono text-xs">
