@@ -1,4 +1,4 @@
-# Final checks (Haoua 0.7.0)
+# Final checks (Haoua 0.8.0)
 
 **How this works**
 - Do the sessions in order. Times are rough.

@@ -767,3 +767,6 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **8 Dec 2026 (importing the audio we have):**
   - Our audio comes before the course and is named loosely, by slide and language. The user made importing it the main path, the recording list an option (ADR 0046, decision 72; decision 70 amended). Stage AF builds it.
   - Stage AF built and pushed; `pnpm verify --fresh` passed every step at the first run (unit 983, Rust 186, Playwright 600, real app 12, cmi5 5, Moodle 32 in each version).
+- **9 Dec 2026 (stage AF accepted; release 0.8.0):**
+  - Stage AF accepted with Claude's choices. One gap closed: in the review table a file can go to one of its slide's layers (a reveal), and that choice is remembered like other corrections (ADR 0046 amended).
+  - Release 0.8.0 carries stage AF and the layers. `final-checks.md` now names 0.8.0.
