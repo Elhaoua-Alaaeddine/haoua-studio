@@ -766,3 +766,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Built and tagged v0.7.0 (from d3a7725, after the quiz-clock test's pause was fixed) once `pnpm verify --fresh` passed every step. The installer is 7.7 MB. First launch 2.30 to 2.48 s (5.01 s straight after the build), later launches 1.70 to 1.83 s, with the processor busy with another program.
 - **8 Dec 2026 (importing the audio we have):**
   - Our audio comes before the course and is named loosely, by slide and language. The user made importing it the main path, the recording list an option (ADR 0046, decision 72; decision 70 amended). Stage AF builds it.
+  - Stage AF built and pushed; `pnpm verify --fresh` passed every step at the first run (unit 983, Rust 186, Playwright 600, real app 12, cmi5 5, Moodle 32 in each version).

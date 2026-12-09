@@ -376,7 +376,7 @@ Asked 8 Dec 2026 (ADR 0046, decision 72).
 - [x] On any recording: Replace audio… (or a file dropped on it), Edit captions…, Remove; replacing keeps the timing and says what moved (8 Dec: in the recording's right-click menu on the timeline; moving was already by dragging or the arrow keys. The caption editor is 0.7.0's, now for recordings too)
 - [x] Importing a folder again replaces only the files that changed; corrected matches are remembered (8 Dec: a file's size and date, with its name, tell whether it changed; a corrected slide is remembered by the name without its language, so the other language's file follows, and a corrected language by the whole name)
 - [x] The user guide, and `final-checks.md` session 3 (8 Dec: the user guide's Recordings rewritten around Import audio…; final-checks' voice studio line, session 3 and session 5 updated in its style)
-- [ ] Stage AF verified: `pnpm verify --fresh`
+- [x] Stage AF verified: `pnpm verify --fresh` (9 Dec: every step passed in 50.4 minutes, at the first run: unit 983, Rust 186, Playwright 600 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
 
 ## Optional, not needed for rollout
 
