@@ -12,8 +12,8 @@ import {
   MousePointerClickIcon,
   PaintbrushIcon,
   PaletteIcon,
+  PlusIcon,
   ScrollTextIcon,
-  ShapesIcon,
   SquareDashedIcon,
   SquareIcon,
   StarIcon,
@@ -21,12 +21,13 @@ import {
   TypeIcon,
   WandSparklesIcon,
 } from 'lucide-react';
-import { useId, useState } from 'react';
+import { Fragment, useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
 import { NativeSelect } from '../components/ui/native-select';
@@ -61,8 +62,9 @@ interface StageToolbarProps {
 }
 
 /**
- * Above the stage: what can be added to the slide, and the tools for the selected picture
- * (how it fits its frame, cropping, replacing it).
+ * Above the stage, in one row: Insert (everything that can be added to the slide), the two
+ * painters and Mirror for Arabic as icons, and the tools for the selected picture (how it
+ * fits its frame, cropping, replacing it).
  */
 export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProps) {
   const editor = useEditor();
@@ -260,142 +262,188 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     if (problem) notify(problem, 'problem');
   };
 
+  /** What Insert offers, in groups: an item's words, its tooltip, its picture and its action. */
+  const groups: Array<Array<{ label: string; hint: string; Icon: typeof TypeIcon; run(): void }>> =
+    [
+      [
+        {
+          label: t('insert.text'),
+          hint: t('insert.textHint'),
+          Icon: TypeIcon,
+          run: () => add('text'),
+        },
+        {
+          label: t('insert.picture'),
+          hint: t('insert.pictureHint'),
+          Icon: ImageIcon,
+          run: () => void addPictures(),
+        },
+        {
+          label: t('insert.video'),
+          hint: t('insert.videoHint'),
+          Icon: FilmIcon,
+          run: () => void addVideo(),
+        },
+        {
+          label: t('insert.icon'),
+          hint: t('insert.iconHint'),
+          Icon: StarIcon,
+          run: () => setPicking('icon'),
+        },
+        {
+          label: t('insert.illustration'),
+          hint: t('insert.illustrationHint'),
+          Icon: PaletteIcon,
+          run: () => setPicking('illustration'),
+        },
+      ],
+      [
+        {
+          label: t('insert.rectangle'),
+          hint: t('insert.shapeHint'),
+          Icon: SquareIcon,
+          run: () => add('rectangle'),
+        },
+        {
+          label: t('insert.ellipse'),
+          hint: t('insert.shapeHint'),
+          Icon: CircleIcon,
+          run: () => add('ellipse'),
+        },
+        {
+          label: t('insert.button'),
+          hint: t('insert.buttonHint'),
+          Icon: MousePointerClickIcon,
+          run: () => add('button'),
+        },
+        {
+          label: t('insert.hotspot'),
+          hint: t('insert.hotspotHint'),
+          Icon: SquareDashedIcon,
+          run: () => add('hotspot'),
+        },
+        {
+          label: t('insert.panel'),
+          hint: t('insert.panelHint'),
+          Icon: ScrollTextIcon,
+          run: () => add('panel'),
+        },
+        {
+          label: t('insert.table'),
+          hint: t('insert.tableHint'),
+          Icon: TableIcon,
+          run: () => add('table'),
+        },
+      ],
+      [
+        {
+          label: t('logo.client'),
+          hint: t('insert.logoHint'),
+          Icon: BadgeIcon,
+          run: () => addLogo('client'),
+        },
+        {
+          label: t('logo.ours'),
+          hint: t('insert.logoHint'),
+          Icon: BadgeIcon,
+          run: () => addLogo('ours'),
+        },
+      ],
+    ];
+
   return (
     <div
       role="toolbar"
       aria-label={t('insert.toolbar')}
-      className="flex shrink-0 flex-wrap items-center gap-1 border-b bg-background px-2 py-1"
+      className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b bg-background px-2"
     >
-      <span className="px-1 text-muted-foreground text-xs">{t('insert.label')}</span>
-      <Button size="sm" variant="ghost" onClick={() => add('text')} title={t('insert.textHint')}>
-        <TypeIcon aria-hidden="true" />
-        {t('insert.text')}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={addPictures} title={t('insert.pictureHint')}>
-        <ImageIcon aria-hidden="true" />
-        {t('insert.picture')}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={addVideo} title={t('insert.videoHint')}>
-        <FilmIcon aria-hidden="true" />
-        {t('insert.video')}
-      </Button>
+      {/* Everything that can be added, behind one button (Session 3 finding 6). */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" title={t('insert.logoHint')}>
-            <BadgeIcon aria-hidden="true" />
-            {t('insert.logo')}
+          <Button size="sm" variant="outline" title={t('insert.menuHint')}>
+            <PlusIcon aria-hidden="true" />
+            {t('insert.label')}
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => addLogo('client')}>{t('logo.client')}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => addLogo('ours')}>{t('logo.ours')}</DropdownMenuItem>
+        <DropdownMenuContent align="start" aria-label={t('insert.toolbar')}>
+          {groups.map((group, index) => (
+            <Fragment key={group[0]?.label}>
+              {index > 0 && <DropdownMenuSeparator />}
+              {group.map(({ label, hint, Icon, run }) => (
+                <DropdownMenuItem key={label} title={hint} onSelect={run}>
+                  <Icon aria-hidden="true" />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </Fragment>
+          ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => setPicking('icon')}
-        title={t('insert.iconHint')}
-      >
-        <StarIcon aria-hidden="true" />
-        {t('insert.icon')}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => setPicking('illustration')}
-        title={t('insert.illustrationHint')}
-      >
-        <PaletteIcon aria-hidden="true" />
-        {t('insert.illustration')}
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size="sm" variant="ghost" title={t('insert.shapeHint')}>
-            <ShapesIcon aria-hidden="true" />
-            {t('insert.shape')}
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem onSelect={() => add('rectangle')}>
-            <SquareIcon aria-hidden="true" />
-            {t('insert.rectangle')}
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => add('ellipse')}>
-            <CircleIcon aria-hidden="true" />
-            {t('insert.ellipse')}
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => add('button')}
-        title={t('insert.buttonHint')}
-      >
-        <MousePointerClickIcon aria-hidden="true" />
-        {t('insert.button')}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        onClick={() => add('hotspot')}
-        title={t('insert.hotspotHint')}
-      >
-        <SquareDashedIcon aria-hidden="true" />
-        {t('insert.hotspot')}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => add('panel')} title={t('insert.panelHint')}>
-        <ScrollTextIcon aria-hidden="true" />
-        {t('insert.panel')}
-      </Button>
-      <Button size="sm" variant="ghost" onClick={() => add('table')} title={t('insert.tableHint')}>
-        <TableIcon aria-hidden="true" />
-        {t('insert.table')}
-      </Button>
       {/* Always there, so selecting an object never changes the bar's height. */}
-      <>
-        <span className="mx-1 h-5 w-px bg-border" />
-        {(
-          [
-            ['format', 'painter.format', 'painter.formatHint', PaintbrushIcon],
-            ['animation', 'painter.animation', 'painter.animationHint', WandSparklesIcon],
-          ] as const
-        ).map(([kind, label, hint, Icon]) => (
+      <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />
+      {(
+        [
+          ['format', 'painter.format', 'painter.formatHint', PaintbrushIcon],
+          ['animation', 'painter.animation', 'painter.animationHint', WandSparklesIcon],
+        ] as const
+      ).map(([kind, label, hint, Icon]) => (
+        <Button
+          key={kind}
+          disabled={!only}
+          size="icon-sm"
+          variant="ghost"
+          aria-label={t(label)}
+          aria-pressed={editor.painter?.kind === kind}
+          title={`${t(label)}: ${t(hint)}`}
+          onClick={() => {
+            const pick = {
+              kind,
+              from: { slideId: slide.id, layerId, objectId: only ?? '' },
+              sticky: false,
+            };
+            if (!only) return;
+            editor.setPainter(editor.painter?.kind === kind ? null : pick);
+            if (editor.painter?.kind !== kind) notify(t('painter.picked'));
+          }}
+          onDoubleClick={() =>
+            only &&
+            editor.setPainter({
+              kind,
+              from: { slideId: slide.id, layerId, objectId: only ?? '' },
+              sticky: true,
+            })
+          }
+          className={editor.painter?.kind === kind ? 'bg-accent text-primary' : undefined}
+        >
+          <Icon aria-hidden="true" />
+        </Button>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
           <Button
-            key={kind}
-            disabled={!only}
             size="sm"
             variant="ghost"
-            aria-pressed={editor.painter?.kind === kind}
-            title={t(hint)}
-            onClick={() => {
-              const pick = {
-                kind,
-                from: { slideId: slide.id, layerId, objectId: only ?? '' },
-                sticky: false,
-              };
-              if (!only) return;
-              editor.setPainter(editor.painter?.kind === kind ? null : pick);
-              if (editor.painter?.kind !== kind) notify(t('painter.picked'));
-            }}
-            onDoubleClick={() =>
-              only &&
-              editor.setPainter({
-                kind,
-                from: { slideId: slide.id, layerId, objectId: only ?? '' },
-                sticky: true,
-              })
-            }
-            className={editor.painter?.kind === kind ? 'bg-accent text-primary' : undefined}
+            className="gap-0.5 px-1.5"
+            aria-label={t('mirror.button')}
+            title={`${t('mirror.button')}: ${t('mirror.hint')}`}
           >
-            <Icon aria-hidden="true" />
-            {t(label)}
+            <FlipHorizontal2Icon aria-hidden="true" />
+            <ChevronDownIcon aria-hidden="true" className="size-3" />
           </Button>
-        ))}
-      </>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onSelect={() => mirror([slide.id])}>
+            {t('mirror.thisSlide')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            // Every slide, and the course background with its logos (stage AC).
+            onSelect={() => mirror([BACKGROUND_ID, ...current.slides.map((s) => s.id)])}
+          >
+            {t('mirror.everySlide')}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {image && (
         <>
           <span className="mx-1 h-5 w-px bg-border" />
@@ -473,28 +521,6 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
           onClose={() => setPicking(null)}
         />
       )}
-      <div className="ms-auto">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="ghost" title={t('mirror.hint')}>
-              <FlipHorizontal2Icon aria-hidden="true" />
-              <span className="max-[1440px]:sr-only">{t('mirror.button')}</span>
-              <ChevronDownIcon aria-hidden="true" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => mirror([slide.id])}>
-              {t('mirror.thisSlide')}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              // Every slide, and the course background with its logos (stage AC).
-              onSelect={() => mirror([BACKGROUND_ID, ...current.slides.map((s) => s.id)])}
-            >
-              {t('mirror.everySlide')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
     </div>
   );
 }

@@ -81,3 +81,16 @@ export async function closeProject(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Close project' }).click();
 }
+
+/**
+ * Adds something to the slide from the Insert menu above the stage (Session 3 finding 6):
+ * "Text box", "Picture…", "Rectangle", "Client logo" and so on.
+ */
+export async function insert(page: Page, item: string): Promise<void> {
+  // Opening the menu again if a redraw closed it before the click landed.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Insert', exact: true }).click();
+    await page.getByRole('menuitem', { name: item, exact: true }).click({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
+}

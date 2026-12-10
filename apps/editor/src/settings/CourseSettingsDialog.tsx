@@ -12,7 +12,6 @@ import {
   type TextDirection,
 } from '@haoua/course-format';
 import { AUDIO_BITRATES } from '@haoua/schema';
-import { SettingsIcon } from 'lucide-react';
 import { useId } from 'react';
 import { ColourRoleField, ROLE_NAMES } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
@@ -103,8 +102,7 @@ export function CourseSettingsDialog() {
     <Dialog>
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('settings.title')}>
-          <SettingsIcon aria-hidden="true" />
-          <span className="max-[1440px]:sr-only">{t('settings.open')}</span>
+          {t('settings.open')}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { addPicture, answerDialogs, openEditor, type TestWindow } from './helpers';
+import { addPicture, answerDialogs, insert, openEditor, type TestWindow } from './helpers';
 
 // Pictures (stage F6): import from the dialog or by dropping files from Explorer, how a
 // picture fits its frame, cropping, replacing, and SVG.
@@ -34,7 +34,7 @@ async function selectedObject(page: Page) {
 async function insertPhoto(page: Page) {
   await addPicture(page, PHOTO, { width: 600, height: 300 });
   await answerDialogs(page, PHOTO);
-  await page.getByRole('button', { name: 'Picture…' }).click();
+  await insert(page, 'Picture…');
   await expect(page.locator('[data-selected]')).toHaveCount(1);
   return selectedObject(page);
 }
@@ -85,7 +85,7 @@ test('an SVG comes in at the size it declares and is shown as a picture', async 
     '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#1e40af"/></svg>';
   await addPicture(page, 'C:\\Logos\\badge.svg', { svg });
   await answerDialogs(page, 'C:\\Logos\\badge.svg');
-  await page.getByRole('button', { name: 'Picture…' }).click();
+  await insert(page, 'Picture…');
   const picture = await selectedObject(page);
   await expect.poll(picture.geometry).toMatchObject({ width: 400, height: 200 });
   await expect(picture.element.locator('img')).toHaveCount(1);

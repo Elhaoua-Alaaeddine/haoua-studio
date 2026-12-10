@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Layers (stage F8): pick, add, rename, reorder and delete a slide's layers. Slide 2 of the
 // sample has one layer, "Why it matters", with a panel, a text and a Close button.
@@ -66,7 +66,7 @@ test('a new layer is named on the spot, and what is added goes onto it', async (
     'Why it matters, 3 objects',
     'Base layer, 3 objects',
   ]);
-  await page.getByRole('button', { name: 'Hotspot' }).click();
+  await insert(page, 'Hotspot');
   await expect(layers(page).getByRole('option', { name: 'تلميح, 1 object' })).toHaveAttribute(
     'aria-selected',
     'true',

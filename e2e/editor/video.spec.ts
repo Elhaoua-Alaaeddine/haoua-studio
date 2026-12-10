@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { axe, describe } from '../axe';
 import { TEST_VIDEO_BASE64 } from '../test-video';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, insert, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // Video in the editor (stage Y, ADR 0030): added from a file, measured, with a poster frame;
 // a version and captions per language; started by the timeline or a trigger; checked before
@@ -63,7 +63,7 @@ async function openSlide3WithVideo(page: Page) {
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
   await addFiles(page);
   await answerDialogs(page, VIDEO);
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await expect(stageVideo(page)).toHaveCount(1);
 }
 
@@ -109,7 +109,7 @@ test('a file that isn’t an MP4 is refused in words', async ({ page }) => {
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
   await addFiles(page);
   await answerDialogs(page, `${PROJECTS}\\notes.txt`);
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await expect(
     page.getByRole('alert').filter({ hasText: 'notes.txt could not be added' }),
   ).toContainText('MP4');
@@ -286,7 +286,7 @@ test('on a layout without a picture place, the slide changes layout so the video
   await layout.selectOption({ label: 'Title and text' });
   await addFiles(page);
   await answerDialogs(page, VIDEO);
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await expect(stageVideo(page)).toHaveCount(1);
   const note = page.getByRole('status').filter({ hasText: 'Layout changed to' });
   await expect(note).toContainText('“Title, points and an illustration”');

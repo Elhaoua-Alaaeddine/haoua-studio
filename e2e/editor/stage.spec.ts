@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // The stage (stage F3): select, move, resize, multi-select, snapping and zoom, on slide 2 of
 // the sample: Title (80, 60, 1120×90), Body (80, 170, 720×220), "Why it matters" button
@@ -160,7 +160,7 @@ test('an empty slide or layer says what to do next, until something is on it', a
   await expect(hint).toHaveCount(0);
   await page.getByRole('button', { name: 'New slide', exact: true }).click();
   await expect(hint).toContainText('This slide is empty');
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   await expect(hint).toHaveCount(0);
 
   await page.getByRole('button', { name: 'New layer' }).click();

@@ -1,10 +1,4 @@
-import {
-  BotIcon,
-  CircleHelpIcon,
-  ClipboardCopyIcon,
-  DownloadIcon,
-  FileDownIcon,
-} from 'lucide-react';
+import { BotIcon, ClipboardCopyIcon, DownloadIcon, FileDownIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AiAssistantsDialog } from '../ai/AiAssistantsDialog';
 import { Button } from '../components/ui/button';
@@ -152,7 +146,6 @@ export function HelpMenu({ platform }: { platform: Platform }) {
             variant="ghost"
             title={available ? t('help.updateWaiting', { version: available.version }) : undefined}
           >
-            <CircleHelpIcon aria-hidden="true" />
             {t('help.menu')}
             {available && (
               <>
@@ -162,7 +155,7 @@ export function HelpMenu({ platform }: { platform: Platform }) {
             )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" aria-label={t('help.menu')}>
+        <DropdownMenuContent align="start" aria-label={t('help.menu')}>
           <DropdownMenuLabel className="font-normal text-muted-foreground text-xs">
             {t('help.version', { version: status?.version ?? '…' })}
           </DropdownMenuLabel>

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Align and distribute (Phase 5, stage 5A4, ADR 0041): logical directions, in the language
 // being edited.
@@ -16,11 +16,7 @@ async function shapes(page: Page, xs: string[]) {
   const ids: string[] = [];
   for (const x of xs) {
     // Opening the menu again if a redraw closed it.
-    await expect(async () => {
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Shape' }).click();
-      await page.getByRole('menuitem', { name: 'Rectangle' }).click({ timeout: 2000 });
-    }).toPass({ timeout: 15_000 });
+    await insert(page, 'Rectangle');
     const field = page.getByRole('textbox', { name: 'X', exact: true });
     await field.fill(x);
     await field.press('Enter');

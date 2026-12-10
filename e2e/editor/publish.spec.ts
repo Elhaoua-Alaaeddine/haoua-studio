@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, insert, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // Publish for LMS (stage H7): the pre-publish check with Fix links, the standard under
 // Advanced, and the package request the desktop app turns into a zip.
@@ -92,7 +92,7 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(1).click();
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   await page.keyboard.type('Only in English');
   await page.keyboard.press('Escape');
 

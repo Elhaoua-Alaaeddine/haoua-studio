@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { addPicture, answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import {
+  addPicture,
+  answerDialogs,
+  insert,
+  openEditor,
+  PROJECTS,
+  type TestWindow,
+} from './helpers';
 
 // Client profiles (stage J2, ADR 0035): made in the Client profiles dialog, applied to a course
 // with a preview in one undo step, filling logo slots and company details, and used to make a
@@ -56,8 +63,7 @@ test('a profile is made, previewed and applied in one step, filling logo slots a
   await makeContoso(page);
 
   // A logo slot and a title with the client's name, before applying.
-  await page.getByRole('button', { name: 'Logo' }).click();
-  await page.getByRole('menuitem', { name: 'Client logo' }).click();
+  await insert(page, 'Client logo');
   await page.getByRole('button', { name: 'Course settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Course settings' });
   await settings.getByLabel('Course title in English').fill('{ClientName} Phishing basics');

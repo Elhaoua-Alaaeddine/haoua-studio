@@ -1,6 +1,7 @@
 import { parseNumber } from '@haoua/course-format';
 import { type ComponentProps, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { cn } from '../../lib/utils';
+import { fieldDirection } from './input';
 
 const FIELD =
   'h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50';
@@ -108,7 +109,7 @@ export function TextField(props: TextFieldProps) {
   };
   const shared = {
     id,
-    dir: props.dir ?? 'auto',
+    dir: fieldDirection(props.lang, props.dir),
     lang: props.lang,
     value: draft,
     disabled: props.disabled,

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Stage Q: object states in Properties and triggers, layer settings, and the course
 // background. Slide 2 of the sample has the "Why button", which opens the layer "Why it
@@ -112,8 +112,7 @@ test('the course background shows behind every slide, unless a slide hides it', 
   await expect(side(page).getByRole('tab', { name: 'Triggers' })).toHaveCount(0);
   await expect(page.getByText('The course background has no timeline or layers')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Shape' }).click();
-  await page.getByRole('menuitem', { name: 'Rectangle' }).click();
+  await insert(page, 'Rectangle');
   await expect(page.getByText('Selected: Rectangle 1')).toBeAttached();
 
   // On a slide, it is drawn behind the slide's own objects and can't be picked there.

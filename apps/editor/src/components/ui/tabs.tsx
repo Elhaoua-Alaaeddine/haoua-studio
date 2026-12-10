@@ -2,7 +2,10 @@ import { Tabs as TabsPrimitive } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/utils';
 
-/** shadcn/ui tabs: arrow keys move between tabs, the panel follows. */
+/**
+ * shadcn/ui tabs: arrow keys move between tabs, the panel follows. A tab takes the width its
+ * words need and never less: its words are never cut or wrapped (Session 3 finding 8).
+ */
 export const Tabs = TabsPrimitive.Root;
 
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
@@ -18,7 +21,7 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        'inline-flex h-7 flex-1 items-center justify-center rounded-md px-3 font-medium text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:bg-background data-[state=active]:shadow-sm',
+        'inline-flex h-7 flex-none items-center justify-center whitespace-nowrap rounded-md px-3 font-medium text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=active]:bg-background data-[state=active]:shadow-sm',
         className,
       )}
       {...props}

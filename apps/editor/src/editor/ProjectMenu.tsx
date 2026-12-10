@@ -1,8 +1,6 @@
 import {
-  ChevronDownIcon,
   FileArchiveIcon,
   FileAudioIcon,
-  FileDownIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   LogOutIcon,
@@ -80,11 +78,10 @@ export function ProjectMenu({
       <DropdownMenuTrigger asChild>
         <Button size="sm" variant="ghost" title={t('project.menuHint')}>
           {t('project.menu')}
-          <ChevronDownIcon aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        align="start"
         onCloseAutoFocus={(event) => {
           if (!keepFocus.current) return;
           keepFocus.current = false;

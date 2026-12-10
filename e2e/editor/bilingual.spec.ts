@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Editing both languages (stage F9, decision 31): F8 and the EN | ع toggle, Compare, and
 // missing-translation markers, on the sample course.
@@ -59,7 +59,7 @@ test('Compare shows the other language beside the stage, read-only', async ({ pa
 
 test('text typed in one language is flagged until the other has it too', async ({ page }) => {
   await openSlide2(page);
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   await expect(editor(page)).toBeFocused();
   await page.keyboard.type('Check the sender.');
   await page.keyboard.press('Escape');

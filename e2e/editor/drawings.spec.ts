@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Icons and illustrations (stage M, ADR 0019): the searchable icon picker, outline or filled;
 // colour roles and motion in Properties; the illustration library's placeholders, marked as
@@ -8,7 +8,7 @@ import { openEditor } from './helpers';
 const side = (page: Page) => page.getByRole('complementary', { name: 'Properties and triggers' });
 
 async function insertIcon(page: Page, search: string, name: string) {
-  await page.getByRole('button', { name: 'Icon…' }).click();
+  await insert(page, 'Icon…');
   const picker = page.getByRole('dialog', { name: 'Insert an icon' });
   // The count, not "Loading the icons…": the search runs once they have loaded.
   await expect(picker.getByRole('status')).toHaveText(/\d icons/);
@@ -61,7 +61,7 @@ test('the illustration library offers only marked placeholders, whose parts move
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
-  await page.getByRole('button', { name: 'Illustration…' }).click();
+  await insert(page, 'Illustration…');
   const library = page.getByRole('dialog', { name: 'Illustrations' });
   const cards = library.getByRole('listitem');
   await expect(cards).toHaveCount(2);

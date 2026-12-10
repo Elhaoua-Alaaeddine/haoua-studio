@@ -1,5 +1,5 @@
 import type { Variable, VariableType, VariableValue } from '@haoua/course-format';
-import { BracesIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -45,8 +45,7 @@ export function VariablesDialog() {
     <Dialog>
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('variables.hint')}>
-          <BracesIcon aria-hidden="true" />
-          <span className="max-[1440px]:sr-only">{t('variables.open')}</span>
+          {t('variables.open')}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">

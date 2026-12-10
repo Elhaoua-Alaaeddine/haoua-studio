@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Text that doesn't fit its box (stage AC): outlined on the stage, named in Properties and in
 // the check before publishing, separately for English and Arabic, with three one-click fixes.
@@ -18,7 +18,7 @@ const editing = (page: Page) => page.locator('[data-text-editor] .ProseMirror');
 async function longBox(page: Page, lines: string[]) {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(1).click();
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   // Keys sent before the new box's editor has focus are lost (CI, 21 Nov: an empty box).
   await expect(editing(page)).toBeFocused();
   for (const [index, line] of lines.entries()) {
@@ -55,7 +55,7 @@ test('Arabic is measured on its own', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.keyboard.press('F8');
   await slides(page).nth(1).click();
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   await expect(editing(page)).toBeFocused();
   for (let index = 0; index < 8; index++) {
     if (index > 0) await page.keyboard.press('Enter');

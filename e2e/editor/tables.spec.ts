@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Tables (Phase 5, stage 5A6, ADR 0041): insert, write in a cell in place, more rows, and the
 // columns right to left in Arabic.
@@ -13,7 +13,7 @@ test('a table: write in a cell, add a row, and see the columns run right to left
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
-  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await insert(page, 'Table');
   await expect(page.getByText(/^Selected: Table 1/)).toBeAttached();
   await expect(drawnTable(page).locator('tr')).toHaveCount(3);
 

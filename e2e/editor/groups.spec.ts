@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Groups (Phase 5, stage 5A3, ADR 0041): Ctrl+G groups, a click on a member picks the group,
 // a double-click picks the member, dragging the group moves its members, Ctrl+Shift+G
@@ -21,11 +21,7 @@ async function twoShapes(page: Page) {
     ['Ellipse', '400'],
   ] as const) {
     // Opening the menu again if a redraw closed it.
-    await expect(async () => {
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Shape' }).click();
-      await page.getByRole('menuitem', { name: kind }).click({ timeout: 2000 });
-    }).toPass({ timeout: 15_000 });
+    await insert(page, kind);
     const field = page.getByRole('textbox', { name: 'X', exact: true });
     await field.fill(x);
     await field.press('Enter');

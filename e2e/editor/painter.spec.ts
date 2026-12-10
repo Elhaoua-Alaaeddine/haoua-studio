@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // The format painter and the animation painter (Phase 5, stage 5A5, ADR 0041).
 
@@ -14,11 +14,7 @@ async function two(page: Page) {
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
   const ids: string[] = [];
   for (const y of ['150', '450']) {
-    await expect(async () => {
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: 'Shape' }).click();
-      await page.getByRole('menuitem', { name: 'Rectangle' }).click({ timeout: 2000 });
-    }).toPass({ timeout: 15_000 });
+    await insert(page, 'Rectangle');
     const field = page.getByRole('textbox', { name: 'Y', exact: true });
     await field.fill(y);
     await field.press('Enter');

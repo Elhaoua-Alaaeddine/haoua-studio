@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { testClip } from '../test-clips';
 import { TEST_VIDEO_BASE64 } from '../test-video';
-import { answerDialogs, openEditor, type TestWindow } from './helpers';
+import { answerDialogs, insert, openEditor, type TestWindow } from './helpers';
 
 // Converting files as they come in (stage Z, ADR 0031), on the in-memory platform's stand-in for
 // FFmpeg: a MOV, AVI, WMV or MKV becomes an MP4 and a sound an M4A (AAC), with progress and Cancel. The
@@ -32,7 +32,7 @@ async function setUp(page: Page, conversionMs = 400) {
 test('a MOV is made MP4 on the way in, with its progress shown', async ({ page }) => {
   await setUp(page);
   await answerDialogs(page, 'C:\\Videos\\Welcome.mov');
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await expect(progress(page)).toContainText('Converting Welcome.mov…');
   await expect(progress(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', /\d+/);
   await expect(stageVideo(page)).toHaveCount(1);
@@ -43,7 +43,7 @@ test('a MOV is made MP4 on the way in, with its progress shown', async ({ page }
 test('Cancel stops the conversion, and nothing is added', async ({ page }) => {
   await setUp(page, 20_000);
   await answerDialogs(page, 'C:\\Videos\\Welcome.mov');
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await progress(page).getByRole('button', { name: 'Cancel converting Welcome.mov' }).click();
   await expect(progress(page)).toHaveCount(0);
   await expect(stageVideo(page)).toHaveCount(0);
@@ -54,7 +54,7 @@ test('Cancel stops the conversion, and nothing is added', async ({ page }) => {
 test('a format Haoua doesn’t read is refused in words', async ({ page }) => {
   await setUp(page);
   await answerDialogs(page, 'C:\\Videos\\Clip.webm');
-  await page.getByRole('button', { name: 'Video…' }).click();
+  await insert(page, 'Video…');
   await expect(page.getByRole('alert')).toContainText(
     'Haoua Studio reads MP4, MOV, AVI, WMV and MKV',
   );
@@ -105,7 +105,7 @@ test.describe('without Windows’ media encoders (Windows N without the Media Fe
     page,
   }) => {
     await answerDialogs(page, 'C:\\Videos\\Welcome.mov');
-    await page.getByRole('button', { name: 'Video…' }).click();
+    await insert(page, 'Video…');
     await expect(page.getByRole('alert')).toContainText('install the Media Feature Pack');
     await expect(stageVideo(page)).toHaveCount(0);
 
@@ -113,7 +113,7 @@ test.describe('without Windows’ media encoders (Windows N without the Media Fe
       (window as unknown as Converting).haouaTest.addFile('C:\\Videos\\Welcome.mp4', video);
     }, TEST_VIDEO_BASE64);
     await answerDialogs(page, 'C:\\Videos\\Welcome.mp4');
-    await page.getByRole('button', { name: 'Video…' }).click();
+    await insert(page, 'Video…');
     await expect(stageVideo(page)).toHaveCount(1);
     await expect(panel(page).locator('[data-video-file]')).toContainText('Welcome.mp4');
   });

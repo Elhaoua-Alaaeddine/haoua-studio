@@ -60,6 +60,8 @@ import {
 } from './editor-context';
 import { PasteReportDialog } from './PasteReportDialog';
 import { ProjectMenu } from './ProjectMenu';
+import { shownSize, usePanelSize, useWindowSize } from './panel-size';
+import { ResizeHandle } from './ResizeHandle';
 import { SaveStatus } from './SaveStatus';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { SidePanel } from './SidePanel';
@@ -128,6 +130,9 @@ export function EditorScreen({
   const [compareOn, setCompare] = useState(false);
   const compare = compareOn && bilingual;
   const [sideTab, setSideTab] = useState<SideTab>('properties');
+  // The timeline and layers below the stage, resizable from their top edge (finding 7).
+  const [chosenBottom, setBottomHeight, resetBottomHeight] = usePanelSize('bottom');
+  const bottomHeight = shownSize('bottom', chosenBottom, useWindowSize().height);
   const [painter, setPainter] = useState<Painter | null>(null);
   const [statePreview, setStatePreview] = useState<StatePreview | null>(null);
   const [preview, setPreview] = useState<PreviewFrom | null>(null);
@@ -320,34 +325,61 @@ export function EditorScreen({
   return (
     <EditorProvider value={editor}>
       <div className="flex h-full flex-col">
-        <header className="flex h-12 shrink-0 items-center gap-3 border-b px-3">
-          <h1 dir="auto" className="truncate font-semibold">
-            {info.manifest.name}
-          </h1>
-          <SaveStatus session={session} />
-          <div className="ms-4 flex items-center gap-1">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={!canUndo}
-              onClick={() => undo.undo()}
-              aria-label={t('editor.undo')}
-              title={t('editor.undoHint')}
-            >
-              <Undo2Icon aria-hidden="true" />
-            </Button>
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={!canRedo}
-              onClick={() => undo.redo()}
-              aria-label={t('editor.redo')}
-              title={t('editor.redoHint')}
-            >
-              <Redo2Icon aria-hidden="true" />
-            </Button>
+        <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+          {/* The menus first, as in most Windows apps (Session 3 finding 5). */}
+          <div className="flex shrink-0 items-center">
+            <ProjectMenu
+              platform={platform}
+              session={session}
+              name={info.manifest.name}
+              notify={notify}
+              onImportScript={() => setImporting({ path: null })}
+              onOutline={setOutlineDialog}
+              onRecordings={(which) =>
+                which === 'import'
+                  ? setRecordings(true)
+                  : void exportRecordingList(platform, course, current, info.manifest.name, notify)
+              }
+              onProfiles={(which) => setProfilesDialog(which)}
+              onClose={onClose}
+            />
+            <CourseSettingsDialog />
+            {/* The translation table stays mounted so the check's Fix links can open it. */}
+            <TranslationsDialog hidden={!bilingual} />
+            <VariablesDialog />
+            <HelpMenu platform={platform} />
+            <ShortcutsDialog />
           </div>
-          <div className="ms-auto flex items-center gap-2">
+          <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={!canUndo}
+            onClick={() => undo.undo()}
+            aria-label={t('editor.undo')}
+            title={t('editor.undoHint')}
+          >
+            <Undo2Icon aria-hidden="true" />
+          </Button>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            disabled={!canRedo}
+            onClick={() => undo.redo()}
+            aria-label={t('editor.redo')}
+            title={t('editor.redoHint')}
+          >
+            <Redo2Icon aria-hidden="true" />
+          </Button>
+          <div className="ms-3 flex min-w-0 flex-1 items-center gap-3">
+            <h1 dir="auto" className="truncate font-semibold">
+              {info.manifest.name}
+            </h1>
+            <SaveStatus session={session} />
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <PasteReportDialog />
+            <MediaProgress />
             <Button
               size="sm"
               title={t('preview.openHint')}
@@ -372,29 +404,6 @@ export function EditorScreen({
                 </Button>
               </>
             )}
-            {/* The translation table stays mounted so the check's Fix links can open it. */}
-            <TranslationsDialog hidden={!bilingual} />
-            <VariablesDialog />
-            <CourseSettingsDialog />
-            <ShortcutsDialog />
-            <PasteReportDialog />
-            <MediaProgress />
-            <HelpMenu platform={platform} />
-            <ProjectMenu
-              platform={platform}
-              session={session}
-              name={info.manifest.name}
-              notify={notify}
-              onImportScript={() => setImporting({ path: null })}
-              onOutline={setOutlineDialog}
-              onRecordings={(which) =>
-                which === 'import'
-                  ? setRecordings(true)
-                  : void exportRecordingList(platform, course, current, info.manifest.name, notify)
-              }
-              onProfiles={(which) => setProfilesDialog(which)}
-              onClose={onClose}
-            />
           </div>
         </header>
         {failing && saveError && (
@@ -461,7 +470,15 @@ export function EditorScreen({
               {compare && <ComparePanel />}
             </div>
             {/* As in Storyline: the timeline, with the slide's layers beside it. */}
-            <div className="flex h-56 shrink-0 border-t">
+            <div style={{ height: bottomHeight }} className="relative flex shrink-0 border-t">
+              <ResizeHandle
+                panel="bottom"
+                edge="top"
+                size={bottomHeight}
+                label={t('panels.resizeBottom')}
+                onResize={setBottomHeight}
+                onReset={resetBottomHeight}
+              />
               {onBackground ? (
                 <p className="p-4 text-muted-foreground text-sm">{t('background.noTimeline')}</p>
               ) : (

@@ -20,7 +20,7 @@ import {
   translationRows,
   translationTable,
 } from '@haoua/schema';
-import { DownloadIcon, LanguagesIcon, UploadIcon } from 'lucide-react';
+import { DownloadIcon, UploadIcon } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -170,8 +170,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" variant="ghost" title={t('translations.hint')} hidden={hidden}>
-          <LanguagesIcon aria-hidden="true" />
-          <span className="max-[1440px]:sr-only">{t('translations.open')}</span>
+          {t('translations.open')}
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[90vh] flex-col sm:max-w-6xl">

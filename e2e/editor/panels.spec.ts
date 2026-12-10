@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Stage S: scrolling panels in the editor, and the scrolling policy template.
 
@@ -45,9 +45,9 @@ test('a new panel takes what is added while it is selected; the wheel scrolls it
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
-  await page.getByRole('button', { name: 'Scrolling panel' }).click();
+  await insert(page, 'Scrolling panel');
   await expect(page.getByText('Selected: Scrolling panel 1')).toBeAttached();
-  await page.getByRole('button', { name: 'Text box' }).click();
+  await insert(page, 'Text box');
   await page.keyboard.press('Escape');
   await expect(side(page).getByLabel('Sits in')).toHaveValue(/.+/);
 

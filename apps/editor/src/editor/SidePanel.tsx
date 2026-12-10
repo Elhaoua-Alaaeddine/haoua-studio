@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { FindPanel } from '../find/FindPanel';
 import { t } from '../i18n';
@@ -9,6 +10,8 @@ import { ScriptPanel } from '../script/ScriptPanel';
 import { TriggerPanel } from '../triggers/TriggerPanel';
 import { editedSlide, isBackground } from './edited-slide';
 import { type SideTab, useEditor } from './editor-context';
+import { shownSize, usePanelSize, useWindowSize } from './panel-size';
+import { ResizeHandle, useContentWidth } from './ResizeHandle';
 
 /**
  * The panel on the right, as in Storyline and PowerPoint: properties and triggers, on a
@@ -28,18 +31,34 @@ export function SidePanel() {
         : null;
   // The quiz tab exists on quiz slides only; elsewhere it falls back to Properties.
   const shown = background || (sideTab === 'quiz' && !quiz) ? 'properties' : sideTab;
+  // Resizable from its start edge, never narrower than its tabs (Session 3 findings 7, 8).
+  const [width, setWidth, resetWidth] = usePanelSize('side');
+  const tabs = useRef<HTMLDivElement>(null);
+  // The tabs' margins (m-2 on both sides) and the panel's border.
+  const floor = useContentWidth(tabs, 17);
+  const shownWidth = shownSize('side', width, useWindowSize().width, floor);
 
   return (
     <aside
       aria-label={t('side.region')}
-      className="flex w-80 shrink-0 flex-col overflow-x-hidden overflow-y-auto border-s bg-background"
+      style={{ width: shownWidth }}
+      className="relative flex shrink-0 flex-col border-s bg-background"
     >
+      <ResizeHandle
+        panel="side"
+        edge="start"
+        size={shownWidth}
+        floor={floor}
+        label={t('panels.resizeSide')}
+        onResize={setWidth}
+        onReset={resetWidth}
+      />
       <Tabs
         value={shown}
         onValueChange={(tab) => setSideTab(tab as SideTab)}
-        className="flex flex-col"
+        className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto"
       >
-        <TabsList className="m-2">
+        <TabsList ref={tabs} className="m-2 w-max shrink-0 self-start">
           <TabsTrigger value="properties">{t('props.title')}</TabsTrigger>
           {!background && <TabsTrigger value="triggers">{t('triggers.title')}</TabsTrigger>}
           {quiz && (

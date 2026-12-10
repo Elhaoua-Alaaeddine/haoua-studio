@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { insert, openEditor } from './helpers';
 
 // Stage R: motion paths drawn and edited on the stage, started by a trigger and shown on the
 // timeline; more entrance effects; a slide's fade transition.
@@ -9,8 +9,7 @@ const side = (page: Page) => page.getByRole('complementary', { name: 'Properties
 async function rectangleOnSlide3(page: Page) {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
-  await page.getByRole('button', { name: 'Shape' }).click();
-  await page.getByRole('menuitem', { name: 'Rectangle' }).click();
+  await insert(page, 'Rectangle');
   await expect(page.getByText('Selected: Rectangle 1')).toBeAttached();
 }
 
