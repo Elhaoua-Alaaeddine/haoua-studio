@@ -781,3 +781,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **10 Dec 2026 (Session 3 findings on 0.8.0):**
   - The user's first Session 3 findings: nine, on importing audio, adding audio by hand and the editor's layout (ADR 0047, decision 73; ADR 0046 and decision 72 amended). Stage AG builds them. Releases stay 0.8.x until Session 3 is finished.
   - Release 0.8.1 carries stage AG. `final-checks.md` now names 0.8.1.
+  - Built and tagged v0.8.1 (from f488d6b) once `pnpm verify --fresh` passed every step (unit 988, Rust 186, Playwright 611, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.7 MB. It opens as quickly as 0.8.0, measured side by side.
