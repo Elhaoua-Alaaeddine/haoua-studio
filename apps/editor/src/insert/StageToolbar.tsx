@@ -21,7 +21,7 @@ import {
   TypeIcon,
   WandSparklesIcon,
 } from 'lucide-react';
-import { Fragment, useId, useState } from 'react';
+import { Fragment, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
   DropdownMenu,
@@ -81,6 +81,8 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
     commit,
   } = editor;
   const fitHelp = useId();
+  // An item was chosen from Insert, so the closing menu leaves the focus where it put it.
+  const inserted = useRef(false);
   const [picking, setPicking] = useState<'icon' | 'illustration' | null>(null);
   const slide = editedSlide(current, slideId);
   if (!slide) return null;
@@ -366,12 +368,30 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
             <ChevronDownIcon aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" aria-label={t('insert.toolbar')}>
+        <DropdownMenuContent
+          align="start"
+          aria-label={t('insert.toolbar')}
+          onCloseAutoFocus={(event) => {
+            // What was added took the focus, as a new text box does: it keeps it, instead of
+            // the focus going back to the Insert button. Otherwise it goes back there.
+            const added = inserted.current;
+            inserted.current = false;
+            const focused = document.activeElement;
+            if (added && focused && focused !== document.body) event.preventDefault();
+          }}
+        >
           {groups.map((group, index) => (
             <Fragment key={group[0]?.label}>
               {index > 0 && <DropdownMenuSeparator />}
               {group.map(({ label, hint, Icon, run }) => (
-                <DropdownMenuItem key={label} title={hint} onSelect={run}>
+                <DropdownMenuItem
+                  key={label}
+                  title={hint}
+                  onSelect={() => {
+                    inserted.current = true;
+                    run();
+                  }}
+                >
                   <Icon aria-hidden="true" />
                   {label}
                 </DropdownMenuItem>
