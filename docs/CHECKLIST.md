@@ -380,6 +380,17 @@ Asked 8 Dec 2026 (ADR 0046, decision 72).
 - [x] Stage AF verified: `pnpm verify --fresh` (9 Dec: every step passed in 50.4 minutes, at the first run: unit 983, Rust 186, Playwright 600 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
 - [x] Release 0.8.0, as 0.7.0; `final-checks.md` brought up to 0.8.0 (9 Dec: built from 1b20a1b and tagged v0.8.0 after `pnpm verify --fresh` passed every step in 48.2 minutes: unit 984, Rust 186, Playwright 601 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first run stopped at Rust on a damaged build cache in the verify's temp folder, which was deleted. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.0.md`). The installer is 7.7 MB, SHA-256 f01420b5…240a7e23. Startup measured with nothing else running, alternating with a fresh build of v0.7.0: first launch 1.49 to 1.58 s against 0.7.0's 1.47 to 1.53 s, later launches 1.06 to 1.18 s against 1.06 to 1.16 s; the very first runs 2.72 s and 1.94 s; in the release notes)
 
+## Stage AG: Session 3 findings on 0.8.0
+
+Asked 10 Dec 2026 (ADR 0047, decision 73; ADR 0046 and decision 72 amended).
+
+- [ ] Import audio: any file can be removed (×), is remembered, and comes back from Show removed files; scenario video files aren't shown; "Slide Intro" reads as the intro
+- [ ] Add audio… on the timeline, and sound dropped on it: at the playhead, on the slide or layer being edited, in the language shown, with no matching or checks
+- [ ] The top bar starts with the menus; one Insert menu; Format painter, Animation painter and Mirror for Arabic as icons with tooltips
+- [ ] The slide list, right panel and bottom panel resize by their edges, a double-click resets them, and sizes are remembered; tabs keep their words whole; every Arabic field is right to left
+- [ ] Checked at 100% and 150% scaling in both languages; the user guide and `final-checks.md` session 3
+- [ ] Stage AG verified: `pnpm verify --fresh`
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

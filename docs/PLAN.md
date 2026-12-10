@@ -406,6 +406,13 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 5. Importing again replaces only changed files; corrections remembered.
 6. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`.
 
+**AG. Session 3 findings on 0.8.0** (asked 10 Dec 2026; ADR 0047, decision 73; ADR 0046 and decision 72 amended). Until Session 3 is finished, releases are numbered 0.8.1, 0.8.2 and so on:
+1. Import audio: an × on every row, removed files remembered and brought back from Show removed files; scenario video files not shown; "Slide Intro" reads as the intro.
+2. Add audio… on the timeline, and sound dropped on it: on the slide or layer being edited, in the language shown, at the playhead, with no matching or checks.
+3. The top bar starts with the menus; one Insert menu; the painters and Mirror for Arabic as icons with tooltips.
+4. The slide list, right panel and bottom panel resize by their edges, reset by a double-click, remembered; tabs keep their words whole; every Arabic field right to left.
+5. Checked at 100% and 150% scaling in both languages; the user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.1.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -771,3 +778,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage AF accepted with Claude's choices. One gap closed: in the review table a file can go to one of its slide's layers (a reveal), and that choice is remembered like other corrections (ADR 0046 amended).
   - Release 0.8.0 carries stage AF and the layers. `final-checks.md` now names 0.8.0.
   - Built and tagged v0.8.0 (from 1b20a1b) once `pnpm verify --fresh` passed every step (unit 984, Rust 186, Playwright 601, real app 12, cmi5 5, Moodle 32 in each version), after a damaged Rust cache in the verify folder was deleted. The installer is 7.7 MB. First launch 1.49 to 1.58 s, later launches 1.06 to 1.18 s, the same as 0.7.0 measured alongside it.
+- **10 Dec 2026 (Session 3 findings on 0.8.0):**
+  - The user's first Session 3 findings: nine, on importing audio, adding audio by hand and the editor's layout (ADR 0047, decision 73; ADR 0046 and decision 72 amended). Stage AG builds them. Releases stay 0.8.x until Session 3 is finished.

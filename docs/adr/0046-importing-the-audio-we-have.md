@@ -48,3 +48,10 @@ The user's brief (8 Dec):
 ## Amended 9 Dec 2026 (user)
 
 Our click-to-reveal slides can have a recording per reveal. In the review table, a file can go to one of its slide's layers instead of the slide itself. It plays on that layer's timeline, after what the layer already has, with the parts of the script heard on that layer spread across it. The choice is remembered like the other corrections, by the file's name without its language. A file named by our code still goes to the layer its first part is heard on.
+
+## Amended 10 Dec 2026 (user, Session 3 findings on 0.8.0)
+
+- **Any file can be removed from the import.** Every row in the review table, including files still to assign, has an ×. A removed file isn't placed, and it is remembered by its whole name, so importing the same folder again doesn't offer it. "Show removed files" lists them, each with Bring back. When the only change is files removed or brought back, the button reads Save.
+- **Files for a scenario video aren't shown at all.** This replaces "marked 'for the scenario video' and not placed". A scenario video slide isn't offered in the slide choices either. Both apply unless the slide's "The studio records its voices" is on: then its files are offered like any other's.
+- **"Slide Intro" reads as the intro, like "Intro Slide".** The word "slide" on either side of Intro is part of the name, not a label. Names written together, such as "SlideIntro", are split where a capital starts a word. The intro slide is the first slide whose heading or title, in English or Arabic, says Intro or Introduction anywhere: "Slide 1 - Introduction" counts.
+- A plain way in, Add audio… on the timeline, is in ADR 0047.
