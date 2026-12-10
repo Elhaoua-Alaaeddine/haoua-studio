@@ -50,12 +50,14 @@ const INTRO_WORDS = new Set(['intro', 'introduction', 'مقدمة', 'المقد�
 
 /**
  * A file name as words: without its extension, lower case, Western digits, with spaces for
- * hyphens, underscores and dots, and between letters and the digits next to them ("Slide6-"
- * is "slide 6").
+ * hyphens, underscores and dots, between letters and the digits next to them ("Slide6-" is
+ * "slide 6"), and where a capital starts a word in a name written together ("SlideIntro" is
+ * "slide intro").
  */
 export function audioWords(fileName: string): string[] {
   return fileName
     .replace(/\.[^.\\/]+$/, '')
+    .replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2')
     .toLowerCase()
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
     .replace(/[-_.,()[\]]+/g, ' ')
@@ -82,9 +84,12 @@ export function readAudioName(fileName: string): AudioName {
       slide = { kind: SLIDE_WORDS.has(word) ? 'slide' : 'question', number };
       rest = [...rest.slice(0, i), ...rest.slice(i + 2)];
     } else if (INTRO_WORDS.has(word)) {
+      // "Intro", "Intro Slide" or "Slide Intro" (Session 3 finding 3): the word "slide" on
+      // either side is part of the name, not a label.
       slide = { kind: 'intro' };
-      const also = rest[i + 1] && SLIDE_WORDS.has(rest[i + 1] as string) ? 2 : 1;
-      rest = [...rest.slice(0, i), ...rest.slice(i + also)];
+      const before = i > 0 && SLIDE_WORDS.has(rest[i - 1] as string) ? 1 : 0;
+      const after = rest[i + 1] && SLIDE_WORDS.has(rest[i + 1] as string) ? 1 : 0;
+      rest = [...rest.slice(0, i - before), ...rest.slice(i + 1 + after)];
     }
   }
   const label = rest.join(' ');
@@ -98,8 +103,9 @@ const keyOf = (slide: AudioSlide) =>
 
 /**
  * The course's slides by the script's own numbers: from each slide's heading in the script
- * ("Slide 4", "Q2"), else from its parts' codes (S04, Q02); and the intro, a slide whose heading
- * or English title starts with "Intro".
+ * ("Slide 4", "Q2"), else from its parts' codes (S04, Q02); and the intro, the first slide whose
+ * heading or title says Intro or Introduction (in English or Arabic), wherever in it: "Intro",
+ * "Slide Intro", "Slide 1 - Introduction".
  */
 export function audioSlideKeys(course: CourseDoc): Map<string, string> {
   const keys = new Map<string, string>();
@@ -118,8 +124,10 @@ export function audioSlideKeys(course: CourseDoc): Map<string, string> {
         : null;
     if (key && !keys.has(key)) keys.set(key, slideId);
     const title = course.slide(slideId).get('title') as { get?(key: string): unknown } | undefined;
-    const english = typeof title?.get === 'function' ? String(title.get('en') ?? '') : '';
-    if (!keys.has('INTRO') && /^intro/i.test(`${heading ?? ''} ${english}`.trim())) {
+    const titled = (language: Language) =>
+      typeof title?.get === 'function' ? String(title.get(language) ?? '') : '';
+    const words = audioWords(`${heading ?? ''} ${titled('en')} ${titled('ar')}`);
+    if (!keys.has('INTRO') && words.some((word) => INTRO_WORDS.has(word))) {
       keys.set('INTRO', slideId);
     }
   }
@@ -131,13 +139,16 @@ export function audioSlideKeys(course: CourseDoc): Map<string, string> {
 /**
  * What the author corrected on earlier imports, kept in the project (stage AF): a slide, and
  * the layer (a reveal) a file plays on, by the file's name without its language, so the other
- * language's file follows; a language by the whole name.
+ * language's file follows; a language by the whole name; and the files removed from the
+ * import, by the whole name, so importing the folder again doesn't offer them (Session 3
+ * finding 1).
  */
 export interface AudioMemory {
   slides: Record<string, string>;
   /** A layer's ID, or "" for the slide itself. */
   layers: Record<string, string>;
   languages: Record<string, Language>;
+  removed: Record<string, true>;
 }
 
 const slideKey = (fileName: string) =>
@@ -152,6 +163,7 @@ export function readAudioMemory(course: CourseDoc): AudioMemory {
     slides: { ...(stored?.slides ?? {}) },
     layers: { ...(stored?.layers ?? {}) },
     languages: { ...(stored?.languages ?? {}) },
+    removed: { ...(stored?.removed ?? {}) },
   };
 }
 
@@ -183,8 +195,13 @@ export interface AudioRow extends AudioFile {
   how: 'name' | 'code' | 'remembered' | 'none';
   /** For a name in our own code: the parts it records. */
   codes?: string[];
-  /** For a scenario video slide (stage AE): not placed on it. */
+  /**
+   * For a scenario video slide whose voices the studio doesn't record (stage AE): not placed,
+   * and not shown in the review table (Session 3 finding 2).
+   */
   forScenarioVideo: boolean;
+  /** Removed from the import by the author, now or on an earlier import: not placed. */
+  removed?: boolean;
   /** Importing again: the recording already placed from a file of this name, and whether the file changed. */
   existing?: { clipId: string; changed: boolean };
 }
@@ -246,9 +263,12 @@ export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]):
         order: name.order ?? 0,
         how,
         ...(codes ? { codes } : {}),
-        forScenarioVideo: !!slideId && course.isScenarioVideo(slideId),
+        forScenarioVideo: !!slideId && !course.inRecordingList(slideId),
+        ...(memory.removed[languageKey(file.name)] ? { removed: true } : {}),
       };
-    });
+    })
+    // Files for a scenario video are the video team's: not offered at all (finding 2).
+    .filter((row) => !row.forScenarioVideo);
   return markExisting(course, orderRows(rows));
 }
 
@@ -260,7 +280,7 @@ export function orderRows(rows: readonly AudioRow[]): AudioRow[] {
   const placeOf = new Map<AudioRow, number>();
   const groups = new Map<string, AudioRow[]>();
   for (const row of rows) {
-    if (!row.slideId || !row.language) continue;
+    if (!row.slideId || !row.language || row.removed) continue;
     const key = `${row.slideId}:${row.layerId ?? ''}:${row.language}`;
     groups.set(key, [...(groups.get(key) ?? []), row]);
   }
@@ -312,7 +332,9 @@ export function oneLanguageSlides(
   const add = (slideId: string, language: Language) =>
     languages.set(slideId, new Set([...(languages.get(slideId) ?? []), language]));
   for (const row of rows) {
-    if (row.slideId && row.language && !row.forScenarioVideo) add(row.slideId, row.language);
+    if (row.slideId && row.language && !row.forScenarioVideo && !row.removed) {
+      add(row.slideId, row.language);
+    }
   }
   for (const slideId of languages.keys()) {
     for (const clip of course.clips(slideId)) add(slideId, clip.language);
@@ -434,7 +456,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
     const groups = new Map<string, PlacedAudio[]>();
     for (const item of placed) {
       const { row } = item;
-      if (!row.slideId || !row.language || row.forScenarioVideo) continue;
+      if (!row.slideId || !row.language || row.forScenarioVideo || row.removed) continue;
       if (row.existing) {
         result.replaced.push(
           replaceClipAudio(course, row.existing.clipId, {
@@ -632,7 +654,8 @@ export function replaceClipAudio(
 /**
  * Remembers what the author corrected in the review table (stage AF), so the next import with
  * the same naming gets it right: the slide of each file moved to another one, or assigned; the
- * language of each file whose language was changed.
+ * language of each file whose language was changed; the files removed from the import, and
+ * those brought back.
  */
 export function rememberAudio(
   course: CourseDoc,
@@ -656,6 +679,11 @@ export function rememberAudio(
     }
     if (row.language && row.language !== before.language) {
       memory.languages[languageKey(row.name)] = row.language;
+      changed = true;
+    }
+    if (!!row.removed !== !!before.removed) {
+      if (row.removed) memory.removed[languageKey(row.name)] = true;
+      else delete memory.removed[languageKey(row.name)];
       changed = true;
     }
   }

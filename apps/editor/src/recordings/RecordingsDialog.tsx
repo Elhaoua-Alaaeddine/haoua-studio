@@ -6,6 +6,7 @@ import {
   planAudioImport,
   segmentsWithoutAudio,
 } from '@haoua/schema';
+import { Undo2Icon, XIcon } from 'lucide-react';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -31,24 +32,32 @@ type Step =
   | { kind: 'report'; result: AudioImportResult };
 
 /** What a row will do when the author clicks Place. */
-export function rowAction(row: AudioRow): 'place' | 'replace' | 'unchanged' | 'video' | 'assign' {
+export function rowAction(row: AudioRow): 'place' | 'replace' | 'unchanged' | 'removed' | 'assign' {
+  if (row.removed || row.forScenarioVideo) return 'removed';
   if (!row.slideId || !row.language) return 'assign';
-  if (row.forScenarioVideo) return 'video';
   if (row.existing) return row.existing.changed ? 'replace' : 'unchanged';
   return 'place';
 }
+
+/** Files removed from the import, or brought back, since the table opened. */
+const removalsChanged = (planned: readonly AudioRow[], rows: readonly AudioRow[]) =>
+  rows.some(
+    (row) => !!row.removed !== !!planned.find((before) => before.path === row.path)?.removed,
+  );
 
 /**
  * "Import audio…" (stage AF, ADR 0046): the audio we already have, recorded from the reviewed
  * script before Haoua saw it and named loosely. A review table first: each file's slide,
  * language and order on the slide, as its name says, all editable; files it couldn't match, to
- * assign; slides with audio in only one language; files for a scenario video. Nothing changes
- * until Place. Importing a folder again replaces only the files that changed.
+ * assign; slides with audio in only one language. Any file can be removed from the import, and
+ * is remembered as removed; files for a scenario video aren't offered (Session 3). Nothing
+ * changes until Place. Importing a folder again replaces only the files that changed.
  */
 export function RecordingsDialog({ onClose }: { onClose(): void }) {
-  const { platform, course, current, commit, selectSlide, project } = useEditor();
+  const { platform, course, current, commit, selectSlide, project, notify } = useEditor();
   const [step, setStep] = useState<Step>({ kind: 'choosing' });
   const [timeText, setTimeText] = useState(true);
+  const [showRemoved, setShowRemoved] = useState(false);
   const started = useRef(false);
 
   // The folder first; cancelling closes the dialog.
@@ -105,7 +114,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
           return {
             ...rest,
             how: next.slideId ? ('name' as const) : ('none' as const),
-            forScenarioVideo: !!next.slideId && course.isScenarioVideo(next.slideId),
+            forScenarioVideo: !!next.slideId && !course.inRecordingList(next.slideId),
           };
         }
         return next;
@@ -114,8 +123,15 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
     });
 
   const run = async (planned: AudioRow[], rows: AudioRow[]) => {
+    const placing = rows.filter((row) => ['place', 'replace'].includes(rowAction(row))).length;
     setStep({ kind: 'working' });
     const result = await importAudio(platform, course, planned, rows, { timeText }, commit);
+    if (placing === 0) {
+      // Only files removed or brought back: remembered, nothing else to report.
+      notify(t('audio.removalsSaved'));
+      onClose();
+      return;
+    }
     setStep({ kind: 'report', result });
   };
 
@@ -136,11 +152,14 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
         onChange={(event) => change(row.path, { slideId: event.target.value || null })}
       >
         <option value="">{t('audio.noSlide')}</option>
-        {current.slides.map((slide) => (
-          <option key={slide.id} value={slide.id}>
-            {slideName(slide.id)}
-          </option>
-        ))}
+        {/* A scenario video's voices are the video team's, unless the studio records them. */}
+        {current.slides
+          .filter((slide) => course.inRecordingList(slide.id))
+          .map((slide) => (
+            <option key={slide.id} value={slide.id}>
+              {slideName(slide.id)}
+            </option>
+          ))}
       </NativeSelect>
       {(() => {
         // Stage AF: a reveal's own recording plays on its layer.
@@ -205,6 +224,9 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
               slideName={slideName}
               rowFields={rowFields}
               onOrder={(path, order) => change(path, { order })}
+              onRemove={(path, removed) => change(path, { removed })}
+              showRemoved={showRemoved}
+              onShowRemoved={setShowRemoved}
               timeText={timeText}
               onTimeText={setTimeText}
             />
@@ -280,17 +302,22 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
               <Button variant="outline" onClick={onClose}>
                 {t('common.cancel')}
               </Button>
-              <Button
-                disabled={!step.rows.some((row) => ['place', 'replace'].includes(rowAction(row)))}
-                onClick={() => void run(step.planned, step.rows)}
-              >
-                {(() => {
-                  const count = step.rows.filter((row) =>
-                    ['place', 'replace'].includes(rowAction(row)),
-                  ).length;
-                  return t(`audio.place.${count === 1 ? 'one' : 'other'}` as const, { count });
-                })()}
-              </Button>
+              {(() => {
+                const count = step.rows.filter((row) =>
+                  ['place', 'replace'].includes(rowAction(row)),
+                ).length;
+                const removals = removalsChanged(step.planned, step.rows);
+                return (
+                  <Button
+                    disabled={count === 0 && !removals}
+                    onClick={() => void run(step.planned, step.rows)}
+                  >
+                    {count === 0 && removals
+                      ? t('audio.saveRemovals')
+                      : t(`audio.place.${count === 1 ? 'one' : 'other'}` as const, { count })}
+                  </Button>
+                );
+              })()}
             </>
           ) : (
             <Button disabled={step.kind === 'working'} onClick={onClose}>
@@ -309,6 +336,9 @@ function Review({
   slideName,
   rowFields,
   onOrder,
+  onRemove,
+  showRemoved,
+  onShowRemoved,
   timeText,
   onTimeText,
 }: {
@@ -317,15 +347,29 @@ function Review({
   slideName(slideId: string): string;
   rowFields(row: AudioRow): ReactNode;
   onOrder(path: string, order: number): void;
+  onRemove(path: string, removed: boolean): void;
+  showRemoved: boolean;
+  onShowRemoved(on: boolean): void;
   timeText: boolean;
   onTimeText(on: boolean): void;
 }) {
-  const matched = rows.filter((row) => rowAction(row) !== 'assign');
+  const matched = rows.filter((row) => !['assign', 'removed'].includes(rowAction(row)));
   const unmatched = rows.filter((row) => rowAction(row) === 'assign');
+  const removed = rows.filter((row) => row.removed);
+  // Session 3 finding 1: any file can be left out, on its row, also one still to assign.
+  const removeButton = (row: AudioRow) => (
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label={t('audio.removeFile', { name: row.name })}
+      title={t('audio.removeFile', { name: row.name })}
+      onClick={() => onRemove(row.path, true)}
+    >
+      <XIcon aria-hidden="true" />
+    </Button>
+  );
   const note = (row: AudioRow) => {
     switch (rowAction(row)) {
-      case 'video':
-        return t('audio.forVideo');
       case 'replace':
         return t('audio.changed');
       case 'unchanged':
@@ -347,7 +391,10 @@ function Review({
               <th className="py-1 pe-2 text-start font-normal">{t('audio.file')}</th>
               <th className="py-1 pe-2 text-start font-normal">{t('audio.slideColumn')}</th>
               <th className="py-1 pe-2 text-start font-normal">{t('audio.order')}</th>
-              <th className="py-1 text-start font-normal">{t('audio.note')}</th>
+              <th className="py-1 pe-2 text-start font-normal">{t('audio.note')}</th>
+              <th className="py-1 font-normal">
+                <span className="sr-only">{t('audio.removeColumn')}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -376,7 +423,8 @@ function Review({
                     }
                   />
                 </td>
-                <td className="py-1 text-muted-foreground">{note(row)}</td>
+                <td className="py-1 pe-2 text-muted-foreground">{note(row)}</td>
+                <td className="py-1">{removeButton(row)}</td>
               </tr>
             ))}
           </tbody>
@@ -391,13 +439,14 @@ function Review({
             {unmatched.map((row) => (
               <li
                 key={row.path}
-                className="grid grid-cols-[minmax(0,1fr)_minmax(0,14rem)_minmax(0,9rem)_7rem] items-center gap-2"
+                className="grid grid-cols-[minmax(0,1fr)_minmax(0,14rem)_minmax(0,9rem)_7rem_auto] items-center gap-2"
                 data-audio-row={row.name}
               >
                 <span dir="ltr" className="break-all font-mono text-xs">
                   {row.name}
                 </span>
                 {rowFields(row)}
+                {removeButton(row)}
               </li>
             ))}
           </ul>
@@ -418,6 +467,39 @@ function Review({
               </li>
             ))}
           </ul>
+        </section>
+      )}
+      {removed.length > 0 && (
+        <section aria-label={t('audio.removedTitle')} className="grid gap-2">
+          <CheckboxField
+            label={t('audio.showRemoved', { count: removed.length })}
+            checked={showRemoved}
+            onChange={onShowRemoved}
+          />
+          {showRemoved && (
+            <ul className="grid gap-1">
+              {removed.map((row) => (
+                <li
+                  key={row.path}
+                  className="flex items-center gap-2 text-muted-foreground"
+                  data-audio-removed={row.name}
+                >
+                  <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-xs">
+                    {row.name}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={t('audio.bringBackFile', { name: row.name })}
+                    onClick={() => onRemove(row.path, false)}
+                  >
+                    <Undo2Icon aria-hidden="true" />
+                    {t('audio.bringBack')}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
       <CheckboxField label={t('recordings.timeText')} checked={timeText} onChange={onTimeText} />

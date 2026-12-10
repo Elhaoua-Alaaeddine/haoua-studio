@@ -100,6 +100,17 @@ describe('reading a file’s name', () => {
     });
     expect(readAudioName('slide 2 eng ar.wav').language).toBeNull();
   });
+
+  it('reads "Slide Intro" as the intro, like "Intro Slide", also written together', () => {
+    for (const name of ['Slide Intro - ENG.wav', 'Slide_Intro_ARB.wav', 'SlideIntro-ENG.wav']) {
+      expect(readAudioName(name)).toMatchObject({ slide: { kind: 'intro' }, label: '' });
+    }
+    expect(readAudioName('Slide Intro - ENG - part 2.wav')).toMatchObject({
+      slide: { kind: 'intro' },
+      label: 'part 2',
+      order: 2,
+    });
+  });
 });
 
 describe('the review table', () => {
@@ -124,8 +135,8 @@ describe('the review table', () => {
     expect(row('Slide 2 - ENG - voice 2.wav')).toMatchObject({ order: 2 });
     expect(row('slide2-arb.wav')).toMatchObject({ slideId: ids[1], language: 'ar', order: 1 });
     expect(row('Q1 - eng.wav')).toMatchObject({ slideId: ids[3] });
-    // The scenario video's file is marked, not placed.
-    expect(row('slide 3 eng.wav')).toMatchObject({ slideId: ids[2], forScenarioVideo: true });
+    // The scenario video's file is the video team's: not offered at all (Session 3).
+    expect(row('slide 3 eng.wav')).toBeUndefined();
     expect(row('notes.wav')).toMatchObject({ slideId: null, how: 'none' });
     // Slides 1 and the question have English only.
     expect(
@@ -152,6 +163,60 @@ describe('the review table', () => {
   });
 });
 
+describe('the intro, files removed, and the scenario video', () => {
+  it('finds the intro slide by a heading or title that says Intro anywhere in it', () => {
+    const { course: doc, ids } = course();
+    doc.setSlideTitle(ids[0] as string, 'en', 'Slide 1 - Introduction');
+    const rows = planAudioImport(doc, [
+      file('Slide Intro - ENG.wav'),
+      file('Intro Slide - ARB.wav'),
+    ]);
+    expect(rows.map((row) => [row.slideId, row.language, row.how])).toEqual([
+      [ids[0], 'ar', 'name'],
+      [ids[0], 'en', 'name'],
+    ]);
+  });
+
+  it('remembers a file removed from the import, and one brought back', () => {
+    const { course: doc } = course();
+    const files = [file('Slide 1 - ENG.wav'), file('Slide 1 - ENG - old take.wav')];
+    const planned = planAudioImport(doc, files);
+    const reviewed = planned.map((row) =>
+      row.name.includes('old take') ? { ...row, removed: true } : row,
+    );
+    rememberAudio(doc, planned, reviewed);
+    const again = planAudioImport(doc, files);
+    expect(again.map((row) => [row.name, !!row.removed])).toEqual([
+      ['Slide 1 - ENG - old take.wav', true],
+      ['Slide 1 - ENG.wav', false],
+    ]);
+    // A removed file isn't counted for its slide's order, and isn't placed.
+    expect(again.find((row) => row.name === 'Slide 1 - ENG.wav')?.order).toBe(1);
+    const placed = placeAudio(
+      doc,
+      again.map((row) => ({ row, asset: `${row.name}.m4a`, name: row.name, durationMs: 1000 })),
+    );
+    expect(placed.added).toHaveLength(1);
+    // Brought back: offered again next time.
+    rememberAudio(
+      doc,
+      again,
+      again.map((row) => ({ ...row, removed: false })),
+    );
+    expect(planAudioImport(doc, files).some((row) => row.removed)).toBe(false);
+  });
+
+  it('offers a scenario video’s files only when the studio records its voices', () => {
+    const { course: doc, ids } = course();
+    const scenario = ids[2] as string;
+    expect(planAudioImport(doc, [file('Slide 3 - ENG.wav')])).toEqual([]);
+    doc.setScenarioVoices(scenario, true);
+    expect(planAudioImport(doc, [file('Slide 3 - ENG.wav')])).toMatchObject([
+      { slideId: scenario, forScenarioVideo: false },
+    ]);
+  });
+});
+
 describe('placing', () => {
   it('plays a slide’s files one after another and spreads its parts across them by length', () => {
     const { doc, course: c, ids } = course();
@@ -159,7 +224,6 @@ describe('placing', () => {
     const rows = planAudioImport(c, [
       file('Slide 2 - ENG - voice 1.wav'),
       file('Slide 2 - ENG - voice 2.wav'),
-      file('slide 3 eng.wav'),
     ]);
     const asset = (name: string, durationMs: number) => {
       const row = rows.find((each) => each.name === name);
@@ -169,7 +233,6 @@ describe('placing', () => {
     placeAudio(c, [
       asset('Slide 2 - ENG - voice 2.wav', 4000),
       asset('Slide 2 - ENG - voice 1.wav', 6000),
-      asset('slide 3 eng.wav', 9000),
     ]);
     const clips = c.clips(ids[1] as string);
     expect(clips.map((clip) => [clip.name, clip.startMs, clip.durationMs, clip.label])).toEqual([

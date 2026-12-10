@@ -331,3 +331,74 @@ export async function replaceRecording(
     return { text: t('recordings.failed', { name: fileName(path), reason }), problem: true };
   }
 }
+
+/** The sound files Add audio… and a drop onto the timeline take. */
+export const isSoundFile = (path: string) => /\.(wav|mp3|m4a|aac)$/i.test(path);
+
+/**
+ * Add audio… on the timeline, or sound files dropped on it from Explorer (Session 3 finding 4):
+ * the plain way in, with no matching or checks. Each file is converted as recordings are, then
+ * goes on the slide or layer being edited, in the language shown, from the playhead, one after
+ * another, as one undo step. Returns what to tell the author.
+ */
+export async function addRecordings(
+  platform: Platform,
+  course: CourseDoc,
+  where: { slideId: string; layerId: string; language: Language; startMs: number },
+  paths: readonly string[],
+  commit: <T>(change: () => T) => T,
+): Promise<{ text: string; problem: boolean; added: string[] }> {
+  const ready: Array<{ asset: string; name: string; durationMs: number }> = [];
+  const problems: string[] = [];
+  let unconverted = false;
+  for (const [index, path] of paths.entries()) {
+    try {
+      const file = await convertVoice(
+        platform,
+        course,
+        path,
+        paths.length > 1 ? { index: index + 1, count: paths.length } : undefined,
+      );
+      if (file.unconverted) unconverted = true;
+      ready.push(file);
+    } catch (error) {
+      if (error instanceof MediaCancelled) break;
+      const reason = error instanceof Error ? error.message : String(error);
+      problems.push(t('recordings.failed', { name: fileName(path), reason }));
+    }
+  }
+  const added = ready.length
+    ? commit(() =>
+        course.transact(() => {
+          let at = Math.max(0, Math.round(where.startMs));
+          return ready.map((file) => {
+            const id = course.addClip({
+              slideId: where.slideId,
+              layerId: where.layerId,
+              language: where.language,
+              asset: file.asset,
+              name: file.name,
+              startMs: at,
+              durationMs: file.durationMs,
+              codes: [],
+              marks: null,
+            });
+            at += file.durationMs;
+            return id;
+          });
+        }),
+      )
+    : [];
+  const seconds = (Math.max(0, where.startMs) / 1000).toFixed(1);
+  const language = t(LANGUAGE_WORD[where.language]);
+  const done =
+    ready.length === 1
+      ? t('audio.addedOne', { name: ready[0]?.name ?? '', at: seconds, language })
+      : ready.length > 1
+        ? t('audio.addedMany', { count: ready.length, at: seconds, language })
+        : '';
+  const text = [done, unconverted ? t('recordings.unconverted') : '', ...problems]
+    .filter(Boolean)
+    .join(' ');
+  return { text, problem: problems.length > 0 && ready.length === 0, added };
+}

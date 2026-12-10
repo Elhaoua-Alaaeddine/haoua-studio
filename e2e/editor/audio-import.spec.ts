@@ -112,6 +112,7 @@ test('loosely named files: reviewed, assigned, placed in order, replaced and imp
 
   // A file dropped from Explorer onto a recording replaces its audio too.
   await addFiles(page, { 'pickup.wav': testClip(1.5) });
+  await second.scrollIntoViewIfNeeded();
   const box = await second.boundingBox();
   if (!box) throw new Error('recording not visible');
   await page.evaluate(
@@ -178,4 +179,88 @@ test('a reveal’s own recording goes to its layer, and next time it goes there 
   const arabic = again.locator('[data-audio-row="slide 2 - arb - why.wav"]');
   await expect(arabic.getByLabel(/^Where slide 2 - arb - why\.wav plays/)).toHaveValue(/.+/);
   await expect(arabic).toContainText('As you set it last time');
+});
+
+test('a file left out of the import stays out next time, until it is brought back', async ({
+  page,
+}) => {
+  await course(page);
+  await addFiles(page, {
+    'Slide 1 - ENG.wav': testClip(1),
+    'Slide 1 - ENG - old take.wav': testClip(1, 'tone'),
+    'mystery.wav': testClip(1),
+  });
+  const dialog = await openImport(page);
+  // An × on every row, also on a file still to assign (Session 3).
+  await dialog
+    .getByRole('button', { name: 'Leave Slide 1 - ENG - old take.wav out of the import' })
+    .click();
+  await dialog.getByRole('button', { name: 'Leave mystery.wav out of the import' }).click();
+  await expect(dialog.locator('[data-audio-row="mystery.wav"]')).toHaveCount(0);
+  await expect(dialog).not.toContainText('Files to assign');
+  await dialog.getByRole('button', { name: 'Place 1 file' }).click();
+  await expect(dialog.getByRole('status')).toContainText('1 recordings placed');
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+
+  // Next time they aren't offered; Show removed files lists them, and one comes back.
+  const again = await openImport(page);
+  await expect(again.locator('[data-audio-row="Slide 1 - ENG - old take.wav"]')).toHaveCount(0);
+  await expect(again.locator('[data-audio-row="Slide 1 - ENG.wav"]')).toContainText('Unchanged');
+  await again.getByLabel('Show removed files (2)').check();
+  await again.getByRole('button', { name: 'Bring back mystery.wav' }).click();
+  await expect(again).toContainText('Files to assign (1)');
+  // Nothing to place: Save remembers it.
+  await again.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Removed files are remembered' }),
+  ).toBeVisible();
+
+  const third = await openImport(page);
+  await expect(third.locator('[data-audio-row="mystery.wav"]')).toBeVisible();
+  await expect(third.locator('[data-audio-row="Slide 1 - ENG - old take.wav"]')).toHaveCount(0);
+  await expect(third.getByLabel('Show removed files (1)')).toBeVisible();
+});
+
+test('Add audio… puts a file at the playhead, in the language shown; a sound dropped on the timeline too', async ({
+  page,
+}) => {
+  await course(page);
+  await page.getByRole('option', { name: /Lock it/ }).click();
+  // Editing in Arabic, the playhead at about 2 s.
+  await page.keyboard.press('F8');
+  const tick = await timeline(page).locator('span', { hasText: /^2$/ }).first().boundingBox();
+  if (!tick) throw new Error('ruler not visible');
+  await page.mouse.click(tick.x + 1, tick.y + 2);
+  const position = (await timeline(page).getByRole('status').first().textContent()) ?? '';
+  const start = Number(position.split(' s of')[0]);
+  expect(start).toBeGreaterThan(1.5);
+
+  // No matching, no checks: the file goes where it's asked.
+  await addFiles(page, { 'extra take.wav': testClip(1) });
+  await answerDialogs(page, `${FOLDER}\\extra take.wav`);
+  await timeline(page).getByRole('button', { name: 'Add audio…' }).click();
+  const added = timeline(page).getByRole('slider', { name: 'Recording “extra take.m4a”' });
+  await expect(added).toHaveAttribute(
+    'aria-valuetext',
+    `From ${start.toFixed(1)} s to ${(start + 1).toFixed(1)} s`,
+  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Added “extra take.m4a”' }),
+  ).toContainText('in Arabic');
+  await page.keyboard.press('F8');
+  await expect(added).toHaveCount(0);
+
+  // Dropped from Explorer on the timeline, away from any recording: in English, at the playhead.
+  await addFiles(page, { 'dropped.wav': testClip(2) });
+  const title = await timeline(page).getByRole('heading').boundingBox();
+  if (!title) throw new Error('timeline not visible');
+  await page.evaluate(
+    ({ path, at }) => (window as unknown as TestWindow).haouaTest.dropFiles([path], at),
+    { path: `${FOLDER}\\dropped.wav`, at: { x: title.x + 10, y: title.y + title.height / 2 } },
+  );
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “dropped.m4a”' }),
+  ).toHaveAttribute('aria-valuetext', `From ${start.toFixed(1)} s to ${(start + 2).toFixed(1)} s`);
+  // Not taken for a picture on the stage.
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });

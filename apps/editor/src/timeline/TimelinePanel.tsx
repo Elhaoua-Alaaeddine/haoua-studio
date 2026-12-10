@@ -7,7 +7,7 @@ import {
   segmentStartMs,
 } from '@haoua/course-format';
 import { timedMoves } from '@haoua/player/render';
-import { Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
+import { FileAudioIcon, Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
@@ -26,7 +26,7 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { CaptionsDialog } from '../properties/CaptionsDialog';
-import { replaceRecording } from '../recordings/recordings';
+import { addRecordings, isSoundFile, replaceRecording } from '../recordings/recordings';
 
 /** Pixels per second of timeline. */
 const SCALE = 80;
@@ -157,12 +157,32 @@ export function TimelinePanel() {
     const path = await platform.pickAudioFile();
     if (path) await replaceWith(clipId, path);
   };
-  // A sound file dropped from Explorer onto a recording replaces its audio.
+  // Add audio… (Session 3 finding 4): the plain way in, with no matching or checks. On this
+  // timeline, in the language being edited, at the playhead.
+  const addAudio = async (paths: readonly string[]) => {
+    if (!slide || !stored || paths.length === 0) return;
+    const result = await addRecordings(
+      platform,
+      course,
+      { slideId: slide.id, layerId: stored.id, language, startMs: playhead ?? 0 },
+      paths,
+      commit,
+    );
+    if (result.text) notify(result.text, result.problem ? 'problem' : 'info');
+  };
+  const addFrom = async () => {
+    const path = await platform.pickAudioFile();
+    if (path) await addAudio([path]);
+  };
+  // A sound file dropped from Explorer onto a recording replaces its audio; elsewhere on the
+  // timeline, sound files are added at the playhead.
   const onDroppedOnClip = useRef<(paths: string[], at: { x: number; y: number }) => void>(() => {});
   onDroppedOnClip.current = (paths, at) => {
-    const target = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>('[data-clip-id]');
-    const path = paths.find((candidate) => /\.(wav|mp3|m4a|aac)$/i.test(candidate));
-    if (target?.dataset.clipId && path) void replaceWith(target.dataset.clipId, path);
+    const under = document.elementFromPoint(at.x, at.y);
+    const target = under?.closest<HTMLElement>('[data-clip-id]');
+    const sounds = paths.filter(isSoundFile);
+    if (target?.dataset.clipId && sounds[0]) void replaceWith(target.dataset.clipId, sounds[0]);
+    else if (under?.closest('[data-timeline-drop]') && sounds.length) void addAudio(sounds);
   };
   useEffect(
     () => platform.onFilesDropped((paths, at) => onDroppedOnClip.current(paths, at)),
@@ -405,14 +425,25 @@ export function TimelinePanel() {
   return (
     <section
       aria-label={t('timeline.region')}
+      data-timeline-drop=""
       className="flex min-w-0 flex-1 flex-col bg-background"
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <div className="flex min-w-0 items-center gap-1 overflow-hidden border-b px-2 py-1">
-        <h2 className="min-w-0 truncate px-1 font-medium text-sm">
-          {t(isBase ? 'timeline.titleSlide' : 'timeline.titleLayer', { layer: layer.name })}
+      {/* A container: when the timeline is narrow, Cue point and Add audio… show as icons with
+          their tooltips, so the title keeps room (Session 3). */}
+      <div className="@container flex min-w-0 items-center gap-1 overflow-hidden border-b px-2 py-1">
+        {/* Narrow, as at 150% beside five tabs: just "Timeline", the layer being picked beside it. */}
+        {/* The short word is generated content, so the heading's text stays the full title. */}
+        <h2
+          className="min-w-0 truncate px-1 font-medium text-sm @max-[30rem]:before:content-[attr(data-short)]"
+          data-short={t('timeline.region')}
+          title={t(isBase ? 'timeline.titleSlide' : 'timeline.titleLayer', { layer: layer.name })}
+        >
+          <span className="@max-[30rem]:hidden">
+            {t(isBase ? 'timeline.titleSlide' : 'timeline.titleLayer', { layer: layer.name })}
+          </span>
         </h2>
         <Button
           size="icon-sm"
@@ -444,7 +475,11 @@ export function TimelinePanel() {
         </span>
         <Button size="sm" variant="ghost" onClick={addCue} title={t('timeline.addCueHint')}>
           <PlusIcon aria-hidden="true" />
-          {t('timeline.addCue')}
+          <span className="@max-[36rem]:sr-only">{t('timeline.addCue')}</span>
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => void addFrom()} title={t('audio.addHint')}>
+          <FileAudioIcon aria-hidden="true" />
+          <span className="@max-[36rem]:sr-only">{t('audio.add')}</span>
         </Button>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">

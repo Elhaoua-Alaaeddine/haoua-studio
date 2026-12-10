@@ -57,6 +57,7 @@ import { insertFiles } from '../insert/insert-files';
 import { placeAddedVideo } from '../insert/place-added-video';
 import { StageToolbar } from '../insert/StageToolbar';
 import { withProgress } from '../lib/progress';
+import { isSoundFile } from '../recordings/recordings';
 import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { overflowOf } from '../text/overflow';
@@ -471,8 +472,11 @@ export function Stage() {
   useEffect(() => {
     onDropped.current = async (paths, at) => {
       if (!slide) return;
-      // A file dropped on a recording in the timeline replaces its audio (stage AF), there.
-      if (document.elementFromPoint(at.x, at.y)?.closest('[data-clip-id]')) return;
+      // A file dropped on a recording in the timeline replaces its audio (stage AF), and sound
+      // dropped elsewhere on the timeline goes on it at the playhead (Session 3): there.
+      const target = document.elementFromPoint(at.x, at.y);
+      if (target?.closest('[data-clip-id]')) return;
+      if (target?.closest('[data-timeline-drop]') && paths.some(isSoundFile)) return;
       const rect = host.current?.getBoundingClientRect();
       const inside =
         rect && at.x >= rect.left && at.x <= rect.right && at.y >= rect.top && at.y <= rect.bottom;
