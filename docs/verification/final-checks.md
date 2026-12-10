@@ -51,6 +51,9 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make a question…, tick the right answer and build it. One undo puts it back.
 - [ ] Change a few words in one part, then pair the slide again. Haoua says which recordings need redoing.
 - [ ] Project › Import audio… with a folder of your real audio files. Check each file's slide, language and order, and assign any it couldn't match. Place them: a slide's files play one after another. Send one file to a reveal's layer: it plays when the reveal opens. Right-click one recording and Replace audio…; then import the folder again: only the changed file is offered.
+- [ ] In the same table, remove a file with ×. Import the folder again: it isn't offered. Show removed files brings it back. Files for the scenario video don't show at all, and "Slide Intro" files go to the intro.
+- [ ] On the timeline, Add audio… puts a file at the playhead, in the language you're editing. Dropping a sound file from Explorer onto the timeline does the same.
+- [ ] Menus are at the start of the top bar, and everything you can add is under Insert. Drag the edges of the slide list, the right panel and the timeline; double-click an edge to put it back. Close and reopen Haoua: the sizes stay. No tab's words are cut, and Arabic fields read right to left.
 - [ ] Have an AI mark a question in an outline. If the script doesn't say which answer is right, Haoua waits for you to confirm it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 

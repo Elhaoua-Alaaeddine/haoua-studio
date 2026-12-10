@@ -388,7 +388,7 @@ Asked 10 Dec 2026 (ADR 0047, decision 73; ADR 0046 and decision 72 amended).
 - [x] Add audio… on the timeline, and sound dropped on it: at the playhead, on the slide or layer being edited, in the language shown, with no matching or checks (10 Dec: `e2e/editor/audio-import.spec.ts`: two files in Arabic, one after the other from the playhead, and one dropped on the timeline's heading)
 - [x] The top bar starts with the menus; one Insert menu; Format painter, Animation painter and Mirror for Arabic as icons with tooltips (10 Dec: `e2e/editor/layout.spec.ts` at 100% and 150% scaling; the keyboard shortcuts for adding are unchanged)
 - [x] The slide list, right panel and bottom panel resize by their edges, a double-click resets them, and sizes are remembered; tabs keep their words whole; every Arabic field is right to left (10 Dec: `e2e/editor/layout.spec.ts`; the right panel widens itself to hold a question slide's five tabs, and a narrow timeline is headed just "Timeline")
-- [ ] Checked at 100% and 150% scaling in both languages; the user guide and `final-checks.md` session 3
+- [x] Checked at 100% and 150% scaling in both languages; the user guide and `final-checks.md` session 3 (10 Dec: the layout tests run at both, and screenshots at both, editing in English and in Arabic, were looked at: whole tabs, the Arabic titles and captions right to left, the Insert menu)
 - [ ] Stage AG verified: `pnpm verify --fresh`
 
 ## Optional, not needed for rollout

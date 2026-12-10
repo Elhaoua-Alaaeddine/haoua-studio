@@ -2,7 +2,7 @@
 
 Haoua Studio builds our security-awareness courses in English and Arabic, and publishes them for the LMS as SCORM packages. If you know Storyline, most of it will feel familiar: slides, layers, triggers, states, a timeline and a player, with Arabic built in rather than added on.
 
-This guide is for version 0.8.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button in the editor's header (Keyboard shortcuts).
+This guide is for version 0.8.0. To install it, see "Installing Haoua Studio". For keys, press the keyboard button at the start of the editor's top bar, after Help (Keyboard shortcuts).
 
 ## 1. Projects
 
@@ -21,15 +21,27 @@ The home screen offers:
 
 ## 2. The editor at a glance
 
+- **Top bar:**
+  - **At its start:** the menus, **Project**, **Course settings**, **Translations**, **Variables**, **Help** and Keyboard shortcuts.
+  - **Next:** Undo and Redo, and the course's name.
+  - **At its end:** **Preview**, **Publish**, the language switch (**EN | ع**) and **Compare**.
 - **Left:** the slides, in course order. The **Course background** sits at the top (section 10).
-- **Middle:** the **stage**, the slide as learners see it, with the **Insert** bar above it.
+- **Middle:** the **stage**, the slide as learners see it. Above it, in one row:
+  - **Insert**;
+  - the format painter, the animation painter and **Mirror for Arabic**, as icons: hover over one for its name;
+  - with a picture selected, its tools.
 - **Right:**
   - **Properties** for the selected object, or for the slide when nothing is selected;
   - **Triggers**;
   - **Question** or **Result** on quiz slides;
   - **Script**, the slide's narration and on-screen text from the script.
 - **Bottom:** the slide's **Layers**, and its **Timeline**.
-- **Header:** Undo and Redo, **Preview**, **Publish**, the language switch (**EN | ع**), **Compare**, **Translations**, **Variables**, **Course settings**, Keyboard shortcuts, **Project** and **Help**.
+
+**Making room.**
+- **Resizing:** drag the edge of the slide list, of the panel on the right or of the timeline to make it wider, narrower, taller or shorter. You can also Tab to the edge and use the arrow keys.
+- **Back to the first size:** double-click the edge.
+- **Remembered:** Haoua keeps the sizes on this computer.
+- **Tabs:** a panel never gets narrower than its tabs, so their words always show whole.
 
 Right-click the stage, a slide or a layer for its commands. The usual Windows keys work: Ctrl+C, Ctrl+X, Ctrl+V, Ctrl+D, Ctrl+Z, Ctrl+Y and Delete.
 
@@ -52,12 +64,12 @@ Every text has an English and an Arabic version.
 - Multiple choice, Multiple response and True/false questions;
 - a Result slide.
 
-**Insert** adds:
-- a Text box, a Shape, a Button or a Hotspot;
+**Insert**, above the stage, adds:
+- a Text box, a Rectangle or an Ellipse, a Button or a Hotspot;
 - a Picture…, also by dragging files in from File Explorer;
 - a Video… (MP4), the same way;
 - an Icon… or an Illustration… from the libraries;
-- a Logo, which shows the client's logo from their profile;
+- the Client logo or Our logo, which show the logos from the client's profile;
 - a Scrolling panel;
 - a Table.
 
@@ -83,7 +95,7 @@ Every text has an English and an Arabic version.
 - **Distribute across or down:** three or more objects get even gaps between them, the first and last staying where they are.
 - **Per language:** everything happens in the language you are editing, as other position changes do.
 
-**Format painter and animation painter.** Select an object, then click a painter in the bar above the slide, and click the object to paint.
+**Format painter and animation painter.** Select an object, then click a painter (the brush or the wand beside Insert), and click the object to paint.
 - **The format painter** gives that object's look: fill, border, corners, opacity, text size and colour, states, and in each language its text's formatting and alignment. Colour roles stay roles. Links stay with their words.
 - **The animation painter** gives its entrance, exit and emphasis.
 - **Painting more than one:** double-click a painter to keep painting; Esc, or a click on empty space, stops.
@@ -168,10 +180,11 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 - **Scenario videos.** Our scripts' "Interactive scenario" slide is usually a video of the scenario. It comes in with an empty video place and no text, and the import's summary says "Scenario video: add the video". When the video team's file arrives, select the video and choose **Replace…** in Properties. The slide's script stays in the Script tab as what the video says: beside each language's captions, **Start from the script** makes captions from it, timed across the video by length: they won't match the speech until you fix them with **Edit…**, or send them as an .srt file to the video team to time. The check before publishing stops a scenario video that has no video yet. In the slide's Properties:
   - **The studio records its voices** puts its script in the recording list; it is off at first, as the video usually has its own voices;
   - **Make it an interactive scenario** builds the scenario template on the slide instead, from its script: a button for each option and each outcome on its own layer.
-- **Recordings.** Our audio is recorded from the script before Haoua has it. **Project › Import audio…** reads each file's slide and language from its name, such as "Slide 4 - ENG", "Q2 AR" or "Intro - Arabic": spacing, hyphens and capitals don't matter, and the rest of the name, such as a speaker or "narrator 2", is a label. A table then shows each file's slide, language and place on the slide. Change any of them, and assign the files it couldn't match. On a click-to-reveal slide, a reveal's own recording can go to its layer: choose the layer under "where it plays", and its file plays when the reveal opens, with the parts of the script heard there. Slides with audio in only one language are flagged, and files for a scenario video are marked and not placed. Nothing changes until **Place**, which converts the files (AAC, loudness evened out) and places them, as one undo.
+- **Recordings.** Our audio is recorded from the script before Haoua has it. **Project › Import audio…** reads each file's slide and language from its name, such as "Slide 4 - ENG", "Q2 AR" or "Slide Intro - Arabic": spacing, hyphens and capitals don't matter, and the rest of the name, such as a speaker or "narrator 2", is a label. A table then shows each file's slide, language and place on the slide. Change any of them, and assign the files it couldn't match. Click **×** on a row to leave a file out: Haoua remembers it, and importing the folder again doesn't offer it. **Show removed files** lists them, each with **Bring back**. On a click-to-reveal slide, a reveal's own recording can go to its layer: choose the layer under "where it plays", and its file plays when the reveal opens, with the parts of the script heard there. Slides with audio in only one language are flagged. Files for a scenario video aren't shown at all, unless the slide's **The studio records its voices** is on. Nothing changes until **Place**, which converts the files (AAC, loudness evened out) and places them, as one undo.
   - **Several files on a slide** play one after another in the order shown, numbered ones first. The slide's script is spread across them by length, in each language, so its text boxes and captions start roughly with the voice. Drag the marks on the timeline to fit the text, and use **Edit captions…** on a recording to fit its captions.
   - **On the timeline**, right-click a recording to **Replace audio…** (or drop a sound file on it), **Edit captions…** or **Remove** it, and drag it to move it. A replacement keeps the slide's timing where it can: the recordings after it move by the difference, and Haoua says what moved.
   - **Importing the folder again**, as when a client asks for different words, offers to replace only the files that changed. The matches you corrected are remembered for next time.
+  - **Add audio…**, on the timeline, is the plain way in. Nothing is matched or checked: the file goes on the slide or layer you are editing, in the language you are editing, at the playhead. Dropping sound files from File Explorer onto the timeline, away from any recording, does the same. Write its captions with **Edit captions…**.
   - **Export recording list (optional)…** is for a studio that records after Haoua has the script: an Excel list with a file name for each part of the script. Once it is saved its codes are fixed: they can't be renamed, and pairing again keeps each with its own words. Files named that way go to their parts.
 - **Markers (optional).** **Help › Script markers (optional)…** gives writers who want them a Word template whose first page explains the markers. A marked script imports exactly as written.
 - **Captions** are made from the script's own words. Learners turn them on with CC.
