@@ -1,7 +1,6 @@
 import { DEFAULT_PALETTE } from '@haoua/course-format';
 import { authoringGuide, GUIDE_BUDGET, GUIDE_ICONS, LAYOUTS } from '@haoua/schema';
 import { describe, expect, it } from 'vitest';
-import markerGuide from '../../../../docs/guides/script-writing.md?raw';
 import { t } from '../i18n';
 import { loadIconList } from '../icons/icons';
 import { ILLUSTRATIONS } from '../illustrations/library';
@@ -16,7 +15,6 @@ const guide = authoringGuide({
     title: t(entry.title),
     placeholder: entry.placeholder,
   })),
-  markerGuide,
 });
 
 describe('the AI authoring guide', () => {

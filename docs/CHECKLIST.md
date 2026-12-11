@@ -404,7 +404,7 @@ Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
 - [x] The outline review says what it won't build, by slide, why and what to send instead (11 Dec: a "kind" of question with no question, parts a question, result or draw slide doesn't have, a new result slide, the questions a result scores; "Nothing to build" in words; `outline.test.ts` and `e2e/editor/outline.spec.ts`)
 - [x] Changes beyond the defaults are listed in plain words and each ticked before Build: words not from the script, kind, questions and right answers, results, slides added, removed and reordered; a right answer no one named is chosen in the review (11 Dec: a slide is removed only with "remove": true, since assistants often send only the slides they changed; the order changes only when the outline lists every slide. `outline.test.ts`, `question.test.ts` and `e2e/editor/outline.spec.ts`)
 - [x] The MCP check, with and without the window, lists the changes the author will approve (11 Dec: `apps/editor/src/ai/answer.test.ts`, `e2e/editor/ai.spec.ts`, `crates/mcp` tests; what Haoua won't build still goes back to the app first)
-- [ ] The AI guide: the defaults first, then when the author asks; "Marking a question" rewritten
+- [x] The AI guide: the defaults first, then when the author asks; "Marking a question" rewritten (11 Dec: a full example with four choices and their sources, "right" only where the script or the author names it, the outline's own fields and no marker table; 19,529 characters, `outline.test.ts` and the copy in `docs/guides`)
 - [ ] The user guide and `final-checks.md` session 3
 - [ ] Stage AH verified: `pnpm verify --fresh`
 

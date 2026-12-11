@@ -1038,8 +1038,10 @@ describe('the AI authoring guide', () => {
 
   it('puts confidentiality and the verbatim rule first, and lists what the validator knows', () => {
     expect(guide.indexOf('Keep client material confidential')).toBeLessThan(
-      guide.indexOf('## The rules'),
+      guide.indexOf('## The defaults'),
     );
+    // Session 3 (ADR 0048): the defaults first, then what the author may ask for.
+    expect(guide.indexOf('## The defaults')).toBeLessThan(guide.indexOf('## When the author asks'));
     expect(guide).toMatch(/1\. \*\*Copy on-screen text from the script, word for word\.\*\*/);
     for (const name of [
       'titlePointsIllustration',
@@ -1058,6 +1060,20 @@ describe('the AI authoring guide', () => {
     const example = JSON.parse(json);
     expect(example.format).toBe(OUTLINE_FORMAT);
     expect(example.slides[0].layers[0].points).toHaveLength(1);
+  });
+
+  it('marks a question with the outline’s own fields, in a full example, and no markers', () => {
+    const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? '');
+    const example = JSON.parse(blocks[1] ?? '{}');
+    expect(example.kind).toBe('question');
+    expect(example.question.prompt).toMatchObject({
+      en: expect.any(String),
+      ar: expect.any(String),
+    });
+    expect(example.question.choices).toHaveLength(4);
+    for (const choice of example.question.choices) expect(choice.source).toMatch(/^S\d\d_\d\d$/);
+    expect(guide).toContain('Otherwise leave "right" out, and don\'t ask the author');
+    expect(guide).not.toMatch(/\[CORRECT\]|\[Q\]|marked script/);
   });
 });
 

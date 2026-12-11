@@ -1,4 +1,4 @@
-import { MARKER_NAMES, questionRules } from '@haoua/schema';
+import { MARKER_NAMES } from '@haoua/schema';
 import { describe, expect, it } from 'vitest';
 import guide from '../../../../docs/guides/script-writing.md?raw';
 
@@ -9,12 +9,5 @@ describe('the writers’ guide', () => {
     const section = guide.slice(guide.indexOf('\n## Markers\n'), guide.indexOf('\n## Example\n'));
     const named = new Set([...section.matchAll(/^\| `\[([A-Z]+)/gm)].map((match) => match[1]));
     expect([...named].sort()).toEqual([...MARKER_NAMES].sort());
-  });
-
-  // Stage AD (ADR 0044): it is also the source of the AI guide's rules for marking a question.
-  it('gives the AI guide each question marker’s meaning', () => {
-    const rules = questionRules(guide).split('\n');
-    expect(rules).toHaveLength(6);
-    for (const rule of rules) expect(rule).toMatch(/in a marked script: \S.+\. In the outline: /);
   });
 });

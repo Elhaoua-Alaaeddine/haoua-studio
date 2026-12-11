@@ -118,42 +118,6 @@ export interface GuideOptions {
   /** The course's colours: the current client profile's, never its name. */
   palette: Palette;
   illustrations: ReadonlyArray<{ id: string; title: string; placeholder: boolean }>;
-  /**
-   * Stage AD (ADR 0044): the writers' marker guide (`docs/guides/script-writing.md`), the
-   * source of the rules for marking a question, so the two can't drift apart.
-   */
-  markerGuide?: string;
-}
-
-/** Each question marker of the marker guide, and the outline's field for the same part. */
-const QUESTION_MARKERS: Array<[marker: string, field: string]> = [
-  ['TYPE', '"type"'],
-  ['Q', '"prompt"'],
-  ['A', '"choices"'],
-  [
-    'CORRECT',
-    '"right": true on each right choice; for drag and drop and matching, each item’s "place", from 1',
-  ],
-  ['1', '"places"'],
-  ['ANSWER', '"answers" (text entry), or "number": { "from": …, "to": … } (numeric)'],
-];
-
-/**
- * Stage AD: what each part of a question is, in the marker guide's own words for writers, with
- * the outline field that holds it. Read from the guide's "Markers" table.
- */
-export function questionRules(markerGuide: string): string {
-  const start = markerGuide.indexOf('\n## Markers\n');
-  const end = markerGuide.indexOf('\n## ', start + 1);
-  const rows = markerGuide
-    .slice(start, end === -1 ? undefined : end)
-    .split('\n')
-    .filter((line) => line.startsWith('| `['));
-  return QUESTION_MARKERS.map(([marker, field]) => {
-    const row = rows.find((line) => line.startsWith(`| \`[${marker}]`));
-    const meaning = row?.split(' | ')[1]?.trim() ?? '';
-    return `- \`[${marker}]\` in a marked script: ${meaning.replace(/\.?$/, '.')} In the outline: ${field}.`;
-  }).join('\n');
 }
 
 const ROLE_USE: Record<ColourRole, string> = {
@@ -203,6 +167,42 @@ const EXAMPLE = {
   ],
 };
 
+/**
+ * Session 3 (ADR 0048): a question marked on a content slide, in full, readable. Synthetic
+ * words; the script names the right answer.
+ */
+const QUESTION_EXAMPLE = {
+  id: 's00000000050',
+  kind: 'question',
+  layout: 'custom',
+  question: {
+    type: 'multipleChoice',
+    prompt: {
+      en: 'Who may ask for your password?',
+      ar: 'من يحق له أن يطلب كلمة مرورك؟',
+      source: 'S05_01',
+    },
+    choices: [
+      { en: 'IT support', ar: 'الدعم الفني', source: 'S05_02' },
+      { en: 'Your manager', ar: 'مديرك', source: 'S05_02' },
+      { en: 'A colleague', ar: 'زميل في العمل', source: 'S05_02' },
+      { en: 'Nobody', ar: 'لا أحد', source: 'S05_02', right: true },
+    ],
+    feedback: {
+      correct: {
+        en: 'Right: nobody ever needs it.',
+        ar: 'صحيح: لا أحد يحتاجها أبداً.',
+        source: 'S05_03',
+      },
+      incorrect: {
+        en: 'Not quite: not even IT.',
+        ar: 'ليس تماماً: ولا حتى الدعم الفني.',
+        source: 'S05_04',
+      },
+    },
+  },
+};
+
 export function authoringGuide(options: GuideOptions): string {
   const layouts = LAYOUT_IDS.map((id: LayoutId) => {
     const room = LAYOUT_ROOM[id];
@@ -237,19 +237,29 @@ Paste only what your company allows into AI services it has approved. Scripts us
 
 ## How it works
 
-1. The author exports the course from Haoua as an outline (Project › Export as outline…). It has every slide's "id", its "script" (each segment's code and words in both languages), and what is on the slide now.
-2. You return the same outline with each content slide designed: a layout, the on-screen text copied from its script, icons, an illustration, animations, narration timing and click-to-reveal layers.
+1. The author exports the course from Haoua as an outline (Project › Export as outline…). It has every slide's "id", its "script" (each segment's code and words in both languages), and what is on the slide now, quiz slides in full.
+2. You return the outline with each content slide designed: a layout, the on-screen text copied from its script, icons, an illustration, animations, narration timing and click-to-reveal layers. You also do anything the author specifically asks for (see "When the author asks").
 3. Haoua checks it. If it finds problems, the author pastes Haoua's messages back to you: fix exactly those and send the whole outline again.
-4. Haoua builds the slides and shows the author each on-screen text next to the script passage it came from.
+4. Haoua lists every change beyond the defaults for the author to approve, builds the slides, and shows the author each on-screen text next to the script passage it came from.
 
-## The rules
+## The defaults
 
-1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", or of its "slideTitle", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. Text that isn't in the script is left out. A link in the script shows as "[words](address)": copy it as it is to keep the link. Never add a link the script doesn't have; Haoua drops it. Where the script itself sets something out as a table (a comparison, contacts), a slide can show a "table" instead of "points": {"rows": [[cell, cell], [cell, cell]]}, each cell with "en", "ar" and "source" copied from the script like any text, every row with the same number of cells. The first row is a header unless "header": false.
+Without a specific request from the author, keep to these:
+
+1. **Copy on-screen text from the script, word for word.** Every "title", "subtitle", point and "button" must be a passage of the same slide's "script", or of its "slideTitle", in the same language: English from "en", Arabic from "ar". Never write, translate, summarise or correct text. A shorter extract of a segment is fine. Haoua finds the passage even if spacing, diacritics or quote marks differ slightly, and always puts the script's own words on the slide. A link in the script shows as "[words](address)": copy it as it is to keep the link. Never add a link the script doesn't have; Haoua drops it. Where the script itself sets something out as a table (a comparison, contacts), a slide can show a "table" instead of "points": {"rows": [[cell, cell], [cell, cell]]}, each cell with "en", "ar" and "source" copied from the script like any text, every row with the same number of cells. The first row is a header unless "header": false.
 2. **Give each text its "source"**: the code of the segment it is copied from, such as "S02_03". A title copied from "slideTitle" has no "source". Leave "title" out to keep the title the slide has.
 3. **Use only the names in this guide**: layouts, presets, colour roles, icons and illustrations. Never give positions, sizes, fonts or colour codes: the layout and the client's colours decide them.
-4. **Keep every slide's "id"**, in the order exported. Don't add or remove slides. Leave slides with "kind" "question" or "result", and slides with a "draw", as they are: Haoua keeps what the script made of them. Their "question" and "result" are there to read (see "Quizzes" below). A content slide whose script holds a question can become one: see "Marking a question". Leave a slide marked "scenario": true as exported too: its situation, a button for each option and each option's outcome on its own layer are already built from the script. Leave a slide marked "scenarioVideo": true as exported as well: it is a video of the scenario, which the author adds; its "script" is what the video says, not on-screen text.
-5. **Leave "script", "slideTitle", "scenario" and "scenarioVideo" as they are.** They are there to read; Haoua ignores them.
+4. **Keep every slide, with its "id", in the order exported.** Leave quiz slides as exported: "kind" "question" or "result", and slides with a "draw" (see "Quizzes"). Leave a slide marked "scenario": true as exported: its situation, a button for each option and each option's outcome on its own layer are already built from the script. Leave a slide marked "scenarioVideo": true as exported: it is a video of the scenario, which the author adds; its "script" is what the video says, not on-screen text. Leave the slide marked "languageChoice": true as exported: its buttons choose the learner's language.
+5. **Leave "script", "slideTitle", "scenario", "scenarioVideo" and "languageChoice" as they are.** They are there to read.
 6. Send the whole outline as one JSON code block.
+
+## When the author asks
+
+Do what the author specifically asks for, even beyond the defaults. Never make such a change unasked. Haoua lists each one for the author, who approves it before anything is built, so don't ask the author to confirm it yourself.
+- **Other words**, such as a corrected typo: write them as asked. Give them the "source" they came from, if any.
+- **A question**: make a content slide a question slide ("kind": "question", and its "question": see "Marking a question"), or a question slide a content slide ("kind": "content", a layout and its text from the slide's script). Change a question's "type", "choices", right answers and "feedback" in its "question".
+- **A result**: in "result", "passMark" (the course's pass mark, 0 to 100, the same on every result slide), "attempts" (1 to 10, or null for as many as learners like), "timeLimit" (minutes, 1 to 120, or null for none) and "review" (true for a Review quiz button). The author sets "questions" and "reported" in Haoua.
+- **Slides**: add one by giving it no "id", where it goes in the outline, with a layout and its text (from any slide's script where it can be). Remove one by keeping its "id" and adding "remove": true; a slide you leave out stays as it is. Reorder slides by listing every slide in the new order. The author adds result slides in Haoua.
 
 ## The format
 
@@ -278,33 +288,28 @@ A content slide can have:
 
 ## Quizzes
 
-Quiz slides come from the script, and the author edits them in Haoua. In the exported outline they tell you what the quiz is:
-- A question slide's "question" has its "type": "multipleChoice" (one right answer), "multipleResponse" (several right answers, all needed), "trueFalse", "graded" (a slide of any design the author graded in Haoua), "dragDrop" (items dragged onto places), "matching" (items matched with others), "sequence" (items put in order), "textEntry" (a typed answer) or "numeric" (a typed number).
-- A result slide's "result" lists the "questions" it scores (slide "id"s), whether its result goes to the LMS ("reported"; only one result slide's does) and whether it has a Review quiz button ("review") that takes learners back through their answers. It may say how many tries learners have ("attempts") and the quiz's time limit in minutes ("timeLimit").
+Quiz slides come from the script, and the exported outline gives them in full:
+- A question slide's "question" has its "type": "multipleChoice" (one right answer), "multipleResponse" (several right answers, all needed), "trueFalse", "graded" (a slide of any design the author graded in Haoua, given by its type only), "dragDrop" (items dragged onto places), "matching" (items matched with others), "sequence" (items put in order), "textEntry" (a typed answer) or "numeric" (a typed number). It also has the question itself, with the fields described in "Marking a question", so you never need to ask the author for them.
+- A result slide's "result" lists the "questions" it scores (slide "id"s), whether its result goes to the LMS ("reported"; only one result slide's does), the course's "passMark", whether it has a Review quiz button ("review") that takes learners back through their answers, and it may say how many tries learners have ("attempts") and the quiz's time limit in minutes ("timeLimit").
 - The outline's "banks" are question banks: questions kept out of the slides. A slide with a "draw" stands where learners get questions drawn from banks, a new draw for each try: from each bank (its "id" in "banks"), a "count", or all of them when "count" is null. Leave banks and draw slides as they are.
 
-Don't change them. If a quiz needs something different, tell the author in a sentence after the JSON.
-${
-  options.markerGuide
-    ? `
+Leave quiz slides as exported unless the author asks for a change (see "When the author asks").
+
 ### Marking a question
 
-When a content slide's script holds a question, its answers and the right answer, Haoua may not have made a question slide of it. Mark it with "question", and nothing else on the slide: "type" (${OUTLINE_QUESTION_TYPES.map((type) => `"${type}"`).join(', ')}), then its parts, each copied word for word from the slide's script with its "source", as on-screen text is. An answer's letter ("A.") isn't part of it.
-- If one of its words isn't in the script, Haoua leaves out the whole question.
-- Mark the right answer the script gives. Where the script doesn't say, the author checks yours before building; never guess one.
-- A numeric question's number must be written in the script.
-- Optionally "feedback": { "correct": …, "incorrect": … }, copied from the script.
-
-Each part, as the writers' guide to markers describes it for Word scripts, and where it goes in the outline:
-
-${questionRules(options.markerGuide)}
+When the author asks you to make a content slide a question, give it "kind": "question" and a "question", and nothing else on screen. Copy every part from the slide's script, word for word, with its "source":
+- "type": ${OUTLINE_QUESTION_TYPES.map((type) => `"${type}"`).join(', ')}.
+- "prompt": the question.
+- "choices": the answers, without their letters or numbers ("A.", "أ-", "1."). For drag and drop, matching and sequence, the items; a sequence's in the right order.
+- "right": true on each right answer, only where the script names it (such as "Correct answer: B") or the author says which. Otherwise leave "right" out, and don't ask the author: Haoua asks when the outline is imported.
+- "places": for drag and drop and matching, where the items go; each choice's "place" is its place's number, from 1.
+- "answers": the typed answers text entry accepts. "number": { "from": …, "to": … } for numeric, written in the script.
+- "feedback": optionally { "correct": …, "incorrect": … }.
 
 \`\`\`json
-{ "id": "…", "layout": "custom", "question": { "type": "multipleChoice", "prompt": { "en": "…", "ar": "…", "source": "S05_01" }, "choices": [{ "en": "…", "ar": "…", "source": "S05_02" }, { "en": "…", "ar": "…", "source": "S05_02", "right": true }] } }
+${JSON.stringify(QUESTION_EXAMPLE, null, 2)}
 \`\`\`
-`
-    : ''
-}
+
 ## Course settings you can't change
 
 The outline's "course" says, for your information, whether the course has background music ("music"), how its seekbar works ("seekbar": "afterPlayed" means learners can't skip ahead on a slide until it has played once) and its last day ("expiresOn"). The author sets these in Haoua; leave them as they are, and don't write on-screen text about them.
@@ -335,7 +340,7 @@ ${illustrations}
 
 ## When Haoua sends messages back
 
-Each message says where ("Slide 3, point 2 (Arabic)") and what to do. Fix those things only, keep everything else, and send the whole outline again. A message saying a text "isn't in the slide's script" means it wasn't copied word for word: copy it again from that slide's "script", in that language.
+Each message says where ("Slide 3, point 2 (Arabic)") and what to do. Fix those things only, keep everything else, and send the whole outline again. Haoua also lists the changes beyond the defaults, such as "Words not from the script": if the author didn't ask for one, undo it, for words by copying them again from that slide's "script", in that language.
 
 If Haoua says a course's client doesn't allow AI assistants, stop: don't ask again, don't work around it, and don't ask the author to paste the course instead.
 
@@ -345,6 +350,6 @@ If you are connected to Haoua Studio as an MCP server, use its tools instead of 
 
 ## A prompt to paste
 
-> Here is Haoua Studio's guide and the outline it exported. For every content slide, choose a layout and copy the on-screen text word for word from that slide's "script", in both languages, with each text's "source". Add icons, an illustration, presets, "narration": true and click-to-reveal layers where they help learners. Follow the rules in the guide exactly, use only the names it lists, and reply with the whole outline as one JSON code block.
+> Here is Haoua Studio's guide and the outline it exported. For every content slide, choose a layout and copy the on-screen text word for word from that slide's "script", in both languages, with each text's "source". Add icons, an illustration, presets, "narration": true and click-to-reveal layers where they help learners. Keep to the guide's defaults unless I ask for something else, use only the names it lists, and reply with the whole outline as one JSON code block.
 `;
 }
