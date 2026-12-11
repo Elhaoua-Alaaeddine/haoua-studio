@@ -240,6 +240,28 @@ export function makeQuestionOnSlide(
   });
 }
 
+/**
+ * The result template's Review quiz button (stage V), under either message, and what it does;
+ * also for an outline that asks for it (Session 3, ADR 0048). Returns its ID.
+ */
+export function addReviewButton(course: CourseDoc, slideId: string): string {
+  return course.transact(() => {
+    const at = scaler(course);
+    const base = course.baseLayerId(slideId);
+    const review = course.addObject(slideId, base, {
+      type: 'button',
+      name: 'Review button',
+      rect: at({ x: 520, y: 540, width: 240, height: 64 }),
+      content: bilingual('Review quiz', 'مراجعة الاختبار'),
+    });
+    course.addTrigger(slideId, base, {
+      event: { type: 'click', target: { kind: 'object', objectId: review } },
+      actions: [{ type: 'reviewQuiz' }],
+    });
+    return review;
+  });
+}
+
 /** Takes the result template's Review quiz button, and what it does, off a result slide. */
 export function removeReviewButton(course: CourseDoc, slideId: string): void {
   course.transact(() => {
@@ -930,16 +952,7 @@ export function addResultSlide(course: CourseDoc, afterId: string | null): strin
       actions: [{ type: 'retryQuiz' }],
     });
     // Review quiz (stage V), under either message.
-    const review = course.addObject(slideId, base, {
-      type: 'button',
-      name: 'Review button',
-      rect: at({ x: 520, y: 540, width: 240, height: 64 }),
-      content: bilingual('Review quiz', 'مراجعة الاختبار'),
-    });
-    course.addTrigger(slideId, base, {
-      event: { type: 'click', target: { kind: 'object', objectId: review } },
-      actions: [{ type: 'reviewQuiz' }],
-    });
+    addReviewButton(course, slideId);
     // Next goes on to whatever follows, such as a thank-you slide (stage AC: without it the
     // slide after the results could only be reached from the menu).
     course.addTrigger(slideId, base, {

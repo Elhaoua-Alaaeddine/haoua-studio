@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCourse } from '../check';
 import { toCourseJson } from '../export';
 import { readContent } from '../read';
-import { addQuestionSlide, addResultSlide } from '../templates';
+import { addLanguageChoiceSlide, addQuestionSlide, addResultSlide } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { courseAfterOutline } from './after';
@@ -156,17 +156,20 @@ describe('reading an outline', () => {
     );
   });
 
-  it('needs to know which slide of the script each is', () => {
+  it('needs to know which slide of the script each is; a slide with no "id" is new', () => {
     const { context } = scripted();
     expect(planOutline(outline({ layout: 'titleAndBody' }), context).problems[0]?.text).toMatch(
-      /^Slide 1: Haoua can't tell which slide of the script this is\./,
+      /^None of the outline's slides has an "id" from this course, so Haoua can't tell which slide of the script each is\./,
     );
-    expect(
-      planOutline(outline({ id: 'nope', layout: 'titleAndBody' }), context).problems,
-    ).toHaveLength(1);
+    const same = scripted();
+    const known = outline({ id: same.slideId, layout: 'custom' });
+    known.slides.push({ id: 'nope', layout: 'titleAndBody' });
+    expect(planOutline(known, same.context).problems[0]?.text).toBe(
+      'Slide 2: the "id" "nope" isn\'t a slide of this course. Keep each slide\'s "id" from the outline Haoua exported; a new slide has no "id".',
+    );
   });
 
-  it('leaves out text that isn’t in the script, with the closest passage; a wrong source is a note', () => {
+  it('lists text that isn’t in the script for the author, with the closest passage; a wrong source is a note', () => {
     const { slideId, codes, context } = scripted();
     const plan = planOutline(
       outline({
@@ -180,9 +183,18 @@ describe('reading an outline', () => {
       context,
     );
     expect(plan.problems).toEqual([]);
-    expect(plan.misses.map((m) => m.text)).toEqual([
-      'Slide 1, point 1 (English): "Check who sent it" isn\'t in the slide\'s script, so Haoua left it out. On-screen text must be copied from the script, word for word. The closest passage is: "Check the sender.".',
+    expect(plan.misses).toEqual([]);
+    expect(plan.changes).toEqual([
+      {
+        key: 'words:1:point 1:en',
+        slide: 1,
+        title: 'Words not from the script',
+        text: 'Slide 1, point 1 (English): "Check who sent it". The script\'s closest passage is: "Check the sender.".',
+      },
     ]);
+    expect(messagesForAssistant(plan)).toMatch(
+      /^These are changes beyond the defaults\. The author approves each one in Haoua before it is built\./,
+    );
     expect(plan.notes.map((n) => n.text)).toEqual([
       `Slide 1, point 2: "source" says ${codes[0]}, but the text is in ${codes[2]}. Haoua used ${codes[2]}.`,
     ]);
@@ -615,20 +627,152 @@ describe('building from an outline', () => {
     );
   });
 
-  it('tells the assistant what each quiz slide is, read only', () => {
-    const { doc, course } = scripted();
+  it('tells the assistant what each quiz slide is, in full, and changes nothing as exported', () => {
+    const { doc, course, context } = scripted();
     const question = addQuestionSlide(course, null, 'multipleResponse');
     const result = addResultSlide(course, question);
     const exported = exportOutline(course, toCourseJson(doc));
     expect(exported.slides.find((s) => s.id === question)).toMatchObject({
       kind: 'question',
-      question: { type: 'multipleResponse' },
+      question: {
+        type: 'multipleResponse',
+        prompt: expect.any(Object),
+        choices: expect.any(Array),
+      },
     });
     expect(exported.slides.find((s) => s.id === result)?.result).toEqual({
       questions: [question],
       reported: true,
+      passMark: 80,
       review: true,
     });
+    const plan = planOutline(exported, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.changes).toEqual([]);
+    expect(changedSlides(plan)).toEqual([]);
+  });
+
+  it('changes a result’s pass mark, attempts, time limit and Review quiz when asked (Session 3)', () => {
+    const { doc, course, context } = scripted();
+    const question = addQuestionSlide(course, null, 'multipleChoice');
+    const result = addResultSlide(course, question);
+    const exported = exportOutline(course, toCourseJson(doc));
+    const slide = exported.slides.find((s) => s.id === result);
+    if (!slide?.result) throw new Error('no result');
+    Object.assign(slide.result, { passMark: 70, attempts: 2, timeLimit: 15, review: false });
+    const plan = planOutline(exported, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.changes.map((change) => [change.title, change.text])).toEqual([
+      ['Pass mark changed', 'Slide 3: from 80% to 70%, for the whole course.'],
+      ['Attempts changed', 'Slide 3: from as many as they like to 2.'],
+      ['Time limit changed', 'Slide 3: from none to 15 minutes.'],
+      ['Review quiz button removed', "Slide 3: learners can't go back through their answers."],
+    ]);
+    applyOutline(course, plan, assets);
+    const json = toCourseJson(doc);
+    expect(json.settings.quiz.passMarkPercent).toBe(70);
+    expect(json.slides.find((s) => s.id === result)?.result).toMatchObject({
+      attempts: 2,
+      timeLimit: { minutes: 15, moreTime: true },
+    });
+    expect(
+      json.slides
+        .find((s) => s.id === result)
+        ?.base.objects.some((object) => object.name === 'Review button'),
+    ).toBe(false);
+    // Questions scored and the reported result are Haoua's: said, not built.
+    const again = exportOutline(course, toCourseJson(doc));
+    const kept = again.slides.find((s) => s.id === result);
+    if (!kept?.result) throw new Error('no result');
+    kept.result.questions = [];
+    expect(planOutline(again, context).misses.map((miss) => miss.text)).toEqual([
+      'Slide 3: which questions a result scores, and which result goes to the LMS, are set in Haoua. Leave "questions" and "reported" as exported.',
+    ]);
+  });
+
+  it('says what it won’t build: a "kind" of question with no question, points on a result (Session 3)', () => {
+    const { doc, course, slideId, context } = scripted();
+    const question = addQuestionSlide(course, null, 'multipleChoice');
+    const result = addResultSlide(course, question);
+    const exported = exportOutline(course, toCourseJson(doc));
+    const content = exported.slides.find((s) => s.id === slideId);
+    const results = exported.slides.find((s) => s.id === result);
+    if (!content || !results) throw new Error('no slides');
+    content.kind = 'question';
+    results.points = [{ en: 'Well done', ar: 'أحسنت' }];
+    const plan = planOutline(exported, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses.map((miss) => miss.text)).toEqual([
+      'Slide 1: "kind" is "question", but the slide has no question marked, so Haoua made nothing of it. To make it a question, give it "question" with its "type", "prompt" and "choices" from the slide\'s script (see "Marking a question" in the guide). To keep it a content slide, set "kind" back to "content".',
+      'Slide 3: it is a result slide, so Haoua doesn\'t build the outline\'s "points" on it. To change the result, use "result": its "passMark", "attempts", "timeLimit" and "review".',
+    ]);
+    expect(changedSlides(plan)).toEqual([]);
+    expect(messagesForAssistant(plan)).toContain(
+      '"kind" is "question", but the slide has no question',
+    );
+  });
+
+  it('adds, removes and reorders slides when asked, and makes a question slide a content slide (Session 3)', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const question = addQuestionSlide(course, null, 'multipleChoice');
+    const other = course.addSlide({ title: { en: 'Other', ar: 'أخرى' } });
+    const before = toCourseJson(doc).slides.map((slide) => slide.id);
+    const exported = exportOutline(course, toCourseJson(doc));
+    const byId = (id: string) => exported.slides.find((s) => s.id === id);
+    const quiz = byId(question);
+    if (!quiz) throw new Error('no question');
+    // The question slide becomes a content slide; "Other" goes; a new slide comes first.
+    Object.assign(quiz, {
+      kind: 'content',
+      layout: 'titleAndBody',
+      title: { en: 'Why it matters', ar: 'لماذا يهمّ ذلك', source: codes[3] },
+    });
+    delete quiz.question;
+    Object.assign(byId(other) ?? {}, { remove: true });
+    const added = {
+      layout: 'titleAndBody' as const,
+      title: { en: 'One click can let attackers in.', ar: 'نقرة واحدة قد تُدخل المهاجمين.' },
+    };
+    const value = {
+      ...exported,
+      slides: [added, quiz, byId(slideId), byId(other)].filter(Boolean),
+    };
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    // The question slide has no script of its own, so its new title's words are listed too.
+    expect(plan.changes.map((change) => change.title)).toEqual([
+      'Slide added',
+      'Words not from the script',
+      'Words not from the script',
+      'Made into a content slide',
+      'Slide removed',
+      'Slides in a new order',
+    ]);
+    expect(plan.removed).toEqual([other]);
+    applyOutline(course, plan, assets);
+    const slides = toCourseJson(doc).slides;
+    expect(slides).toHaveLength(before.length);
+    expect(slides.map((slide) => slide.id).slice(1)).toEqual([question, slideId]);
+    // The new slide's words are found in the course's script, wherever they are.
+    expect(slides[0]?.title).toEqual(added.title);
+    expect(slides[1]?.kind).toBe('content');
+    expect(slides[1]?.question).toBeUndefined();
+    expect(slides[1]?.layers).toEqual([]);
+    expect(
+      plan.changes
+        .filter((change) => change.title === 'Words not from the script')
+        .map((change) => change.slide),
+    ).toEqual([2, 2]);
+  });
+
+  it('marks the language choice slide, and keeps it as it is (Session 3)', () => {
+    const { doc, course, context } = scripted();
+    const choose = addLanguageChoiceSlide(course, null);
+    const exported = exportOutline(course, toCourseJson(doc));
+    expect(exported.slides.find((s) => s.id === choose)?.languageChoice).toBe(true);
+    const plan = planOutline(exported, context);
+    expect(plan.changes).toEqual([]);
+    expect(changedSlides(plan)).toEqual([]);
   });
 
   it('exports each slide’s title to copy from, and takes a title copied from it (stage AC)', () => {

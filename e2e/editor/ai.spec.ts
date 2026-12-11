@@ -109,12 +109,18 @@ test('an outline is built only after the author reviews it in Haoua', async ({ p
   // What is on the slide now isn't from a script: only the title is laid out.
   delete slide.points;
   delete slide.layers;
-  // Invented text goes back to the app, and the author isn't bothered.
+  // What Haoua won't build goes back to the app, and the author isn't bothered.
+  const unbuilt = structuredClone(outline);
+  unbuilt.slides.find((s: { id: string }) => s.id === slide.id).kind = 'question';
+  const fix = await request(page, 'import_outline', { outline: JSON.stringify(unbuilt) });
+  expect(fix.text).toContain('"kind" is "question", but the slide has no question marked');
+  await expect(page.getByRole('dialog', { name: 'Import an outline' })).toHaveCount(0);
+  // Words not from the script are changes the author approves: the check lists them.
   const invented = structuredClone(outline);
   invented.slides.find((s: { id: string }) => s.id === slide.id).title.en = 'Never trust anyone.';
-  const fix = await request(page, 'import_outline', { outline: JSON.stringify(invented) });
-  expect(fix.text).toContain('Never trust anyone.');
-  await expect(page.getByRole('dialog', { name: 'Import an outline' })).toHaveCount(0);
+  const checked = await request(page, 'check_outline', { outline: JSON.stringify(invented) });
+  expect(checked.text).toContain('These are changes beyond the defaults.');
+  expect(checked.text).toContain('"Never trust anyone."');
 
   // A good outline opens Haoua's own review; nothing changes until the author builds.
   const answer = request(page, 'import_outline', { outline: JSON.stringify(outline) });

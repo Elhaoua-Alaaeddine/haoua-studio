@@ -2,7 +2,7 @@ import { LANGUAGES, type Language, plainText, type RichText } from '@haoua/cours
 import { withoutChoiceLabel } from '../choice-label';
 import type { CourseDoc } from '../course-doc';
 import { readLocalized } from '../localized';
-import { getEntity } from '../roots';
+import { getEntity, getString } from '../roots';
 import type { Segment } from '../script';
 import { makeQuestionOnSlide } from '../templates';
 import {
@@ -36,9 +36,14 @@ export interface PlannedOutlineQuestion {
   number?: { from: number; to: number };
   matchBy?: 'drag' | 'dropdown';
   feedback: { correct?: PlannedOutlineText; incorrect?: PlannedOutlineText };
-  /** The script states no right answer to hold it to: the author confirms it before building. */
-  confirm: boolean;
-  /** Every string was found in both languages, and the number in the script: it is built. */
+  /**
+   * Session 3 (ADR 0048): no right answer is marked, because neither the script nor the author
+   * named one. The author chooses it in the review before Build, setting `right`.
+   */
+  needsRight: boolean;
+  /** The right answers the script states ("Correct answer: B"), by place in `choices`. */
+  stated: number[] | null;
+  /** Every string has its words in both languages: it is built. */
   usable: boolean;
 }
 
@@ -126,6 +131,8 @@ export function planQuestion(
   slideId: string,
   segments: readonly Segment[],
   plan: OutlinePlan,
+  /** The slide's title, which words may come from; a new slide (Session 3) has none yet. */
+  slideTitles?: Record<Language, string>,
 ): PlannedOutlineQuestion | null {
   const at = `Slide ${place}, question`;
   const problem = (text: string) => plan.problems.push({ slide: place, text: `${at}: ${text}` });
@@ -182,11 +189,11 @@ export function planQuestion(
     problem(`a question of this type has 2 to ${MAX_CHOICES} "choices".`);
   }
   if (type === 'trueFalse' && choices.length !== 2) problem('true/false has exactly 2 "choices".');
-  if ((type === 'multipleChoice' || type === 'trueFalse') && right.length !== 1) {
-    problem('mark exactly one choice "right": true.');
-  }
-  if (type === 'multipleResponse' && right.length === 0) {
-    problem('mark each right choice "right": true.');
+  // No "right" at all is fine (Session 3): Haoua asks the author which is right.
+  if ((type === 'multipleChoice' || type === 'trueFalse') && right.length > 1) {
+    problem(
+      'mark only one choice "right": true, or use "multipleResponse" for several right answers.',
+    );
   }
   if (!['multipleChoice', 'multipleResponse', 'trueFalse'].includes(type) && right.length) {
     problem(`"right" is for multiple choice, multiple response and true/false only.`);
@@ -246,7 +253,7 @@ export function planQuestion(
   if (plan.problems.length > before) return null;
 
   // Every string, found in the slide's script; the misses are listed as for any text.
-  const titles = readLocalized(getEntity(course.slide(slideId), 'title'));
+  const titles = slideTitles ?? readLocalized(getEntity(course.slide(slideId), 'title'));
   const misses = plan.misses.length;
   const find = (role: TextRole, index: number, label: string, text: OutlineSourced) =>
     findText(
@@ -288,52 +295,42 @@ export function planQuestion(
         ? { incorrect: find('feedback', 1, 'feedback if wrong', feedback.incorrect) }
         : {}),
     },
-    confirm: true,
+    needsRight: false,
+    stated: null,
     usable: true,
   };
-  // A numeric question's number must be in the script too.
+  // A numeric question's number not written in the script is a change the author approves.
   if (planned.number) {
     const written = segments.flatMap((segment) =>
       LANGUAGES.flatMap((language) => numbersIn(plainText(segment.text[language]))),
     );
     for (const value of new Set([planned.number.from, planned.number.to])) {
       if (!written.includes(value)) {
-        plan.misses.push({
+        plan.changes.push({
+          key: `number:${place}:${value}`,
           slide: place,
-          text: `${at}, number: ${value} isn't in the slide's script. The number must be the script's.`,
+          title: 'Number not from the script',
+          text: `${at}, number: ${value} isn't in the slide's script.`,
         });
       }
     }
   }
-  planned.usable =
-    plan.misses.length === misses &&
-    questionTexts(planned).every((text) => LANGUAGES.every((language) => text.found[language]));
+  // Only empty text leaves a question out now; words not in the script are changes to approve.
+  planned.usable = plan.misses.length === misses;
   if (!planned.usable) {
     plan.misses.push({
       slide: place,
-      text: `${at}: left out whole, because some of its words aren't in the script (above). A question is built only when every word is the script's.`,
+      text: `${at}: left out whole, because some of its text is empty (above). Give every part of the question its words in both languages.`,
     });
     return planned;
   }
-  // The right answer, held to the script where the script states one.
   if (type === 'multipleChoice' || type === 'multipleResponse' || type === 'trueFalse') {
-    const stated = statedAnswer(
+    planned.stated = statedAnswer(
       segments,
       planned.choices.map((choice) => choice.typed.en),
     );
-    if (stated) {
-      const agrees =
-        stated.length === right.length && stated.every((index, i) => right[i] === index);
-      if (!agrees) {
-        const named = (indexes: number[]) =>
-          indexes.map((index) => quote(planned.choices[index]?.typed.en ?? '')).join(' and ');
-        problem(
-          `the script says the right answer is ${named(stated)}, not ${named(right)}. Mark the script's right answer.`,
-        );
-        return null;
-      }
-      planned.confirm = false;
-    }
+    // Neither the script nor the author named it: Haoua asks the author on import.
+    planned.needsRight = right.length === 0;
   }
   return planned;
 }
@@ -342,13 +339,43 @@ const paragraph = (text: string): RichText => [
   { type: 'paragraph', content: [{ type: 'text', text }] },
 ];
 
+/** The script's words, or the outline's own where the author approved words not from it. */
 function richOf(text: PlannedOutlineText, language: Language): RichText {
   const found = text.found[language];
-  return found?.rich ?? paragraph(found?.exact ?? '');
+  return found?.rich ?? paragraph(found?.exact ?? text.typed[language]);
 }
 
 function exactOf(text: PlannedOutlineText, language: Language): string {
-  return text.found[language]?.exact ?? '';
+  return text.found[language]?.exact ?? text.typed[language];
+}
+
+/** How a planned question goes on its slide (Session 3). */
+export type QuestionMode =
+  /** A content slide becomes a question slide in place. */
+  | 'make'
+  /** A question slide's question changes in place, its design kept. */
+  | 'inPlace'
+  /** A question slide becomes a question of another type, from the template. */
+  | 'rebuild';
+
+/** The parts of a question slide as it is, to change in place; null when one is missing. */
+function partsOf(course: CourseDoc, slideId: string) {
+  const question = getEntity(course.slide(slideId), 'question');
+  const prompt = question?.get('promptObjectId');
+  const feedback = question?.get('feedback') as
+    | { correctLayerId?: string | null; incorrectLayerId?: string | null }
+    | undefined;
+  const base = course.baseLayerId(slideId);
+  const choices = course
+    .objectIds(slideId, base)
+    .find((id) => course.object(slideId, base, id).get('type') === 'choiceList');
+  if (typeof prompt !== 'string' || !course.objectIds(slideId, base).includes(prompt)) return null;
+  return {
+    prompt,
+    choices: choices ?? '',
+    correct: feedback?.correctLayerId ?? '',
+    incorrect: feedback?.incorrectLayerId ?? '',
+  };
 }
 
 export interface BuiltQuestionText {
@@ -366,12 +393,26 @@ export function buildQuestion(
   course: CourseDoc,
   slideId: string,
   question: PlannedOutlineQuestion,
+  mode: QuestionMode = 'make',
 ): BuiltQuestionText[] {
   const base = course.baseLayerId(slideId);
   if (!question.usable) {
     return questionTexts(question).map((text) => ({ text, layerId: base, objectId: null }));
   }
-  const parts = makeQuestionOnSlide(course, slideId, question.type);
+  const now = getEntity(course.slide(slideId), 'question');
+  const was = now ? getString(now, 'type') : '';
+  const switchable = (type: string) => type === 'multipleChoice' || type === 'multipleResponse';
+  const inPlace =
+    mode === 'inPlace' &&
+    (was === question.type || (switchable(was) && switchable(question.type))) &&
+    partsOf(course, slideId);
+  if (inPlace && was !== question.type) {
+    course.setQuestionType(slideId, question.type as 'multipleChoice' | 'multipleResponse');
+  }
+  if (!inPlace && course.slide(slideId).get('kind') === 'question') {
+    course.convertToContent(slideId, { keepInResults: true });
+  }
+  const parts = inPlace || makeQuestionOnSlide(course, slideId, question.type);
   const built: BuiltQuestionText[] = [];
   for (const language of LANGUAGES) {
     course.setRichText(
@@ -406,8 +447,8 @@ export function buildQuestion(
     const rightIds = question.right.flatMap((index) => choices[index] ?? []);
     if (question.type === 'multipleResponse') {
       course.updateQuestion(slideId, { correctChoiceIds: rightIds });
-    } else if (rightIds[0]) {
-      course.updateQuestion(slideId, { correctChoiceId: rightIds[0] });
+    } else if (['multipleChoice', 'trueFalse'].includes(question.type)) {
+      course.updateQuestion(slideId, { correctChoiceId: rightIds[0] ?? null });
     }
   }
   if (question.places.length) {

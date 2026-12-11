@@ -122,7 +122,7 @@ test('an AI app reaches the open window through --mcp, only as the author allows
     const checked = await asked;
     expect(checked.error).toBe(false);
     // With or without an open project, the check says the slide has no id.
-    expect(checked.text).toContain("Haoua can't tell which slide of the script this is");
+    expect(checked.text).toContain("can't tell which slide of the script each is");
     const settings = JSON.parse(
       readFileSync(join(host.env.HAOUA_AI_DIR ?? '', 'ai-assistants.json'), 'utf8'),
     );

@@ -60,7 +60,8 @@ export function MakeQuestionDialog({ onClose }: { onClose(): void }) {
   if (!slideId || !planned) return null;
   const { made, plan } = planned;
   const question = plan?.slides[0]?.question;
-  const ready = !!question?.usable && plan?.problems.length === 0;
+  // The author ticks the right answer here; an outline's would be chosen in its review.
+  const ready = !!question?.usable && !question.needsRight && plan?.problems.length === 0;
 
   const build = async () => {
     if (!plan || !ready) return;

@@ -38,7 +38,10 @@ export interface OutlineLayer {
 export interface OutlineSlide {
   /** The slide, from the outline Haoua exported. */
   id?: string;
-  /** Read only: what kind of slide it is; questions and results keep what the script made. */
+  /**
+   * What kind of slide it is. Session 3 (ADR 0048): an outline may change it between "content"
+   * and "question" when the author asks; "result" can't be given or taken away.
+   */
   kind?: 'content' | 'question' | 'result';
   layout: LayoutId | 'custom';
   title?: OutlineText & { source?: string };
@@ -99,21 +102,24 @@ export interface OutlineSlide {
    */
   navigation?: OutlineNavigation;
   /**
-   * A question slide's kind of question, read only (stage V). On a content slide (stage AD, ADR
-   * 0044), a question to make of it: every string copied from the slide's script.
+   * A question slide's question, in full since Session 3 (ADR 0048), changed in place when the
+   * author asks. On a content slide (stage AD, ADR 0044), a question to make of it.
    */
   question?: OutlineQuestion;
   /**
-   * Read only (stage V): a result slide's questions (by slide "id"), whether its result goes
-   * to the LMS, and whether it has a Review quiz button.
+   * A result slide's questions (by slide "id") and whether its result goes to the LMS, read
+   * only (stage V); the course's pass mark, the tries a learner has, the time limit in minutes
+   * and its Review quiz button, which an outline may change when the author asks (Session 3).
+   * "attempts" and "timeLimit" null take them away; left out, they stay as they are.
    */
   result?: {
     questions: string[];
     reported: boolean;
+    passMark?: number;
     review: boolean;
     /** Phase 5: the tries a learner has, and the time limit in minutes. */
-    attempts?: number;
-    timeLimit?: number;
+    attempts?: number | null;
+    timeLimit?: number | null;
   };
   /**
    * Read only (Phase 5): a draw slide, where learners get questions drawn from banks: from
@@ -137,6 +143,13 @@ export interface OutlineSlide {
    * slide. The author adds the video team's file; its script is the video's. Kept as exported.
    */
   scenarioVideo?: true;
+  /** Read only (Session 3): the language choice slide, kept as it is unless the author asks. */
+  languageChoice?: true;
+  /**
+   * Session 3 (ADR 0048): true deletes the slide, with its script, when the author asks. A
+   * slide the outline leaves out stays as it is.
+   */
+  remove?: true;
 }
 
 /** The kinds of question an outline can mark on a content slide (stage AD). */

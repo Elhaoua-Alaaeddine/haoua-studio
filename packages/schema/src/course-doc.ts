@@ -130,6 +130,8 @@ const SETTINGS_GROUPS: readonly SettingsGroup[] = [
 ];
 
 export interface SlideInit {
+  /** Session 3 (ADR 0048): an ID chosen beforehand, as an outline's new slide has. */
+  id?: string;
   kind?: SlideKind;
   title?: Partial<LocalizedText>;
   /** Position in the slide list. Appended when omitted. */
@@ -813,7 +815,8 @@ export class CourseDoc {
 
   addSlide(init: SlideInit = {}): string {
     return this.transact(() => {
-      const id = this.createId();
+      const id = init.id ?? this.createId();
+      if (this.roots.slides.has(id)) throw new Error('A slide with that ID already exists.');
       const kind = init.kind ?? 'content';
       const slide = new Y.Map<unknown>();
       this.roots.slides.set(id, slide);
@@ -2664,6 +2667,74 @@ export class CourseDoc {
         }
       }
       this.addTrigger(slideId, base, plain(DEFAULT_TRIGGERS.question));
+    });
+  }
+
+  /**
+   * Session 3 (ADR 0048): a question slide back to a content slide, for an outline the author
+   * approved. Its question, its question box, its choices and its feedback layers go, and
+   * Submit's trigger gives way to Next's; its other objects, its script and its recordings
+   * stay. Result slides that listed it stop scoring it, unless `keepInResults`, for a question
+   * made again at once as another type. A graded slide keeps everything but its grading.
+   */
+  convertToContent(slideId: string, options: { keepInResults?: boolean } = {}): void {
+    this.transact(() => {
+      const slide = this.slide(slideId);
+      const question = getEntity(slide, 'question');
+      if (getString(slide, 'kind') !== 'question' || !question) {
+        throw new Error('This slide is not a question.');
+      }
+      if (getString(question, 'type') === 'graded') this.stopGrading(slideId);
+      else {
+        const feedback = question.get('feedback') as
+          | { correctLayerId?: string | null; incorrectLayerId?: string | null }
+          | undefined;
+        const prompt = question.get('promptObjectId');
+        const base = this.baseLayerId(slideId);
+        for (const layerId of [feedback?.correctLayerId, feedback?.incorrectLayerId]) {
+          if (layerId && this.layerIds(slideId).includes(layerId))
+            this.removeLayer(slideId, layerId);
+        }
+        for (const objectId of this.objectIds(slideId, base)) {
+          const type = this.object(slideId, base, objectId).get('type');
+          if (objectId === prompt || type === 'choiceList') {
+            this.removeObject({ slideId, layerId: base, objectId });
+          }
+        }
+        slide.delete('question');
+        slide.set('kind', 'content');
+        let next = false;
+        for (const trigger of [...this.triggers(slideId, base)]) {
+          const actions = (trigger.get('actions') as Action[] | undefined) ?? [];
+          const event = trigger.get('event') as TriggerEvent | undefined;
+          if (actions.some((action) => action.type === 'submitAnswer')) {
+            const rest = actions.filter((action) => action.type !== 'submitAnswer');
+            if (rest.length) trigger.set('actions', plain(rest));
+            else {
+              this.removeTrigger(slideId, base, getString(trigger, 'id'));
+              continue;
+            }
+          }
+          if (
+            event?.type === 'click' &&
+            event.target.kind === 'player' &&
+            event.target.button === 'next'
+          ) {
+            next = true;
+          }
+        }
+        if (!next) this.addTrigger(slideId, base, plain(DEFAULT_TRIGGERS.content));
+      }
+      if (options.keepInResults) return;
+      for (const resultId of this.slideIds()) {
+        const result = this.slide(resultId).get('result') as ResultSettings | undefined;
+        if (result?.questions?.includes(slideId)) {
+          this.setResultQuestions(
+            resultId,
+            result.questions.filter((id) => id !== slideId),
+          );
+        }
+      }
     });
   }
 

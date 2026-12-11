@@ -107,12 +107,25 @@ describe('answering AI apps (stage P)', () => {
     const course = ctx.course() as CourseDoc;
     const checked = await answerAiRequest(ask('check_outline', { outline: designed(course) }), ctx);
     expect(checked.text).toContain('No problems found');
-    // Invented text: the check says so, and nothing is offered for review.
+    // Words not from the script (Session 3): the check lists them as changes the author
+    // approves, and importing goes to the author's review.
     const invented = await answerAiRequest(
-      ask('import_outline', { outline: designed(course, 'Always lock your PC.') }),
+      ask('check_outline', { outline: designed(course, 'Always lock your PC.') }),
       ctx,
     );
-    expect(invented.text).toContain('Always lock your PC.');
+    expect(invented.text).toContain('These are changes beyond the defaults.');
+    expect(invented.text).toContain(
+      'Words not from the script: Slide 1, point 1 (English): "Always lock your PC."',
+    );
+    // What Haoua won't build goes back to the app, and nothing is offered for review.
+    const asked = JSON.parse(designed(course));
+    asked.slides[0].kind = 'question';
+    delete asked.slides[0].points;
+    const unbuilt = await answerAiRequest(
+      ask('import_outline', { outline: JSON.stringify(asked) }),
+      ctx,
+    );
+    expect(unbuilt.text).toContain('"kind" is "question", but the slide has no question marked');
     expect(ctx.review).not.toHaveBeenCalled();
     // A good outline goes to the review; the app hears what the author did.
     const built = await answerAiRequest(ask('import_outline', { outline: designed(course) }), ctx);

@@ -8,6 +8,8 @@ import {
   messagesForAssistant,
   type OutlineMessage,
   type OutlinePlan,
+  outlineChangesCourse,
+  type PlannedOutlineSlide,
   parseOutline,
   planOutline,
 } from '@haoua/schema';
@@ -24,10 +26,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
-import { CheckboxField } from '../components/ui/fields';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
-import { QuestionSummary } from '../quiz/question-summary';
 import { fitButtons } from '../text/fit';
 import { outlineAssets, outlineContext } from './outline';
 
@@ -72,8 +72,10 @@ export function OutlineImportDialog({
   const [text, setText] = useState(fromApp?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'enter' });
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
-  /** Stage AD: questions whose right answer the author has confirmed, by slide ID. */
-  const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
+  /** Session 3 (ADR 0048): the changes beyond the defaults the author has ticked, by key. */
+  const [approved, setApproved] = useState<Set<string>>(new Set());
+  /** Session 3: the right answers the author chose, by slide ID, where no one named them. */
+  const [rights, setRights] = useState<Map<string, number[]>>(new Map());
   /** Help › AI assistants…, opened from here too (user, 23 Nov). */
   const [assistants, setAssistants] = useState(false);
 
@@ -82,12 +84,21 @@ export function OutlineImportDialog({
     if ('problem' in parsed) {
       setStep({
         kind: 'checked',
-        plan: { slides: [], problems: [parsed.problem], misses: [], notes: [] },
+        plan: {
+          slides: [],
+          problems: [parsed.problem],
+          misses: [],
+          notes: [],
+          changes: [],
+          removed: [],
+          order: null,
+        },
       });
       return;
     }
     const plan = planOutline(parsed.outline, await outlineContext(course));
-    setConfirmed(new Set());
+    setApproved(new Set());
+    setRights(new Map());
     // Stage AC: the course as it would be once built, checked on a copy.
     const after =
       plan.problems.length === 0 ? courseAfterOutline(course, plan, await outlineAssets(plan)) : [];
@@ -96,6 +107,10 @@ export function OutlineImportDialog({
 
   const build = async (plan: OutlinePlan) => {
     try {
+      // The right answers the author chose (Session 3).
+      for (const slide of toChoose(plan)) {
+        if (slide.question) slide.question.right = rights.get(slide.slideId) ?? [];
+      }
       const assets = await outlineAssets(plan);
       const built = commit(() => {
         const made = applyOutline(course, plan, assets);
@@ -108,7 +123,7 @@ export function OutlineImportDialog({
         );
         return made;
       });
-      notify(t('outline.built', { count: changedSlides(plan).length }));
+      notify(t('outline.built', { count: buildCount(plan) }));
       setStep({ kind: 'review', plan, built });
       if (fromApp) {
         const left = plan.misses.map((miss) => `- ${miss.text}`);
@@ -182,17 +197,17 @@ export function OutlineImportDialog({
           {step.kind === 'checked' && (
             <Checked
               plan={step.plan}
-              confirmed={confirmed}
-              onConfirm={(slideId, on) =>
-                setConfirmed((now) => {
+              approved={approved}
+              onApprove={(key, on) =>
+                setApproved((now) => {
                   const next = new Set(now);
-                  if (on) next.add(slideId);
-                  else next.delete(slideId);
+                  if (on) next.add(key);
+                  else next.delete(key);
                   return next;
                 })
               }
-              slideNumber={slideNumber}
-              slideTitle={slideTitle}
+              rights={rights}
+              onRight={(slideId, chosen) => setRights((now) => new Map(now).set(slideId, chosen))}
             />
           )}
           {step.kind === 'review' && (
@@ -237,6 +252,7 @@ export function OutlineImportDialog({
             <>
               {(step.plan.problems.length > 0 ||
                 step.plan.misses.length > 0 ||
+                step.plan.changes.length > 0 ||
                 (step.plan.course?.length ?? 0) > 0) && (
                 <CopyButton
                   variant="outline"
@@ -252,17 +268,15 @@ export function OutlineImportDialog({
               <Button
                 disabled={
                   step.plan.problems.length > 0 ||
-                  changedSlides(step.plan).length === 0 ||
-                  toConfirm(step.plan).some((slide) => !confirmed.has(slide.slideId))
+                  !outlineChangesCourse(step.plan) ||
+                  waiting(step.plan, approved, rights)
                 }
-                title={
-                  toConfirm(step.plan).some((slide) => !confirmed.has(slide.slideId))
-                    ? t('outline.confirmFirst')
-                    : undefined
-                }
+                title={waiting(step.plan, approved, rights) ? t('outline.approveFirst') : undefined}
                 onClick={() => void build(step.plan)}
               >
-                {t('outline.build', { count: changedSlides(step.plan).length })}
+                {buildCount(step.plan) > 0
+                  ? t('outline.build', { count: buildCount(step.plan) })
+                  : t('outline.buildOrder')}
               </Button>
             </>
           )}
@@ -317,65 +331,162 @@ function Messages({
   );
 }
 
-/** Stage AD: questions to build whose right answer the script doesn't state. */
-function toConfirm(plan: OutlinePlan) {
-  return plan.slides.filter((slide) => slide.question?.usable && slide.question.confirm);
+/** Session 3: questions to build whose right answer no one named; the author chooses it. */
+function toChoose(plan: OutlinePlan): PlannedOutlineSlide[] {
+  return plan.slides.filter((slide) => slide.question?.usable && slide.question.needsRight);
+}
+
+/** Slides built or removed. */
+function buildCount(plan: OutlinePlan): number {
+  return changedSlides(plan).length + plan.removed.length;
+}
+
+/** Build waits until every change is ticked and every right answer chosen (Session 3). */
+function waiting(
+  plan: OutlinePlan,
+  approved: ReadonlySet<string>,
+  rights: ReadonlyMap<string, number[]>,
+): boolean {
+  return (
+    plan.changes.some((change) => !approved.has(change.key)) ||
+    toChoose(plan).some((slide) => !rights.get(slide.slideId)?.length)
+  );
 }
 
 function Checked({
   plan,
-  confirmed,
-  onConfirm,
-  slideNumber,
-  slideTitle,
+  approved,
+  onApprove,
+  rights,
+  onRight,
 }: {
   plan: OutlinePlan;
-  confirmed: ReadonlySet<string>;
-  onConfirm(slideId: string, on: boolean): void;
-  slideNumber(slideId: string): number;
-  slideTitle(slideId: string): string;
+  approved: ReadonlySet<string>;
+  onApprove(key: string, on: boolean): void;
+  rights: ReadonlyMap<string, number[]>;
+  onRight(slideId: string, chosen: number[]): void;
 }) {
-  const confirming = plan.problems.length === 0 ? toConfirm(plan) : [];
+  const open = plan.problems.length === 0;
+  const choosing = open ? toChoose(plan) : [];
   return (
     <div className="grid gap-4">
-      {plan.problems.length > 0 ? (
+      {!open ? (
         <p role="alert">
           {t(`outline.blocked.${plan.problems.length === 1 ? 'one' : 'other'}` as const, {
             count: plan.problems.length,
           })}
         </p>
+      ) : outlineChangesCourse(plan) ? (
+        <p role="status">{t('outline.ready', { count: buildCount(plan) })}</p>
       ) : (
-        <p role="status">{t('outline.ready', { count: changedSlides(plan).length })}</p>
+        // Session 3, finding 1: never "Ready to build 0 slides" and nothing else.
+        <p role="status">{t(plan.misses.length ? 'outline.nothingBut' : 'outline.nothing')}</p>
       )}
       <Messages title={t('outline.problems')} items={plan.problems} tone="problem" />
       <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
       <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
       <Messages title={t('outline.courseAfter')} items={plan.course ?? []} tone="miss" />
-      {confirming.length > 0 && (
-        <section className="grid gap-2">
-          <h3 className="font-medium">{t('outline.confirmTitle')}</h3>
-          <p className="text-muted-foreground">{t('outline.confirmHelp')}</p>
-          {confirming.map((slide) =>
+      {open && plan.changes.length > 0 && (
+        <section aria-labelledby="outline-changes" className="grid gap-2">
+          <h3 id="outline-changes" className="font-medium">
+            {t('outline.changesTitle', { count: plan.changes.length })}
+          </h3>
+          <p className="text-muted-foreground">{t('outline.changesHelp')}</p>
+          <ul className="grid gap-1.5">
+            {plan.changes.map((change) => (
+              <li key={change.key}>
+                <label className="flex items-start gap-2 rounded-md border p-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 shrink-0 accent-primary"
+                    checked={approved.has(change.key)}
+                    onChange={(event) => onApprove(change.key, event.target.checked)}
+                  />
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{change.title}</span>
+                    <span dir="auto">{change.text}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {choosing.length > 0 && (
+        <section aria-labelledby="outline-rights" className="grid gap-2">
+          <h3 id="outline-rights" className="font-medium">
+            {t('outline.chooseTitle')}
+          </h3>
+          <p className="text-muted-foreground">{t('outline.chooseHelp')}</p>
+          {choosing.map((slide) =>
             slide.question ? (
-              <div key={slide.slideId} className="grid gap-2 rounded-md border p-3">
-                <h4 className="font-medium">
-                  {t('outline.confirmSlide', {
-                    number: slideNumber(slide.slideId),
-                    title: slideTitle(slide.slideId),
-                  })}
-                </h4>
-                <QuestionSummary question={slide.question} />
-                <CheckboxField
-                  label={t('outline.confirmLabel')}
-                  checked={confirmed.has(slide.slideId)}
-                  onChange={(on) => onConfirm(slide.slideId, on)}
-                />
-              </div>
+              <ChooseRight
+                key={slide.slideId}
+                slide={slide}
+                chosen={rights.get(slide.slideId) ?? []}
+                onChange={(chosen) => onRight(slide.slideId, chosen)}
+              />
             ) : null,
           )}
         </section>
       )}
     </div>
+  );
+}
+
+/** Session 3: the author picks the right answer of a question no one named one for. */
+function ChooseRight({
+  slide,
+  chosen,
+  onChange,
+}: {
+  slide: PlannedOutlineSlide;
+  chosen: readonly number[];
+  onChange(chosen: number[]): void;
+}) {
+  const question = slide.question;
+  if (!question) return null;
+  const several = question.type === 'multipleResponse';
+  const words = (index: number, language: Language) => {
+    const choice = question.choices[index];
+    return choice ? (choice.found[language]?.exact ?? choice.typed[language]) : '';
+  };
+  return (
+    <fieldset className="grid gap-2 rounded-md border p-3">
+      <legend className="px-1 font-medium">
+        {t('outline.chooseSlide', {
+          number: slide.place,
+          prompt: question.prompt.found.en?.exact ?? question.prompt.typed.en,
+        })}
+      </legend>
+      {question.choices.map((choice, index) => (
+        <label key={`${choice.index}-${choice.label}`} className="flex items-start gap-2">
+          <input
+            type={several ? 'checkbox' : 'radio'}
+            name={`right-${slide.slideId}`}
+            className="mt-0.5 size-4 shrink-0 accent-primary"
+            checked={chosen.includes(index)}
+            onChange={(event) =>
+              onChange(
+                several
+                  ? event.target.checked
+                    ? [...chosen, index].sort((a, b) => a - b)
+                    : chosen.filter((each) => each !== index)
+                  : [index],
+              )
+            }
+          />
+          <span className="grid">
+            <span lang="en" dir="ltr">
+              {words(index, 'en')}
+            </span>
+            <span lang="ar" dir="rtl" className="text-muted-foreground">
+              {words(index, 'ar')}
+            </span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
@@ -427,17 +538,24 @@ function Review({
               if (item.slideId !== slideId) return null;
               const key = `${index}`;
               const used = LANGUAGES.every((language) => item.text.found[language]);
+              // Session 3: words not from the script, which the author approved.
+              const own = !used && LANGUAGES.every((language) => item.text.typed[language].trim());
               return (
                 <li key={key} className="grid gap-1 rounded-md border p-2">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-xs">{item.text.label}</span>
-                    {!used && (
+                    {!used && !own && (
                       <span className="rounded-sm bg-destructive/10 px-1.5 text-destructive text-xs">
                         {t('outline.leftOut')}
                       </span>
                     )}
+                    {own && (
+                      <span className="rounded-sm bg-amber-500/15 px-1.5 text-xs">
+                        {t('outline.notFromScript')}
+                      </span>
+                    )}
                     <span className="ms-auto flex items-center gap-2">
-                      {used && (
+                      {(used || own) && (
                         <label className="flex items-center gap-1 text-xs">
                           <input
                             type="checkbox"
@@ -477,7 +595,12 @@ function Review({
                           <Passage found={found} />
                         ) : (
                           <span>
-                            <s className="text-muted-foreground">{item.text.typed[language]}</s>
+                            {item.text.typed[language].trim() ? (
+                              // Built as written: the author approved it (Session 3).
+                              <span>{item.text.typed[language]}</span>
+                            ) : (
+                              <s className="text-muted-foreground">{item.text.typed[language]}</s>
+                            )}
                             {item.text.closest[language] && (
                               <span className="block text-xs">
                                 {t('outline.closest', {

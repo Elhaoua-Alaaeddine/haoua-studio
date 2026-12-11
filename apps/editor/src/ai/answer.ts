@@ -6,6 +6,7 @@ import {
   type Outline,
   type OutlineContext,
   type OutlinePlan,
+  outlineChangesCourse,
   parseOutline,
   planOutline,
   readClientCopy,
@@ -44,12 +45,15 @@ export function aiRefusedFor(course: CourseDoc): boolean {
   return readClientCopy(course.roots.settings)?.aiAllowed === false;
 }
 
-/** What a check says, in words for the assistant. */
+/**
+ * What a check says, in words for the assistant: the problems, what Haoua won't build, and
+ * (Session 3) the changes beyond the defaults the author will be asked to approve.
+ */
 export function checkedText(plan: OutlinePlan): string {
   const messages = messagesForAssistant(plan);
   if (plan.problems.length > 0) return messages;
-  const count = changedSlides(plan).length;
-  const ready = t('ai.checkReady', { count });
+  const count = changedSlides(plan).length + plan.removed.length;
+  const ready = outlineChangesCourse(plan) ? t('ai.checkReady', { count }) : t('ai.nothingToBuild');
   return messages ? `${ready}\n\n${messages}` : ready;
 }
 
@@ -103,11 +107,12 @@ export async function answerAiRequest(
       if ('problem' in parsed) return ok(parsed.problem.text);
       const plan = planOutline(parsed.outline, await context.outlineContext(course));
       const checked = checkedText(plan);
-      // The author reviews only an outline Haoua would build as it stands: problems, and texts
-      // not found in the script, go back to the app to fix first.
+      // The author reviews only an outline Haoua would build as it stands: problems, and what
+      // Haoua won't build, go back to the app to fix first. Changes beyond the defaults go to
+      // the author, who approves each one (Session 3).
       const unfinished = plan.problems.length > 0 || plan.misses.length > 0;
       if (request.tool === 'check_outline' || unfinished) return ok(checked);
-      if (changedSlides(plan).length === 0) return ok(t('ai.nothingToBuild'));
+      if (!outlineChangesCourse(plan)) return ok(t('ai.nothingToBuild'));
       return ok(await context.review(request.client, text));
     }
     default:

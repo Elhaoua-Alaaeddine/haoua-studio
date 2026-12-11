@@ -125,17 +125,28 @@ test('export, check, build and review: only the script’s words reach the slide
   await dialog.getByLabel('The outline').fill(reply);
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slides.');
-  await expect(dialog).toContainText(
-    'point 2 (English): "Change it every week." isn\'t in the slide\'s script, so Haoua left it out.',
+  // Session 3 (ADR 0048): words not in the script are a change the author approves, each one.
+  const changes = dialog.getByRole('region', { name: 'Changes to approve (2)' });
+  await expect(changes).toContainText(
+    'Words not from the scriptSlide 2, point 2 (English): "Change it every week.". The script\'s closest passage is: "Use at least twelve characters.".',
   );
   await dialog.getByRole('button', { name: 'Copy the messages for the assistant' }).click();
   const messages = await page.evaluate(() => navigator.clipboard.readText());
-  expect(messages).toMatch(/^Haoua checked the outline and found these problems\./);
+  expect(messages).toMatch(/^These are changes beyond the defaults\./);
   expect(messages).toContain('Change it every week');
+  const build = dialog.getByRole('button', { name: 'Build 1 slides' });
+  await expect(build).toBeDisabled();
+  await expect(build).toHaveAttribute(
+    'title',
+    'Tick each change, and choose each right answer, first.',
+  );
+  await changes.getByRole('checkbox', { name: /\(English\): "Change it every week\."/ }).check();
+  await expect(build).toBeDisabled();
+  await changes.getByRole('checkbox', { name: /\(Arabic\)/ }).check();
 
-  await dialog.getByRole('button', { name: 'Build 1 slides' }).click();
+  await build.click();
   const review = page.getByRole('dialog', { name: 'Check the text against the script' });
-  await expect(review).toContainText('Not in the script: left out');
+  await expect(review).toContainText('Not from the script: approved');
   // The Arabic on the slide is the script's, diacritics and all.
   await expect(
     review.locator('mark').filter({ hasText: 'استخدمْ اثنَي عشرَ حرفاً على الأقلّ.' }),
@@ -147,7 +158,8 @@ test('export, check, build and review: only the script’s words reach the slide
 
   const stage = page.locator('.haoua-editor-stage');
   await expect(stage).toContainText('Use at least twelve characters.');
-  await expect(stage).not.toContainText('Change it every week.');
+  // Approved, the outline's own words are on the slide.
+  await expect(stage).toContainText('Change it every week.');
   await expect(stage.locator('.haoua-icon')).toHaveCount(1);
   await expect(stage.locator('.haoua-illustration')).toHaveCount(1);
   await expect(
@@ -172,13 +184,27 @@ test('an outline with problems builds nothing, and says what to fix', async ({ p
     'Haoua can’t build this outline yet: 1 problem.',
   );
   await expect(dialog).toContainText(
-    "Slide 1: Haoua can't tell which slide of the script this is.",
+    'None of the outline\'s slides has an "id" from this course, so Haoua can\'t tell which slide of the script each is.',
   );
   await expect(dialog.getByRole('button', { name: /^Build/ })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Back' }).click();
   await dialog.getByLabel('The outline').fill('not json');
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog).toContainText("The outline isn't valid JSON");
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+
+  // Session 3: an outline that changes nothing says so, in words.
+  await menu(page, 'Export as outline…');
+  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  const exported = await exportDialog.getByRole('textbox').inputValue();
+  await exportDialog.getByRole('button', { name: 'Close' }).first().click();
+  await menu(page, 'Import outline…');
+  await dialog.getByLabel('The outline').fill(exported);
+  await dialog.getByRole('button', { name: 'Check' }).click();
+  await expect(dialog.getByRole('status')).toHaveText(
+    'Nothing to build: the outline leaves every slide as it is.',
+  );
+  await expect(dialog.getByRole('button', { name: /^Build/ })).toBeDisabled();
 });
 
 test('Open a file… uses the app’s own open dialog (stage AC)', async ({ page }) => {
@@ -272,9 +298,10 @@ test('an outline’s question: confirmed by the author, built in place from the 
         question: {
           type: 'multipleChoice',
           prompt: { en: 'Who may ask for your password?', ar: 'من يحق له أن يطلب كلمة مرورك؟' },
+          // Neither the script nor the author says which is right: no "right" (Session 3).
           choices: [
-            { en: 'IT support', ar: 'الدعم الفني' },
-            { en: 'Nobody', ar: 'لا أحد', right: true },
+            { en: 'A. IT support', ar: 'أ- الدعم الفني' },
+            { en: 'B. Nobody', ar: 'ب- لا أحد' },
           ],
         },
       },
@@ -284,18 +311,35 @@ test('an outline’s question: confirmed by the author, built in place from the 
   const dialog = page.getByRole('dialog', { name: 'Import an outline' });
   await dialog.getByLabel('The outline').fill(JSON.stringify(outline));
   await dialog.getByRole('button', { name: 'Check' }).click();
-  await expect(dialog).toContainText('Right answers to confirm');
-  await expect(dialog).toContainText('Nobody ✓ Right');
+  // Making a question is a change the author approves; Haoua asks for the right answer.
+  const changes = dialog.getByRole('region', { name: 'Changes to approve (1)' });
+  await expect(changes).toContainText('Made into a question');
+  const rights = dialog.getByRole('region', { name: 'Choose the right answers' });
+  const question = rights.getByRole('group', { name: 'Slide 1: Who may ask for your password?' });
+  // The choices without their letters.
+  await expect(question.getByRole('radio')).toHaveCount(2);
+  await expect(question).toContainText('IT support');
+  await expect(question).not.toContainText('A. IT support');
   const build = dialog.getByRole('button', { name: 'Build 1 slides' });
   await expect(build).toBeDisabled();
-  await dialog.getByLabel('The right answer is right').check();
+  await changes.getByRole('checkbox').check();
+  await expect(build).toBeDisabled();
+  await question.getByRole('radio', { name: /Nobody/ }).check();
   await build.click();
   const review = page.getByRole('dialog', { name: 'Check the text against the script' });
   await review.getByRole('button', { name: 'Close' }).last().click();
-  // The same slide, a question now: read only in outlines, with the script's words on it.
+  // The same slide, a question now, exported in full with the script's words on it.
   const after = await exported();
   expect(after?.id).toBe(slideId);
-  expect(after?.question).toEqual({ type: 'multipleChoice' });
+  expect(after?.kind).toBe('question');
+  expect(after?.question).toMatchObject({
+    type: 'multipleChoice',
+    prompt: { en: 'Who may ask for your password?' },
+    choices: [
+      { en: 'IT support', ar: 'الدعم الفني' },
+      { en: 'Nobody', ar: 'لا أحد', right: true },
+    ],
+  });
   const stage = page.locator('.haoua-editor-stage');
   await expect(stage).toContainText('Who may ask for your password?');
   await expect(stage).toContainText('Nobody');

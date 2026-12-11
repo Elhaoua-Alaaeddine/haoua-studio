@@ -224,17 +224,32 @@ fn check_without_window(text: &str) -> Value {
         Ok(outline) => outline,
         Err(problem) => return result(true, &problem),
     };
-    let problems = precheck::check(&outline);
+    let checked = precheck::check(&outline);
     let note = "Checked without the Haoua window: the format, the names, and each on-screen text against the script in this outline. Haoua checks it again against the project's own script when it is imported.";
-    if problems.is_empty() {
-        result(false, &format!("No problems found. {note}"))
+    let list = |items: &[String]| {
+        items
+            .iter()
+            .map(|item| format!("- {item}"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    // Session 3 (ADR 0048): changes beyond the defaults, which the author approves.
+    let changes = if checked.changes.is_empty() {
+        String::new()
     } else {
-        let list: Vec<String> = problems.iter().map(|p| format!("- {p}")).collect();
+        format!(
+            "These are changes beyond the defaults. The author approves each one in Haoua before it is built. If the author didn't ask for one, send the whole outline again without it.\n{}\n\n",
+            list(&checked.changes)
+        )
+    };
+    if checked.problems.is_empty() {
+        result(false, &format!("No problems found.\n\n{changes}{note}"))
+    } else {
         result(
             false,
             &format!(
-                "Haoua can't build this outline yet: fix exactly these, then send the whole outline again.\n{}\n\n{note}",
-                list.join("\n")
+                "Haoua can't build this outline yet: fix exactly these, then send the whole outline again.\n{}\n\n{changes}{note}",
+                list(&checked.problems)
             ),
         )
     }
@@ -430,7 +445,7 @@ mod tests {
             json!({ "outline": "{\"format\":\"haoua-outline\",\"version\":1,\"slides\":[{\"layout\":\"titleAndBody\"}]}" }),
         );
         assert!(!error);
-        assert!(checked.contains("Haoua can't tell which slide"));
+        assert!(checked.contains("can't tell which slide of the script each is"));
         assert!(checked.contains("Checked without the Haoua window"));
         assert_eq!(
             call(&mut server, "get_course_outline", json!({})),

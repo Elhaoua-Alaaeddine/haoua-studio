@@ -5,6 +5,7 @@ import {
   type CourseObject,
   flowSlides,
   type Layer,
+  type LocalizedText,
   plainText,
   type RichText,
   reportedResultId,
@@ -14,6 +15,7 @@ import {
 import { textPartsOf } from '../clips';
 import type { CourseDoc } from '../course-doc';
 import { LAYOUTS, type LayoutId, readSlideLayout } from '../layouts';
+import { getEntity, getString } from '../roots';
 import type { Segment } from '../script';
 import { ANIMATION_PRESETS, type AnimationPreset } from '../timeline';
 import { projectVideos } from '../video';
@@ -27,7 +29,9 @@ import {
   type OutlineNavigation,
   type OutlinePath,
   type OutlinePoint,
+  type OutlineQuestion,
   type OutlineSlide,
+  type OutlineSourced,
   type OutlineText,
   PATH_DISTANCE,
   PATH_PARTS,
@@ -95,12 +99,16 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           : {}),
         ...(isScenario ? { scenario: true as const } : {}),
         ...(isVideo ? { scenarioVideo: true as const } : {}),
+        // Session 3: the language choice, kept as it is unless the author asks.
+        ...(isLanguageChoice(slide) ? { languageChoice: true as const } : {}),
         ...(slide.hideBackground ? { hideBackground: true } : {}),
         ...(slide.transition ? { transition: 'fade' as const } : {}),
         ...navigationOf(slide),
       };
       if ((slide.kind !== 'content' && !gradedByOutline) || slide.draw) {
-        return { ...base, ...quizOf(slide, current), script };
+        const question = getEntity(course.slide(slide.id), 'question');
+        const promptId = question ? getString(question, 'promptObjectId') : '';
+        return { ...base, ...quizOf(slide, current, segments, promptId), script };
       }
       const graded = gradedOf(slide, current, gradedByOutline);
       const role = (layerId: string, objectId: string) =>
@@ -263,9 +271,27 @@ function navigationOf(slide: Slide): Pick<OutlineSlide, 'navigation'> {
   return Object.keys(navigation).length ? { navigation } : {};
 }
 
-/** Stage V, read only: a question's kind, or what a result slide scores and reports. */
-function quizOf(slide: Slide, current: Course): Pick<OutlineSlide, 'question' | 'result' | 'draw'> {
-  if (slide.question) return { question: { type: slide.question.type } };
+/** Session 3: a slide whose buttons choose the learner's language. */
+export function isLanguageChoice(slide: Slide): boolean {
+  return slide.base.triggers.some((trigger) =>
+    trigger.actions.some((action) => action.type === 'changeLanguage'),
+  );
+}
+
+/**
+ * Stage V: a question slide's question, in full since Session 3 (ADR 0048), so an assistant
+ * never asks for what Haoua knows and an outline can change it when the author asks; what a
+ * result slide scores and reports, and its pass mark, attempts, time limit and Review quiz.
+ */
+function quizOf(
+  slide: Slide,
+  current: Course,
+  segments: readonly Segment[],
+  promptId: string,
+): Pick<OutlineSlide, 'question' | 'result' | 'draw'> {
+  if (slide.question) {
+    return { question: questionOf(slide, segments, promptId) ?? { type: slide.question.type } };
+  }
   if (slide.draw) {
     return {
       draw: {
@@ -279,10 +305,92 @@ function quizOf(slide: Slide, current: Course): Pick<OutlineSlide, 'question' | 
     result: {
       questions: resultQuestionIds(current, slide.id),
       reported: reportedResultId(current) === slide.id,
+      // The course's pass mark, the same on every result slide.
+      passMark: current.settings.quiz.passMarkPercent,
       review: slide.base.triggers.some((t) => t.actions.some((a) => a.type === 'reviewQuiz')),
       ...(slide.result.attempts ? { attempts: slide.result.attempts } : {}),
       ...(slide.result.timeLimit ? { timeLimit: slide.result.timeLimit.minutes } : {}),
     },
+  };
+}
+
+/** A question's words, with the segment they are in. */
+function sourced(text: LocalizedText, segments: readonly Segment[]): OutlineSourced {
+  const segment = text.en
+    ? segments.find((s) => findSpan(text.en, plainText(s.text.en)))
+    : undefined;
+  return { en: text.en, ar: text.ar, ...(segment ? { source: segment.code } : {}) };
+}
+
+/** Session 3: a question slide's question as an outline gives it; null for a graded slide. */
+export function questionOf(
+  slide: Slide,
+  segments: readonly Segment[],
+  promptId: string,
+): OutlineQuestion | null {
+  const question = slide.question;
+  if (!question || question.type === 'graded') return null;
+  const { type } = question;
+  const promptBox = slide.base.objects.find((object) => object.id === promptId);
+  const prompt =
+    promptBox && 'content' in promptBox
+      ? { ...texts(promptBox.content), ...sourceOf(promptBox.content, segments) }
+      : sourced(question.prompt, segments);
+  const right = new Set(
+    type === 'multipleResponse'
+      ? (question.correctChoiceIds ?? [])
+      : question.correctChoiceId
+        ? [question.correctChoiceId]
+        : [],
+  );
+  const scored = type === 'multipleChoice' || type === 'multipleResponse' || type === 'trueFalse';
+  const placed = type === 'dragDrop' || type === 'matching';
+  const targets = question.targets ?? [];
+  const placeOf = (choiceId: string) => {
+    const target = question.pairs?.[choiceId];
+    const index = targets.findIndex((each) => each.id === target);
+    return index >= 0 ? { place: index + 1 } : {};
+  };
+  const feedbackOf = (layerId: string | null) => {
+    const box = slide.layers
+      .find((layer) => layer.id === layerId)
+      ?.objects.find((object) => object.name === 'Feedback');
+    return box && 'content' in box
+      ? { ...texts(box.content), ...sourceOf(box.content, segments) }
+      : undefined;
+  };
+  const correct = feedbackOf(question.feedback.correctLayerId);
+  const incorrect = feedbackOf(question.feedback.incorrectLayerId);
+  const answers = question.answers ?? { en: [], ar: [] };
+  return {
+    type,
+    prompt,
+    ...(type !== 'textEntry' && type !== 'numeric'
+      ? {
+          choices: question.choices.map((choice) => ({
+            ...sourced(choice.text, segments),
+            ...(scored && right.has(choice.id) ? { right: true } : {}),
+            ...(placed ? placeOf(choice.id) : {}),
+          })),
+        }
+      : {}),
+    ...(placed ? { places: targets.map((target) => sourced(target.text, segments)) } : {}),
+    ...(type === 'textEntry'
+      ? {
+          answers: Array.from(
+            { length: Math.max(answers.en.length, answers.ar.length) },
+            (_, index) =>
+              sourced({ en: answers.en[index] ?? '', ar: answers.ar[index] ?? '' }, segments),
+          ),
+        }
+      : {}),
+    ...(type === 'numeric' && question.numeric
+      ? { number: { from: question.numeric.from, to: question.numeric.to } }
+      : {}),
+    ...(type === 'matching' ? { matchBy: question.matchBy ?? 'drag' } : {}),
+    ...(correct || incorrect
+      ? { feedback: { ...(correct ? { correct } : {}), ...(incorrect ? { incorrect } : {}) } }
+      : {}),
   };
 }
 

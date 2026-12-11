@@ -1,6 +1,7 @@
 import { plainText, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { toCourseJson } from '../export';
+import { addResultSlide } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { applyOutline, type OutlineAssets } from './build';
@@ -83,8 +84,23 @@ describe('a question marked on a content slide', () => {
     expect(plan.problems).toEqual([]);
     expect(plan.misses).toEqual([]);
     expect(changedSlides(plan)).toHaveLength(1);
-    // The script states no "Correct answer": the author confirms it.
-    expect(plan.slides[0]?.question).toMatchObject({ usable: true, confirm: true, right: [1] });
+    // The script states no "Correct answer": the author approves the outline's (Session 3).
+    expect(plan.slides[0]?.question).toMatchObject({
+      usable: true,
+      needsRight: false,
+      stated: null,
+      right: [1],
+    });
+    expect(plan.changes.map((change) => [change.title, change.text])).toEqual([
+      [
+        'Made into a question',
+        'Slide 1, "Passwords": becomes a multiple choice question, in place.',
+      ],
+      [
+        'Right answer the script doesn’t give',
+        'Slide 1: "Nobody" is marked right; the script doesn\'t say which answer is right.',
+      ],
+    ]);
 
     applyOutline(course, plan, assets);
     const json = toCourseJson(doc).slides.find((slide) => slide.id === slideId);
@@ -117,18 +133,46 @@ describe('a question marked on a content slide', () => {
     const segments = course.segments(slideId);
     expect(segments.map((segment) => segment.code)).toEqual(codes);
     expect(segments.map((segment) => segment.layerId)).toEqual([null, null, layers[0], layers[1]]);
-    // Exported again, it is a question slide: read only.
-    const again = exportOutline(course, toCourseJson(doc)).slides.find(
-      (slide) => slide.id === slideId,
-    );
-    expect(again?.question).toEqual({ type: 'multipleChoice' });
+    // Exported again, it is a question slide with its question in full (Session 3), and the
+    // outline as exported changes nothing.
+    const exported = exportOutline(course, toCourseJson(doc));
+    const again = exported.slides.find((slide) => slide.id === slideId);
+    expect(again?.kind).toBe('question');
+    expect(again?.question).toEqual({
+      type: 'multipleChoice',
+      prompt: {
+        en: 'Who may ask for your password?',
+        ar: 'من يحق له أن يطلب كلمة مرورك؟',
+        source: codes[0],
+      },
+      choices: [
+        { en: 'IT support', ar: 'الدعم الفني', source: codes[1] },
+        { en: 'Nobody', ar: 'لا أحد', source: codes[1], right: true },
+      ],
+      feedback: {
+        correct: {
+          en: 'Right: nobody ever needs it.',
+          ar: 'صحيح: لا أحد يحتاجها أبداً.',
+          source: codes[2],
+        },
+        incorrect: {
+          en: 'Not quite: not even IT.',
+          ar: 'ليس تماماً: ولا حتى الدعم الفني.',
+          source: codes[3],
+        },
+      },
+    });
+    const unchanged = planOutline(exported, context);
+    expect(unchanged.problems).toEqual([]);
+    expect(unchanged.changes).toEqual([]);
+    expect(changedSlides(unchanged)).toEqual([]);
 
     undo.undo();
     expect(course.slide(slideId).get('kind')).toBe('content');
     expect(course.layerIds(slideId)).toEqual([]);
   });
 
-  it('agrees with the right answer the script states, or is a problem', () => {
+  it('agrees with the right answer the script states, or lists the change for the author', () => {
     const { slideId, context } = slideWith([
       ...SCRIPT.slice(0, 2),
       ['Correct answer: B', 'الإجابة الصحيحة: ب'],
@@ -136,7 +180,8 @@ describe('a question marked on a content slide', () => {
     const { feedback: _feedback, ...withoutFeedback } = MULTIPLE_CHOICE;
     const agreed = planOutline(outline(slideId, withoutFeedback), context);
     expect(agreed.problems).toEqual([]);
-    expect(agreed.slides[0]?.question?.confirm).toBe(false);
+    expect(agreed.slides[0]?.question?.stated).toEqual([1]);
+    expect(agreed.changes.map((change) => change.title)).toEqual(['Made into a question']);
     const wrong = planOutline(
       outline(slideId, {
         ...withoutFeedback,
@@ -147,12 +192,17 @@ describe('a question marked on a content slide', () => {
       }),
       context,
     );
-    expect(wrong.problems.map((problem) => problem.text)).toEqual([
-      'Slide 1, question: the script says the right answer is "Nobody", not "IT support". Mark the script\'s right answer.',
-    ]);
+    // Session 3: the author may have asked for it; the review says what the script says.
+    expect(wrong.problems).toEqual([]);
+    expect(wrong.changes.at(-1)).toEqual({
+      key: 'right:1',
+      slide: 1,
+      title: 'Right answer changed',
+      text: 'Slide 1: the script says "Nobody"; the outline marks "IT support".',
+    });
   });
 
-  it('is left out whole when any of its words isn’t in the script', () => {
+  it('lists words not in the script as changes to approve, and builds them as written', () => {
     const { course, slideId, context } = slideWith(SCRIPT);
     const plan = planOutline(
       outline(slideId, {
@@ -166,14 +216,24 @@ describe('a question marked on a content slide', () => {
       context,
     );
     expect(plan.problems).toEqual([]);
-    expect(plan.slides[0]?.question?.usable).toBe(false);
-    expect(plan.misses.map((miss) => miss.text)).toEqual([
-      expect.stringContaining('Slide 1, question, choice 2 (English): "Your manager" isn\'t in'),
-      expect.stringContaining('Slide 1, question, choice 2 (Arabic)'),
-      expect.stringContaining('left out whole'),
+    expect(plan.misses).toEqual([]);
+    expect(plan.slides[0]?.question?.usable).toBe(true);
+    expect(plan.changes.filter((change) => change.title === 'Words not from the script')).toEqual([
+      expect.objectContaining({
+        text: expect.stringMatching(/^Slide 1, question, choice 2 \(English\): "Your manager"\./),
+      }),
+      expect.objectContaining({
+        text: expect.stringMatching(/^Slide 1, question, choice 2 \(Arabic\)/),
+      }),
     ]);
     applyOutline(course, plan, assets);
-    expect(course.slide(slideId).get('kind')).toBe('content');
+    expect(course.slide(slideId).get('kind')).toBe('question');
+    const json = toCourseJson(course.doc).slides.find((slide) => slide.id === slideId);
+    expect(json?.question?.choices.map((choice) => choice.text.en)).toEqual([
+      'IT support',
+      'Your manager',
+      'Nobody',
+    ]);
   });
 
   it('checks its shape: one right answer, places for drag and drop, nothing else on the slide', () => {
@@ -187,7 +247,9 @@ describe('a question marked on a content slide', () => {
         ...MULTIPLE_CHOICE,
         choices: (MULTIPLE_CHOICE.choices ?? []).map((choice) => ({ ...choice, right: true })),
       }),
-    ).toEqual(['Slide 1, question: mark exactly one choice "right": true.']);
+    ).toEqual([
+      'Slide 1, question: mark only one choice "right": true, or use "multipleResponse" for several right answers.',
+    ]);
     expect(problems({ ...MULTIPLE_CHOICE, type: 'dragDrop' })).toEqual([
       'Slide 1, question: "right" is for multiple choice, multiple response and true/false only.',
       'Slide 1, question: drag and drop and matching need 1 to 8 "places".',
@@ -223,7 +285,7 @@ describe('a question marked on a content slide', () => {
       context,
     );
     expect(plan.problems).toEqual([]);
-    expect(plan.slides[0]?.question?.confirm).toBe(true);
+    expect(plan.slides[0]?.question?.needsRight).toBe(false);
     applyOutline(course, plan, assets);
     const json = toCourseJson(doc).slides.find((slide) => slide.id === slideId);
     expect(json?.question?.type).toBe('dragDrop');
@@ -256,10 +318,82 @@ describe('a question marked on a content slide', () => {
       }),
       fresh.context,
     );
-    expect(invented.slides[0]?.question?.usable).toBe(false);
-    expect(invented.misses.map((miss) => miss.text)).toContain(
-      "Slide 1, question, number: 10 isn't in the slide's script. The number must be the script's.",
+    // Session 3: a number not in the script is a change the author approves.
+    expect(invented.slides[0]?.question?.usable).toBe(true);
+    expect(invented.changes).toContainEqual({
+      key: 'number:1:10',
+      slide: 1,
+      title: 'Number not from the script',
+      text: "Slide 1, question, number: 10 isn't in the slide's script.",
+    });
+  });
+});
+
+describe('a question slide changed by an outline, when the author asks (Session 3)', () => {
+  function asked() {
+    const setup = slideWith(SCRIPT);
+    applyOutline(
+      setup.course,
+      planOutline(outline(setup.slideId, MULTIPLE_CHOICE), setup.context),
+      assets,
     );
+    const exported = () => {
+      const all = exportOutline(setup.course, toCourseJson(setup.doc));
+      const slide = all.slides.find((each) => each.id === setup.slideId);
+      if (!slide?.question?.choices) throw new Error('no question');
+      return { all, slide, choices: slide.question.choices };
+    };
+    return { ...setup, exported };
+  }
+
+  it('changes its right answer in place, keeping its design', () => {
+    const { course, slideId, context, exported } = asked();
+    const prompt = course.question(slideId).get('promptObjectId');
+    const { all, choices } = exported();
+    delete choices[1]?.right;
+    Object.assign(choices[0] ?? {}, { right: true });
+    const plan = planOutline(all, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.changes.map((change) => [change.title, change.text])).toEqual([
+      ['Right answer changed', 'Slide 1: from "Nobody" to "IT support".'],
+    ]);
+    applyOutline(course, plan, assets);
+    expect(course.question(slideId).get('promptObjectId')).toBe(prompt);
+    expect(course.question(slideId).get('correctChoiceId')).toBe(course.choiceIds(slideId)[0]);
+  });
+
+  it('changes its type, and asks the author for a right answer no one named', () => {
+    const { doc, course, slideId, context, exported } = asked();
+    const { all, slide, choices } = exported();
+    if (!slide.question) throw new Error('no question');
+    slide.question.type = 'multipleResponse';
+    for (const choice of choices) delete choice.right;
+    const plan = planOutline(all, context);
+    expect(plan.changes.map((change) => change.title)).toEqual(['Question type changed']);
+    const question = plan.slides[0]?.question;
+    expect(question?.needsRight).toBe(true);
+    // The review sets what the author chose.
+    if (question) question.right = [0, 1];
+    applyOutline(course, plan, assets);
+    const json = toCourseJson(doc).slides.find((each) => each.id === slideId);
+    expect(json?.question?.type).toBe('multipleResponse');
+    expect(json?.question?.correctChoiceIds).toEqual(course.choiceIds(slideId));
+  });
+
+  it('becomes a question of another kind, still scored by its result', () => {
+    const { doc, course, slideId, context, exported } = asked();
+    const result = addResultSlide(course, slideId);
+    course.setResultQuestions(result, [slideId]);
+    const { all, slide, choices } = exported();
+    if (!slide.question) throw new Error('no question');
+    slide.question.type = 'sequence';
+    for (const choice of choices) delete choice.right;
+    const plan = planOutline(all, context);
+    expect(plan.changes.map((change) => change.title)).toEqual(['Question type changed']);
+    applyOutline(course, plan, assets);
+    const json = toCourseJson(doc);
+    expect(json.slides.find((each) => each.id === slideId)?.question?.type).toBe('sequence');
+    expect(json.slides.find((each) => each.id === result)?.result?.questions).toEqual([slideId]);
   });
 });
 
@@ -272,14 +406,14 @@ describe('Make a question, from the roles marked in the Script tab', () => {
     course.setSegmentFields(right?.id as string, { kind: 'feedbackCorrect' });
     course.setSegmentFields(wrong?.id as string, { kind: 'feedbackIncorrect' });
     // Two answers in one part, none marked right: each is an item, and the preview asks which
-    // is right; until then, a multiple choice question is a problem to fix.
+    // is right; an outline without it is fine, and Haoua asks the author (Session 3).
     const unmarked = questionOutline(course, slideId);
     if (!('outline' in unmarked)) throw new Error(unmarked.problem);
     expect(unmarked.items).toEqual(['IT support', 'Nobody']);
     expect(unmarked.types).toEqual(['multipleChoice', 'multipleResponse', 'trueFalse', 'sequence']);
-    expect(planOutline(unmarked.outline, context).problems.map((p) => p.text)).toEqual([
-      'Slide 1, question: mark exactly one choice "right": true.',
-    ]);
+    const asked = planOutline(unmarked.outline, context);
+    expect(asked.problems).toEqual([]);
+    expect(asked.slides[0]?.question?.needsRight).toBe(true);
     const ticked = questionOutline(course, slideId, { right: [1] });
     if (!('outline' in ticked)) throw new Error(ticked.problem);
     expect(planOutline(ticked.outline, context).problems).toEqual([]);

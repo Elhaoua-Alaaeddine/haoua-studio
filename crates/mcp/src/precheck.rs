@@ -7,6 +7,10 @@
 //!   (ignoring spaces, invisible marks, tatweel, diacritics, the letter variants أ/إ/آ/ٱ/ا,
 //!   ى/ي and ة/ه, and quote marks), and each word of a question marked on a content slide
 //!   (stage AD, ADR 0044). The window checks the rest: the right answer, a number, the shape.
+//!
+//! Since Session 3 (ADR 0048) words not from the script aren't problems: the author may have
+//! asked for them. They are listed as changes the author approves in Haoua. A slide with no
+//! "id" is a new slide, whose words may come from any slide's script.
 
 use std::collections::HashSet;
 use std::sync::OnceLock;
@@ -144,14 +148,26 @@ fn text_of<'a>(value: &'a Value, language: &str) -> Option<&'a str> {
     value.get(language).and_then(Value::as_str)
 }
 
-/// The problems Haoua would report for this outline that it can find without a project.
-pub fn check(outline: &Value) -> Vec<String> {
-    let mut problems = Vec::new();
+/// What a check without the window finds.
+#[derive(Debug, Default, PartialEq)]
+pub struct Checked {
+    /// What stops Haoua building the outline.
+    pub problems: Vec<String>,
+    /// Changes beyond the defaults, which the author approves in Haoua (Session 3).
+    pub changes: Vec<String>,
+}
+
+/// The problems Haoua would report for this outline that it can find without a project, and
+/// the changes beyond the defaults it would ask the author to approve.
+pub fn check(outline: &Value) -> Checked {
+    let mut checked = Checked::default();
+    let problems = &mut checked.problems;
+    let changes = &mut checked.changes;
     if !outline.is_object() {
         problems.push(
             r#"The outline must be a JSON object with "format", "version" and "slides"."#.into(),
         );
-        return problems;
+        return checked;
     }
     if outline.get("format").and_then(Value::as_str) != Some(FORMAT)
         || outline.get("version").and_then(Value::as_u64) != Some(VERSION)
@@ -166,41 +182,65 @@ pub fn check(outline: &Value) -> Vec<String> {
         .filter(|s| !s.is_empty())
     else {
         problems.push(r#""slides" must be a list with at least one slide."#.into());
-        return problems;
+        return checked;
     };
     let names = names();
     let layouts: HashSet<&str> = names.layouts.iter().map(String::as_str).collect();
     let icons: HashSet<&str> = names.icons.iter().map(String::as_str).collect();
     let illustrations: HashSet<&str> = names.illustrations.iter().map(String::as_str).collect();
     let mut seen = HashSet::new();
+    // A new slide's words may come from any slide's script, or any slide's title.
+    let every_script: Vec<&Value> = slides
+        .iter()
+        .flat_map(|slide| {
+            slide
+                .get("script")
+                .and_then(Value::as_array)
+                .map(|parts| parts.iter().collect::<Vec<_>>())
+                .unwrap_or_default()
+        })
+        .chain(slides.iter().filter_map(|slide| slide.get("slideTitle")))
+        .collect();
+    if !slides
+        .iter()
+        .any(|slide| slide.get("id").and_then(Value::as_str).is_some())
+    {
+        problems.push(
+            r#"None of the outline's slides has an "id", so Haoua can't tell which slide of the script each is. Keep every slide's "id" from the outline Haoua exported, and copy its points from that slide's "script". Only a new slide has no "id"."#.into(),
+        );
+    }
     for (index, slide) in slides.iter().enumerate() {
         let at = format!("Slide {}", index + 1);
         if !slide.is_object() {
             problems.push(format!("{at}: each slide must be a JSON object."));
             continue;
         }
-        match slide.get("id").and_then(Value::as_str) {
+        let new = match slide.get("id").and_then(Value::as_str) {
             Some(id) if !seen.insert(id.to_string()) => {
-                problems.push(format!(r#"{at}: the "id" "{id}" is used twice. Each slide appears once."#));
+                problems.push(format!(
+                    r#"{at}: the "id" "{id}" is used twice. Each slide appears once."#
+                ));
+                false
             }
-            Some(_) => {}
-            None => problems.push(format!(
-                r#"{at}: Haoua can't tell which slide of the script this is. Keep the slide's "id" from the outline Haoua exported, and copy its points from that slide's "script"."#
-            )),
+            Some(_) => false,
+            // Session 3: a new slide.
+            None => true,
+        };
+        let flag = |key: &str| slide.get(key).and_then(Value::as_bool) == Some(true);
+        if flag("remove") || flag("languageChoice") || flag("scenarioVideo") {
+            // Removed, the language choice as exported, and a scenario video (stage AE).
+            continue;
         }
         let kind = slide
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("content");
-        if kind != "content" {
-            // Questions and results keep what the script import made of them.
-            continue;
-        }
-        if slide.get("scenarioVideo").and_then(Value::as_bool) == Some(true) {
-            // Stage AE: a scenario video is kept as it is; its script is the video's.
+        if kind == "result" {
+            // A result slide has no on-screen words an outline gives.
             continue;
         }
         if let Some(layout) = slide.get("layout").and_then(Value::as_str)
+            && kind == "content"
             && layout != "custom"
             && !layouts.contains(layout)
         {
@@ -215,12 +255,17 @@ pub fn check(outline: &Value) -> Vec<String> {
                 r#"{at}: there is no illustration called "{name}". Use one the guide lists."#
             ));
         }
-        // What the slide's words may come from: its script and its title.
-        let script: Vec<&Value> = slide
-            .get("script")
-            .and_then(Value::as_array)
-            .map(|parts| parts.iter().collect())
-            .unwrap_or_default();
+        // What the slide's words may come from: its script and its title; any slide's for a
+        // new slide.
+        let script: Vec<&Value> = if new {
+            every_script.clone()
+        } else {
+            slide
+                .get("script")
+                .and_then(Value::as_array)
+                .map(|parts| parts.iter().collect())
+                .unwrap_or_default()
+        };
         let title = slide.get("slideTitle");
         for (label, text) in texts_of(slide) {
             if let Some(icon) = text.get("icon").and_then(Value::as_str)
@@ -242,14 +287,14 @@ pub fn check(outline: &Value) -> Vec<String> {
                     sources.push(title);
                 }
                 if !found_in(typed, &sources) {
-                    problems.push(format!(
-                        r#"{at}, {label} ({name}): "{typed}" isn't in this slide's script. Copy on-screen text from the script, word for word."#
+                    changes.push(format!(
+                        r#"Words not from the script: {at}, {label} ({name}): "{typed}"."#
                     ));
                 }
             }
         }
     }
-    problems
+    checked
 }
 
 /// Every on-screen text an outline slide holds, with where it is, as the window labels them.
@@ -350,17 +395,38 @@ mod tests {
             ],
             "feedback": { "correct": { "en": "Lock your screen", "ar": "اقفل شاشتك" } }
         });
-        let problems = check(&outline(json!([slide])));
-        assert_eq!(problems.len(), 2, "{problems:?}");
-        assert!(problems[0].contains("question, choice 2 (English): \"Share your password\""));
-        assert!(problems[1].contains("question, choice 2 (Arabic)"));
+        let checked = check(&outline(json!([slide])));
+        assert_eq!(checked.problems, Vec::<String>::new());
+        let changes = checked.changes;
+        assert_eq!(changes.len(), 2, "{changes:?}");
+        assert!(changes[0].contains("question, choice 2 (English): \"Share your password\""));
+        assert!(changes[1].contains("question, choice 2 (Arabic)"));
     }
 
     #[test]
     fn leaves_a_scenario_video_as_it_is() {
         let mut slide = script_slide(json!([{ "en": "Not in the script", "ar": "ليس في النص" }]));
         slide["scenarioVideo"] = json!(true);
-        assert_eq!(check(&outline(json!([slide]))), Vec::<String>::new());
+        assert_eq!(check(&outline(json!([slide]))), Checked::default());
+        // So is the language choice, and a slide to remove.
+        let mut choice = script_slide(json!([{ "en": "Choose your language", "ar": "اختر لغتك" }]));
+        choice["languageChoice"] = json!(true);
+        let mut gone = script_slide(json!([{ "en": "Not in the script", "ar": "ليس في النص" }]));
+        gone["id"] = json!("s2");
+        gone["remove"] = json!(true);
+        assert_eq!(check(&outline(json!([choice, gone]))), Checked::default());
+    }
+
+    #[test]
+    fn reads_a_slide_with_no_id_as_new_with_words_from_any_slide() {
+        let mut added = script_slide(json!([
+            { "en": "Report odd emails", "ar": "أبلغ عن الرسائل الغريبة" }
+        ]));
+        added.as_object_mut().unwrap().remove("id");
+        added.as_object_mut().unwrap().remove("script");
+        added.as_object_mut().unwrap().remove("slideTitle");
+        let checked = check(&outline(json!([script_slide(json!([])), added])));
+        assert_eq!(checked, Checked::default());
     }
 
     #[test]
@@ -388,37 +454,43 @@ mod tests {
             { "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة مكتبك.", "icon": "lock" },
             { "en": "Report odd emails", "ar": "أبلغ عن الرسائل الغريبة" }
         ]))]));
-        assert_eq!(check(&good), Vec::<String>::new());
+        assert_eq!(check(&good), Checked::default());
 
         let bad = outline(json!([script_slide(json!([
             { "en": "Always lock your PC.", "ar": "اقفل شاشتك عند مغادرة مكتبك.", "icon": "padlock-x" }
         ]))]));
-        let problems = check(&bad);
-        assert!(
-            problems
-                .iter()
-                .any(|p| p.contains(r#"point 1: there is no icon called "padlock-x""#))
+        let checked = check(&bad);
+        assert_eq!(
+            checked.problems,
+            vec![r#"Slide 1, point 1: there is no icon called "padlock-x"."#.to_string()]
         );
-        assert!(problems.iter().any(|p| {
-            p.contains("point 1 (English): \"Always lock your PC.\" isn't in this slide's script")
-        }));
-        assert_eq!(problems.len(), 2);
+        // Session 3: the author may have asked for other words; Haoua asks the author.
+        assert_eq!(
+            checked.changes,
+            vec![
+                r#"Words not from the script: Slide 1, point 1 (English): "Always lock your PC.""#
+                    .to_string()
+                    + "."
+            ]
+        );
     }
 
     #[test]
     fn reports_the_format_ids_and_names() {
-        assert_eq!(check(&json!([])).len(), 1);
+        assert_eq!(check(&json!([])).problems.len(), 1);
+        let none = check(
+            &json!({ "format": "haoua-outline", "version": 1, "slides": [
+                { "layout": "titleAndBody" }
+            ]}),
+        );
+        assert!(none.problems[0].starts_with(r#"None of the outline's slides has an "id""#));
         let problems = check(&json!({ "format": "other", "version": 1, "slides": [
             { "layout": "titleAndBody" },
             { "id": "a", "layout": "giantPicture" },
             { "id": "a", "layout": "titleAndBody", "illustration": "unicorn" }
-        ]}));
+        ]}))
+        .problems;
         assert!(problems[0].contains(r#""format" must be "haoua-outline""#));
-        assert!(
-            problems
-                .iter()
-                .any(|p| p.starts_with("Slide 1: Haoua can't tell which slide"))
-        );
         assert!(
             problems
                 .iter()
@@ -434,7 +506,7 @@ mod tests {
                 .iter()
                 .any(|p| p.contains(r#"no illustration called "unicorn""#))
         );
-        assert_eq!(problems.len(), 5);
+        assert_eq!(problems.len(), 4);
     }
 
     #[test]

@@ -71,8 +71,8 @@ The format stays at version 1, and older outlines mean what they meant. The new 
 - **Changing slides:**
   - **"kind"** can be changed between "content" and "question". "result" can't be given or taken away: result slides are made in Haoua.
   - **A slide with no "id" is a new slide,** at its place in the outline. Its words are looked for in every slide's script. A new slide needs at least a title or a question.
-  - **A slide of the exported outline that the outline leaves out is removed.** The guide says to send the whole outline every time, so a cut-off outline shows up as a long list of removals that the author won't tick.
-  - **The outline's order is the course's order.**
+  - **"remove": true removes a slide** of the exported outline, with its script. It is explicit because assistants often send only the slides they changed: a slide the outline leaves out stays as it is.
+  - **The order:** when the outline lists every slide of the course, its order is the course's. A new slide goes after the slide before it in the outline.
 - **What the export now includes:**
   - **A question slide's "question" in full:** its prompt, choices with "right", places, typed answers or number, and feedback, each with its "source". An outline that leaves it as exported changes nothing.
   - **A result slide's "passMark".** It is the course's pass mark, so result slides that disagree are a problem.

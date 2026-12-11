@@ -9,6 +9,7 @@ import {
   type Language,
   plainText,
   type Rect,
+  type ResultSettings,
   type RichText,
   roleColour,
   type TriggerEvent,
@@ -19,11 +20,17 @@ import { LAYOUTS, type LayoutId } from '../layouts';
 import { addMotionPath } from '../paths';
 import { readGeometry } from '../read';
 import { getEntity, getString, type YEntity } from '../roots';
-import { newBooleanVariable } from '../templates';
+import { addReviewButton, newBooleanVariable, removeReviewButton } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
 import { projectVideos } from '../video';
 import { PATH_DISTANCE } from './format';
-import type { OutlinePlan, PlannedOutlineSlide, PlannedOutlineText, PlannedRules } from './plan';
+import type {
+  OutlinePlan,
+  PlannedOutlineSlide,
+  PlannedOutlineText,
+  PlannedResult,
+  PlannedRules,
+} from './plan';
 import { buildQuestion } from './question';
 
 /**
@@ -56,19 +63,60 @@ const paragraph = (text: string): RichText => [
   { type: 'paragraph', content: [{ type: 'text', text }] },
 ];
 
+/** The script's words, or the outline's own where the author approved them (Session 3). */
 function richOf(text: PlannedOutlineText, language: Language): RichText {
   const found = text.found[language];
-  return found?.rich ?? paragraph(found?.exact ?? '');
+  return found?.rich ?? paragraph(found?.exact ?? text.typed[language]);
 }
 
-const usable = (text: PlannedOutlineText) => LANGUAGES.every((language) => text.found[language]);
+/** Words in both languages: the script's, or approved words not from it; never empty. */
+const usable = (text: PlannedOutlineText) =>
+  LANGUAGES.every((language) => text.found[language] || text.typed[language].trim());
 
 export function applyOutline(
   course: CourseDoc,
   plan: OutlinePlan,
   assets: OutlineAssets,
 ): BuiltText[] {
-  return course.transact(() => plan.slides.flatMap((slide) => buildSlide(course, slide, assets)));
+  return course.transact(() => {
+    // Session 3 (ADR 0048): slides the outline left out go, new ones come, in its order.
+    for (const slideId of plan.removed) course.removeSlide(slideId);
+    for (const slide of plan.slides) {
+      if (slide.isNew) {
+        course.addSlide({
+          id: slide.slideId,
+          ...(slide.newTitle ? { title: slide.newTitle } : {}),
+        });
+      }
+    }
+    plan.order?.forEach((slideId, index) => {
+      course.moveSlide(slideId, index);
+    });
+    return plan.slides.flatMap((slide) => buildSlide(course, slide, assets));
+  });
+}
+
+/** Session 3: a result slide's pass mark, attempts, time limit and Review quiz button. */
+function applyResult(course: CourseDoc, slideId: string, result: PlannedResult): void {
+  if (result.passMark !== undefined) {
+    course.updateSettings({ quiz: { passMarkPercent: result.passMark } });
+  }
+  const settings = course.slide(slideId).get('result') as ResultSettings | undefined;
+  if (result.attempts !== undefined || result.timeLimit !== undefined) {
+    course.setResultLimits(slideId, {
+      ...(result.attempts !== undefined ? { attempts: result.attempts } : {}),
+      ...(result.timeLimit !== undefined
+        ? {
+            timeLimit:
+              result.timeLimit === null
+                ? null
+                : { moreTime: true, ...settings?.timeLimit, minutes: result.timeLimit },
+          }
+        : {}),
+    });
+  }
+  if (result.review === true) addReviewButton(course, slideId);
+  if (result.review === false) removeReviewButton(course, slideId);
 }
 
 function slotRect(course: CourseDoc, layout: LayoutId, slot: string): Rect | null {
@@ -288,13 +336,17 @@ function buildSlide(
   const record = (text: PlannedOutlineText, layerId: string, objectId: string | null) =>
     built.push({ text, slideId, layerId, objectId });
 
-  // Stage AD: a question marked on a content slide makes it a question slide in place.
+  if (planned.result) applyResult(course, slideId, planned.result);
+  // Stage AD: a question marked on a content slide makes it a question slide in place; since
+  // Session 3, a question slide's question changes in place too.
   if (planned.question) {
-    for (const made of buildQuestion(course, slideId, planned.question)) {
+    for (const made of buildQuestion(course, slideId, planned.question, planned.questionMode)) {
       record(made.text, made.layerId, made.objectId);
     }
     return built;
   }
+  // Session 3: a question slide becomes a content slide before the outline designs it.
+  if (planned.makeContent) course.convertToContent(slideId);
 
   if (planned.layout === 'custom') {
     applyGraded(course, slideId, planned.rules?.graded);
