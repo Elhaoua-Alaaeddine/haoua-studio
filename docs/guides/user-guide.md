@@ -12,7 +12,7 @@ The home screen offers:
 - **New project…**, started from:
   - the **Security-awareness starter**, with six slides in both languages;
   - a **Blank course**;
-  - **A Word script**, a two-column English | Arabic script that Haoua turns into slides.
+  - **A Word script**, a two-column English | Arabic script that Haoua turns into slides. The course's Arabic title comes from the script's cover when it has one; our covers give the English title only, so New project asks you to type the Arabic title before it starts.
 - **Open…**, for a project's `.haoua` file or a single-file export (`.haouapkg`). You can also double-click either in File Explorer.
 - **Open the sample course**, to look around safely.
 - **Client profiles**, for each client's colours, logos and details (section 11).
@@ -170,13 +170,13 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
 - **Our scripts.** Writers write in Word, in our usual two-column format (English on the left, Arabic on the right, a heading row for each slide), with no markers. Import one with **Project › Import script…**, or start a project from one. Haoua reads it by its shape:
   - a point written as a heading over its explanation gets its heading in bold, and a paragraph after a plain list ends the list;
   - directions to the builder ("Narration:", "Prompt on screen:", "User Interaction Moment") are left out, and the import's list says where; a speaker's name in front of what they say stays;
-  - a question comes with its answers and its right answer, from a "Correct answer" line or the Arabic answers written in green; a question headed only "Q2" is named after its question;
+  - a question comes with its answers and its right answer, from a "Correct answer" line or the Arabic answers written in green; a question headed only "Q2" is named after its question. Answers lose the letters or numbers in front of them ("A.", "أ-", "1."), so they can be shuffled;
   - a scenario comes with its options, each outcome on its own layer, and the results slide with the pass mark;
   - the slide titled "Interactive scenario" (السيناريو التفاعلي) comes in as a scenario video instead: see below.
 
   Nothing is dropped silently: a line it can't place, such as feedback after a question's answers, stays in the slide's script and is listed. The import's summary says what it read and what to check.
 - **The Script tab** shows each slide's script, split into parts with codes. The codes follow the script's own numbers: "Slide 4" gives S04_01, S04_02…, and "Q2" gives Q02_01…, whatever slides you add in front. **Put on slide** places a part's words on the slide: only what the slide needs goes on screen, and every part is still heard and captioned. When the English and Arabic don't split the same way, **Pair** lets you mark where each part starts, down to single lines.
-- **A question the import didn't recognise.** In the Script tab, give its parts their roles in each part's menu: Question, Answer, Right answer, Place or match, Typed answer, Feedback if right, Feedback if wrong. Then **Make a question…** shows the question they make, in both languages. Choose its kind, tick the right answers and, for drag and drop or matching, say where each item goes. Building makes the slide that question, keeping its script and recordings; feedback goes on its Correct and Incorrect layers and is heard there. One undo takes it back. An assistant's outline can mark a question too, with every word from the script; where the script doesn't state the right answer, you tick it before **Build**.
+- **A question the import didn't recognise.** In the Script tab, give its parts their roles in each part's menu: Question, Answer, Right answer, Place or match, Typed answer, Feedback if right, Feedback if wrong. Then **Make a question…** shows the question they make, in both languages. Choose its kind, tick the right answers and, for drag and drop or matching, say where each item goes. Building makes the slide that question, keeping its script and recordings; feedback goes on its Correct and Incorrect layers and is heard there. One undo takes it back. An assistant's outline can mark a question too, when you ask it to: if neither the script nor you named the right answer, you choose it in the outline's review before **Build**.
 - **Scenario videos.** Our scripts' "Interactive scenario" slide is usually a video of the scenario. It comes in with an empty video place and no text, and the import's summary says "Scenario video: add the video". When the video team's file arrives, select the video and choose **Replace…** in Properties. The slide's script stays in the Script tab as what the video says: beside each language's captions, **Start from the script** makes captions from it, timed across the video by length: they won't match the speech until you fix them with **Edit…**, or send them as an .srt file to the video team to time. The check before publishing stops a scenario video that has no video yet. In the slide's Properties:
   - **The studio records its voices** puts its script in the recording list; it is off at first, as the video usually has its own voices;
   - **Make it an interactive scenario** builds the scenario template on the slide instead, from its script: a button for each option and each outcome on its own layer.
@@ -267,11 +267,19 @@ Players show a bar under the slide with the menu, the language switch, progress,
 ## 12. Working with an AI assistant
 
 1. **Project › AI authoring guide…** gives the rules an assistant needs.
-2. **Project › Export as outline…** gives the course as an outline, with every slide's script.
+2. **Project › Export as outline…** gives the course as an outline, with every slide's script, and its question slides in full.
 3. The assistant designs slides from the script's own words.
 4. **Project › Import outline…** checks its reply, builds the slides, and shows each text next to the script it came from.
 
-Paste only what your company allows into AI services it has approved.
+**What an assistant does by default, and what you can ask for.** Unless you ask for something else, an assistant copies the script's words onto the slides, leaves quiz and result slides as they are, and keeps the same slides in the same order. You can ask it for more:
+- other words, such as a corrected typo;
+- a content slide made a question, or a question slide made a content slide, and a question's choices, right answers and feedback changed;
+- a result's pass mark, attempts, time limit or Review quiz button;
+- slides added, removed or put in another order.
+
+Haoua checks every reply. **Changes to approve** lists each change beyond the defaults in plain words, such as "Words not from the script", "Slide removed" or "Right answer changed", and **Build** waits until you tick each one. If you didn't ask for one, don't build: **Copy the messages for the assistant** and paste them into the chat. Where a question's right answer was named by no one, **Choose the right answers** asks you. What Haoua won't build, such as a slide set to be a question with no question in it, is listed by slide, with what the assistant should send instead.
+
+Paste only what your company allows into AI services it has approved. Each **Copy** button reads "Copied ✓" for a moment when it has worked.
 
 **Connecting an AI app.** AI apps on this PC that can start a local server, such as Claude Desktop or LM Studio, can use Haoua directly, without copying and pasting:
 1. **Help › AI assistants…** (or **Use an AI app on this PC…** in Import outline), then turn on **Let AI apps on this PC use Haoua** and read the warning.

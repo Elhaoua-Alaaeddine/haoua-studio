@@ -46,7 +46,7 @@ Build one course with everything below. Later sessions reuse it.
 Try each part in English, then press F8 for Arabic. Do it once at 100% Windows display scaling and once at 150%.
 
 **Start from one of your real scripts**
-- [ ] Start a new project from one of your normal scripts. Read the import summary: it lists anything it didn't place, and nothing should be missing without being listed.
+- [ ] Start a new project from one of your normal scripts. New project fills in the Arabic course title from the script's cover, or asks you to type it. Read the import summary: it lists anything it didn't place, and nothing should be missing without being listed.
 - [ ] Project › Export recording list (optional)… Open it in Excel. "Slide 4" in your script is S04, and the "In the script" column shows each slide's heading.
 - [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make a question…, tick the right answer and build it. One undo puts it back.
 - [ ] Change a few words in one part, then pair the slide again. Haoua says which recordings need redoing.
@@ -54,7 +54,10 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] In the same table, remove a file with ×. Import the folder again: it isn't offered. Show removed files brings it back. Files for the scenario video don't show at all, and "Slide Intro" files go to the intro.
 - [ ] On the timeline, Add audio… puts a file at the playhead, in the language you're editing. Dropping a sound file from Explorer onto the timeline does the same.
 - [ ] Menus are at the start of the top bar, and everything you can add is under Insert. Drag the edges of the slide list, the right panel and the timeline; double-click an edge to put it back. Close and reopen Haoua: the sizes stay. No tab's words are cut, and Arabic fields read right to left.
-- [ ] Have an AI mark a question in an outline. If the script doesn't say which answer is right, Haoua waits for you to confirm it.
+- [ ] Ask an AI to make a slide a question. If neither you nor the script says which answer is right, Haoua asks you to choose it. The choices show without their letters.
+- [ ] Ask an AI for changes beyond the script: a corrected typo, a new right answer, a pass mark, a slide added and one removed. Each change is listed in plain words, and Build waits until you tick each one.
+- [ ] Import an outline that changes nothing, then one that asks for something Haoua won't build. Each says so, and why.
+- [ ] Copy the AI guide and the outline: each Copy button says "Copied ✓" on itself.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 
 **Slides and movement**
