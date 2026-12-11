@@ -1,13 +1,13 @@
 # Switching on automatic updates
 
-Haoua Studio ships with updates off up to 0.8.1: it never contacts the internet to look for a new version, and Help › Check for updates says who to ask instead. The updater is built in (`tauri-plugin-updater`, ADR 0028). Switching it on needs:
+Haoua Studio ships with updates off up to 0.8.2: it never contacts the internet to look for a new version, and Help › Check for updates says who to ask instead. The updater is built in (`tauri-plugin-updater`, ADR 0028). Switching it on needs:
 - a place to host the updates;
 - a signing key;
 - a config change.
 
 The code doesn't change.
 
-**Colleagues on 0.8.1 or earlier install the first version with updates on by hand, once.** From then on, Haoua Studio finds new versions itself.
+**Colleagues on 0.8.2 or earlier install the first version with updates on by hand, once.** From then on, Haoua Studio finds new versions itself.
 
 ## 1. Choose where updates live
 
