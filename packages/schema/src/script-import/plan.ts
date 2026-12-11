@@ -280,6 +280,47 @@ function scriptTable(blocks: readonly WordBlock[]): WordTable | null {
   return best;
 }
 
+/**
+ * The course's title as the script's cover gives it (Session 3, ADR 0048): the lines before
+ * the script's table, and its rows before the first slide, not counting language labels. The
+ * Arabic title is the first line with Arabic in it, from its first Arabic letter to its last;
+ * the English, the first line with Latin letters and none. Our covers give the English title
+ * twice, so the Arabic is often null, and New project asks for it.
+ */
+export function scriptCoverTitles(document: WordDocument): Record<Language, string | null> {
+  const table = scriptTable(document.blocks);
+  const lines: string[] = [];
+  const read = (blocks: readonly WordBlock[]) => {
+    for (const paragraph of cellParagraphs(blocks)) {
+      lines.push(...runsText(paragraph.runs).split('\n'));
+    }
+  };
+  for (const block of document.blocks) {
+    if (block === table) break;
+    if (block.type === 'paragraph') read([block]);
+    else if (block.caption !== GUIDE_CAPTION)
+      for (const row of block.rows) for (const cell of row) read(cell);
+  }
+  if (table) {
+    const columns = languageColumns(table);
+    for (const cells of table.rows) {
+      const row = { en: cells[columns.en] ?? [], ar: cells[columns.ar] ?? [] };
+      if (isHeader(row.en, row.ar)) break;
+      read(row.en);
+      read(row.ar);
+    }
+  }
+  const words = lines
+    .map((line) => line.trim())
+    .filter((line) => line && !LANGUAGE_LABEL.test(line));
+  const arabicLine = words.find((line) => /[\u0621-\u064A]/.test(line));
+  const arabic = arabicLine
+    ? (/[\u0621-\u064A][\s\S]*[\u0621-\u064A\u064B-\u0652]/.exec(arabicLine)?.[0] ?? null)
+    : null;
+  const english = words.find((line) => /[A-Za-z]/.test(line) && !/[\u0600-\u06FF]/.test(line));
+  return { en: english ?? null, ar: arabic };
+}
+
 /** The column with the most Arabic letters is Arabic; the one with the most Latin letters, English. */
 function languageColumns(table: WordTable): { en: number; ar: number } {
   const width = Math.max(...table.rows.map((row) => row.length));

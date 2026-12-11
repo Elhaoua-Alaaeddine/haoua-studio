@@ -11,5 +11,6 @@ export {
   planScriptImport,
   type ScriptIssue,
   type ScriptPlan,
+  scriptCoverTitles,
 } from './plan';
 export type { WordBlock, WordDocument, WordParagraph, WordRun, WordTable } from './word';

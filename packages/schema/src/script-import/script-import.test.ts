@@ -7,7 +7,7 @@ import { scriptIssues } from '../script-check';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { applyScriptPlan } from './apply';
-import { NoScriptTableError, type PlanOptions, planScriptImport } from './plan';
+import { NoScriptTableError, type PlanOptions, planScriptImport, scriptCoverTitles } from './plan';
 import type { WordBlock, WordDocument, WordParagraph, WordRun } from './word';
 
 // Synthetic scripts shaped like ours: a two-column table, a header row per slide.
@@ -1049,5 +1049,42 @@ describe('stage V in scripts', () => {
     ]);
     expect(planned.slides[0]?.question?.correct).toBe(1);
     expect(planned.slides[0]?.question?.correctAll).toBeUndefined();
+  });
+});
+
+describe('the course title on a script’s cover (Session 3)', () => {
+  const slides: Slide[] = [['Slide 1: Welcome', 'الشريحة 1: مرحبا', [p('Hello.')], [p('أهلاً.')]]];
+  const withCover = (cover: WordBlock[], before?: WordBlock[][][]): WordDocument => {
+    const doc = script(slides, before ? { before } : {});
+    return { blocks: [...cover, ...doc.blocks.slice(1)] };
+  };
+
+  it('takes the Arabic title from a cover line that has one', () => {
+    expect(
+      scriptCoverTitles(withCover([p(''), p('Safe browsing  |  التصفح الآمن.'), p('')])),
+    ).toEqual({ en: null, ar: 'التصفح الآمن' });
+    expect(scriptCoverTitles(withCover([p('Safe browsing'), p('التصفح الآمن')]))).toEqual({
+      en: 'Safe browsing',
+      ar: 'التصفح الآمن',
+    });
+  });
+
+  it('reads rows above the first slide, not language labels', () => {
+    const before: WordBlock[][][] = [
+      [[p('English')], [p('العربية')]],
+      [[p('Safe browsing')], [p('التصفح الآمن')]],
+    ];
+    expect(scriptCoverTitles(withCover([], before))).toEqual({
+      en: 'Safe browsing',
+      ar: 'التصفح الآمن',
+    });
+  });
+
+  it('has no Arabic title when the cover gives the English one twice, as ours do', () => {
+    expect(scriptCoverTitles(withCover([p('Safe browsing Safe browsing')]))).toEqual({
+      en: 'Safe browsing Safe browsing',
+      ar: null,
+    });
+    expect(scriptCoverTitles(withCover([]))).toEqual({ en: null, ar: null });
   });
 });

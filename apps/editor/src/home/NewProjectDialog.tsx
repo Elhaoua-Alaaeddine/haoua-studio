@@ -1,3 +1,4 @@
+import { scriptCoverTitles } from '@haoua/schema';
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
 import type { NewProjectExtras } from '../app/projects';
 import { Button } from '../components/ui/button';
@@ -67,6 +68,14 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
   // The name is the title in its own language; this asks for the other (stage AC).
   const nameIsArabic = /\p{Script=Arabic}/u.test(name);
   const [script, setScript] = useState<string | null>(null);
+  /**
+   * Session 3 (ADR 0048): the Arabic course title on the script's cover, or null when it has
+   * none; undefined until a script is chosen.
+   */
+  const [coverArabic, setCoverArabic] = useState<string | null | undefined>(undefined);
+  const titleHelpId = useId();
+  // A course started from a script needs its Arabic title: from the cover, or typed here.
+  const arabicMissing = start === 'script' && !!script && !nameIsArabic && !otherTitle.trim();
   const nameId = useId();
   const errorId = useId();
 
@@ -75,6 +84,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     setName(props.fromOutline?.name ?? '');
     setStart(props.fromOutline ? 'outline' : 'starter');
     setScript(null);
+    setCoverArabic(undefined);
     setError(null);
     setFolder(props.defaultFolder);
   }, [open, props.defaultFolder, props.fromOutline]);
@@ -85,7 +95,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || working || (start === 'script' && !script)) return;
+    if (!name.trim() || working || (start === 'script' && !script) || arabicMissing) return;
     setWorking(true);
     const chosen = profiles.find((listed) => listed.path === profilePath);
     const problem = await props.onCreate(folder, name, start, script ?? undefined, {
@@ -138,15 +148,35 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
           </div>
           <div className="grid gap-2">
             <Label htmlFor={otherTitleId}>
-              {t(nameIsArabic ? 'newProject.titleEnglish' : 'newProject.titleArabic')}
+              {t(
+                nameIsArabic
+                  ? 'newProject.titleEnglish'
+                  : start === 'script' && script
+                    ? 'newProject.titleArabicNeeded'
+                    : 'newProject.titleArabic',
+              )}
             </Label>
             <Input
               id={otherTitleId}
               value={otherTitle}
               dir={nameIsArabic ? 'ltr' : 'rtl'}
               lang={nameIsArabic ? 'en' : 'ar'}
+              aria-invalid={arabicMissing}
+              aria-describedby={
+                start === 'script' && script && !nameIsArabic ? titleHelpId : undefined
+              }
               onChange={(event) => setOtherTitle(event.target.value)}
             />
+            {start === 'script' && script && !nameIsArabic && coverArabic !== undefined && (
+              <p
+                id={titleHelpId}
+                className={
+                  arabicMissing ? 'text-destructive text-xs' : 'text-muted-foreground text-xs'
+                }
+              >
+                {t(coverArabic ? 'newProject.arabicFromCover' : 'newProject.arabicNeeded')}
+              </p>
+            )}
           </div>
           {profiles.length > 0 && (
             <div className="grid gap-2">
@@ -228,7 +258,17 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
                       variant="outline"
                       onClick={async () => {
                         const picked = await props.onPickScript();
-                        if (picked) setScript(picked);
+                        if (!picked) return;
+                        setScript(picked);
+                        // The Arabic title on its cover, when it has one (Session 3).
+                        const cover = await props.platform
+                          .readScript(picked)
+                          .then(scriptCoverTitles)
+                          .catch(() => null);
+                        setCoverArabic(cover?.ar ?? null);
+                        if (cover?.ar && !nameIsArabic && !otherTitle.trim()) {
+                          setOtherTitle(cover.ar);
+                        }
                       }}
                     >
                       {t('newProject.chooseScript')}
@@ -244,7 +284,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
             </Button>
             <Button
               type="submit"
-              disabled={!name.trim() || working || (start === 'script' && !script)}
+              disabled={!name.trim() || working || (start === 'script' && !script) || arabicMissing}
             >
               {t('newProject.create')}
             </Button>

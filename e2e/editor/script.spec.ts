@@ -128,6 +128,38 @@ test('a new project from a Word script can take a client profile and its Arabic 
   await expect(page.getByLabel('Last day the course can be taken')).toHaveValue('2027-12-31');
 });
 
+test('a new project takes its Arabic title from the script’s cover (Session 3)', async ({
+  page,
+}) => {
+  await openEditor(page);
+  const rows = SLIDES.flatMap(([en, ar, left, right]) => [
+    [[p(en)], [p(ar)]],
+    [left, right],
+  ]);
+  await page.evaluate(
+    ({ file, rows, cover }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [...cover, { type: 'table', rows }],
+      }),
+    { file: FILE, rows, cover: [p('Passwords'), p('كلمات المرور')] },
+  );
+  await page.getByRole('button', { name: 'New project…' }).click();
+  const newProject = page.getByRole('dialog', { name: 'New project' });
+  await newProject.getByLabel('Project name').fill('Passwords');
+  await newProject.getByLabel('A Word script').check();
+  await answerDialogs(page, FILE);
+  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
+  const arabic = newProject.getByLabel('Course title in Arabic', { exact: true });
+  await expect(arabic).toHaveValue('كلمات المرور');
+  await expect(arabic).toHaveAttribute('dir', 'rtl');
+  await expect(newProject).toContainText('From the script’s cover.');
+  await newProject.getByRole('button', { name: 'Create' }).click();
+  await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await expect(page.getByLabel('Course title in Arabic')).toHaveValue('كلمات المرور');
+});
+
 test('a new project from a Word script: what it adds first, then a report with Go to', async ({
   page,
 }) => {
@@ -141,6 +173,10 @@ test('a new project from a Word script: what it adds first, then a report with G
   await answerDialogs(page, FILE);
   await newProject.getByRole('button', { name: 'Choose the script…' }).click();
   await expect(newProject).toContainText('Passwords script.docx');
+  // The script's cover has no Arabic title, so New project asks for it (Session 3).
+  await expect(newProject).toContainText('The script’s cover has no Arabic title.');
+  await expect(newProject.getByRole('button', { name: 'Create' })).toBeDisabled();
+  await newProject.getByLabel('Course title in Arabic', { exact: true }).fill('كلمات المرور');
   await newProject.getByRole('button', { name: 'Create' }).click();
 
   // Nothing changes until Import.
