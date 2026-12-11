@@ -1,7 +1,7 @@
 import { newPseudonymSecret, pseudonym } from '@haoua/lms';
 import { type LrsSettings, lrsProblems } from '@haoua/schema';
 import { useId, useState } from 'react';
-import { Button } from '../components/ui/button';
+import { CopyButton } from '../components/CopyButton';
 import { TextField } from '../components/ui/fields';
 import { t } from '../i18n';
 
@@ -95,7 +95,6 @@ function FindPseudonyms({ secret }: { secret: string }) {
   const inputId = useId();
   const helpId = useId();
   const [ids, setIds] = useState('');
-  const [copied, setCopied] = useState(false);
   const learners = [
     ...new Set(
       ids
@@ -104,11 +103,7 @@ function FindPseudonyms({ secret }: { secret: string }) {
         .filter(Boolean),
     ),
   ].map((id) => ({ id, pseudonym: pseudonym(secret, id) }));
-  const copy = async () => {
-    const table = learners.map((learner) => `${learner.id},${learner.pseudonym}`).join('\n');
-    await navigator.clipboard.writeText(table).catch(() => undefined);
-    setCopied(true);
-  };
+  const table = learners.map((learner) => `${learner.id},${learner.pseudonym}`).join('\n');
   return (
     <div className="grid gap-1 rounded-md border p-2">
       <label htmlFor={inputId} className="text-sm">
@@ -125,7 +120,6 @@ function FindPseudonyms({ secret }: { secret: string }) {
         aria-describedby={helpId}
         onChange={(event) => {
           setIds(event.target.value);
-          setCopied(false);
         }}
         className="w-full min-w-0 resize-y rounded-md border border-input bg-background px-2 py-1 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
       />
@@ -148,15 +142,16 @@ function FindPseudonyms({ secret }: { secret: string }) {
             </tbody>
           </table>
           <div>
-            <Button type="button" variant="outline" size="sm" onClick={copy}>
+            <CopyButton
+              type="button"
+              variant="outline"
+              size="sm"
+              text={table}
+              title={t('lrs.findCopyHint')}
+            >
               {t('lrs.findCopy')}
-            </Button>
+            </CopyButton>
           </div>
-          {copied && (
-            <p role="status" className="text-muted-foreground text-xs">
-              {t('lrs.findCopied')}
-            </p>
-          )}
         </>
       )}
     </div>

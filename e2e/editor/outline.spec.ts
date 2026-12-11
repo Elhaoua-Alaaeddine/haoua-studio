@@ -79,10 +79,17 @@ test('export, check, build and review: only the script’s words reach the slide
   const exported = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
     slides: ExportedSlide[];
   };
-  await exportDialog.getByRole('button', { name: 'Copy' }).click();
-  await expect(exportDialog.getByRole('status')).toHaveText(
-    'Copied. Paste it into the assistant’s chat.',
+  // Copy says it worked on the button itself, for two seconds, and screen readers hear it.
+  await exportDialog.getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(exportDialog.getByRole('button', { name: 'Copied ✓' })).toBeVisible();
+  await expect(exportDialog.locator('[data-copied-announce]')).toHaveText(
+    'Copied to the clipboard.',
   );
+  await expect(exportDialog).not.toContainText('Copied. Paste');
+  await expect(exportDialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible({
+    timeout: 4000,
+  });
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('haoua-outline');
   await exportDialog.getByRole('button', { name: 'Close' }).first().click();
   const slide = exported.slides.find((s) => s.script?.[0]?.code === 'S01_01');
   if (!slide) throw new Error('no scripted slide');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { CopyButton } from '../components/CopyButton';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -28,11 +28,6 @@ export function TextExportDialog({
   onClose(): void;
 }) {
   const { platform, notify } = useEditor();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-  };
   const save = async () => {
     const folder = await platform.projectsFolder().catch(() => '');
     const path = await platform.pickTextSave(joinPath(folder, fileName), kind);
@@ -68,12 +63,18 @@ export function TextExportDialog({
           value={text}
         />
         <DialogFooter>
-          <span role="status" className="me-auto self-center text-muted-foreground text-xs">
-            {copied ? t('outline.copied') : t('outline.size', { count: text.length })}
+          <span className="me-auto self-center text-muted-foreground text-xs">
+            {t('outline.size', { count: text.length })}
           </span>
-          <Button variant="outline" onClick={() => void copy()}>
+          <CopyButton
+            variant="outline"
+            text={text}
+            onFailed={(problem) =>
+              notify(problem instanceof Error ? problem.message : String(problem), 'problem')
+            }
+          >
             {t('outline.copy')}
-          </Button>
+          </CopyButton>
           <Button onClick={() => void save()}>{t('outline.saveAs')}</Button>
         </DialogFooter>
       </DialogContent>

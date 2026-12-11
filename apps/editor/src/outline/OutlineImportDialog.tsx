@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { AiAssistantsDialog } from '../ai/AiAssistantsDialog';
 import type { AppReview } from '../ai/review';
+import { CopyButton } from '../components/CopyButton';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -70,7 +71,6 @@ export function OutlineImportDialog({
   };
   const [text, setText] = useState(fromApp?.text ?? '');
   const [step, setStep] = useState<Step>({ kind: 'enter' });
-  const [copied, setCopied] = useState(false);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
   /** Stage AD: questions whose right answer the author has confirmed, by slide ID. */
   const [confirmed, setConfirmed] = useState<Set<string>>(new Set());
@@ -78,7 +78,6 @@ export function OutlineImportDialog({
   const [assistants, setAssistants] = useState(false);
 
   const check = async () => {
-    setCopied(false);
     const parsed = parseOutline(text);
     if ('problem' in parsed) {
       setStep({
@@ -137,11 +136,6 @@ export function OutlineImportDialog({
   const close = () => {
     fromApp?.finished(t('ai.reviewClosed'));
     onClose();
-  };
-
-  const copyMessages = async (plan: OutlinePlan) => {
-    await navigator.clipboard.writeText(messagesForAssistant(plan));
-    setCopied(true);
   };
 
   const slideNumber = (slideId: string) => current.slides.findIndex((s) => s.id === slideId) + 1;
@@ -244,13 +238,13 @@ export function OutlineImportDialog({
               {(step.plan.problems.length > 0 ||
                 step.plan.misses.length > 0 ||
                 (step.plan.course?.length ?? 0) > 0) && (
-                <Button
+                <CopyButton
                   variant="outline"
                   className="me-auto"
-                  onClick={() => void copyMessages(step.plan)}
+                  text={messagesForAssistant(step.plan)}
                 >
-                  {copied ? t('outline.messagesCopied') : t('outline.copyMessages')}
-                </Button>
+                  {t('outline.copyMessages')}
+                </CopyButton>
               )}
               <Button variant="outline" onClick={() => setStep({ kind: 'enter' })}>
                 {t('outline.back')}

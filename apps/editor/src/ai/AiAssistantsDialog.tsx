@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { CopyButton } from '../components/CopyButton';
 import { Button } from '../components/ui/button';
 import {
   Dialog,
@@ -42,13 +43,6 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
 
   const turn = (enabled: boolean) =>
     run(async () => setSettings(await platform.setAiEnabled(enabled)));
-
-  const copySetup = () =>
-    run(async () => {
-      const text = await platform.aiSetupText();
-      setSetup(text);
-      await navigator.clipboard.writeText(text).catch(() => undefined);
-    }, t('ai.setupCopied'));
 
   const apps = Object.entries(settings?.apps ?? {}).sort(([a], [b]) => a.localeCompare(b));
 
@@ -108,9 +102,18 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
             >
               {t('ai.setupLmStudio')}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => void copySetup()}>
+            <CopyButton
+              size="sm"
+              variant="outline"
+              // Shown as well, to copy by hand when the clipboard can't be used.
+              text={async () => {
+                const text = await platform.aiSetupText();
+                setSetup(text);
+                return text;
+              }}
+            >
               {t('ai.setupCopy')}
-            </Button>
+            </CopyButton>
           </div>
           {setup && (
             <div className="grid gap-1 text-xs">

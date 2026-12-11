@@ -289,6 +289,13 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   await expect(table.getByRole('row')).toHaveCount(3);
   await expect(table).toContainText('sara.ali@client.example');
   await expect(table.getByRole('cell').nth(1)).toHaveText(/^[0-9a-f]{32}$/);
+  // Copy says it worked on the button itself.
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await fields.getByRole('button', { name: 'Copy as a table' }).click();
+  await expect(fields.getByRole('button', { name: 'Copied ✓' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^sara\.ali@client\.example,[0-9a-f]{32}\r?\nomar@client\.example,[0-9a-f]{32}$/,
+  );
 
   const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
   await domain.getByLabel('Domain').fill('training.example.com');
