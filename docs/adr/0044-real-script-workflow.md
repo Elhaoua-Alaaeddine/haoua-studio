@@ -66,3 +66,7 @@ Also (user): **nothing in a script is dropped silently.** Lines after a question
 ## Amended 8 Dec 2026 (user, ADR 0046)
 
 Our audio is recorded from the reviewed script before Haoua sees it, so importing it as it is named is now the main path (ADR 0046). Answer 4's recording list, sent to the studio right after review, stays as an option; its codes from the script's numbers and their fixing once exported are unchanged.
+
+## Amended 11 Dec 2026 (user, ADR 0048)
+
+The AI guide's "Marking a question" no longer quotes the marker guide: it describes the outline's own fields, with a full example, because our scripts don't use markers. An assistant marks a right answer only where the script names it or the author says which; otherwise Haoua asks the author on import. An outline may change a question, and its right answer, when the author asks: the review lists the change for the author to tick.

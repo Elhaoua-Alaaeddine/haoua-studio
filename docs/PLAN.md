@@ -413,6 +413,16 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 4. The slide list, right panel and bottom panel resize by their edges, reset by a double-click, remembered; tabs keep their words whole; every Arabic field right to left.
 5. Checked at 100% and 150% scaling in both languages; the user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.1.
 
+**AH. More Session 3 findings, on 0.8.1** (asked 11 Dec 2026; ADR 0048, decision 74; decisions 41 and 70 amended). Release 0.8.2:
+1. Copy buttons say "Copied ✓" on themselves for two seconds, announced; no "Copied." line under the box.
+2. The Moodle login in tests waits for Moodle to leave its login page, so the time-limit test doesn't depend on timing.
+3. Choice labels (A., a), أ-, 1., (B)) are stripped on import, in Make a question and in an outline's question.
+4. A script's Arabic course title comes from its cover, or New project asks for it.
+5. The exported outline carries question slides in full, a result's "passMark" and "languageChoice": true.
+6. The outline review: what Haoua won't build, by slide, why and what to send instead; changes beyond the defaults listed in plain words, each ticked before Build; a right answer no one named chosen in the review. Words not in the script; kind between content and question; questions changed in place; results' pass mark, attempts, time limit and Review quiz; slides added, removed and reordered. The MCP check and the check without the window list the changes.
+7. The AI guide: the defaults first, then "When the author asks"; "Marking a question" with a full example, the right answer only where named, no marker table.
+8. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.2.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -782,3 +792,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - The user's first Session 3 findings: nine, on importing audio, adding audio by hand and the editor's layout (ADR 0047, decision 73; ADR 0046 and decision 72 amended). Stage AG builds them. Releases stay 0.8.x until Session 3 is finished.
   - Release 0.8.1 carries stage AG. `final-checks.md` now names 0.8.1.
   - Built and tagged v0.8.1 (from f488d6b) once `pnpm verify --fresh` passed every step (unit 988, Rust 186, Playwright 611, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.7 MB. It opens as quickly as 0.8.0, measured side by side.
+- **11 Dec 2026 (more Session 3 findings, on 0.8.1):**
+  - Nine more findings: the outline review saying what it won't build, assistants changing what the author asks for with every change approved in the review (decision 41 amended), the AI guide's question section, full questions in the exported outline, choice labels, the Arabic course title from a script, the language choice slide in the outline, the Moodle time-limit test, and Copy buttons (ADR 0048, decision 74). Stage AH builds them, for release 0.8.2.

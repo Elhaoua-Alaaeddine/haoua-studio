@@ -392,6 +392,22 @@ Asked 10 Dec 2026 (ADR 0047, decision 73; ADR 0046 and decision 72 amended).
 - [x] Stage AG verified: `pnpm verify --fresh` (10 Dec: every step passed in 24.9 minutes, at the first run: unit 988, Rust 186, Playwright 611 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each)
 - [x] Release 0.8.1, as 0.8.0; `final-checks.md` brought up to 0.8.1 (10 Dec: built from f488d6b and tagged v0.8.1 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.1.md`). The installer is 7.7 MB, SHA-256 51352376…51da49ff3a. Startup measured alternating with a fresh build of v0.8.0, on a PC busy with a game: first launch 2.07 to 2.14 s against 0.8.0's 1.98 to 2.15 s, later launches 1.50 to 1.57 s against 1.48 to 1.54 s; 0.8.0's very first run 2.94 s; in the release notes)
 
+## Stage AH: more Session 3 findings, on 0.8.1
+
+Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
+
+- [ ] Copy buttons say "Copied ✓" on themselves for two seconds, and screen readers hear it; no "Copied." line under the box
+- [ ] The Moodle time-limit test doesn't depend on timing: the login waits for Moodle to leave its login page
+- [ ] Choice labels (A., a), أ-, 1., (B)) are stripped on import, in Make a question and in an outline's question
+- [ ] A project started from a script takes its Arabic course title from the script's cover, or New project asks for it
+- [ ] The exported outline carries each question slide's question in full, a result's pass mark, and the language choice slide marked
+- [ ] The outline review says what it won't build, by slide, why and what to send instead
+- [ ] Changes beyond the defaults are listed in plain words and each ticked before Build: words not from the script, kind, questions and right answers, results, slides added, removed and reordered; a right answer no one named is chosen in the review
+- [ ] The MCP check, with and without the window, lists the changes the author will approve
+- [ ] The AI guide: the defaults first, then when the author asks; "Marking a question" rewritten
+- [ ] The user guide and `final-checks.md` session 3
+- [ ] Stage AH verified: `pnpm verify --fresh`
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

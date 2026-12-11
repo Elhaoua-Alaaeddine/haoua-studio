@@ -112,3 +112,7 @@ The user's rules (21 Oct, and 2 Nov for stage O):
 - Scenario slides from the script stay as the script import made them: an outline can change only the words of their boxes (`custom`).
 - A reveal button needs words from the script. A script with nothing to put on a button gets the validator's message, and the writer adds the words.
 - Testing with real assistants is a manual step (`docs/verification/ai-authoring.md`, in "Before team rollout").
+
+## Amended 11 Dec 2026 (user, ADR 0048)
+
+The rules above are the defaults, not limits. With the author's specific request, an assistant may change a slide's kind between content and question, a question's type, choices, right answers and feedback, a result's pass mark, attempts, time limit and Review quiz button, add, remove and reorder slides, and use words that aren't in the script. Haoua lists each such change in the outline review, in plain words, and builds only once the author has ticked every one. A slide with no "id" is a new slide; a slide left out of the outline is removed.
