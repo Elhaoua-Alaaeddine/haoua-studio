@@ -13,13 +13,33 @@ export const ANSWERS = {
   ar: { right: /الإبلاغ عن الرسالة/, wrong: /الرد على الرسالة/ },
 };
 
+/**
+ * Logs in, waiting for Moodle to leave its login page rather than for a fixed time (Session 3:
+ * once on CI the login page came back, with no error, as a slow Moodle can when its login
+ * token goes stale). That case alone is tried again, once; a wrong password or any other
+ * message fails at once, with Moodle's own words.
+ */
 export async function login(page: Page, username: string, password = PASSWORD) {
   await page.context().clearCookies();
-  await page.goto(`${MOODLE_URL}/login/index.php`);
-  await page.locator('#username').fill(username);
-  await page.locator('#password').fill(password);
-  await page.locator('#loginbtn').click();
-  await expect(page.locator('#loginbtn')).toHaveCount(0);
+  for (let attempt = 1; ; attempt++) {
+    await page.goto(`${MOODLE_URL}/login/index.php`, { waitUntil: 'load' });
+    await page.locator('#username').fill(username);
+    await page.locator('#password').fill(password);
+    await page.locator('#loginbtn').click();
+    const left = await page
+      .waitForURL((url) => !url.pathname.endsWith('/login/index.php'), { timeout: 30_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (left) return;
+    const error = (
+      await page.locator('#loginerrormessage, .loginerrors, .alert-danger').allTextContents()
+    )
+      .join(' ')
+      .trim();
+    if (error || attempt === 2) {
+      throw new Error(`Moodle didn't log ${username} in: ${error || 'its login page came back.'}`);
+    }
+  }
 }
 
 /** Opens the activity and presses Enter; returns the course inside Moodle's player frame. */
