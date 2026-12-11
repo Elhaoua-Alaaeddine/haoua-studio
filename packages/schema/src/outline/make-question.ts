@@ -1,4 +1,5 @@
 import { LANGUAGES, type Language, plainText } from '@haoua/course-format';
+import { withoutChoiceLabel } from '../choice-label';
 import type { CourseDoc } from '../course-doc';
 import type { Segment } from '../script';
 import { numericAnswer } from '../script-import/markers';
@@ -44,11 +45,6 @@ export interface QuestionChoice {
   right?: number[];
 }
 
-const LETTER: Record<Language, RegExp> = {
-  en: /^\s*\(?[A-F][.)]\s+/,
-  ar: /^\s*\(?[أبجدهو]\s*[-.)–]\s*/,
-};
-
 /** A part's lines in each language, without empty ones. */
 function lines(segment: Segment): Record<Language, string[]> {
   return Object.fromEntries(
@@ -64,12 +60,12 @@ function lines(segment: Segment): Record<Language, string[]> {
 
 /**
  * The strings a part gives: one per line when both languages have as many lines (several
- * answers in one paragraph), else the whole part. Answers lose their letters ("A. ").
+ * answers in one paragraph), else the whole part. Answers lose their labels ("A. ", "أ- ", "1) ").
  */
 function strings(segment: Segment, letters: boolean): OutlineSourced[] {
   const text = lines(segment);
   const clean = (line: string, language: Language) =>
-    letters ? line.replace(LETTER[language], '') : line;
+    letters ? withoutChoiceLabel(line, language) : line;
   if (text.en.length > 1 && text.en.length === text.ar.length) {
     return text.en.map((line, index) => ({
       en: clean(line, 'en'),

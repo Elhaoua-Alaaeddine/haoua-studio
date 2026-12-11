@@ -12,6 +12,8 @@ import type { WordTable } from './word';
 /** "Review Quiz" on a result slide (stage V), in either language. */
 export const REVIEW_QUIZ = /review\s+(?:the\s+)?quiz|مراجعة\s+(?:الاختبار|الإجابات)/i;
 
+import { withoutChoiceLabel } from '../choice-label';
+
 /**
  * The writing convention (stage K, user 21 Oct): a marker starts a line, the same ASCII
  * marker in both columns. A script that uses `[SLIDE]` imports strictly by its markers:
@@ -213,7 +215,11 @@ export function planMarked(
         prompt = words;
         segments.push(segment('question', section));
       } else if (/^[A-F]$/.test(section.marker)) {
-        choices.push(words);
+        // "[A] A. Report it" keeps only its words (Session 3).
+        choices.push({
+          en: withoutChoiceLabel(words.en, 'en').trim(),
+          ar: withoutChoiceLabel(words.ar, 'ar').trim(),
+        });
         segments.push(segment('choice', section));
       } else if (section.marker === 'CORRECT') {
         correct = { en: words.en.toUpperCase(), ar: words.ar.toUpperCase() };

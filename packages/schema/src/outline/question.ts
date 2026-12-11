@@ -1,4 +1,5 @@
 import { LANGUAGES, type Language, plainText, type RichText } from '@haoua/course-format';
+import { withoutChoiceLabel } from '../choice-label';
 import type { CourseDoc } from '../course-doc';
 import { readLocalized } from '../localized';
 import { getEntity } from '../roots';
@@ -265,7 +266,14 @@ export function planQuestion(
   const planned: PlannedOutlineQuestion = {
     type,
     prompt: find('prompt', 0, 'prompt', question.prompt as OutlineSourced),
-    choices: choices.map((choice, index) => find('choice', index, `choice ${index + 1}`, choice)),
+    // A choice's label ("A. ", "أ- ") isn't part of it (Session 3), even copied from the script.
+    choices: choices.map((choice, index) =>
+      find('choice', index, `choice ${index + 1}`, {
+        ...choice,
+        en: withoutChoiceLabel(choice.en, 'en'),
+        ar: withoutChoiceLabel(choice.ar, 'ar'),
+      }),
+    ),
     right,
     places: places.map((item, index) => find('place', index, `place ${index + 1}`, item)),
     pairs,

@@ -56,6 +56,26 @@ const MULTIPLE_CHOICE: Partial<OutlineQuestion> = {
 };
 
 describe('a question marked on a content slide', () => {
+  it('builds choices without the labels an outline copied from the script (Session 3)', () => {
+    const { doc, course, slideId, context } = slideWith(SCRIPT);
+    const labelled: Partial<OutlineQuestion> = {
+      ...MULTIPLE_CHOICE,
+      choices: [
+        { en: 'A. IT support', ar: 'أ- الدعم الفني' },
+        { en: 'B. Nobody', ar: 'ب- لا أحد', right: true },
+      ],
+    };
+    const plan = planOutline(outline(slideId, labelled), context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.misses).toEqual([]);
+    applyOutline(course, plan, assets);
+    const json = toCourseJson(doc).slides.find((slide) => slide.id === slideId);
+    expect(json?.question?.choices.map((choice) => [choice.text.en, choice.text.ar])).toEqual([
+      ['IT support', 'الدعم الفني'],
+      ['Nobody', 'لا أحد'],
+    ]);
+  });
+
   it('makes the slide a question in place, in one undo step, with feedback heard on its layers', () => {
     const { doc, course, slideId, context, codes } = slideWith(SCRIPT);
     const undo = createUndoManager(doc, { captureTimeoutMs: 0 });

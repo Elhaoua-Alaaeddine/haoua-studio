@@ -398,7 +398,7 @@ Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
 
 - [x] Copy buttons say "Copied ✓" on themselves for two seconds, and screen readers hear it; no "Copied." line under the box (11 Dec: the guide, the outline, the messages for the assistant, the AI app setup and the learner pseudonyms; `e2e/editor/outline.spec.ts` and `publish.spec.ts`. Help › Copy diagnostics is a menu item and keeps its message, which says what was copied)
 - [ ] The Moodle time-limit test doesn't depend on timing: the login waits for Moodle to leave its login page
-- [ ] Choice labels (A., a), أ-, 1., (B)) are stripped on import, in Make a question and in an outline's question
+- [x] Choice labels (A., a), أ-, 1., (B)) are stripped on import, in Make a question and in an outline's question (11 Dec: one rule for all three, `packages/schema/src/choice-label.test.ts`; an outline's "A. IT support" builds as "IT support", `outline/question.test.ts`)
 - [ ] A project started from a script takes its Arabic course title from the script's cover, or New project asks for it
 - [ ] The exported outline carries each question slide's question in full, a result's pass mark, and the language choice slide marked
 - [ ] The outline review says what it won't build, by slide, why and what to send instead

@@ -1,4 +1,5 @@
 import type { Language, LocalizedText, RichText } from '@haoua/course-format';
+import { choiceLabelLength, withoutChoiceLabel } from '../choice-label';
 import { isScenarioVideoTitle } from '../scenario-video';
 import { withoutDirections } from './directions';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
@@ -480,14 +481,14 @@ function isGreen(color: string | undefined): boolean {
   return g >= 96 && g > r * 1.5 && g > b * 1.2;
 }
 
+/** A choice without its label ("A. ", "أ- ", "1) "; Session 3, ADR 0048). */
 function stripChoice(text: string, language: Language): string {
-  return text.replace(language === 'en' ? CHOICE_EN : CHOICE_AR, '').trim();
+  return withoutChoiceLabel(text, language).trim();
 }
 
-/** A choice line without its letter. */
+/** A choice line without its label, its formatting kept. */
 function choiceBody(line: ScriptLine, language: Language): ScriptLine {
-  const letter = line.text.match(language === 'en' ? CHOICE_EN : CHOICE_AR)?.[0] ?? '';
-  return withoutStart(line, letter.length);
+  return withoutStart(line, choiceLabelLength(line.text, language));
 }
 
 function planQuestion(
