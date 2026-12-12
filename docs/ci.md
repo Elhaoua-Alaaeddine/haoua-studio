@@ -5,7 +5,8 @@
 GitHub stopped starting this repository's jobs on 21 Nov over billing; the workflows were disabled until it reset on 1 Dec (ADR 0038). They were turned back on after the change below (pushes run only Linux), and the whole set ran green by hand. The three Playwright failures of 21 Nov, and one more found on 1 Dec, now wait for what they test instead of a fixed time.
 
 Checks on this PC:
-- **Every push:** the pre-push hook (`.githooks/pre-push`) runs lint, typecheck, unit tests, and Rust formatting, clippy and tests; a push that changes player or app code also runs Playwright in Chromium (`scripts/pre-push-e2e.mjs`, about 4 minutes). App code is `packages/`, `apps/`, `crates/`, `e2e/`, Playwright's set-up and the dependency files.
+- **Every push:** the pre-push hook (`.githooks/pre-push`) runs everything CI's push job runs, so a push can't turn main red: the install from the lockfile, lint, typecheck, unit tests, Rust formatting and the crates' licences. It also runs clippy and the Rust tests, and a push that changes player or app code also runs Playwright in Chromium (`scripts/pre-push-e2e.mjs`, about 4 minutes). App code is `packages/`, `apps/`, `crates/`, `e2e/`, Playwright's set-up and the dependency files.
+  - **It checks exactly what is pushed** (user, 12 Dec 2026). The checks run on the working tree, so first `scripts/pre-push-tree.mjs` stops the push if the commit pushed isn't the one checked out, or if any file is changed, staged or new beside it. Twice a push broke main for a few minutes because a change it needed was still uncommitted: the checks passed here, on the working tree, and failed on GitHub, on the commit. To push while other work is under way: `git stash push --include-untracked`, push, `git stash pop`. A tag on a commit GitHub already has is let through.
 - **The end of each stage, and before any release:** `pnpm verify --fresh` (below).
 
 ## `pnpm verify`
@@ -38,7 +39,7 @@ On this laptop, a fresh run took about 30 minutes (23 Nov): Playwright 14, Moodl
 - **Version tags, every Monday at 04:00 UTC, and on demand** (`gh workflow run CI`): the whole set.
   - Windows runs what needs Windows: clippy and the Rust tests (the Tauri app, the named pipe, Haoua's FFmpeg), and Playwright in Chromium, Firefox, WebKit, Chrome and Edge. The player's screenshot baselines and the editor's layouts were made on Windows. Both run in one Windows job, so the Rust setup is paid once.
   - Linux runs the Moodle 4.5 and 5.3 harness and ADL's cmi5 suite, where Docker runs their containers.
-- **Locally:** `pnpm verify --fresh` runs everything the Windows job does, and more, at the end of each stage and before each release, and the pre-push hook runs lint, typecheck, unit and Rust tests, and Playwright in Chromium when a push changes player or app code.
+- **Locally:** `pnpm verify --fresh` runs everything the Windows job does, and more, at the end of each stage and before each release, and the pre-push hook runs everything the push job runs, and more, on exactly what is pushed.
 - **Cancelling:** a newer push cancels the run of the push before it. Tags, the weekly run and runs started by hand are never cancelled by pushes.
 - **Time limits:** each job has one (15 to 60 minutes), so a hung job can't use hours.
 - **No pull_request trigger.** The branch's push already ran the same commit.

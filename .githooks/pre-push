@@ -1,12 +1,18 @@
 #!/bin/sh
-# Blocks a push when lint, typecheck or unit tests fail, so a red build never reaches GitHub.
-# A push that changes player or app code also runs the Playwright suite in Chromium, which CI
-# runs only on tags, weekly and on demand (docs/ci.md, ADR 0038).
-# It checks the working tree, so commit or stash unrelated changes first.
+# Blocks a push when anything CI's push job runs would fail, so a red build never reaches
+# GitHub: the install from the lockfile, lint, typecheck, unit tests, Rust formatting and the
+# crates' licences. It also runs clippy and the Rust tests, and, when a push changes player or
+# app code, the Playwright suite in Chromium, which CI runs only on tags, weekly and on demand
+# (docs/ci.md, ADR 0038).
+# The checks run on the working tree, so first it makes sure that is exactly what is pushed:
+# the commit checked out, with nothing changed or new beside it (scripts/pre-push-tree.mjs).
 set -e
 # What is being pushed, as git gives it: read now, before anything else can take stdin.
 refs=$(cat)
-echo "pre-push: lint, typecheck and unit tests"
+printf '%s\n' "$refs" | node scripts/pre-push-tree.mjs
+echo "pre-push: install from the lockfile, lint, typecheck and unit tests"
+# CI installs with --frozen-lockfile: a package.json the lockfile doesn't match fails there.
+pnpm install --frozen-lockfile --prefer-offline --reporter=silent
 pnpm -s lint
 pnpm -s typecheck
 CI=true pnpm -s test
@@ -15,6 +21,7 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 cargo fmt --all --check
+node scripts/check-licences.mjs --rust
 cargo clippy --workspace --all-targets -q -- -D warnings
 cargo test --workspace -q
 printf '%s\n' "$refs" | node scripts/pre-push-e2e.mjs

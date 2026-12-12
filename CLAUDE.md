@@ -37,7 +37,7 @@ Stop and wait for the user's answer. Don't work around these:
   - Never GPL or AGPL code in the player runtime.
 - Never commit anything under `private/` or any real course content. Sample content in `samples/` is synthetic.
 - Never force push or rewrite pushed history.
-- The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs lint, typecheck and unit tests. Never bypass it with `--no-verify`.
+- The pre-push hook (`.githooks/pre-push`, enabled by `pnpm install`) runs everything CI's push job runs, on exactly what is pushed: it stops a push while files are changed or new beside the commit. Stash other work first (`git stash push --include-untracked`), push, then `git stash pop`. Never bypass it with `--no-verify`.
 - The hook also runs Playwright in Chromium when a push changes player or app code (`scripts/pre-push-e2e.mjs`). Before pushing a change to the player, the LMS layer or `e2e/`, still run the whole `pnpm e2e` suite, all three browsers, not just the spec you touched.
 - Run `pnpm test:app` before pushing a change to the preview, its protocol, the CSP or the Tauri setup.
 - Run `pnpm verify --fresh` at the end of each stage and before any release (`docs/ci.md`, ADR 0038). It needs Docker Desktop running.

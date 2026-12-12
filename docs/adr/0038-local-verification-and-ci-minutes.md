@@ -38,3 +38,7 @@ GitHub has reset. Before the workflows were turned back on, the user moved the W
 - Between tags and the weekly run, clippy and the Rust tests on Windows run only in the pre-push hook and `pnpm verify`, and Playwright only in the hook (Chromium, for player or app code) and `pnpm verify`.
 - Turned back on the same day. The three Playwright failures of 21 Nov, and a fourth that the second whole run found (a slide's fade in Firefox), now wait for what they test, not a fixed time; the whole set then ran green.
 - Both local rules stay for good (user, 1 Dec): the pre-push hook's Playwright run in Chromium for a push that changes player or app code, and `pnpm verify --fresh` at the end of each stage and before any release. They are no longer "while CI is paused"; CLAUDE.md, the hook and its script say so.
+
+## Amended 12 Dec 2026 (user)
+
+Twice a push broke main for a few minutes: the commit lacked a change still uncommitted beside it, so the hook's checks passed on the working tree and CI's failed on the commit. The pre-push hook now runs everything CI's push job runs, the install from the lockfile and the crates' licences included, and first makes sure the working tree is exactly what is pushed (`scripts/pre-push-tree.mjs`): the commit checked out, with no changed, staged or new file beside it. A tag on a commit GitHub already has is let through. Other work is stashed for the push.
