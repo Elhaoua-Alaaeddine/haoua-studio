@@ -424,6 +424,23 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 - [x] Stage AI verified: `pnpm verify --fresh` (12 Dec: every step passed in 31.7 minutes at the first run: unit 1019, Rust 188, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The port watcher's fullest moment: 560 TCP and 41 UDP sockets; no shortage)
 - [x] Release 0.8.3, as 0.8.2; `final-checks.md` brought up to 0.8.3 (12 Dec: built from 72af5a9 and tagged v0.8.3 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.3.md`). The installer is 7.7 MB, SHA-256 1eafa89b…badb18165e. Startup measured alternating with a fresh build of v0.8.2: first launch 1.39 to 1.40 s against 0.8.2's 1.35 to 1.53 s, later launches 0.97 to 1.03 s against 0.95 to 1.11 s; the very first runs 2.54 s and 2.37 s; in the release notes)
 
+## Stage AJ: Session 3 AI tests on 0.8.3
+
+Asked 12 Dec 2026 (ADR 0050, decision 76; decisions 44 and 75 amended).
+
+- [ ] An outline that changes the words of a slide's title on it changes the slide's own title too, in each language where they matched
+- [ ] What the author approved before Build counts as accepted in "Check the text against the script"
+- [ ] A question whose script gives no right answer comes in with the question and each answer as their own parts, listed, for Make a question
+- [ ] Every point on a layer shrinks to one size, the smallest any of them needs
+- [x] The course title's "&" checked: typed after New project refused a name already taken, not added by Haoua (12 Dec: Haoua's log has "A project named … already exists in this folder" a few seconds before the project with the "&" was made; New project uses the name as typed, and nothing in Haoua adds "&")
+- [ ] The export describes each slide exactly (layout, both columns, each point's icon and colour), and an outline sent back unchanged changes nothing; a round-trip test
+- [ ] Placeholders: no dashed frame in the editor, Preview or a published course; Properties says it's a placeholder
+- [ ] The first six starter illustrations, to the spec, coloured by the roles but for natural skin and hair and near-black outlines, each named in the AI guide with what to use it for; at most two slides each unless asked; shown playing in two client profiles' colours, in the picker and on a slide
+- [ ] The first six verified: `pnpm verify --fresh`
+- [ ] The other ten starter illustrations, after the user's look
+- [ ] The user guide and `final-checks.md` session 3
+- [ ] Release 0.8.4
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

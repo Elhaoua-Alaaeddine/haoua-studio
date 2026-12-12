@@ -432,6 +432,17 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 6. One slide in the singular.
 7. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.3.
 
+**AJ. Session 3 AI tests on 0.8.3** (asked 12 Dec 2026; ADR 0050, decision 76; decisions 44 and 75 amended). For release 0.8.4:
+1. An outline that changes the words of a slide's title on it changes the slide's own title too, where the two matched.
+2. What the author approved before Build counts as accepted in "Check the text against the script".
+3. A question whose script gives no right answer: the question and each answer their own parts, for Make a question.
+4. Every point on a layer shrinks to one size, the smallest any of them needs.
+5. The course title's "&": checked in Haoua's log (typed after New project refused a name already taken); nothing to fix.
+6. The export describes each slide exactly: layout, both columns, each point's icon and colour; a slide sent back unchanged isn't built again; a round-trip test.
+7. Placeholders: no dashed frame in the editor, Preview or a published course; Properties says it's a placeholder.
+8. A starter set of 16 animated illustrations of our own, to the illustration spec, in colour roles but for natural skin and hair and near-black outlines; named in the AI guide with a use each, one illustration on at most two slides unless asked. The first six, then stop: a preview page of them playing in two client profiles' colours, the picker and a slide. `pnpm verify --fresh` before stopping.
+9. After the user's look: the other ten, the user guide, `final-checks.md` session 3, and release 0.8.4.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -811,3 +822,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Five findings from the AI tests: edits lost to lenient matching, double titles, text that doesn't fit its layout, the guide's capacity and points, and plurals (ADR 0049, decision 75). Stage AI, for release 0.8.3.
   - Release 0.8.3 carries stage AI. `final-checks.md` now names 0.8.3.
   - Built and tagged v0.8.3 (from 72af5a9) once `pnpm verify --fresh` passed every step at the first run (unit 1019, Rust 188, Playwright 613, real app 12, cmi5 5, Moodle 32 in each version); no port shortage. The installer is 7.7 MB. It opens as quickly as 0.8.2, measured side by side.
+  - Eight findings from the AI tests on 0.8.3 (ADR 0050, decision 76): slide titles in step with the title on the slide, approvals counted once, a question without a right answer in parts, one point size per layer, the course title's "&" (typed, not added), an export that matches the slides, placeholders without a frame, and a starter set of illustrations of our own. Stage AJ, for release 0.8.4, stopping after the first six illustrations for the user's look.
