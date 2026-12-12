@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { describeSample, runWatched, watchPorts } from './port-watch.mjs';
 
 const HERE = resolve(import.meta.dirname, '..');
 const fresh = process.argv.includes('--fresh');
@@ -145,19 +146,29 @@ if (fresh && !cloneFresh()) {
   process.exit(1);
 }
 
+// Which processes hold the most ports, all through the run: when ports run out, the step that
+// suffered says so and names them (user, 12 Dec 2026; scripts/port-watch.mjs).
+const ports = watchPorts();
 const results = [];
 for (const [name, commands] of STEPS) {
   console.log(`\n=== ${name} ===`);
   const started = Date.now();
   // Within a step, a failed command stops that step; the next step still runs.
-  const passed = commands.every(([command, args]) => run(command, args));
+  let passed = true;
+  for (const [command, args] of commands) {
+    passed = await runWatched(ports, command, args, { cwd: ROOT, env, shell: true });
+    if (!passed) break;
+  }
   results.push({ name, passed, time: Date.now() - started });
 }
+await ports.stop();
 
 console.log('\n=== pnpm verify ===');
 for (const { name, passed, time } of results)
   console.log(`${passed ? 'passed' : 'FAILED'}  ${name} (${minutes(time)})`);
 const failed = results.filter((result) => !result.passed);
+const peak = ports.peak();
+if (peak) console.log(`\nPorts: the fullest moment was ${describeSample(peak)}`);
 if (fresh) console.log(`\nThe clone stays in ${ROOT} until the next run.`);
 if (failed.length) {
   console.error(`\n${failed.length} of ${results.length} steps failed.`);

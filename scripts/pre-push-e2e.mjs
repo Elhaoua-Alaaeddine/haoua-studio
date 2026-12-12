@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { runWatched, watchPorts } from './port-watch.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const ZERO = /^0+$/;
@@ -61,7 +62,7 @@ export function pushedFiles(stdin, run = git) {
   return [...files];
 }
 
-function main() {
+async function main() {
   const files = pushedFiles(readFileSync(0, 'utf8'));
   const changed = files === null ? null : appCode(files);
   if (changed !== null && changed.length === 0) {
@@ -73,13 +74,14 @@ function main() {
       ? 'pre-push: Playwright in Chromium (what this push changes could not be worked out)'
       : `pre-push: Playwright in Chromium (${changed.length} changed files are player or app code)`,
   );
-  const shell = process.platform === 'win32';
-  const result = spawnSync('pnpm', ['-s', 'e2e', '--project=chromium'], {
+  // Watched for ports running out, as `pnpm verify` is (scripts/port-watch.mjs).
+  const ports = watchPorts();
+  const passed = await runWatched(ports, 'pnpm', ['-s', 'e2e', '--project=chromium'], {
     cwd: ROOT,
-    stdio: ['ignore', 'inherit', 'inherit'],
-    shell,
+    shell: process.platform === 'win32',
   });
-  return result.status ?? 1;
+  await ports.stop();
+  return passed ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(main());
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) process.exit(await main());
