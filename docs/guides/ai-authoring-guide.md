@@ -93,7 +93,7 @@ Do what the author specifically asks for, even beyond the defaults. Never make s
 A content slide can have:
 - "layout": one of the layouts below, or "custom" to keep the slide as it is and change only the words of its boxes ("points" with their "object").
 - "title" and, for "sectionTitle", "subtitle": each with "en", "ar" and "source".
-- "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn".
+- "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn". A point should usually be its heading, a few words: its details are heard in the narration, or shown on a reveal layer ("layers"), rather than written out as a paragraph. Each layout below says how much it holds; Haoua shrinks text that doesn't fit, and says what still doesn't, so you can shorten it or move details to layers.
 - "illustration": an illustration's name, in layouts with a picture place.
 - "video": instead of an illustration, a video the project already has, by its file name from the outline's "videos" list. It plays with the slide. Never invent a name; without a "videos" list, leave it out.
 - "animation": a preset for "title", "points" and "illustration".
@@ -188,7 +188,7 @@ The outline's "course" says, for your information, whether the course has backgr
 
 ### `titleAndBody`
 
-A title and points across the slide. Holds up to 8 points.
+A title and points across the slide. Holds up to 8 points. Its points fit in about 13 lines of 90 characters, counted in the longer language (usually the Arabic); fewer with icons.
 
 ```
 +----------------+
@@ -200,7 +200,7 @@ A title and points across the slide. Holds up to 8 points.
 
 ### `titlePointsIllustration`
 
-A title, points, and an illustration on the end side. Holds up to 6 points and an illustration.
+A title, points, and an illustration on the end side. Holds up to 6 points and an illustration. Its points fit in about 13 lines of 50 characters, counted in the longer language (usually the Arabic); fewer with icons.
 
 ```
 +----------------+
@@ -212,7 +212,7 @@ A title, points, and an illustration on the end side. Holds up to 6 points and a
 
 ### `titleIllustrationPoints`
 
-A title, an illustration on the start side, and points. Holds up to 6 points and an illustration.
+A title, an illustration on the start side, and points. Holds up to 6 points and an illustration. Its points fit in about 13 lines of 50 characters, counted in the longer language (usually the Arabic); fewer with icons.
 
 ```
 +----------------+
@@ -224,7 +224,7 @@ A title, an illustration on the start side, and points. Holds up to 6 points and
 
 ### `titleTwoColumns`
 
-A title and two columns of points ("points" and "secondColumn"). Holds up to 5 points and up to 5 in "secondColumn".
+A title and two columns of points ("points" and "secondColumn"). Holds up to 5 points and up to 5 in "secondColumn". Its points fit in about 13 lines of 40 characters in each column, counted in the longer language (usually the Arabic); fewer with icons.
 
 ```
 +----------------+
@@ -248,7 +248,7 @@ A section title with a subtitle; no points. Holds a subtitle.
 
 ### `pictureAndText`
 
-An illustration down the start side, a title and points beside it. Holds up to 5 points and an illustration.
+An illustration down the start side, a title and points beside it. Holds up to 5 points and an illustration. Its points fit in about 11 lines of 40 characters, counted in the longer language (usually the Arabic); fewer with icons.
 
 ```
 +----------------+

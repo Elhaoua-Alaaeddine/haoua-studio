@@ -1278,6 +1278,13 @@ describe('the AI authoring guide', () => {
     expect(example.slides[0].layers[0].points).toHaveLength(1);
   });
 
+  it('says how much each layout holds, and that a point is usually its heading (Session 3)', () => {
+    expect(guide).toContain(
+      'Its points fit in about 13 lines of 50 characters, counted in the longer language',
+    );
+    expect(guide).toContain('A point should usually be its heading');
+  });
+
   it('marks a question with the outline’s own fields, in a full example, and no markers', () => {
     const blocks = [...guide.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? '');
     const example = JSON.parse(blocks[1] ?? '{}');

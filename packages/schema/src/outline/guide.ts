@@ -1,5 +1,5 @@
 import { COLOUR_ROLES, type ColourRole, type Palette } from '@haoua/course-format';
-import type { LayoutId } from '../layouts';
+import { LAYOUTS, type LayoutId } from '../layouts';
 import {
   LAYOUT_DIAGRAMS,
   LAYOUT_IDS,
@@ -203,6 +203,27 @@ const QUESTION_EXAMPLE = {
   },
 };
 
+/**
+ * Session 3 (ADR 0049): how much text a layout's place for points holds at the usual size (24 px,
+ * lines 1.4 times as tall, letters about half as wide), as lines and characters a line, for the
+ * guide. Rough on purpose: the editor measures the real text, shrinks it, and says what won't fit.
+ */
+export function layoutCapacity(id: LayoutId): { lines: number; characters: number } | null {
+  const slot = { titleAndBody: 'body', pictureAndText: 'body', titleTwoColumns: 'first' }[
+    id as string
+  ];
+  const rect = LAYOUTS.find((layout) => layout.id === id)?.slots.find(
+    (candidate) => candidate.name === (slot ?? 'points'),
+  )?.rect;
+  if (!rect) return null;
+  const size = 24;
+  // A bullet's indent comes off the line.
+  return {
+    lines: Math.floor(rect.height / (size * 1.4)),
+    characters: Math.floor((rect.width - size * 1.4) / (size * 0.5) / 5) * 5,
+  };
+}
+
 export function authoringGuide(options: GuideOptions): string {
   const layouts = LAYOUT_IDS.map((id: LayoutId) => {
     const room = LAYOUT_ROOM[id];
@@ -214,7 +235,11 @@ export function authoringGuide(options: GuideOptions): string {
     ].filter(Boolean);
     const holds =
       fits.length > 1 ? `${fits.slice(0, -1).join(', ')} and ${fits.at(-1)}` : (fits[0] ?? '');
-    return `### \`${id}\`\n\n${LAYOUT_PURPOSE[id]} Holds ${holds}.\n\n\`\`\`\n${LAYOUT_DIAGRAMS[id]}\n\`\`\``;
+    const fit = layoutCapacity(id);
+    const capacity = fit
+      ? ` Its points fit in about ${fit.lines} lines of ${fit.characters} characters${id === 'titleTwoColumns' ? ' in each column' : ''}, counted in the longer language (usually the Arabic); fewer with icons.`
+      : '';
+    return `### \`${id}\`\n\n${LAYOUT_PURPOSE[id]} Holds ${holds}.${capacity}\n\n\`\`\`\n${LAYOUT_DIAGRAMS[id]}\n\`\`\``;
   }).join('\n\n');
   const presets = PRESET_IDS.map((id) => `- \`${id}\`: ${PRESET_PURPOSE[id]}`).join('\n');
   const roles = COLOUR_ROLES.map(
@@ -270,7 +295,7 @@ ${JSON.stringify(EXAMPLE, null, 2)}
 A content slide can have:
 - "layout": one of the layouts below, or "custom" to keep the slide as it is and change only the words of its boxes ("points" with their "object").
 - "title" and, for "sectionTitle", "subtitle": each with "en", "ar" and "source".
-- "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn".
+- "points": each with "en", "ar" and "source"; optionally "icon" (shown at the point's start) and "colour" (the icon's colour role). "titleTwoColumns" also has "secondColumn". A point should usually be its heading, a few words: its details are heard in the narration, or shown on a reveal layer ("layers"), rather than written out as a paragraph. Each layout below says how much it holds; Haoua shrinks text that doesn't fit, and says what still doesn't, so you can shorten it or move details to layers.
 - "illustration": an illustration's name, in layouts with a picture place.
 - "video": instead of an illustration, a video the project already has, by its file name from the outline's "videos" list. It plays with the slide. Never invent a name; without a "videos" list, leave it out.
 - "animation": a preset for "title", "points" and "illustration".
