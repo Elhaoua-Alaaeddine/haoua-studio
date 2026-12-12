@@ -428,10 +428,10 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 
 Asked 12 Dec 2026 (ADR 0050, decision 76; decisions 44 and 75 amended).
 
-- [ ] An outline that changes the words of a slide's title on it changes the slide's own title too, in each language where they matched
-- [ ] What the author approved before Build counts as accepted in "Check the text against the script"
+- [x] An outline that changes the words of a slide's title on it changes the slide's own title too, in each language where they matched (12 Dec: the title box's words before the build are compared with the slide's title; a title the author set apart stays; custom slides' title boxes too. `outline.test.ts`)
+- [x] What the author approved before Build counts as accepted in "Check the text against the script" (12 Dec: ticked words not from the script, and words that differ where the author chose the outline's; `outline.test.ts` and `e2e/editor/outline.spec.ts`)
 - [x] A question whose script gives no right answer comes in with the question and each answer as their own parts, listed, for Make a question (12 Dec: the test script's copy has no right answer for that question, so it was read as a content slide, and its short answers grouped differently in the two languages; 0.8.1's importer did the same with that copy. Now it comes in as a content slide with a Question part and an Answer part per line, and the import says to use Make a question. The original script still imports it as a question. `script-import.test.ts`)
-- [ ] Every point on a layer shrinks to one size, the smallest any of them needs
+- [x] Every point on a layer shrinks to one size, the smallest any of them needs (12 Dec: both columns, boxes and rows alike, shrink together until the group that needs it most fits in both languages; a text box has one size for both languages; reveal layers fit on their own. `outline.test.ts`)
 - [x] The course title's "&" checked: typed after New project refused a name already taken, not added by Haoua (12 Dec: Haoua's log has "A project named … already exists in this folder" a few seconds before the project with the "&" was made; New project uses the name as typed, and nothing in Haoua adds "&")
 - [ ] The export describes each slide exactly (layout, both columns, each point's icon and colour), and an outline sent back unchanged changes nothing; a round-trip test
 - [ ] Placeholders: no dashed frame in the editor, Preview or a published course; Properties says it's a placeholder

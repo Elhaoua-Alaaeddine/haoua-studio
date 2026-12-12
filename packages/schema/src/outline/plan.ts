@@ -196,6 +196,11 @@ export interface OutlineChange {
   title: string;
   /** What changes, where, quoting it; written to paste back to the assistant too. */
   text: string;
+  /**
+   * Session 3 on 0.8.3: for words not from the script, the text they are, so the review after
+   * Build counts the author's tick as accepting it.
+   */
+  words?: PlannedOutlineText;
 }
 
 export interface PlannedRules {
@@ -1699,6 +1704,7 @@ export function findText(
         key: `words:${place}:${item.label}:${language}`,
         slide: place,
         title: 'Words not from the script',
+        words: planned,
         text: `${where} (${LANGUAGE_NAME[language]}): "${typed}".${closest[language] ? ` The script's closest passage is: "${closest[language]}".` : " The slide's script has nothing like it."}`,
       });
       continue;

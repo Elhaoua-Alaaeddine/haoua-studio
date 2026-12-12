@@ -154,6 +154,8 @@ test('export, check, build and review: only the script’s words reach the slide
   await build.click();
   const review = page.getByRole('dialog', { name: 'Check the text against the script' });
   await expect(review).toContainText('Not from the script: approved');
+  // Approved before Build, it is already accepted here (Session 3 on 0.8.3).
+  await expect(review.getByRole('status')).toHaveText(/^1 of \d+ accepted$/);
   // The Arabic on the slide is the script's, diacritics and all.
   await expect(
     review.locator('mark').filter({ hasText: 'استخدمْ اثنَي عشرَ حرفاً على الأقلّ.' }),

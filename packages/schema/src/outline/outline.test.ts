@@ -8,7 +8,7 @@ import { addLanguageChoiceSlide, addQuestionSlide, addResultSlide, addTitle } fr
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { courseAfterOutline } from './after';
-import { applyOutline, type OutlineAssets } from './build';
+import { applyOutline, approvedBeforeBuild, type OutlineAssets } from './build';
 import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
 import { authoringGuide, GUIDE_BUDGET } from './guide';
@@ -190,6 +190,7 @@ describe('reading an outline', () => {
         slide: 1,
         title: 'Words not from the script',
         text: 'Slide 1, point 1 (English): "Check who sent it". The script\'s closest passage is: "Check the sender.".',
+        words: plan.slides[0]?.texts[0],
       },
     ]);
     expect(messagesForAssistant(plan)).toMatch(
@@ -245,6 +246,30 @@ describe('a layout on a slide from the script import (Session 3, ADR 0049)', () 
     });
     applyOutline(course, planOutline(value, context), assets);
     expect(names()).toEqual(['Note', 'Points', 'Title']);
+  });
+
+  it('changes the slide’s own title with the title on it, where the two matched (Session 3)', () => {
+    const { doc, course, slideId, codes, context } = imported();
+    const slideTitle = () => toCourseJson(doc).slides.find((s) => s.id === slideId)?.title;
+    // The author named the slide apart from its title box in Arabic: that title stays theirs.
+    course.setSlideTitle(slideId, 'ar', 'شريحة التصيد');
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+    });
+    applyOutline(course, planOutline(value, context), assets);
+    expect(slideTitle()).toEqual({ en: 'Spot a phishing email', ar: 'شريحة التصيد' });
+    // Built again with another title, the slide's title follows the outline's box this time.
+    const again = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Why it matters', ar: 'لماذا يهمّ ذلك', source: codes[3] },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+    });
+    applyOutline(course, planOutline(again, context), assets);
+    expect(slideTitle()?.en).toBe('Why it matters');
   });
 
   it('reuses the import’s title box in the layout’s place when the outline keeps the title', () => {
@@ -327,6 +352,30 @@ describe('points sized by their text (Session 3, ADR 0049)', () => {
     ]);
   });
 
+  it('shrinks every point on the slide to one size, the smallest any column needs (Session 3)', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const short = { en: 'Check the sender.', ar: 'تحقّقْ من المُرسِل.', source: codes[1] };
+    const value = outline({
+      id: slideId,
+      layout: 'titleTwoColumns',
+      // The first column fits as it is; the second, with icons, has to shrink.
+      points: [short, short],
+      secondColumn: Array.from({ length: 4 }, () => ({
+        ...long(3),
+        source: codes[1],
+        icon: 'lock',
+      })),
+    });
+    applyOutline(course, planOutline(value, context), measuring);
+    const sizes = toCourseJson(doc)
+      .slides.find((s) => s.id === slideId)
+      ?.base.objects.filter((object) => object.name === 'Points' || /^Point \d$/.test(object.name))
+      .map((object) => ('style' in object ? object.style?.text?.size : undefined));
+    expect(sizes).toHaveLength(5);
+    expect(new Set(sizes).size).toBe(1);
+    expect(sizes?.[0]).toBeLessThan(24);
+  });
+
   it('shrinks text that doesn’t fit, then says what still doesn’t, per slide and language', () => {
     const { course, slideId, codes, context } = scripted();
     const value = outline({
@@ -380,7 +429,13 @@ describe('words the author asked to change (Session 3, ADR 0049)', () => {
       }),
     ]);
     expect(plan.differences).toEqual([]);
-    applyOutline(course, plan, assets);
+    const built = applyOutline(course, plan, assets);
+    // Ticked before Build, the change counts as accepted after it (Session 3 on 0.8.3).
+    const keys = new Set(plan.changes.map((change) => change.key));
+    expect([...approvedBeforeBuild(plan, built, keys, new Set())]).toEqual([
+      built.findIndex((item) => item.text.role === 'title'),
+    ]);
+    expect(approvedBeforeBuild(plan, built, new Set(), new Set()).size).toBe(0);
     const title = toCourseJson(doc)
       .slides.find((s) => s.id === slideId)
       ?.base.objects.find((object) => object.name === 'Title');
@@ -415,8 +470,11 @@ describe('words the author asked to change (Session 3, ADR 0049)', () => {
     const again = planOutline(value, context);
     const [difference] = again.differences;
     if (difference) difference.text.useOutline = { [difference.language]: true };
-    applyOutline(course, again, assets);
+    const built = applyOutline(course, again, assets);
     expect(points()).toBe('تحقق من المرسل.');
+    // The author's choice of the outline's words counts as accepting them after Build.
+    const chosen = approvedBeforeBuild(again, built, new Set(), new Set([difference?.key ?? '']));
+    expect([...chosen].map((index) => built[index]?.text.label)).toEqual(['point 1']);
   });
 });
 

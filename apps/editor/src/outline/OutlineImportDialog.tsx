@@ -1,6 +1,7 @@
 import { courseLanguages, LANGUAGES, type Language } from '@haoua/course-format';
 import {
   applyOutline,
+  approvedBeforeBuild,
   type BuiltText,
   changedSlides,
   courseAfterOutline,
@@ -137,6 +138,12 @@ export function OutlineImportDialog({
         return made;
       });
       notify(tCount('outline.built', buildCount(plan)));
+      // Session 3 on 0.8.3: what the author approved before Build counts as accepted.
+      setAccepted(
+        new Set(
+          [...approvedBeforeBuild(plan, built, approved, ownWords)].map((index) => `${index}`),
+        ),
+      );
       setStep({ kind: 'review', plan, built });
       if (fromApp) {
         const left = plan.misses.map((miss) => `- ${miss.text}`);

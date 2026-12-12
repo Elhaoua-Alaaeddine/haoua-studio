@@ -84,6 +84,32 @@ export interface BuiltText {
   objectId: string | null;
 }
 
+/**
+ * Session 3 on 0.8.3: the built texts the author already approved before Build, by their place
+ * in `built`: words not from the script, whose change the author ticked, and words that
+ * differed from the script where the author chose the outline's. Checking them again against
+ * the script after Build would ask twice.
+ */
+export function approvedBeforeBuild(
+  plan: Pick<OutlinePlan, 'changes' | 'differences'>,
+  built: readonly BuiltText[],
+  approved: ReadonlySet<string>,
+  ownWords: ReadonlySet<string>,
+): Set<number> {
+  const texts = new Set<PlannedOutlineText>();
+  for (const change of plan.changes) {
+    if (change.words && approved.has(change.key)) texts.add(change.words);
+  }
+  for (const difference of plan.differences) {
+    if (ownWords.has(difference.key)) texts.add(difference.text);
+  }
+  const indexes = new Set<number>();
+  built.forEach((item, index) => {
+    if (texts.has(item.text)) indexes.add(index);
+  });
+  return indexes;
+}
+
 /** The words of the reveal layers' Close buttons: the player's own kind of label, not content. */
 const CLOSE = { en: 'Close', ar: 'إغلاق' };
 
@@ -270,6 +296,58 @@ function replaceScriptBoxes(course: CourseDoc, slideId: string, titleRect: Rect 
   }
 }
 
+/** A base-layer text box that is the slide's title: the import's, or an outline's. */
+function isTitleBox(course: CourseDoc, slideId: string, base: string, objectId: string): boolean {
+  const object = course.object(slideId, base, objectId);
+  return (
+    object.get('type') === 'text' &&
+    (object.get('outline') === 'title' ||
+      (!object.get('outline') && getString(object, 'name') === 'Title'))
+  );
+}
+
+function boxWords(
+  course: CourseDoc,
+  slideId: string,
+  base: string,
+  objectId: string,
+): Record<Language, string> {
+  const content = readContent(course.object(slideId, base, objectId));
+  return Object.fromEntries(
+    LANGUAGES.map((language) => [language, plainText(content[language]).trim()]),
+  ) as Record<Language, string>;
+}
+
+/** The words of the slide's title box, or null when it has none. */
+function titleOnSlide(course: CourseDoc, slideId: string): Record<Language, string> | null {
+  const base = course.baseLayerId(slideId);
+  const objectId = course
+    .objectIds(slideId, base)
+    .find((id) => isTitleBox(course, slideId, base, id));
+  return objectId ? boxWords(course, slideId, base, objectId) : null;
+}
+
+/**
+ * Session 3 on 0.8.3: when an outline changes the words of the title on the slide, the slide's
+ * own title (Properties, the course menu) follows, in each language where the two matched
+ * before. A title the author set apart from the words on the slide stays theirs.
+ */
+function followTitle(
+  course: CourseDoc,
+  slideId: string,
+  shown: Record<Language, string> | null,
+  next: Record<Language, RichText>,
+): void {
+  if (!shown) return;
+  const titles = readLocalized(getEntity(course.slide(slideId), 'title'));
+  for (const language of LANGUAGES) {
+    const words = plainText(next[language]).replace(/\s+/g, ' ').trim();
+    const before = titles[language].trim();
+    if (!words || !before || shown[language] !== before || words === before) continue;
+    course.setSlideTitle(slideId, language, words);
+  }
+}
+
 function markTrigger(course: CourseDoc, slideId: string, layerId: string, triggerId: string) {
   (
     getEntity(course.layer(slideId, layerId), 'triggers')?.get(triggerId) as YEntity | undefined
@@ -450,6 +528,8 @@ function buildSlide(
         record(text, base, null);
         continue;
       }
+      const before = layerId === base && isTitleBox(course, slideId, base, text.object);
+      const shown = before ? boxWords(course, slideId, base, text.object) : null;
       for (const language of LANGUAGES) {
         course.setRichText(
           { slideId, layerId, objectId: text.object },
@@ -457,12 +537,20 @@ function buildSlide(
           richOf(text, language),
         );
       }
+      if (shown) {
+        followTitle(course, slideId, shown, {
+          en: richOf(text, 'en'),
+          ar: richOf(text, 'ar'),
+        });
+      }
       record(text, layerId, text.object);
     }
     return built;
   }
 
   const layout = planned.layout;
+  // Session 3 on 0.8.3: the words of the slide's title on it before this build.
+  const shownTitle = titleOnSlide(course, slideId);
   clearOutline(course, slideId);
   const at = (slot: string) => slotRect(course, layout, slot);
   // Session 3 (ADR 0049): the layout replaces the script import's boxes, never a second title.
@@ -533,7 +621,10 @@ function buildSlide(
     for (const language of shrinkToFit(course, slideId, base, id, rect.height, min, assets)) {
       assets.misfit?.(slideId, role, language);
     }
-    if (role === 'title') animate(base, id, outline.animation?.title);
+    if (role === 'title') {
+      animate(base, id, outline.animation?.title);
+      followTitle(course, slideId, shownTitle, bilingual(text));
+    }
     tie(base, id, text);
     claimSegments(course, slideId, [text], null);
     record(text, base, id);
@@ -546,6 +637,7 @@ function buildSlide(
       : layout === 'titleAndBody' || layout === 'pictureAndText'
         ? 'body'
         : 'points';
+  const pointGroups: FitGroup[] = [];
   for (const [role, slot] of [
     ['point', pointSlot],
     ['secondColumn', 'second'],
@@ -575,12 +667,14 @@ function buildSlide(
       outline.animation?.points,
       !!outline.narration,
       role === 'point' ? 'points' : 'second column',
+      pointGroups,
     );
     ready.forEach((text, i) => {
       record(text, base, ids[i] ?? ids[0] ?? null);
     });
     if (ids.length === 1 && ids[0]) slots[slot] = ids[0];
   }
+  fitGroups(course, slideId, base, pointGroups, assets);
 
   // Phase 5: a table in the place for points, its cells from the script.
   const cells = planned.texts.filter((text) => text.role === 'cell' && text.cell);
@@ -795,6 +889,7 @@ function buildSlide(
         height: panel.height - 130,
         rotation: 0,
       };
+      const layerGroups: FitGroup[] = [];
       const ids = placePoints(
         course,
         slideId,
@@ -805,7 +900,9 @@ function buildSlide(
         undefined,
         !!outline.narration,
         `points on the layer "${layer.name}"`,
+        layerGroups,
       );
+      fitGroups(course, slideId, layerId, layerGroups, assets);
       ready.forEach((text, i) => {
         record(text, layerId, ids[i] ?? ids[0] ?? null);
       });
@@ -996,57 +1093,78 @@ function shrinkToFit(
   }
 }
 
+/** Points placed on a layer, waiting to be fitted: one box of bullets, or rows with icons. */
+export type FitGroup = { part: string; rect: Rect } & (
+  | { box: string }
+  | { rows: ReadonlyArray<{ text: string; icon: string | null }>; iconSize: number }
+);
+
 /**
- * Session 3 (ADR 0049): rows of points sized by their text, in each language: each row as tall
- * as its text (or its icon), a gap between them, from the top of `rect`; shrunk, all alike, to
- * MIN_POINT_SIZE when they don't fit. Arabic rows get their own heights as well as their
- * mirrored places. Returns the languages they still don't fit.
+ * Session 3 (ADR 0049): points sized by their text, in each language. A box of bullets must
+ * hold its text; rows are each as tall as their text (or icon), a gap between them, from the
+ * top of their place, Arabic rows with their own heights beside their mirrored places.
+ *
+ * Session 3 on 0.8.3: every group of points on the layer (both columns) shrinks together, two
+ * pixels at a time to MIN_POINT_SIZE, to the size the one that needs it most fits at in every
+ * language, so columns and points never end up in different sizes. Says which groups still
+ * don't fit, per language.
  */
-function fitRows(
+function fitGroups(
   course: CourseDoc,
   slideId: string,
   layerId: string,
-  rect: Rect,
-  rows: ReadonlyArray<{ text: string; icon: string | null }>,
-  iconSize: number,
+  groups: readonly FitGroup[],
   assets: OutlineAssets,
-): Language[] {
+): void {
   const measure = assets.measure;
-  if (!measure || !rows.length) return [];
-  const ids = rows.map((row) => row.text);
+  if (!measure || !groups.length) return;
+  const boxes = (group: FitGroup) => ('box' in group ? [group.box] : group.rows.map((r) => r.text));
+  const heightsOf = (group: FitGroup, language: Language) => {
+    const ids = boxes(group);
+    const measured = measure(course, slideId, ids, language);
+    return ids.map((id) => Math.ceil(measured.get(id) ?? 0));
+  };
+  const needed = (group: FitGroup, heights: readonly number[]) =>
+    'box' in group
+      ? (heights[0] ?? 0)
+      : heights.reduce((sum, height) => sum + Math.max(height, group.iconSize), 0) +
+        ROW_GAP * (group.rows.length - 1);
+  const over = (group: FitGroup, language: Language) =>
+    needed(group, heightsOf(group, language)) > group.rect.height + 2;
   let size = POINT_SIZE;
-  let heights = {} as Record<Language, number[]>;
-  const total = (language: Language) =>
-    heights[language].reduce((sum, height) => sum + Math.max(height, iconSize), 0) +
-    ROW_GAP * (rows.length - 1);
-  for (;;) {
-    for (const language of LANGUAGES) {
-      const measured = measure(course, slideId, ids, language);
-      heights[language] = ids.map((id) => Math.ceil(measured.get(id) ?? 0));
+  const setSize = () => {
+    for (const group of groups) {
+      for (const objectId of boxes(group))
+        course.setStyle({ slideId, layerId, objectId }, { text: { size } });
     }
-    if (LANGUAGES.every((language) => total(language) <= rect.height) || size <= MIN_POINT_SIZE) {
-      break;
-    }
+  };
+  while (
+    size > MIN_POINT_SIZE &&
+    groups.some((group) => LANGUAGES.some((language) => over(group, language)))
+  ) {
     size = Math.max(MIN_POINT_SIZE, size - 2);
-    for (const id of ids) course.setStyle({ slideId, layerId, objectId: id }, { text: { size } });
-    heights = {} as Record<Language, number[]>;
+    setSize();
   }
   const line = Math.round(size * 1.4);
-  for (const language of LANGUAGES) {
-    let y = rect.y;
-    rows.forEach((row, index) => {
-      const height = Math.max(heights[language][index] ?? 0, iconSize);
-      // English is the shared geometry; Arabic its own, beside its mirrored place.
-      const target = language === 'en' ? undefined : language;
-      course.setGeometry({ slideId, layerId, objectId: row.text }, { y, height }, target);
-      if (row.icon) {
-        const iconY = y + Math.max(0, Math.round((line - iconSize) / 2));
-        course.setGeometry({ slideId, layerId, objectId: row.icon }, { y: iconY }, target);
-      }
-      y += height + ROW_GAP;
-    });
+  for (const group of groups) {
+    for (const language of LANGUAGES) {
+      if (over(group, language)) assets.misfit?.(slideId, group.part, language);
+      if ('box' in group) continue;
+      const heights = heightsOf(group, language);
+      let y = group.rect.y;
+      group.rows.forEach((row, index) => {
+        const height = Math.max(heights[index] ?? 0, group.iconSize);
+        // English is the shared geometry; Arabic its own, beside its mirrored place.
+        const target = language === 'en' ? undefined : language;
+        course.setGeometry({ slideId, layerId, objectId: row.text }, { y, height }, target);
+        if (row.icon) {
+          const iconY = y + Math.max(0, Math.round((line - group.iconSize) / 2));
+          course.setGeometry({ slideId, layerId, objectId: row.icon }, { y: iconY }, target);
+        }
+        y += height + ROW_GAP;
+      });
+    }
   }
-  return LANGUAGES.filter((language) => total(language) > rect.height + 2);
 }
 
 function placePoints(
@@ -1060,11 +1178,10 @@ function placePoints(
   narration: boolean,
   /** How the review names these points when they don't fit: "points", "second column"… */
   part: string,
+  /** Where the points go to be fitted, with the other points on their layer. */
+  groups: FitGroup[],
 ): string[] {
   const address = (objectId: string) => ({ slideId, layerId, objectId });
-  const misfit = (languages: readonly Language[]) => {
-    for (const language of languages) assets.misfit?.(slideId, part, language);
-  };
   const codes = (language: Language) => texts.map((text) => text.found[language]?.code ?? null);
   const withIcons = texts.some((text) => text.icon && assets.glyph(text.icon));
   if (!withIcons) {
@@ -1104,7 +1221,7 @@ function placePoints(
     }
     if (animations.length) course.setAnimations(address(id), animations);
     // Session 3 (ADR 0049): smaller text, rather than text running out of its box.
-    misfit(shrinkToFit(course, slideId, layerId, id, rect.height, MIN_POINT_SIZE, assets));
+    groups.push({ part, rect, box: id });
     return [id];
   }
   const rowHeight = Math.min(96, Math.floor(rect.height / texts.length));
@@ -1165,7 +1282,7 @@ function placePoints(
     return id;
   });
   // Session 3 (ADR 0049): each row as tall as its text, in each language.
-  misfit(fitRows(course, slideId, layerId, rect, rows, iconSize, assets));
+  groups.push({ part, rect, rows, iconSize });
   return placed;
 }
 
