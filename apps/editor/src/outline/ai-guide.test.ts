@@ -13,6 +13,7 @@ const guide = authoringGuide({
   illustrations: ILLUSTRATIONS.map((entry) => ({
     id: entry.id,
     title: t(entry.title),
+    ...(entry.use ? { use: t(entry.use) } : {}),
     placeholder: entry.placeholder,
   })),
 });

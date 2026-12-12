@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>Pairing headphones: a phone in a hand sends signals to wireless headphones</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="240" cy="552" rx="120" ry="14"/>
+  <ellipse class="role-bodyText" opacity="0.15" cx="590" cy="470" rx="120" ry="14"/>
+  <!-- A hand holding the phone -->
+  <rect class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="150" y="500" width="176" height="52" rx="14"/>
+  <rect fill="#E8B58E" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="136" y="380" width="206" height="140" rx="56"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="152" y="150" width="172" height="330" rx="28"/>
+  <rect class="role-background" x="168" y="176" width="140" height="280" rx="12"/>
+  <rect class="role-secondary" x="182" y="214" width="112" height="44" rx="12"/>
+  <circle class="role-bodyText" opacity="0.35" cx="204" cy="236" r="10"/>
+  <rect class="role-bodyText" opacity="0.35" x="224" y="230" width="56" height="12" rx="6"/>
+  <rect class="role-primary" x="182" y="270" width="112" height="44" rx="12"/>
+  <circle fill="#FFFFFF" cx="204" cy="292" r="10"/>
+  <rect fill="#FFFFFF" x="224" y="286" width="56" height="12" rx="6"/>
+  <rect class="role-secondary" x="182" y="326" width="112" height="44" rx="12"/>
+  <circle class="role-bodyText" opacity="0.35" cx="204" cy="348" r="10"/>
+  <rect class="role-bodyText" opacity="0.35" x="224" y="342" width="56" height="12" rx="6"/>
+  <ellipse fill="#E8B58E" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" cx="150" cy="392" rx="24" ry="50" transform="rotate(-18 150 392)"/>
+  <rect fill="#E8B58E" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="306" y="250" width="40" height="32" rx="16"/>
+  <rect fill="#E8B58E" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="306" y="290" width="40" height="32" rx="16"/>
+  <rect fill="#E8B58E" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="306" y="330" width="40" height="32" rx="16"/>
+  <!-- Signals spreading from the phone -->
+  <g id="part-wave-1" data-motion="pulse" data-duration="1500">
+    <path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M352 166 A48 48 0 0 1 384 206"/>
+  </g>
+  <circle id="pivot-wave-1" cx="340" cy="214" r="4"/>
+  <g id="part-wave-2" data-motion="pulse" data-duration="1500" data-delay="250">
+    <path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M360 132 A84 84 0 0 1 418 196"/>
+  </g>
+  <circle id="pivot-wave-2" cx="340" cy="214" r="4"/>
+  <g id="part-wave-3" data-motion="pulse" data-duration="1500" data-delay="500">
+    <path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M368 98 A120 120 0 0 1 452 186"/>
+  </g>
+  <circle id="pivot-wave-3" cx="340" cy="214" r="4"/>
+  <!-- The headphones -->
+  <g id="part-headphones" data-motion="float" data-duration="3000">
+    <path fill="none" stroke="#1D1F24" stroke-width="42" stroke-linecap="round" d="M500 300 C500 150 680 150 680 300"/>
+    <path class="role-primary-stroke" fill="none" stroke-width="26" stroke-linecap="round" d="M500 300 C500 150 680 150 680 300"/>
+    <rect class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="470" y="270" width="64" height="120" rx="30"/>
+    <rect class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="646" y="270" width="64" height="120" rx="30"/>
+    <rect class="role-secondary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="522" y="288" width="22" height="84" rx="11"/>
+    <rect class="role-secondary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="636" y="288" width="22" height="84" rx="11"/>
+  </g>
+</svg>

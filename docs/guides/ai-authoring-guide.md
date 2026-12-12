@@ -62,7 +62,7 @@ Do what the author specifically asks for, even beyond the defaults. Never make s
           "colour": "accent"
         }
       ],
-      "illustration": "placeholder-idea",
+      "illustration": "phishing-email",
       "animation": {
         "title": "fadeIn",
         "points": "pointsOneByOne"
@@ -293,8 +293,14 @@ lock, lock-open, lock-key, key, password, fingerprint, shield, shield-check, shi
 
 ## Illustrations
 
-- `placeholder-idea`: Placeholder: an idea (a placeholder until the real illustrations arrive)
-- `placeholder-process`: Placeholder: a process (a placeholder until the real illustrations arrive)
+Choose the one whose topic matches the slide. Use each illustration on at most two slides, unless the author asks for more: on a third slide about the same thing, leave "illustration" out, or use an icon.
+
+- `file-from-stranger`: A file from a stranger. Use it for files, photos or requests sent by people nearby you don’t know.
+- `headphones-pairing`: Pairing headphones. Use it for Bluetooth, pairing devices and wireless accessories.
+- `phishing-email`: A phishing email. Use it for phishing, suspicious emails and the links in them.
+- `password-lock`: A password and a lock. Use it for passwords, passphrases and locking accounts.
+- `laptop-shield`: A shield over a laptop. Use it for protection, security updates and staying safe; introductions and summaries.
+- `malware-device`: Malware in a device. Use it for malware, viruses, infected apps and harmful files.
 
 ## When Haoua sends messages back
 

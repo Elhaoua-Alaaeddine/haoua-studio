@@ -56,7 +56,7 @@ test('an icon is found by what it shows, recoloured by a role, and set moving', 
   ).toBeVisible();
 });
 
-test('the illustration library offers only marked placeholders, whose parts move', async ({
+test('the illustration library: our starter set, each with its use, then marked placeholders', async ({
   page,
 }) => {
   await openEditor(page, { firstLaunch: true });
@@ -64,28 +64,48 @@ test('the illustration library offers only marked placeholders, whose parts move
   await insert(page, 'Illustration…');
   const library = page.getByRole('dialog', { name: 'Illustrations' });
   const cards = library.getByRole('listitem');
-  await expect(cards).toHaveCount(2);
-  for (const card of await cards.all()) {
-    await expect(card).toContainText('Placeholder, not finished artwork');
-  }
-  await library.getByRole('button', { name: /Placeholder: an idea/ }).click();
+  // Session 3 on 0.8.3 (ADR 0050): the starter set first, the two placeholders last.
+  await expect(cards.first()).toContainText('A file from a stranger');
+  await expect(cards.first()).toContainText('For files, photos or requests sent by people');
+  await expect(cards.first()).not.toContainText('Placeholder');
+  await expect(cards.last()).toContainText('Placeholder, not finished artwork');
+  await expect(library.getByText('Placeholder, not finished artwork')).toHaveCount(2);
+  await library.getByRole('button', { name: /A phishing email/ }).click();
   await expect(library).toBeHidden();
 
-  await expect(side(page)).toContainText('A placeholder, not finished artwork');
+  // Its parts move as drawn; its alt text is ready for when it is made meaningful.
+  await expect(side(page)).not.toContainText('A placeholder, not finished artwork');
   const parts = side(page).getByRole('group', { name: 'Moving parts' });
   await expect(
-    parts.getByRole('group', { name: 'Part “rays”' }).getByLabel('Movement'),
-  ).toHaveValue('drawOn');
-  const bulb = parts.getByRole('group', { name: 'Part “bulb”' });
-  await expect(bulb.getByLabel('Movement')).toHaveValue('pulse');
+    parts.getByRole('group', { name: 'Part “letter”' }).getByLabel('Movement'),
+  ).toHaveValue('float');
+  await expect(
+    parts.getByRole('group', { name: 'Part “badge”' }).getByLabel('Movement'),
+  ).toHaveValue('pulse');
+  await expect(page.locator('.haoua-editor-stage [data-part="letter"]')).toHaveCount(1);
+  await side(page).getByLabel('Decorative').uncheck();
+  await expect(side(page).getByLabel('Alt text in English')).toHaveValue(
+    'A fishing hook pulls a letter out of its envelope, with a warning beside it.',
+  );
+
+  // A placeholder: Properties says so, and the check reminds the author, without blocking.
+  await insert(page, 'Illustration…');
+  await library.getByRole('button', { name: /Placeholder: an idea/ }).click();
+  await expect(side(page)).toContainText('A placeholder, not finished artwork');
+  const bulb = side(page)
+    .getByRole('group', { name: 'Moving parts' })
+    .getByRole('group', { name: 'Part “bulb”' });
   await bulb.getByLabel('Movement').selectOption({ label: 'Spin' });
   await expect(bulb.getByLabel('Movement')).toHaveValue('spin');
-  await expect(page.locator('.haoua-editor-stage [data-part="bulb"]')).toHaveCount(1);
+  // No dashed frame on the stage.
+  await expect(
+    page.locator('.haoua-editor-stage .haoua-illustration rect[stroke-dasharray]'),
+  ).toHaveCount(0);
 
-  // The check reminds the author before publishing, without blocking.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
   await expect(publish).toContainText('is a placeholder illustration, not finished artwork');
+  await expect(publish).not.toContainText('“A phishing email” on slide 2 is a placeholder');
   await expect(publish.locator('[data-issues="error"]')).toHaveCount(0);
 });
 

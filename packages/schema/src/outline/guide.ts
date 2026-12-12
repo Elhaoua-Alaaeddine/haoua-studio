@@ -117,7 +117,11 @@ export const GUIDE_ICONS = [
 export interface GuideOptions {
   /** The course's colours: the current client profile's, never its name. */
   palette: Palette;
-  illustrations: ReadonlyArray<{ id: string; title: string; placeholder: boolean }>;
+  /**
+   * The library's illustrations. Session 3 on 0.8.3 (ADR 0050): each with what to use it for;
+   * placeholders stay out of the guide.
+   */
+  illustrations: ReadonlyArray<{ id: string; title: string; use?: string; placeholder: boolean }>;
 }
 
 const ROLE_USE: Record<ColourRole, string> = {
@@ -147,7 +151,7 @@ const EXAMPLE = {
           colour: 'accent',
         },
       ],
-      illustration: 'placeholder-idea',
+      illustration: 'phishing-email',
       animation: { title: 'fadeIn', points: 'pointsOneByOne' },
       narration: true,
       layers: [
@@ -246,10 +250,8 @@ export function authoringGuide(options: GuideOptions): string {
     (role) => `- \`${role}\` (${options.palette[role]}): ${ROLE_USE[role]}`,
   ).join('\n');
   const illustrations = options.illustrations
-    .map(
-      (item) =>
-        `- \`${item.id}\`: ${item.title}${item.placeholder ? ' (a placeholder until the real illustrations arrive)' : ''}`,
-    )
+    .filter((item) => !item.placeholder)
+    .map((item) => `- \`${item.id}\`: ${item.title}.${item.use ? ` Use it for ${item.use}.` : ''}`)
     .join('\n');
 
   return `# Haoua Studio: writing a course outline
@@ -360,6 +362,8 @@ Use the icon's name exactly. These suit security awareness; others from the same
 ${GUIDE_ICONS.join(', ')}
 
 ## Illustrations
+
+Choose the one whose topic matches the slide. Use each illustration on at most two slides, unless the author asks for more: on a third slide about the same thing, leave "illustration" out, or use an icon.
 
 ${illustrations}
 

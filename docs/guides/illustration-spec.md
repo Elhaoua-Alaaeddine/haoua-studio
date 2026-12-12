@@ -37,7 +37,7 @@ Haoua rebuilds every drawing shape by shape. Anything outside these lists is dro
 | --- | --- |
 | Elements | `svg`, `g`, `path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`; `title` and `desc` are kept out of the drawing |
 | Attributes | geometry (`d`, `cx`, `cy`, `r`, `rx`, `ry`, `x`, `y`, `width`, `height`, `x1`, `y1`, `x2`, `y2`, `points`), `transform`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `fill-rule`, `clip-rule`, `opacity`, `fill-opacity`, `stroke-opacity`, and `id`, `class` and `data-` attributes as described below |
-| Fixed colours | `fill="none"`, `stroke="none"`, and white (`#FFFFFF`) for highlights. Every other colour comes from a colour class (section 3) |
+| Fixed colours | `fill="none"`, `stroke="none"`, white (`#FFFFFF`) for highlights, near-black (`#1D1F24`) for outlines, and natural skin and hair colours (section 3). Every other colour comes from a colour class |
 
 These are **not** allowed:
 - text and letters;
@@ -67,6 +67,16 @@ How the classes work:
 - A group's class colours everything inside it that has no class of its own.
 - For a sample palette while you draw, use primary `#1E40AF`, secondary `#E5E7EB`, accent `#B91C1C`, text accent `#1E40AF`, body text `#1F2937` and background `#F8FAFC`. Then check the drawing still reads with the roles swapped, for example a light primary or a dark secondary.
 - If a drawing needs a shade the six roles can't give, tell us rather than adding a fixed colour.
+
+Three kinds of colour stay the same for every client (decided 12 Dec 2026):
+
+| What | Colours |
+| --- | --- |
+| Outlines, and small dark details such as eyes and keyholes | near-black `#1D1F24`, at one line weight (section 6) |
+| Skin | `#F6D3B3`, `#E8B58E`, `#C98B5E`, `#9A6440`, `#6B4129` |
+| Hair | `#1F1A17`, `#3B2A20`, `#6A4A2E`, `#A9A9A9` |
+
+Use these exact values. Haoua reports any other fixed colour when the file is added.
 
 ## 4. Named parts and pivots
 
@@ -181,5 +191,5 @@ The padlock and the shield are not illustrations. Authors make them from icons, 
 
 - **Files.** Send the twelve SVG files and their alt text sentences.
 - **What we check.** We add each file to Haoua Studio's library, and Haoua checks it against this spec. If it reports a problem, we'll send you the list.
-- **Placeholders.** Haoua's current illustrations are our own stand-ins, marked "Placeholder". Yours replace them.
+- **Our starter set.** Haoua has a starter set of our own, drawn to this spec (12 Dec 2026). Yours join it, and replace any of ours on the same topic. Our two first stand-ins, marked "Placeholder", stay only for courses that use them.
 - **Rights.** Copyright in the illustrations is assigned to us, in writing, before work starts. That lets us use them in courses for every client, change their colours and motion, and show them without a credit on screen. We record the assignment in `docs/licences.md`.

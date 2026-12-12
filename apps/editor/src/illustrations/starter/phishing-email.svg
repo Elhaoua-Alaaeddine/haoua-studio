@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A phishing email: a hook pulls a letter out of its envelope</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="400" cy="548" rx="200" ry="14"/>
+  <rect class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="220" y="300" width="360" height="232" rx="18"/>
+  <g id="part-letter" data-motion="float" data-duration="3200">
+    <path fill="none" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" d="M400 88 V178"/>
+    <circle fill="none" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="400" cy="186" r="10"/>
+    <rect fill="#FFFFFF" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="262" y="226" width="276" height="200" rx="10"/>
+    <path class="role-textAccent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M300 312 H500 M300 344 H460 M300 376 H480"/>
+    <path class="role-bodyText-stroke" fill="none" stroke-width="14" stroke-linecap="round" d="M400 196 V262 C400 300 344 300 344 262"/>
+    <path class="role-bodyText" stroke="#1D1F24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M332 270 L344 240 L358 266 Z"/>
+  </g>
+  <path class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M220 340 L400 446 L580 340 V514 A18 18 0 0 1 562 532 H238 A18 18 0 0 1 220 514 Z"/>
+  <path fill="none" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M228 524 L368 430 M572 524 L432 430"/>
+  <g id="part-badge" data-motion="pulse" data-duration="1600" data-delay="600">
+    <circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="588" cy="300" r="34"/>
+    <rect fill="#FFFFFF" x="584" y="280" width="8" height="22" rx="4"/><circle fill="#FFFFFF" cx="588" cy="310" r="6"/>
+  </g>
+  <circle id="pivot-badge" cx="588" cy="300" r="4"/>
+</svg>

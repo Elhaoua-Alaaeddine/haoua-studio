@@ -14,6 +14,12 @@ Phosphor's brand logos (the "brands" category) are left out of the picker. They 
 
 | ID | What it is | Author | Rights | Added |
 | --- | --- | --- | --- | --- |
+| `file-from-stranger` | A stranger's phone sends a file to yours. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
+| `headphones-pairing` | A phone in a hand pairing with headphones. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
+| `phishing-email` | A hook pulls a letter out of its envelope. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
+| `password-lock` | A padlock over a hidden password. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
+| `laptop-shield` | A shield on a laptop's screen. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
+| `malware-device` | A bug on a phone's screen, and a warning. Starter set | Haoua Studio (drawn in code for stage AJ, ADR 0050) | Our own work | 12 Dec 2026 |
 | `placeholder-idea` | A light bulb with rays. **Placeholder**, not finished artwork | Haoua Studio (drawn in code for stage M) | Our own work | 29 Oct 2026 |
 | `placeholder-process` | Two gears. **Placeholder**, not finished artwork | Haoua Studio (drawn in code for stage M) | Our own work | 29 Oct 2026 |
 

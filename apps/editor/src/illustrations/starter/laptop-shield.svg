@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A shield over a laptop: the laptop is protected</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="400" cy="500" rx="280" ry="14"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="180" y="110" width="440" height="296" rx="20"/>
+  <rect class="role-background" x="202" y="132" width="396" height="252" rx="8"/>
+  <path class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M128 416 H672 L640 464 H160 Z"/>
+  <rect class="role-bodyText" opacity="0.3" x="356" y="416" width="88" height="14" rx="7"/>
+  <g id="part-halo" data-motion="pulse" data-duration="1800" data-delay="1200">
+    <circle class="role-primary" opacity="0.25" cx="400" cy="262" r="104"/>
+  </g>
+  <circle id="pivot-halo" cx="400" cy="262" r="4"/>
+  <path class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M400 158 C436 178 470 184 492 182 V250 C492 306 452 340 400 360 C348 340 308 306 308 250 V182 C330 184 364 178 400 158 Z"/>
+  <g id="part-check" data-motion="drawOn" data-duration="1200" data-delay="300">
+    <path fill="none" stroke="#1D1F24" stroke-width="32" stroke-linecap="round" stroke-linejoin="round" d="M356 262 L390 296 L448 230"/>
+    <path fill="none" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M356 262 L390 296 L448 230"/>
+  </g>
+</svg>

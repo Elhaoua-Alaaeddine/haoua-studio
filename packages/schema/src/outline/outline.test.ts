@@ -65,7 +65,7 @@ function scripted() {
   const context = {
     course,
     icons: new Set(['lock', 'envelope', 'link']),
-    illustrations: new Set(['placeholder-idea']),
+    illustrations: new Set(['placeholder-idea', 'phishing-email']),
   };
   return { doc, course, slideId, codes, context };
 }
@@ -1363,7 +1363,15 @@ describe('export as outline', () => {
 describe('the AI authoring guide', () => {
   const guide = authoringGuide({
     palette: DEFAULT_PALETTE,
-    illustrations: [{ id: 'placeholder-idea', title: 'Placeholder: an idea', placeholder: true }],
+    illustrations: [
+      {
+        id: 'phishing-email',
+        title: 'A phishing email',
+        use: 'phishing and suspicious emails',
+        placeholder: false,
+      },
+      { id: 'placeholder-idea', title: 'Placeholder: an idea', placeholder: true },
+    ],
   });
 
   it('fits a free plan’s context', () => {
@@ -1381,12 +1389,20 @@ describe('the AI authoring guide', () => {
       'titlePointsIllustration',
       'pointsOneByOne',
       '`accent` (#B91C1C)',
-      'placeholder-idea',
       'shield-check',
     ]) {
       expect(guide).toContain(name);
     }
     expect(guide).toContain('A prompt to paste');
+  });
+
+  it('names each illustration with its use, and none on more than two slides (Session 3)', () => {
+    expect(guide).toContain(
+      '- `phishing-email`: A phishing email. Use it for phishing and suspicious emails.',
+    );
+    expect(guide).toContain('Use each illustration on at most two slides, unless the author asks');
+    // Placeholders aren't offered to assistants.
+    expect(guide).not.toContain('placeholder-idea');
   });
 
   it('has an example the validator accepts as written', () => {

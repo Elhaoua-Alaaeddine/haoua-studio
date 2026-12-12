@@ -7,6 +7,7 @@ import {
   type IllustrationPart,
   LANGUAGES,
   type Language,
+  type LocalizedText,
   plainText,
   type Rect,
   type ResultSettings,
@@ -49,6 +50,8 @@ export interface OutlineAssets {
     parts: IllustrationPart[];
     /** Its name as the editor shows it (stage AC: not its key). */
     name?: string;
+    /** Session 3 on 0.8.3: its alt text, ready for when the author makes it meaningful. */
+    altText?: LocalizedText;
   } | null;
   /**
    * Session 3 (ADR 0049): how tall each of these text objects must be to hold its text, as the

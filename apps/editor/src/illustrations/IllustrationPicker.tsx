@@ -12,8 +12,8 @@ import { ILLUSTRATIONS, illustrationContent, type LibraryIllustration } from './
 import { VectorPreview } from './VectorPreview';
 
 /**
- * The illustration library (stage M), in the course's colours. Our placeholders say so on
- * their card: they are stand-ins until the designer's illustrations arrive.
+ * The illustration library (stage M), in the course's colours: our starter set, each with
+ * what to use it for (Session 3 on 0.8.3), then our first placeholders, which say so.
  */
 export function IllustrationPicker({
   onPick,
@@ -35,7 +35,10 @@ export function IllustrationPicker({
           <DialogTitle>{t('illustrations.title')}</DialogTitle>
           <DialogDescription>{t('illustrations.help')}</DialogDescription>
         </DialogHeader>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label={t('illustrations.title')}>
+        <ul
+          className="grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto p-0.5 sm:grid-cols-3"
+          aria-label={t('illustrations.title')}
+        >
           {drawings.map(({ entry, illustration }) => (
             <li key={entry.id}>
               <button
@@ -49,6 +52,11 @@ export function IllustrationPicker({
                   className="aspect-[4/3] w-full"
                 />
                 <span className="font-medium text-sm">{t(entry.title)}</span>
+                {entry.use && (
+                  <span className="text-muted-foreground text-xs">
+                    {t('illustrations.useFor', { use: t(entry.use) })}
+                  </span>
+                )}
                 {entry.placeholder && (
                   <span className="w-fit rounded-sm bg-amber-100 px-1.5 py-0.5 text-amber-900 text-xs">
                     {t('illustrations.placeholderBadge')}
