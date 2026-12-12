@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { testClip } from '../test-clips';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, openEditor, PROJECTS, projectMenu, type TestWindow } from './helpers';
 
 // Importing the audio we already have (stage AF, ADR 0046): files named loosely by slide and
 // language, checked in a review table, placed one after another, replaced by hand and imported
@@ -56,9 +56,8 @@ async function addFiles(page: Page, files: Record<string, ReturnType<typeof test
 }
 
 async function openImport(page: Page) {
-  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, FOLDER);
-  await page.getByRole('menuitem', { name: 'Import audio…' }).click();
+  await projectMenu(page, 'Import audio…');
   return page.getByRole('dialog', { name: 'Import audio' });
 }
 

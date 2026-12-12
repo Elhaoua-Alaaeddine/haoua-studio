@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { TEST_VIDEO_BASE64 } from '../test-video';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, openEditor, PROJECTS, projectMenu, type TestWindow } from './helpers';
 
 // Scenario video slides (stage AE, ADR 0045): a script's "Interactive scenario" slide comes in
 // as a video slide, its script kept as the video's. The script is synthetic, shaped like ours.
@@ -77,15 +77,7 @@ async function importScript(page: Page) {
 async function recordingListHeadings(page: Page, name: string): Promise<string[]> {
   const file = `${PROJECTS}\\${name}.xlsx`;
   await answerDialogs(page, file);
-  // Under a busy machine (a push's hook run, 12 Dec) the menu has closed again before its item
-  // could be clicked: open it and click until the click lands.
-  const item = page.getByRole('menuitem', { name: 'Export recording list (optional)…' });
-  await expect(async () => {
-    if (!(await item.isVisible())) {
-      await page.getByRole('button', { name: 'Project', exact: true }).click();
-    }
-    await item.click({ timeout: 2000 });
-  }).toPass();
+  await projectMenu(page, 'Export recording list (optional)…');
   const saved = page.getByRole('status').filter({ hasText: 'Saved the recording list' });
   await expect(saved).toBeVisible();
   // Out of the way of the next export's menu.

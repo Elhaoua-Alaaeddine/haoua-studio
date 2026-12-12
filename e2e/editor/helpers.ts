@@ -83,6 +83,19 @@ export async function closeProject(page: Page): Promise<void> {
 }
 
 /**
+ * Chooses an item of the Project menu, opening the menu again if a redraw closed it before the
+ * click landed: on a busy machine a field focused by the step before (a new layer's name, a
+ * tick in Properties) can take the focus from a menu that has just opened (12 Dec).
+ */
+export async function projectMenu(page: Page, item: string): Promise<void> {
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Project', exact: true }).click();
+    await page.getByRole('menuitem', { name: item, exact: true }).click({ timeout: 2000 });
+  }).toPass({ timeout: 15_000 });
+}
+
+/**
  * Adds something to the slide from the Insert menu above the stage (Session 3 finding 6):
  * "Text box", "Picture…", "Rectangle", "Client logo" and so on.
  */
