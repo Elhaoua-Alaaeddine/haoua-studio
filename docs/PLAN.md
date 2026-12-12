@@ -423,6 +423,15 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 7. The AI guide: the defaults first, then "When the author asks"; "Marking a question" with a full example, the right answer only where named, no marker table.
 8. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.2.
 
+**AI. Session 3 AI tests on 0.8.2** (asked 12 Dec 2026; ADR 0049, decision 75). Release 0.8.3:
+1. `pnpm verify` and the pre-push hook sample which processes hold the most ports, and name them when ports run out (ERR_NO_BUFFER_SPACE); Windows' reserved port ranges checked, read only.
+2. "edited": true on text the author asked to change, listed as words not from the script; other text that differs from the script's exact words listed, each kept as the script's or taken from the outline.
+3. A layout replaces the import's text boxes and unmentioned boxes of script text, reusing the title box when the outline keeps the title.
+4. Points sized by their measured text in each language, shrunk to a minimum, and what still doesn't fit listed before Build, per slide and language.
+5. The AI guide: each layout's capacity, and a point as its heading with the details heard or on a reveal layer.
+6. One slide in the singular.
+7. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.3.
+
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
 - I never tick an item while tests are failing.
@@ -796,3 +805,7 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Nine more findings: the outline review saying what it won't build, assistants changing what the author asks for with every change approved in the review (decision 41 amended), the AI guide's question section, full questions in the exported outline, choice labels, the Arabic course title from a script, the language choice slide in the outline, the Moodle time-limit test, and Copy buttons (ADR 0048, decision 74). Stage AH builds them, for release 0.8.2.
   - Release 0.8.2 carries stage AH. `final-checks.md` now names 0.8.2.
   - Built and tagged v0.8.2 (from d3742bf) once `pnpm verify --fresh` passed every step (unit 1002, Rust 187, Playwright 612, real app 12, cmi5 5, Moodle 32 in each version), at the third run: the first two each lost one Playwright test to a network error at a page's first load. The installer is 7.7 MB. It opens as quickly as 0.8.1, measured side by side.
+- **12 Dec 2026 (0.8.2 accepted; Session 3 AI tests):**
+  - 0.8.2 accepted, with "remove": true for removals and the order rule. The pre-push hook now checks exactly what is pushed and runs everything CI's push job runs (ADR 0038 amended).
+  - ERR_NO_BUFFER_SPACE: Windows ran out of ephemeral ports at times (System log, Tcpip 4231 and 4266); our tests hold under a thousand sockets, so something else takes them. The user widens the port range; `pnpm verify` and the hook now name what holds the ports when it happens.
+  - Five findings from the AI tests: edits lost to lenient matching, double titles, text that doesn't fit its layout, the guide's capacity and points, and plurals (ADR 0049, decision 75). Stage AI, for release 0.8.3.

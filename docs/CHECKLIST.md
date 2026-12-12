@@ -409,6 +409,20 @@ Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
 - [x] Stage AH verified: `pnpm verify --fresh` (12 Dec: every step passed in 30.3 minutes at the third run: unit 1002, Rust 187, Playwright 612 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first two runs each lost one Playwright test, a different one each time, to `net::ERR_NO_BUFFER_SPACE` at the page's first load, with every other step passing)
 - [x] Release 0.8.2, as 0.8.1; `final-checks.md` brought up to 0.8.2 (12 Dec: built from d3742bf and tagged v0.8.2 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.2.md`). The installer is 7.7 MB, SHA-256 143a3034…ae63eb6557. Startup measured alternating with a fresh build of v0.8.1: first launch 1.58 to 1.84 s against 0.8.1's 1.74 to 1.87 s, later launches 1.07 to 1.27 s against 1.15 to 1.31 s; the very first runs 3.15 s and 2.79 s; in the release notes)
 
+## Stage AI: Session 3 AI tests on 0.8.2
+
+Asked 12 Dec 2026 (ADR 0049, decision 75).
+
+- [x] The pre-push hook runs everything CI's push job runs, on exactly what is pushed (12 Dec: `scripts/pre-push-tree.test.mjs`; ADR 0038 amended; a real push went through it)
+- [x] `pnpm verify` and the hook's Playwright run sample which processes hold the most TCP and UDP ports, and name them when ports run out; Windows' reserved port ranges checked, read only (12 Dec: `scripts/port-watch.test.mjs`, and a live run that reported a simulated ERR_NO_BUFFER_SPACE; 661 TCP and 560 UDP ports reserved, the same with Docker Desktop stopped and running)
+- [ ] "edited": true on text the author asked to change is listed as words not from the script; other text that differs from the script's exact words is listed, each kept as the script's or taken from the outline
+- [ ] A layout replaces the import's text boxes and unmentioned boxes of script text, never stacking a second title; hand-made objects stay
+- [ ] Points sized by their text in each language, shrunk to a minimum, and what still doesn't fit listed before Build, per slide and language
+- [ ] The AI guide gives each layout's capacity, and says a point is usually its heading
+- [ ] "1 slide" in the singular
+- [ ] The user guide and `final-checks.md` session 3
+- [ ] Stage AI verified: `pnpm verify --fresh`
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
