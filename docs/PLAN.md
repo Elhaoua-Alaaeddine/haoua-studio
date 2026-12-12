@@ -809,3 +809,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - 0.8.2 accepted, with "remove": true for removals and the order rule. The pre-push hook now checks exactly what is pushed and runs everything CI's push job runs (ADR 0038 amended).
   - ERR_NO_BUFFER_SPACE: Windows ran out of ephemeral ports at times (System log, Tcpip 4231 and 4266); our tests hold under a thousand sockets, so something else takes them. The user widens the port range; `pnpm verify` and the hook now name what holds the ports when it happens.
   - Five findings from the AI tests: edits lost to lenient matching, double titles, text that doesn't fit its layout, the guide's capacity and points, and plurals (ADR 0049, decision 75). Stage AI, for release 0.8.3.
+  - Release 0.8.3 carries stage AI. `final-checks.md` now names 0.8.3.
