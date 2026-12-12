@@ -420,7 +420,7 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 - [x] Points sized by their text in each language, shrunk to a minimum, and what still doesn't fit listed before Build, per slide and language (12 Dec: measured as the player draws them; rows with icons get their own heights in Arabic; 16 px for points and 24 px for titles at the smallest; `outline.test.ts`, and `e2e/editor/outline.spec.ts` with two columns of long points in both languages: no overflow, no row over another)
 - [x] The AI guide gives each layout's capacity, and says a point is usually its heading (12 Dec: lines and characters worked out from each layout's place for points at 24 px; 20,699 characters; `outline.test.ts`)
 - [x] "1 slide" in the singular (12 Dec: also "Import 1 slide", "Imported 1 slide" and the translation table's "1 change"; `tCount` in `apps/editor/src/i18n`)
-- [ ] The user guide and `final-checks.md` session 3
+- [x] The user guide and `final-checks.md` session 3 (12 Dec: edited words, words that differ, how a layout places the words; two lines in session 3)
 - [ ] Stage AI verified: `pnpm verify --fresh`
 
 ## Optional, not needed for rollout

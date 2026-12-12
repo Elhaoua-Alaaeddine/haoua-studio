@@ -58,6 +58,8 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Ask an AI for changes beyond the script: a corrected typo, a new right answer, a pass mark, a slide added and one removed. Each change is listed in plain words, and Build waits until you tick each one.
 - [ ] Import an outline that changes nothing, then one that asks for something Haoua won't build. Each says so, and why.
 - [ ] Copy the AI guide and the outline: each Copy button says "Copied ✓" on itself.
+- [ ] Ask an AI to fix a word in an Arabic title, such as a missing space. The change is listed beside the script's words, and the slide gets the new words.
+- [ ] Let an AI lay out slides from your script. No slide shows two titles, and in both languages no point runs out of its box or over the next one. If too much is asked of a slide, the review says which slide and language before you build.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 
 **Slides and movement**
