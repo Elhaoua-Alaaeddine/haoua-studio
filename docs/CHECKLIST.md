@@ -441,7 +441,7 @@ Asked 12 Dec 2026 (ADR 0050, decision 76; decisions 44 and 75 amended).
 - [x] The other ten starter illustrations (12 Dec: public Wi-Fi, a USB stick on the floor, scanning a QR code, a suspicious notification, an urgent email from "the boss" (kandura and ghutra), files leaving a device, a stranger nearby with a phone (abaya and shayla beside everyday office clothes), a suspicious call, a software update, a sign-in code; checked with a light main colour and a dark quiet colour, which led to outlined Wi-Fi arcs and update arrows and white panels behind small grey details. `svg-drawing.test.ts`)
 - [x] Each illustration's Arabic alt text in `docs/verification/arabic-labels.html`, for the native speaker's review (12 Dec: a section "Illustrations: alt text", each with the drawing and its Arabic above it; the alt text is now in `apps/editor/src/illustrations/starter/alt-text.json`, which the library and `pnpm labels:arabic` both read; approving it works as for the labels)
 - [x] New project, finding a project of the same name, offers to open it or a free name ("… 2") (12 Dec: asked before anything is made, through a new app command, `free_project_name`, granted to the editor window; the free name names the folder and the course keeps the title as typed; an AI app's new project is offered the free name only. `crates/store/tests/project.rs`, `projects.test.ts`, `e2e/editor/home.spec.ts`)
-- [ ] The user guide and `final-checks.md` session 3
+- [x] The user guide and `final-checks.md` session 3 (12 Dec: New project's offer, the starter illustrations, what happens after Build and when an outline comes back unchanged; four lines in session 3, and the illustrations' Arabic alt text in session 1)
 - [ ] Release 0.8.4
 
 ## Optional, not needed for rollout

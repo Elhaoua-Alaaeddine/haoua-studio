@@ -13,6 +13,7 @@ The home screen offers:
   - the **Security-awareness starter**, with six slides in both languages;
   - a **Blank course**;
   - **A Word script**, a two-column English | Arabic script that Haoua turns into slides. The course's Arabic title comes from the script's cover when it has one; our covers give the English title only, so New project asks you to type the Arabic title before it starts.
+  If the folder already has a project by the name you type, New project says so and offers to open it, or to make yours as "… 2". The folder takes the new name; the course title stays as you typed it.
 - **Open…**, for a project's `.haoua` file or a single-file export (`.haouapkg`). You can also double-click either in File Explorer.
 - **Open the sample course**, to look around safely.
 - **Client profiles**, for each client's colours, logos and details (section 11).
@@ -68,7 +69,7 @@ Every text has an English and an Arabic version.
 - a Text box, a Rectangle or an Ellipse, a Button or a Hotspot;
 - a Picture…, also by dragging files in from File Explorer;
 - a Video… (MP4), the same way;
-- an Icon… or an Illustration… from the libraries;
+- an Icon… or an Illustration… from the libraries. The illustrations are a starter set of sixteen, each saying what it is for: phishing, passwords, public Wi-Fi, a found USB stick and more. They take the client's colours; skin, hair and outlines keep theirs. Their parts move gently while they show, and stay still for learners who turn animations off. Each comes with alt text in both languages for when you untick **Decorative**;
 - the Client logo or Our logo, which show the logos from the client's profile;
 - a Scrolling panel;
 - a Table.
@@ -280,6 +281,10 @@ Players show a bar under the slide with the menu, the language switch, progress,
 Haoua checks every reply. **Changes to approve** lists each change beyond the defaults in plain words, such as "Words not from the script", "Slide removed" or "Right answer changed", and **Build** waits until you tick each one. Words you asked the assistant to change, such as a missing space, come marked as edited, so Haoua shows them as a change beside the script's words instead of putting the script's words back. Other words that differ from the script only a little (spacing, punctuation, diacritics) are listed under **Words that differ from the script**: the script's words go on the slide unless you choose **Use the outline's**. If you didn't ask for one, don't build: **Copy the messages for the assistant** and paste them into the chat. Where a question's right answer was named by no one, **Choose the right answers** asks you. What Haoua won't build, such as a slide set to be a question with no question in it, is listed by slide, with what the assistant should send instead.
 
 **How a layout places the words.** A layout replaces the boxes the script import put on the slide, so a slide never shows two titles; what you added yourself stays. Each point gets the room its text needs, in English and in Arabic, and text that doesn't fit shrinks, down to 16 px for points and 24 px for titles. What still doesn't fit is listed before **Build**, slide by slide and language by language, in words you can paste to the assistant.
+
+**After Build.** **Check the text against the script** shows each text the outline placed. What you already approved before Build is ticked there. When an outline changes the words of a slide's title, the slide's own title in Properties and the course menu changes too, unless you had given the slide a title of its own. All the points on a slide shrink together, so both columns end up the same size.
+
+**Sending an outline back.** **Export as outline…** describes each slide as it is: its layout, both columns, and each point's icon and colour. Slides an outline sends back unchanged aren't built again, so what you moved by hand stays where you put it. The AI guide names each illustration and what to use it for, and asks for each one on at most two slides.
 
 Paste only what your company allows into AI services it has approved. Each **Copy** button reads "Copied ✓" for a moment when it has worked.
 
