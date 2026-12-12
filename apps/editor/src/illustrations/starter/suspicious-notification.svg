@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A suspicious notification on a phone, with a ringing bell</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="360" cy="548" rx="130" ry="14"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="250" y="110" width="220" height="420" rx="30"/><rect class="role-background" x="270" y="140" width="180" height="360" rx="16"/>
+  <rect fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="276" y="160" width="168" height="80" rx="16"/>
+  <g id="part-alert" data-motion="pulse" data-duration="1600" data-delay="400"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="312" cy="200" r="20"/></g>
+  <circle id="pivot-alert" cx="312" cy="200" r="4"/>
+  <rect class="role-bodyText" opacity="0.35" x="344" y="184" width="80" height="12" rx="6"/>
+  <rect class="role-bodyText" opacity="0.35" x="344" y="206" width="56" height="12" rx="6"/>
+  <g id="part-bell" data-motion="sway" data-duration="900"><path class="role-accent" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M600 160 C556 160 540 196 540 236 V282 L520 306 H680 L660 282 V236 C660 196 644 160 600 160 Z"/><circle class="role-accent" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" cx="600" cy="320" r="16"/><circle fill="#1D1F24" cx="600" cy="150" r="10"/></g>
+  <circle id="pivot-bell" cx="600" cy="150" r="4"/>
+</svg>

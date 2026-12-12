@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A suspicious phone call from an unknown caller</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="400" cy="548" rx="130" ry="14"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="290" y="90" width="220" height="440" rx="30"/><rect class="role-background" x="310" y="120" width="180" height="380" rx="16"/>
+  <circle fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="400" cy="230" r="62"/>
+  <circle class="role-bodyText" opacity="0.35" cx="400" cy="214" r="24"/>
+  <path class="role-bodyText" opacity="0.35" d="M360 272 C360 244 440 244 440 272 Z"/>
+  <circle class="role-primary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="350" cy="440" r="30"/>
+  <circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="450" cy="440" r="30"/>
+  <g id="part-ring-left" data-motion="pulse" data-duration="1200"><path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M256 250 C232 280 232 320 256 350 M220 222 C184 270 184 330 220 378"/></g>
+  <circle id="pivot-ring-left" cx="300" cy="300" r="4"/>
+  <g id="part-ring-right" data-motion="pulse" data-duration="1200" data-delay="200"><path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M544 250 C568 280 568 320 544 350 M580 222 C616 270 616 330 580 378"/></g>
+  <circle id="pivot-ring-right" cx="500" cy="300" r="4"/>
+  <g id="part-badge" data-motion="pulse" data-duration="1600" data-delay="600"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="520" cy="100" r="32"/><rect fill="#FFFFFF" x="516" y="80" width="8" height="22" rx="4"/><circle fill="#FFFFFF" cx="520" cy="110" r="6"/></g><circle id="pivot-badge" cx="520" cy="100" r="4"/>
+</svg>

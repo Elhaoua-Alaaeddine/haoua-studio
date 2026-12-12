@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>Public Wi-Fi in a café: an open network above a cup of coffee</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="240" cy="540" rx="130" ry="14"/>
+  <ellipse class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" cx="240" cy="520" rx="130" ry="22"/>
+  <path class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M152 400 H328 V452 C328 492 294 512 240 512 C186 512 152 492 152 452 Z"/>
+  <path fill="none" stroke="#1D1F24" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" d="M328 420 C370 420 370 476 326 476"/>
+  <path class="role-bodyText-stroke" opacity="0.35" fill="none" stroke-width="12" stroke-linecap="round" d="M206 372 C196 352 216 340 206 320 M262 372 C252 352 272 340 262 320"/>
+  <circle class="role-primary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="470" cy="330" r="22"/>
+  <g id="part-wave-1" data-motion="pulse" data-duration="1800" data-delay="0"><path fill="none" stroke="#1D1F24" stroke-width="40" stroke-linecap="round" d="M419 279 A72 72 0 0 1 521 279"/><path class="role-primary-stroke" fill="none" stroke-width="26" stroke-linecap="round" d="M419 279 A72 72 0 0 1 521 279"/></g>
+  <circle id="pivot-wave-1" cx="470" cy="330" r="4"/>
+  <g id="part-wave-2" data-motion="pulse" data-duration="1800" data-delay="250"><path fill="none" stroke="#1D1F24" stroke-width="40" stroke-linecap="round" d="M378 238 A130 130 0 0 1 562 238"/><path class="role-primary-stroke" fill="none" stroke-width="26" stroke-linecap="round" d="M378 238 A130 130 0 0 1 562 238"/></g>
+  <circle id="pivot-wave-2" cx="470" cy="330" r="4"/>
+  <g id="part-wave-3" data-motion="pulse" data-duration="1800" data-delay="500"><path fill="none" stroke="#1D1F24" stroke-width="40" stroke-linecap="round" d="M337 197 A188 188 0 0 1 603 197"/><path class="role-primary-stroke" fill="none" stroke-width="26" stroke-linecap="round" d="M337 197 A188 188 0 0 1 603 197"/></g>
+  <circle id="pivot-wave-3" cx="470" cy="330" r="4"/>
+  <g id="part-lock" data-motion="pulse" data-duration="1600" data-delay="900"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="660" cy="430" r="52"/><path fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" d="M642 428 V404 C642 380 674 380 676 398"/><rect fill="#FFFFFF" x="630" y="424" width="60" height="44" rx="10"/></g>
+  <circle id="pivot-lock" cx="660" cy="430" r="4"/>
+</svg>

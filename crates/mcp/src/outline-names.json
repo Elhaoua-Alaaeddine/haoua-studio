@@ -1444,13 +1444,23 @@
   "yin-yang"
  ],
  "illustrations": [
+  "boss-urgent-email",
   "file-from-stranger",
+  "files-leaving-device",
   "headphones-pairing",
   "laptop-shield",
   "malware-device",
   "password-lock",
   "phishing-email",
   "placeholder-idea",
-  "placeholder-process"
+  "placeholder-process",
+  "public-wifi",
+  "qr-code-scan",
+  "sign-in-code",
+  "software-update",
+  "stranger-nearby",
+  "suspicious-call",
+  "suspicious-notification",
+  "usb-on-floor"
  ]
 }

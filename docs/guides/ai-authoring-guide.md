@@ -301,6 +301,16 @@ Choose the one whose topic matches the slide. Use each illustration on at most t
 - `password-lock`: A password and a lock. Use it for passwords, passphrases and locking accounts.
 - `laptop-shield`: A shield over a laptop. Use it for protection, security updates and staying safe; introductions and summaries.
 - `malware-device`: Malware in a device. Use it for malware, viruses, infected apps and harmful files.
+- `public-wifi`: Public Wi-Fi. Use it for public Wi-Fi in cafés, hotels and airports, and open networks.
+- `usb-on-floor`: A USB stick found on the floor. Use it for found USB sticks, removable media and baiting.
+- `qr-code-scan`: Scanning a QR code. Use it for QR codes on posters, stickers and emails.
+- `suspicious-notification`: A suspicious notification. Use it for pop-ups, notifications and alerts that try to rush you.
+- `boss-urgent-email`: An urgent email from “the boss”. Use it for CEO fraud, urgent requests for money or gift cards, and people pretending to be a manager.
+- `files-leaving-device`: Files leaving a device. Use it for data leaks, sharing files outside the company and data loss.
+- `stranger-nearby`: A stranger nearby with a phone. Use it for people watching your screen, shoulder surfing and privacy in public places.
+- `suspicious-call`: A suspicious phone call. Use it for calls from unknown numbers, vishing and callers who ask for details.
+- `software-update`: A software update. Use it for updates, patches and keeping devices up to date.
+- `sign-in-code`: A sign-in code on a phone. Use it for two-step sign-in, one-time codes and never sharing a code.
 
 ## When Haoua sends messages back
 

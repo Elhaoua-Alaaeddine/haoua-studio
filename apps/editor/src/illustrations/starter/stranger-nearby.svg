@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <title>A stranger nearby with a phone, watching a laptop screen</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="180" cy="552" rx="110" ry="14"/>
+  <ellipse class="role-bodyText" opacity="0.15" cx="400" cy="520" rx="140" ry="14"/>
+  <ellipse class="role-bodyText" opacity="0.15" cx="660" cy="552" rx="100" ry="14"/>
+  <path fill="#1D1F24" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M70 548 C70 414 108 386 170 384 C232 386 270 414 270 548 Z"/><path fill="#1D1F24" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M108 432 L112 316 C114 252 226 252 228 316 L232 432 Z"/><ellipse fill="#E8B58E" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="170" cy="332" rx="34" ry="40"/><circle fill="#1D1F24" cx="157" cy="332" r="6"/><circle fill="#1D1F24" cx="183" cy="332" r="6"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="300" y="330" width="200" height="140" rx="18"/><rect class="role-background" x="320" y="350" width="160" height="100" rx="6"/><path class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M250 480 H550 L522 522 H278 Z"/>
+  <rect class="role-primary" x="340" y="370" width="120" height="16" rx="8"/>
+  <rect class="role-secondary" x="340" y="398" width="90" height="16" rx="8"/>
+  <path class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M560 548 C560 442 598 414 660 412 C722 414 760 442 760 548 Z"/><path fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M636 414 L660 456 L684 414 Z"/><rect fill="#6B4129" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="647" y="382" width="26" height="36" rx="8"/><circle fill="#6B4129" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" cx="660" cy="352" r="48"/><path fill="#3B2A20" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M611 358 C602 306 636 294 660 294 C690 294 718 310 709 358 C700 334 680 326 660 326 C638 326 620 336 611 358 Z"/><circle fill="#1D1F24" cx="644" cy="356" r="6"/><circle fill="#1D1F24" cx="676" cy="356" r="6"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="530" y="170" width="64" height="120" rx="16"/><rect class="role-background" x="542" y="192" width="40" height="76" rx="6"/>
+  <g id="part-sight" data-motion="drawOn" data-duration="1400" data-delay="300"><path class="role-accent-stroke" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 20" d="M548 296 L470 352 M576 296 L500 380"/></g>
+  <g id="part-camera" data-motion="pulse" data-duration="1600" data-delay="1700"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="562" cy="220" r="20"/></g>
+  <circle id="pivot-camera" cx="562" cy="220" r="4"/>
+</svg>

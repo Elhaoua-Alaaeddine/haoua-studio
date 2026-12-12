@@ -123,14 +123,18 @@ On the 800-wide canvas:
 - **Strokes.** 6 to 16 units wide, with round caps and joins (`stroke-linecap="round" stroke-linejoin="round"`).
 - **Detail.** The smallest detail is 12 units across. The drawing is often shown at 400 px wide, so finer detail disappears.
 - **Line weight.** Use one line weight for outlines throughout, so illustrations look like a family next to each other and next to our outline icons.
-- **Style.** Flat colour with simple, friendly shapes. No shadows except as a flat shape in `role-bodyText` with `opacity="0.15"`.
+- **Style.** Flat colour with simple, friendly shapes. Keep each drawing very simple: few shapes and no fine detail (user, 12 Dec 2026). No shadows except as a flat shape in `role-bodyText` with `opacity="0.15"`.
 
 ## 7. Two languages, many workplaces
 
 Every illustration appears in both English and Arabic courses, and it is not flipped for Arabic.
 - **No text.** No letters, numbers or words in any language. Where words belong, such as on the "Confidential" stamp, draw bold lines in their place; the course puts the word beside it in each language.
 - **No reading direction.** Nothing that only makes sense read left to right, such as a progress arrow or a timeline. Where direction matters, make it point up, or tell us and we'll ask for both versions.
-- **People.** Professional dress suitable for workplaces across the Arab world, with a mix of people. No hand gestures whose meaning changes between countries.
+- **People** (user, 12 Dec 2026):
+  - A person is a simple head-and-shoulders figure. A phone or laptop stands beside them, never held.
+  - No hands at all: never draw a hand holding a phone or anything else.
+  - Across the set, include people in Gulf office dress (kandura and ghutra, abaya and shayla) as well as everyday office clothes, all kept just as simple. The kandura and ghutra are white (`#FFFFFF`), and the abaya and shayla near-black (`#1D1F24`), as they really are; an agal is a near-black line.
+  - Skin and hair use the colours in section 3, with a mix of them.
 - **Avoid:** religious symbols, alcohol, pigs, and anything a client could see as political.
 - **Alt text.** With each file, send one sentence describing what it shows, in English and, if you can, in Arabic. We use it for learners who use a screen reader.
 

@@ -2,12 +2,22 @@ import type { IllustrationObject, IllustrationPart, LocalizedText } from '@haoua
 import type { StringKey } from '../i18n';
 import ideaSvg from './placeholders/placeholder-idea.svg?raw';
 import processSvg from './placeholders/placeholder-process.svg?raw';
+import bossUrgentEmailSvg from './starter/boss-urgent-email.svg?raw';
 import fileFromStrangerSvg from './starter/file-from-stranger.svg?raw';
+import filesLeavingDeviceSvg from './starter/files-leaving-device.svg?raw';
 import headphonesPairingSvg from './starter/headphones-pairing.svg?raw';
 import laptopShieldSvg from './starter/laptop-shield.svg?raw';
 import malwareDeviceSvg from './starter/malware-device.svg?raw';
 import passwordLockSvg from './starter/password-lock.svg?raw';
 import phishingEmailSvg from './starter/phishing-email.svg?raw';
+import publicWifiSvg from './starter/public-wifi.svg?raw';
+import qrCodeScanSvg from './starter/qr-code-scan.svg?raw';
+import signInCodeSvg from './starter/sign-in-code.svg?raw';
+import softwareUpdateSvg from './starter/software-update.svg?raw';
+import strangerNearbySvg from './starter/stranger-nearby.svg?raw';
+import suspiciousCallSvg from './starter/suspicious-call.svg?raw';
+import suspiciousNotificationSvg from './starter/suspicious-notification.svg?raw';
+import usbOnFloorSvg from './starter/usb-on-floor.svg?raw';
 import { parseIllustration } from './svg-drawing';
 
 /**
@@ -48,8 +58,8 @@ export const ILLUSTRATIONS: readonly LibraryIllustration[] = [
   },
   {
     ...starter('headphones-pairing', headphonesPairingSvg, {
-      en: 'A phone in a hand sends signals to wireless headphones to pair with them.',
-      ar: 'هاتف في يد يرسل إشارات إلى سماعات لاسلكية ليقترن بها.',
+      en: 'A phone sends signals to wireless headphones to pair with them.',
+      ar: 'هاتف يرسل إشارات إلى سماعات لاسلكية ليقترن بها.',
     }),
     title: 'illustrations.headphonesPairing',
     use: 'illustrations.headphonesPairingUse',
@@ -85,6 +95,86 @@ export const ILLUSTRATIONS: readonly LibraryIllustration[] = [
     }),
     title: 'illustrations.malwareDevice',
     use: 'illustrations.malwareDeviceUse',
+  },
+  {
+    ...starter('public-wifi', publicWifiSvg, {
+      en: 'A cup of coffee beside a Wi-Fi signal, with an open padlock.',
+      ar: 'فنجان قهوة بجانب إشارة واي فاي، مع قفل مفتوح.',
+    }),
+    title: 'illustrations.publicWifi',
+    use: 'illustrations.publicWifiUse',
+  },
+  {
+    ...starter('usb-on-floor', usbOnFloorSvg, {
+      en: 'A USB stick lying on the floor, with a warning.',
+      ar: 'ذاكرة USB ملقاة على الأرض، مع تحذير.',
+    }),
+    title: 'illustrations.usbOnFloor',
+    use: 'illustrations.usbOnFloorUse',
+  },
+  {
+    ...starter('qr-code-scan', qrCodeScanSvg, {
+      en: 'A phone beside a sign with a QR code, scanning it, with a warning.',
+      ar: 'هاتف بجانب لافتة عليها رمز QR يمسحه، مع تحذير.',
+    }),
+    title: 'illustrations.qrCodeScan',
+    use: 'illustrations.qrCodeScanUse',
+  },
+  {
+    ...starter('suspicious-notification', suspiciousNotificationSvg, {
+      en: 'A phone showing a notification, and a ringing bell.',
+      ar: 'هاتف يعرض إشعاراً، وجرس يرن.',
+    }),
+    title: 'illustrations.suspiciousNotification',
+    use: 'illustrations.suspiciousNotificationUse',
+  },
+  {
+    ...starter('boss-urgent-email', bossUrgentEmailSvg, {
+      en: 'A manager beside an email with money coming out of it, and a warning.',
+      ar: 'مدير بجانب رسالة بريد إلكتروني يخرج منها مال، مع تحذير.',
+    }),
+    title: 'illustrations.bossUrgentEmail',
+    use: 'illustrations.bossUrgentEmailUse',
+  },
+  {
+    ...starter('files-leaving-device', filesLeavingDeviceSvg, {
+      en: 'Documents rising out of a laptop.',
+      ar: 'مستندات تخرج من حاسوب محمول.',
+    }),
+    title: 'illustrations.filesLeavingDevice',
+    use: 'illustrations.filesLeavingDeviceUse',
+  },
+  {
+    ...starter('stranger-nearby', strangerNearbySvg, {
+      en: 'A woman works on a laptop while a stranger’s phone points at her screen.',
+      ar: 'امرأة تعمل على حاسوب محمول بينما يتجه هاتف شخص غريب نحو شاشتها.',
+    }),
+    title: 'illustrations.strangerNearby',
+    use: 'illustrations.strangerNearbyUse',
+  },
+  {
+    ...starter('suspicious-call', suspiciousCallSvg, {
+      en: 'A phone ringing with a call from an unknown caller, and a warning.',
+      ar: 'هاتف يرن بمكالمة من متصل مجهول، مع تحذير.',
+    }),
+    title: 'illustrations.suspiciousCall',
+    use: 'illustrations.suspiciousCallUse',
+  },
+  {
+    ...starter('software-update', softwareUpdateSvg, {
+      en: 'Turning arrows on a laptop’s screen, and a tick.',
+      ar: 'أسهم دائرية على شاشة حاسوب محمول، وعلامة صح.',
+    }),
+    title: 'illustrations.softwareUpdate',
+    use: 'illustrations.softwareUpdateUse',
+  },
+  {
+    ...starter('sign-in-code', signInCodeSvg, {
+      en: 'A message with a hidden sign-in code arrives on a phone, beside a key.',
+      ar: 'رسالة فيها رمز دخول مخفي تصل إلى هاتف، بجانب مفتاح.',
+    }),
+    title: 'illustrations.signInCode',
+    use: 'illustrations.signInCodeUse',
   },
   {
     id: 'placeholder-idea',
