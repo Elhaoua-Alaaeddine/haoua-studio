@@ -16,9 +16,18 @@ export interface OutlineText {
   ar: string;
 }
 
+/**
+ * On-screen words, copied from the script: "source" is the segment they come from. "edited":
+ * true marks words the author asked to change (Session 3, ADR 0049): Haoua doesn't look for
+ * them in the script, and lists them for the author to approve.
+ */
+export type OutlineWords = OutlineText & { source?: string; edited?: boolean };
+
 export interface OutlinePoint extends OutlineText {
   /** The script segment it is copied from, such as `S04_03`. */
   source?: string;
+  /** Words the author asked to change (Session 3): not looked for in the script. */
+  edited?: boolean;
   /** An icon by name, shown at the point's start. */
   icon?: string;
   /** The icon's colour role. */
@@ -31,7 +40,7 @@ export interface OutlinePoint extends OutlineText {
 export interface OutlineLayer {
   name: string;
   /** The button's words, from the script. */
-  button: OutlineText & { source?: string };
+  button: OutlineWords;
   points: OutlinePoint[];
 }
 
@@ -44,16 +53,16 @@ export interface OutlineSlide {
    */
   kind?: 'content' | 'question' | 'result';
   layout: LayoutId | 'custom';
-  title?: OutlineText & { source?: string };
+  title?: OutlineWords;
   /** Under a section title. */
-  subtitle?: OutlineText & { source?: string };
+  subtitle?: OutlineWords;
   points?: OutlinePoint[];
   /**
    * Phase 5. A table in the layout's place for points, instead of points: rows of cells, each
    * copied from the slide's script like any on-screen text. "header": the first row is a
    * header (true unless false). The same rows and columns in both languages.
    */
-  table?: { header?: boolean; rows: Array<Array<OutlineText & { source?: string }>> };
+  table?: { header?: boolean; rows: Array<Array<OutlineWords>> };
   /** The second column of "titleTwoColumns". */
   secondColumn?: OutlinePoint[];
   /** An illustration from the library, by ID, in the layout's picture slot. */
@@ -83,7 +92,7 @@ export interface OutlineSlide {
    * learner reaches the end before going on: with "confirm", a button (its words from the
    * script) that works once they have; without, Next waits for it.
    */
-  scrolling?: { confirm?: OutlineText & { source?: string } };
+  scrolling?: { confirm?: OutlineWords };
   /**
    * Stage T. Next works only when all (or any) of these hold: a reveal layer was opened, or a
    * course variable has a value. Not with "scrolling", which decides that itself.
@@ -166,7 +175,7 @@ export const OUTLINE_QUESTION_TYPES = [
 export type OutlineQuestionType = (typeof OUTLINE_QUESTION_TYPES)[number];
 
 /** A string of a question, copied from the script, with the segment it comes from. */
-export type OutlineSourced = OutlineText & { source?: string };
+export type OutlineSourced = OutlineWords;
 
 /**
  * A question (stage AD). Exported question slides carry only "type", to read. On a content

@@ -27,7 +27,7 @@ Without a specific request from the author, keep to these:
 ## When the author asks
 
 Do what the author specifically asks for, even beyond the defaults. Never make such a change unasked. Haoua lists each one for the author, who approves it before anything is built, so don't ask the author to confirm it yourself.
-- **Other words**, such as a corrected typo: write them as asked. Give them the "source" they came from, if any.
+- **Other words**, such as a corrected typo or a space: write them as asked, keep their "source", and mark the text "edited": true. Haoua then shows the author the change instead of matching it back to the script's words. Text that differs from the script without "edited" gets the script's words unless the author chooses yours.
 - **A question**: make a content slide a question slide ("kind": "question", and its "question": see "Marking a question"), or a question slide a content slide ("kind": "content", a layout and its text from the slide's script). Change a question's "type", "choices", right answers and "feedback" in its "question".
 - **A result**: in "result", "passMark" (the course's pass mark, 0 to 100, the same on every result slide), "attempts" (1 to 10, or null for as many as learners like), "timeLimit" (minutes, 1 to 120, or null for none) and "review" (true for a Review quiz button). The author sets "questions" and "reported" in Haoua.
 - **Slides**: add one by giving it no "id", where it goes in the outline, with a layout and its text (from any slide's script where it can be). Remove one by keeping its "id" and adding "remove": true; a slide you leave out stays as it is. Reorder slides by listing every slide in the new order. The author adds result slides in Haoua.

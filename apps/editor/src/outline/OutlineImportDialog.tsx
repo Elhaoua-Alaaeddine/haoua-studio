@@ -76,6 +76,8 @@ export function OutlineImportDialog({
   const [approved, setApproved] = useState<Set<string>>(new Set());
   /** Session 3: the right answers the author chose, by slide ID, where no one named them. */
   const [rights, setRights] = useState<Map<string, number[]>>(new Map());
+  /** Session 3 (ADR 0049): differences from the script whose outline words the author chose. */
+  const [ownWords, setOwnWords] = useState<Set<string>>(new Set());
   /** Help › AI assistants…, opened from here too (user, 23 Nov). */
   const [assistants, setAssistants] = useState(false);
 
@@ -90,6 +92,7 @@ export function OutlineImportDialog({
           misses: [],
           notes: [],
           changes: [],
+          differences: [],
           removed: [],
           order: null,
         },
@@ -99,6 +102,7 @@ export function OutlineImportDialog({
     const plan = planOutline(parsed.outline, await outlineContext(course));
     setApproved(new Set());
     setRights(new Map());
+    setOwnWords(new Set());
     // Stage AC: the course as it would be once built, checked on a copy.
     const after =
       plan.problems.length === 0 ? courseAfterOutline(course, plan, await outlineAssets(plan)) : [];
@@ -110,6 +114,13 @@ export function OutlineImportDialog({
       // The right answers the author chose (Session 3).
       for (const slide of toChoose(plan)) {
         if (slide.question) slide.question.right = rights.get(slide.slideId) ?? [];
+      }
+      // The outline's words where the author chose them over the script's (ADR 0049).
+      for (const difference of plan.differences) {
+        difference.text.useOutline = {
+          ...difference.text.useOutline,
+          [difference.language]: ownWords.has(difference.key),
+        };
       }
       const assets = await outlineAssets(plan);
       const built = commit(() => {
@@ -208,6 +219,15 @@ export function OutlineImportDialog({
               }
               rights={rights}
               onRight={(slideId, chosen) => setRights((now) => new Map(now).set(slideId, chosen))}
+              ownWords={ownWords}
+              onOwnWords={(key, on) =>
+                setOwnWords((now) => {
+                  const next = new Set(now);
+                  if (on) next.add(key);
+                  else next.delete(key);
+                  return next;
+                })
+              }
             />
           )}
           {step.kind === 'review' && (
@@ -253,6 +273,7 @@ export function OutlineImportDialog({
               {(step.plan.problems.length > 0 ||
                 step.plan.misses.length > 0 ||
                 step.plan.changes.length > 0 ||
+                step.plan.differences.length > 0 ||
                 (step.plan.course?.length ?? 0) > 0) && (
                 <CopyButton
                   variant="outline"
@@ -359,12 +380,16 @@ function Checked({
   onApprove,
   rights,
   onRight,
+  ownWords,
+  onOwnWords,
 }: {
   plan: OutlinePlan;
   approved: ReadonlySet<string>;
   onApprove(key: string, on: boolean): void;
   rights: ReadonlyMap<string, number[]>;
   onRight(slideId: string, chosen: number[]): void;
+  ownWords: ReadonlySet<string>;
+  onOwnWords(key: string, on: boolean): void;
 }) {
   const open = plan.problems.length === 0;
   const choosing = open ? toChoose(plan) : [];
@@ -407,6 +432,48 @@ function Checked({
                     <span dir="auto">{change.text}</span>
                   </span>
                 </label>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {open && plan.differences.length > 0 && (
+        <section aria-labelledby="outline-differences" className="grid gap-2">
+          <h3 id="outline-differences" className="font-medium">
+            {t('outline.differencesTitle', { count: plan.differences.length })}
+          </h3>
+          <p className="text-muted-foreground">{t('outline.differencesHelp')}</p>
+          <ul className="grid gap-1.5">
+            {plan.differences.map((difference) => (
+              <li key={difference.key}>
+                <fieldset className="grid gap-1 rounded-md border p-2">
+                  <legend className="px-1 font-medium text-xs">{difference.where}</legend>
+                  {(
+                    [
+                      ['script', 'outline.keepScript', difference.script],
+                      ['outline', 'outline.useOutline', difference.outline],
+                    ] as const
+                  ).map(([which, label, words]) => (
+                    <label key={which} className="flex items-start gap-2">
+                      <input
+                        type="radio"
+                        name={difference.key}
+                        className="mt-0.5 size-4 shrink-0 accent-primary"
+                        checked={ownWords.has(difference.key) === (which === 'outline')}
+                        onChange={() => onOwnWords(difference.key, which === 'outline')}
+                      />
+                      <span className="grid">
+                        <span className="text-muted-foreground text-xs">{t(label)}</span>
+                        <span
+                          lang={difference.language}
+                          dir={difference.language === 'ar' ? 'rtl' : 'ltr'}
+                        >
+                          {words}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
               </li>
             ))}
           </ul>

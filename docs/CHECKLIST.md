@@ -415,7 +415,7 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 
 - [x] The pre-push hook runs everything CI's push job runs, on exactly what is pushed (12 Dec: `scripts/pre-push-tree.test.mjs`; ADR 0038 amended; a real push went through it)
 - [x] `pnpm verify` and the hook's Playwright run sample which processes hold the most TCP and UDP ports, and name them when ports run out; Windows' reserved port ranges checked, read only (12 Dec: `scripts/port-watch.test.mjs`, and a live run that reported a simulated ERR_NO_BUFFER_SPACE; 661 TCP and 560 UDP ports reserved, the same with Docker Desktop stopped and running)
-- [ ] "edited": true on text the author asked to change is listed as words not from the script; other text that differs from the script's exact words is listed, each kept as the script's or taken from the outline
+- [x] "edited": true on text the author asked to change is listed as words not from the script; other text that differs from the script's exact words is listed, each kept as the script's or taken from the outline (12 Dec: edited words are matched word for word, so a language the author didn't change is still the script's; `outline.test.ts`, `e2e/editor/outline.spec.ts`, and the check without the window in `crates/mcp`)
 - [ ] A layout replaces the import's text boxes and unmentioned boxes of script text, never stacking a second title; hand-made objects stay
 - [ ] Points sized by their text in each language, shrunk to a minimum, and what still doesn't fit listed before Build, per slide and language
 - [ ] The AI guide gives each layout's capacity, and says a point is usually its heading

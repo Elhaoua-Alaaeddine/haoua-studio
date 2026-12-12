@@ -24,6 +24,7 @@ import { addReviewButton, newBooleanVariable, removeReviewButton } from '../temp
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
 import { projectVideos } from '../video';
 import { PATH_DISTANCE } from './format';
+import { splitLinks, withLinks } from './links';
 import type {
   OutlinePlan,
   PlannedOutlineSlide,
@@ -65,6 +66,13 @@ const paragraph = (text: string): RichText => [
 
 /** The script's words, or the outline's own where the author approved them (Session 3). */
 function richOf(text: PlannedOutlineText, language: Language): RichText {
+  // Session 3 (ADR 0049): the outline's words where the author chose them over the script's.
+  if (text.useOutline?.[language]) {
+    const { text: words, links } = splitLinks(text.typed[language]);
+    return (
+      withLinks(words.trim(), links, text.found[language]?.rich ?? []) ?? paragraph(words.trim())
+    );
+  }
   const found = text.found[language];
   return found?.rich ?? paragraph(found?.exact ?? text.typed[language]);
 }

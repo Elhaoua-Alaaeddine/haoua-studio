@@ -130,6 +130,13 @@ test('export, check, build and review: only the script’s words reach the slide
   await expect(changes).toContainText(
     'Words not from the scriptSlide 2, point 2 (English): "Change it every week.". The script\'s closest passage is: "Use at least twelve characters.".',
   );
+  // Session 3 (ADR 0049): the Arabic typed without diacritics differs from the script's exact
+  // words; the script's are kept unless the author chooses the outline's.
+  const differences = dialog.getByRole('region', { name: /^Words that differ from the script/ });
+  const point = differences.getByRole('group', { name: 'Slide 2, point 1 (Arabic)' });
+  await expect(point.getByRole('radio', { name: /Keep the script's words/ })).toBeChecked();
+  await expect(point).toContainText('استخدمْ اثنَي عشرَ حرفاً على الأقلّ.');
+  await expect(point).toContainText('استخدم اثني عشر حرفا على الاقل.');
   await dialog.getByRole('button', { name: 'Copy the messages for the assistant' }).click();
   const messages = await page.evaluate(() => navigator.clipboard.readText());
   expect(messages).toMatch(/^These are changes beyond the defaults\./);

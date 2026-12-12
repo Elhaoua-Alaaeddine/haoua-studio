@@ -116,6 +116,31 @@ export interface PlannedOutlineText {
   object?: string;
   /** Phase 5: a table cell's row and column, from 0. */
   cell?: [number, number];
+  /** Session 3 (ADR 0049): words the author asked to change, not looked for in the script. */
+  edited?: true;
+  /**
+   * Session 3: the outline's own words, by language, where they differ from the script's
+   * exact words: set before building when the author chooses them; else the script's go on.
+   */
+  useOutline?: Partial<Record<Language, boolean>>;
+}
+
+/**
+ * Session 3 (ADR 0049): a text the script has, found leniently, whose outline words differ from
+ * the script's exact words beyond spaces at the ends. The script's words go on the slide unless
+ * the author chooses the outline's.
+ */
+export interface OutlineDifference {
+  key: string;
+  slide: number;
+  /** "Slide 3, title (Arabic)". */
+  where: string;
+  language: Language;
+  /** The script's exact words, and the outline's. */
+  script: string;
+  outline: string;
+  /** The planned text, whose `useOutline` the author's choice sets. */
+  text: PlannedOutlineText;
 }
 
 export interface PlannedOutlineSlide {
@@ -195,6 +220,8 @@ export interface OutlinePlan {
   misses: OutlineMessage[];
   /** Session 3: changes beyond the defaults, each ticked by the author before Build. */
   changes: OutlineChange[];
+  /** Session 3 (ADR 0049): words that differ slightly from the script's, for the author. */
+  differences: OutlineDifference[];
   /** Session 3: slides the outline marks "remove", deleted when it is built. */
   removed: string[];
   /** Session 3: the slides in the outline's order, new ones included, when that changes. */
@@ -275,6 +302,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     misses: [],
     notes: [],
     changes: [],
+    differences: [],
     removed: [],
     order: null,
   };
@@ -1547,6 +1575,7 @@ function slideTexts(
       label,
       typed: { en: text.en, ar: text.ar },
       ...(typeof source === 'string' ? { source } : {}),
+      ...((text as { edited?: unknown }).edited === true ? { edited: true as const } : {}),
       ...extra,
     });
   };
@@ -1582,6 +1611,13 @@ function slideTexts(
   return items;
 }
 
+/** Where `typed` is in `context`, word for word but for spaces at its ends. */
+function exactSpan(typed: string, context: string): { start: number; end: number } | null {
+  const wanted = typed.trim();
+  const start = wanted ? context.indexOf(wanted) : -1;
+  return start < 0 ? null : { start, end: start + wanted.length };
+}
+
 /**
  * Finds a string in its slide's script in both languages. The segment `source` names comes
  * first, then the nearest segments to it, then the slide's title.
@@ -1605,6 +1641,7 @@ export function findText(
     .map(({ segment }) => segment);
   const found = {} as Record<Language, Found | null>;
   const closest = {} as Record<Language, string | null>;
+  const planned: PlannedOutlineText = { ...rest, found, closest };
   for (const language of LANGUAGES) {
     // Phase 5: links as `[words](address)` come off before the words are matched.
     const { text: typed, links } = splitLinks(item.typed[language]);
@@ -1617,9 +1654,12 @@ export function findText(
       });
       continue;
     }
+    // Session 3 (ADR 0049): words the author asked to change are matched exactly, so the
+    // lenient match can't put the script's words back; unchanged, they are still the script's.
+    const spanIn = item.edited ? exactSpan : findSpan;
     for (const segment of order) {
       const context = plainText(segment.text[language]);
-      const span = findSpan(typed, context);
+      const span = spanIn(typed, context);
       if (!span) continue;
       const whole = span.start === 0 && span.end === context.length;
       const exact = context.slice(span.start, span.end);
@@ -1636,7 +1676,7 @@ export function findText(
       break;
     }
     if (!found[language] && titles[language]) {
-      const span = findSpan(typed, titles[language]);
+      const span = spanIn(typed, titles[language]);
       if (span) {
         found[language] = {
           code: null,
@@ -1661,6 +1701,20 @@ export function findText(
         title: 'Words not from the script',
         text: `${where} (${LANGUAGE_NAME[language]}): "${typed}".${closest[language] ? ` The script's closest passage is: "${closest[language]}".` : " The slide's script has nothing like it."}`,
       });
+      continue;
+    }
+    // Found leniently, but not the script's exact words: the author chooses (Session 3).
+    const exact = found[language]?.exact ?? '';
+    if (typed.trim() !== exact.trim()) {
+      plan.differences.push({
+        key: `differs:${place}:${item.label}:${language}`,
+        slide: place,
+        where: `${where} (${LANGUAGE_NAME[language]})`,
+        language,
+        script: exact.trim(),
+        outline: typed.trim(),
+        text: planned,
+      });
     }
   }
   const moved = LANGUAGES.map((language) =>
@@ -1672,7 +1726,7 @@ export function findText(
       text: `${where}: "source" says ${moved.movedFrom}, but the text is in ${moved.code ?? 'the slide title'}. Haoua used ${moved.code ?? 'the slide title'}.`,
     });
   }
-  return { ...rest, found, closest };
+  return planned;
 }
 
 /**
@@ -1681,7 +1735,7 @@ export function findText(
  */
 export function messagesForAssistant(
   plan: Pick<OutlinePlan, 'problems' | 'misses' | 'notes' | 'course'> &
-    Partial<Pick<OutlinePlan, 'changes'>>,
+    Partial<Pick<OutlinePlan, 'changes' | 'differences'>>,
 ): string {
   const lines = [...plan.problems, ...plan.misses, ...(plan.course ?? [])].map(
     (message) => `- ${message.text}`,
@@ -1703,6 +1757,19 @@ export function messagesForAssistant(
         "These are changes beyond the defaults. The author approves each one in Haoua before it is built. If the author didn't ask for one, send the whole outline again without it: the script's words, quiz and result slides as they are, the same slides in the same order.",
         '',
         ...changes,
+      ].join('\n'),
+    );
+  }
+  const differences = (plan.differences ?? []).map(
+    (difference) =>
+      `- ${difference.where}: the outline has "${difference.outline}", the script "${difference.script}".`,
+  );
+  if (differences.length) {
+    blocks.push(
+      [
+        'These words differ slightly from the script\'s. Haoua puts the script\'s words on the slide unless the author chooses yours. If the author asked for the change, mark the text "edited": true.',
+        '',
+        ...differences,
       ].join('\n'),
     );
   }

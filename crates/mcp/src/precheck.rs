@@ -286,7 +286,16 @@ pub fn check(outline: &Value) -> Checked {
                 if let Some(title) = title.and_then(|t| text_of(t, language)) {
                     sources.push(title);
                 }
-                if !found_in(typed, &sources) {
+                // Session 3 (ADR 0049): words the author asked to change ("edited": true) are
+                // matched exactly, so the lenient match can't undo the edit.
+                let edited = text.get("edited").and_then(Value::as_bool) == Some(true);
+                let found = if edited {
+                    let wanted = typed.trim();
+                    sources.iter().any(|source| source.contains(wanted))
+                } else {
+                    found_in(typed, &sources)
+                };
+                if !found {
                     changes.push(format!(
                         r#"Words not from the script: {at}, {label} ({name}): "{typed}"."#
                     ));
@@ -415,6 +424,18 @@ mod tests {
         gone["id"] = json!("s2");
         gone["remove"] = json!(true);
         assert_eq!(check(&outline(json!([choice, gone]))), Checked::default());
+    }
+
+    #[test]
+    fn lists_words_the_author_asked_to_change() {
+        // A space added: the lenient match would find the script's words, "edited" doesn't.
+        let edited = outline(json!([script_slide(json!([
+            { "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة  مكتبك.", "edited": true }
+        ]))]));
+        let checked = check(&edited);
+        assert_eq!(checked.problems, Vec::<String>::new());
+        assert_eq!(checked.changes.len(), 1, "{:?}", checked.changes);
+        assert!(checked.changes[0].contains("point 1 (Arabic)"));
     }
 
     #[test]

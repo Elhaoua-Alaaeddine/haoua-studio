@@ -263,6 +263,7 @@ export function planQuestion(
         label,
         typed: { en: text.en, ar: text.ar },
         ...(typeof text.source === 'string' ? { source: text.source } : {}),
+        ...(text.edited === true ? { edited: true as const } : {}),
       },
       segments,
       titles,
@@ -341,11 +342,13 @@ const paragraph = (text: string): RichText => [
 
 /** The script's words, or the outline's own where the author approved words not from it. */
 function richOf(text: PlannedOutlineText, language: Language): RichText {
+  if (text.useOutline?.[language]) return paragraph(text.typed[language].trim());
   const found = text.found[language];
   return found?.rich ?? paragraph(found?.exact ?? text.typed[language]);
 }
 
 function exactOf(text: PlannedOutlineText, language: Language): string {
+  if (text.useOutline?.[language]) return text.typed[language].trim();
   return text.found[language]?.exact ?? text.typed[language];
 }
 

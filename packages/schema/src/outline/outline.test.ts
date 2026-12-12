@@ -204,6 +204,72 @@ describe('reading an outline', () => {
   });
 });
 
+describe('words the author asked to change (Session 3, ADR 0049)', () => {
+  it('keeps an edit marked "edited", listed for the author, where lenient matching would undo it', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      // A space added in the Arabic: matched leniently, the script's words would come back.
+      title: {
+        en: 'Spot a phishing email',
+        ar: 'اكتشفْ  رسالةَ التصيّد',
+        source: codes[0],
+        edited: true,
+      },
+    });
+    const plan = planOutline(value, context);
+    expect(plan.problems).toEqual([]);
+    // The English is the script's, word for word; the Arabic is the edit.
+    expect(plan.changes).toEqual([
+      expect.objectContaining({
+        title: 'Words not from the script',
+        text: expect.stringMatching(
+          /^Slide 1, title \(Arabic\): "اكتشفْ {2}رسالةَ التصيّد"\. The script's closest passage is: "اكتشفْ رسالةَ التصيّد"\.$/,
+        ),
+      }),
+    ]);
+    expect(plan.differences).toEqual([]);
+    applyOutline(course, plan, assets);
+    const title = toCourseJson(doc)
+      .slides.find((s) => s.id === slideId)
+      ?.base.objects.find((object) => object.name === 'Title');
+    const words = title && 'content' in title ? plainText(title.content.ar) : '';
+    expect(words).toBe('اكتشفْ  رسالةَ التصيّد');
+  });
+
+  it('lists other text that differs from the script’s exact words, the script’s kept unless chosen', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+    });
+    const plan = planOutline(value, context);
+    expect(plan.changes).toEqual([]);
+    expect(
+      plan.differences.map(({ where, script, outline }) => ({ where, script, outline })),
+    ).toEqual([
+      { where: 'Slide 1, point 1 (Arabic)', script: 'تحقّقْ من المُرسِل.', outline: 'تحقق من المرسل.' },
+    ]);
+    expect(messagesForAssistant(plan)).toContain('mark the text "edited": true');
+    const points = () => {
+      const box = toCourseJson(doc)
+        .slides.find((s) => s.id === slideId)
+        ?.base.objects.find((object) => object.name === 'Points');
+      return box && 'content' in box ? plainText(box.content.ar) : '';
+    };
+    applyOutline(course, plan, assets);
+    expect(points()).toBe('تحقّقْ من المُرسِل.');
+    // Chosen, the outline's words go on instead.
+    const again = planOutline(value, context);
+    const [difference] = again.differences;
+    if (difference) difference.text.useOutline = { [difference.language]: true };
+    applyOutline(course, again, assets);
+    expect(points()).toBe('تحقق من المرسل.');
+  });
+});
+
 describe('building from an outline', () => {
   function built() {
     const setup = scripted();
