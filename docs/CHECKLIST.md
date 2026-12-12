@@ -419,7 +419,7 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 - [ ] A layout replaces the import's text boxes and unmentioned boxes of script text, never stacking a second title; hand-made objects stay
 - [ ] Points sized by their text in each language, shrunk to a minimum, and what still doesn't fit listed before Build, per slide and language
 - [ ] The AI guide gives each layout's capacity, and says a point is usually its heading
-- [ ] "1 slide" in the singular
+- [x] "1 slide" in the singular (12 Dec: also "Import 1 slide", "Imported 1 slide" and the translation table's "1 change"; `tCount` in `apps/editor/src/i18n`)
 - [ ] The user guide and `final-checks.md` session 3
 - [ ] Stage AI verified: `pnpm verify --fresh`
 

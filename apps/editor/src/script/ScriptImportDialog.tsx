@@ -17,7 +17,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { type SideTab, useEditor } from '../editor/editor-context';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 import { withProgress } from '../lib/progress';
 import { fileName } from '../platform/paths';
 
@@ -144,7 +144,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
   const importPlan = (plan: ScriptPlan) => {
     const slideIds = commit(() => applyScriptPlan(course, plan, slideId));
     if (slideIds[0]) selectSlide(slideIds[0]);
-    notify(t('import.done', { count: slideIds.length }));
+    notify(tCount('import.done', slideIds.length));
     setStep({ kind: 'report', plan, slideIds });
   };
 
@@ -308,7 +308,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
           </Button>
           {step.kind === 'plan' && (
             <Button onClick={() => importPlan(step.plan)}>
-              {t('import.import', { count: step.plan.slides.length })}
+              {tCount('import.import', step.plan.slides.length)}
             </Button>
           )}
         </DialogFooter>

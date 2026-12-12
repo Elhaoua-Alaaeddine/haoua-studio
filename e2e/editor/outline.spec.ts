@@ -124,7 +124,7 @@ test('export, check, build and review: only the script’s words reach the slide
   const dialog = page.getByRole('dialog', { name: 'Import an outline' });
   await dialog.getByLabel('The outline').fill(reply);
   await dialog.getByRole('button', { name: 'Check' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slides.');
+  await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slide.');
   // Session 3 (ADR 0048): words not in the script are a change the author approves, each one.
   const changes = dialog.getByRole('region', { name: 'Changes to approve (2)' });
   await expect(changes).toContainText(
@@ -134,7 +134,7 @@ test('export, check, build and review: only the script’s words reach the slide
   const messages = await page.evaluate(() => navigator.clipboard.readText());
   expect(messages).toMatch(/^These are changes beyond the defaults\./);
   expect(messages).toContain('Change it every week');
-  const build = dialog.getByRole('button', { name: 'Build 1 slides' });
+  const build = dialog.getByRole('button', { name: 'Build 1 slide' });
   await expect(build).toBeDisabled();
   await expect(build).toHaveAttribute(
     'title',
@@ -320,7 +320,7 @@ test('an outline’s question: confirmed by the author, built in place from the 
   await expect(question.getByRole('radio')).toHaveCount(2);
   await expect(question).toContainText('IT support');
   await expect(question).not.toContainText('A. IT support');
-  const build = dialog.getByRole('button', { name: 'Build 1 slides' });
+  const build = dialog.getByRole('button', { name: 'Build 1 slide' });
   await expect(build).toBeDisabled();
   await changes.getByRole('checkbox').check();
   await expect(build).toBeDisabled();

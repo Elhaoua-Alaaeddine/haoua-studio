@@ -35,7 +35,7 @@ import {
 import { Input } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
@@ -160,7 +160,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
 
   const apply = (plan: ImportPlan) => {
     applyTranslationImport(course, plan.changes);
-    notify(t('translations.imported', { count: plan.changes.length }));
+    notify(tCount('translations.imported', plan.changes.length));
     const reapply = plan.changes.filter((change) => change.loosesFontOrSize);
     if (reapply.length > 0) setView({ kind: 'reapply', changes: reapply });
     else onOpenChange(false);
@@ -572,7 +572,7 @@ function Review({
           {t('translations.back')}
         </Button>
         <Button disabled={plan.changes.length === 0} onClick={onApply}>
-          {t('translations.apply', { count: plan.changes.length })}
+          {tCount('translations.apply', plan.changes.length)}
         </Button>
       </DialogFooter>
     </>

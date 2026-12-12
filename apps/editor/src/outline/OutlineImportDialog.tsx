@@ -27,7 +27,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { useEditor } from '../editor/editor-context';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 import { fitButtons } from '../text/fit';
 import { outlineAssets, outlineContext } from './outline';
 
@@ -123,7 +123,7 @@ export function OutlineImportDialog({
         );
         return made;
       });
-      notify(t('outline.built', { count: buildCount(plan) }));
+      notify(tCount('outline.built', buildCount(plan)));
       setStep({ kind: 'review', plan, built });
       if (fromApp) {
         const left = plan.misses.map((miss) => `- ${miss.text}`);
@@ -275,7 +275,7 @@ export function OutlineImportDialog({
                 onClick={() => void build(step.plan)}
               >
                 {buildCount(step.plan) > 0
-                  ? t('outline.build', { count: buildCount(step.plan) })
+                  ? tCount('outline.build', buildCount(step.plan))
                   : t('outline.buildOrder')}
               </Button>
             </>
@@ -377,7 +377,7 @@ function Checked({
           })}
         </p>
       ) : outlineChangesCourse(plan) ? (
-        <p role="status">{t('outline.ready', { count: buildCount(plan) })}</p>
+        <p role="status">{tCount('outline.ready', buildCount(plan))}</p>
       ) : (
         // Session 3, finding 1: never "Ready to build 0 slides" and nothing else.
         <p role="status">{t(plan.misses.length ? 'outline.nothingBut' : 'outline.nothing')}</p>

@@ -114,9 +114,9 @@ test('export for a translator, review their changes, import them in one undo ste
 
   await answerDialogs(page, FILE);
   await dialog(page).getByRole('button', { name: 'Import from Excel…' }).click();
-  await review(page).getByRole('button', { name: 'Import 1 changes' }).click();
+  await review(page).getByRole('button', { name: 'Import 1 change' }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 changes' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 1 change' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Translations' }).click();
   await expect(body).toContainText('نص جديد');

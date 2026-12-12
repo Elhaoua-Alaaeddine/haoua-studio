@@ -19,3 +19,21 @@ export function t(key: StringKey, values?: Record<string, string | number>): str
   const template = strings[key];
   return values ? format(template, values) : template;
 }
+
+/** A string with a `.one` and an `.other` form, by its base key. */
+type CountedKey = {
+  [K in StringKey]: K extends `${infer Base}.one`
+    ? `${Base}.other` extends StringKey
+      ? Base
+      : never
+    : never;
+}[StringKey];
+
+/** The string for a count: its `.one` form for 1, else `.other`, with `{count}` filled in. */
+export function tCount(
+  key: CountedKey,
+  count: number,
+  values: Record<string, string | number> = {},
+): string {
+  return t(`${key}.${count === 1 ? 'one' : 'other'}` as StringKey, { count, ...values });
+}

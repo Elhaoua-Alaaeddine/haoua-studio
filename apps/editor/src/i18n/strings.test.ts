@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import en from './en.json';
-import { format, t } from './index';
+import { format, t, tCount } from './index';
 
 describe('t', () => {
   it('returns the English string for a key', () => {
     expect(t('app.name')).toBe('Haoua Studio');
+  });
+});
+
+describe('tCount', () => {
+  it('says one in the singular (Session 3: "Ready to build 1 slides")', () => {
+    expect(tCount('outline.ready', 1)).toBe('Ready to build 1 slide.');
+    expect(tCount('outline.ready', 3)).toBe('Ready to build 3 slides.');
+    expect(tCount('outline.build', 1)).toBe('Build 1 slide');
+    expect(tCount('import.import', 1)).toBe('Import 1 slide');
   });
 });
 
