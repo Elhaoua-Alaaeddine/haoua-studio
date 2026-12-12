@@ -34,6 +34,7 @@ import {
   type Trigger,
   type Variable,
   type VariableType,
+  withoutPlaceholderFrame,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 import { accessibilityContact } from './accessibility';
@@ -610,7 +611,8 @@ function readObject(object: YEntity): CourseObject[] {
           illustration: {
             id: typeof id === 'string' ? id : '',
             placeholder: placeholder === true,
-            drawing: read,
+            // The frame courses kept from our first placeholders never shows (ADR 0050).
+            drawing: placeholder === true ? withoutPlaceholderFrame(read) : read,
           },
           parts: readParts(object.get('parts')),
         },

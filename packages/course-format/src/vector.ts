@@ -93,6 +93,17 @@ export function mapDrawingColours(
   return { ...drawing, nodes: drawing.nodes.map(node) };
 }
 
+/**
+ * Session 3 on 0.8.3 (ADR 0050): a placeholder illustration without the dashed frame our two
+ * placeholders were first drawn with. Placeholders say what they are in Properties and the
+ * picker instead, so learners never see the frame.
+ */
+export function withoutPlaceholderFrame(drawing: VectorDrawing): VectorDrawing {
+  const frame = (n: VectorNode) =>
+    n.tag === 'rect' && !n.part && n.attrs.fill === 'none' && !!n.attrs['stroke-dasharray'];
+  return { ...drawing, nodes: drawing.nodes.filter((n) => !frame(n)) };
+}
+
 /** Every value a drawing uses for `fill` or `stroke`. */
 export function drawingColours(drawing: VectorDrawing): string[] {
   const found = new Set<string>();

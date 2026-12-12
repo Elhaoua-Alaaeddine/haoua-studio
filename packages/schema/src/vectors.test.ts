@@ -110,6 +110,38 @@ describe('illustrations', () => {
     expect(json.illustration.placeholder).toBe(true);
   });
 
+  it('never show the dashed frame our first placeholders were drawn with (Session 3)', () => {
+    const { doc, course, layerId, slideId } = courseWithDrawings();
+    const frame = {
+      tag: 'rect' as const,
+      attrs: {
+        x: '8',
+        y: '8',
+        width: '784',
+        height: '584',
+        fill: 'none',
+        'stroke-dasharray': '16 12',
+      },
+    };
+    const add = (placeholder: boolean) =>
+      course.addObject(slideId, layerId, {
+        type: 'illustration',
+        name: 'Framed',
+        rect: { x: 0, y: 0, width: 400, height: 300 },
+        illustration: {
+          id: 'framed',
+          placeholder,
+          drawing: { ...drawing, nodes: [frame, ...drawing.nodes] },
+        },
+        parts: [],
+        decorative: true,
+      });
+    const nodes = (id: string) => exported<IllustrationObject>(doc, id).illustration.drawing.nodes;
+    expect(nodes(add(true)).map((node) => node.tag)).toEqual(['g']);
+    // A finished drawing keeps a dashed shape of its own.
+    expect(nodes(add(false)).map((node) => node.tag)).toEqual(['rect', 'g']);
+  });
+
   it('set each part’s motion', () => {
     const { doc, course, picture } = courseWithDrawings();
     course.setPartMotion(picture, 'bulb', defaultMotion('pulse'));
