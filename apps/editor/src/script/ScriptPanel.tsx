@@ -101,7 +101,7 @@ export function ScriptPanel() {
       notify(plan.problems.map((problem) => problem.text).join(' '), 'problem');
       return;
     }
-    const assets = await outlineAssets(plan);
+    const assets = await outlineAssets(plan, { current, assetUrl });
     const boxName = new RegExp(`^${t('script.boxName', { code: '' })}S`);
     commit(() =>
       course.transact(() => {

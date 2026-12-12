@@ -1,4 +1,4 @@
-import type { IconGlyph } from '@haoua/course-format';
+import type { Course, IconGlyph } from '@haoua/course-format';
 import {
   authoringGuide,
   type CourseDoc,
@@ -9,6 +9,7 @@ import {
 import { t } from '../i18n';
 import { glyphFor, loadGlyphs, loadIconList } from '../icons/icons';
 import { ILLUSTRATIONS, illustrationContent } from '../illustrations/library';
+import { textMeasure } from './measure';
 
 /**
  * The editor's side of course outlines (stage O, ADR 0016): what the validator may name (the
@@ -19,8 +20,14 @@ export async function outlineContext(course: CourseDoc): Promise<OutlineContext>
   return { course, icons, illustrations: new Set(ILLUSTRATIONS.map((entry) => entry.id)) };
 }
 
-/** The icons and illustrations an outline names, ready to draw. */
-export async function outlineAssets(plan: OutlinePlan): Promise<OutlineAssets> {
+/**
+ * The icons and illustrations an outline names, ready to draw; with `measuring`, the text
+ * measure its layouts size their points by (Session 3, ADR 0049).
+ */
+export async function outlineAssets(
+  plan: OutlinePlan,
+  measuring?: { current: Course; assetUrl: (key: string) => string },
+): Promise<OutlineAssets> {
   const named = new Set(
     plan.slides.flatMap((slide) => slide.texts.flatMap((text) => (text.icon ? [text.icon] : []))),
   );
@@ -33,6 +40,7 @@ export async function outlineAssets(plan: OutlinePlan): Promise<OutlineAssets> {
     }
   }
   return {
+    ...(measuring ? { measure: textMeasure(measuring.current, measuring.assetUrl) } : {}),
     glyph: (name) => glyphs.get(name) ?? null,
     illustration: (id) => {
       const entry = ILLUSTRATIONS.find((candidate) => candidate.id === id);

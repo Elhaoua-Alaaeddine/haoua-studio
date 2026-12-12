@@ -118,6 +118,21 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
   );
 }
 
+/**
+ * One slide as `toCourseJson` reads it, its colours and logo slots resolved, without reading
+ * the rest of the course: for measuring its text while an outline is built (Session 3, ADR
+ * 0049). Null when there is no such slide.
+ */
+export function slideJson(doc: Y.Doc, slideId: string): Slide | null {
+  const roots = getRoots(doc);
+  const slide = roots.slides.get(slideId);
+  if (!(slide instanceof Y.Map)) return null;
+  return resolveLogoSlots(
+    resolveSlideColours(readSlide(slide as YEntity, roots), readPalette(roots.settings)),
+    readLogos(roots.settings),
+  );
+}
+
 function ordered<T>(order: Y.Array<string> | undefined, entities: Y.Map<T> | undefined): YEntity[] {
   if (!order || !entities) return [];
   return orderedIds(order, entities).flatMap((id) => {

@@ -105,7 +105,9 @@ export function OutlineImportDialog({
     setOwnWords(new Set());
     // Stage AC: the course as it would be once built, checked on a copy.
     const after =
-      plan.problems.length === 0 ? courseAfterOutline(course, plan, await outlineAssets(plan)) : [];
+      plan.problems.length === 0
+        ? courseAfterOutline(course, plan, await outlineAssets(plan, { current, assetUrl }))
+        : [];
     setStep({ kind: 'checked', plan: { ...plan, course: after } });
   };
 
@@ -122,7 +124,7 @@ export function OutlineImportDialog({
           [difference.language]: ownWords.has(difference.key),
         };
       }
-      const assets = await outlineAssets(plan);
+      const assets = await outlineAssets(plan, { current, assetUrl });
       const built = commit(() => {
         const made = applyOutline(course, plan, assets);
         // Button labels too long for their button, in either language, are made to fit.

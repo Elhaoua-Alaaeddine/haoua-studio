@@ -351,3 +351,89 @@ test('an outline’s question: confirmed by the author, built in place from the 
   await expect(stage).toContainText('Who may ask for your password?');
   await expect(stage).toContainText('Nobody');
 });
+
+test('long points fit their layout in both languages, and what can’t fit is said before Build (Session 3)', async ({
+  page,
+}) => {
+  await scriptedCourse(page);
+  await menu(page, 'Export as outline…');
+  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  const exported = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
+    slides: ExportedSlide[];
+  };
+  await exportDialog.getByRole('button', { name: 'Close' }).first().click();
+  const slide = exported.slides.find((s) => s.script?.[0]?.code === 'S01_01');
+  if (!slide) throw new Error('no scripted slide');
+  // A heading and a paragraph in each point, longer in Arabic: words the author asked for.
+  const point = (n: number) => ({
+    en: `Point ${n}: check before you click. Look at the whole address, then hover over the link to see where it goes.`,
+    ar: `النقطة ${n}: تحقّق قبل أن تنقر. انظر إلى العنوان كاملاً، ثم مرّر المؤشر فوق الرابط لترى إلى أين يأخذك، وإن شككت فاسأل فريق الدعم الفني قبل أن تفعل أي شيء.`,
+    icon: 'lock',
+    edited: true,
+  });
+  Object.assign(slide, {
+    layout: 'titleTwoColumns',
+    points: [point(1), point(2), point(3)],
+    secondColumn: [point(4), point(5)],
+  });
+  const build = async (outline: unknown) => {
+    await menu(page, 'Import outline…');
+    const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+    await dialog.getByLabel('The outline').fill(JSON.stringify(outline));
+    await dialog.getByRole('button', { name: 'Check' }).click();
+    return dialog;
+  };
+  const dialog = await build(exported);
+  await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slide.');
+  for (const box of await dialog.getByRole('checkbox').all()) await box.check();
+  await dialog.getByRole('button', { name: 'Build 1 slide' }).click();
+  await page
+    .getByRole('dialog', { name: 'Check the text against the script' })
+    .getByRole('button', { name: 'Close' })
+    .last()
+    .click();
+
+  // In each language: no text runs out of its box, and each column's rows don't overlap.
+  const stage = page.locator('.haoua-editor-stage');
+  const outlined = page.locator('[role="application"]').locator('..').locator('[data-overflow]');
+  for (const words of ['Point', 'النقطة']) {
+    await expect(stage).toContainText(`${words} 1`);
+    await expect(outlined).toHaveCount(0);
+    for (const column of [
+      [1, 2, 3],
+      [4, 5],
+    ]) {
+      const boxes = [];
+      for (const n of column) {
+        const row = stage
+          .locator('[data-object-id]')
+          .filter({ hasText: `${words} ${n}:` })
+          .last();
+        boxes.push(await row.boundingBox());
+      }
+      for (let i = 1; i < boxes.length; i++) {
+        const above = boxes[i - 1];
+        if (!above || !boxes[i]) throw new Error('a row is missing');
+        expect(boxes[i]?.y ?? 0).toBeGreaterThanOrEqual(above.y + above.height - 1);
+      }
+    }
+    await page.keyboard.press('F8');
+  }
+
+  // Too much for the layout even at the smallest size: said before Build, per language.
+  const crowded = structuredClone(exported);
+  const again = crowded.slides.find((s) => s.id === slide.id);
+  delete again?.secondColumn;
+  Object.assign(again ?? {}, {
+    layout: 'titleAndBody',
+    points: Array.from({ length: 8 }, (_, index) => ({
+      ...point(index + 1),
+      en: point(index + 1).en.repeat(3),
+      ar: point(index + 1).ar.repeat(3),
+    })),
+  });
+  const second = await build(crowded);
+  await expect(second).toContainText(
+    "the points don't fit in Arabic, even at the smallest size. Use fewer or shorter points, or move details to reveal layers.",
+  );
+});

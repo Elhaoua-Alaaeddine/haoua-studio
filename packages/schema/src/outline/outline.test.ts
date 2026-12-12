@@ -1,9 +1,9 @@
 import type { IconGlyph, RichText } from '@haoua/course-format';
-import { DEFAULT_PALETTE, plainText } from '@haoua/course-format';
+import { DEFAULT_PALETTE, plainText, resolveGeometry } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { checkCourse } from '../check';
 import { toCourseJson } from '../export';
-import { readContent } from '../read';
+import { readContent, readGeometry } from '../read';
 import { addLanguageChoiceSlide, addQuestionSlide, addResultSlide, addTitle } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
@@ -260,6 +260,97 @@ describe('a layout on a slide from the script import (Session 3, ADR 0049)', () 
       .slides.find((s) => s.id === slideId)
       ?.base.objects.find((object) => object.name === 'Title');
     expect(title?.geometry.base).toMatchObject({ x: 80, y: 60, width: 1120, height: 90 });
+  });
+});
+
+describe('points sized by their text (Session 3, ADR 0049)', () => {
+  /** As the editor measures, roughly: lines of half-a-size-wide letters, 1.4 sizes high. */
+  const measuring: OutlineAssets = {
+    ...assets,
+    measure: (course, slideId, objectIds, language) => {
+      const heights = new Map<string, number>();
+      for (const layerId of [course.baseLayerId(slideId), ...course.layerIds(slideId)]) {
+        for (const id of objectIds) {
+          if (!course.objectIds(slideId, layerId).includes(id)) continue;
+          const object = course.object(slideId, layerId, id);
+          const size =
+            (object.get('style') as { text?: { size?: number } } | undefined)?.text?.size ?? 24;
+          const width = readGeometry(object).base.width;
+          const text = plainText(readContent(object)[language]);
+          const lines = Math.max(1, Math.ceil((text.length * size * 0.5) / width));
+          heights.set(id, Math.ceil(lines * size * 1.4) + 8);
+        }
+      }
+      return heights;
+    },
+  };
+  const long = (times: number) => ({
+    en: 'Check the sender. Look at the whole address. '.repeat(times).trim(),
+    ar: 'تحقّقْ من المُرسِل. انظر إلى العنوان كاملاً. '.repeat(times).trim(),
+  });
+
+  it('gives each row its text’s height in each language, rows never over one another', () => {
+    const { doc, course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleTwoColumns',
+      points: [
+        { en: 'Check the sender.', ar: 'تحقّقْ من المُرسِل.', source: codes[1], icon: 'envelope' },
+        { ...long(1), source: codes[1], icon: 'lock', ar: `${long(1).ar} ${long(1).ar}` },
+        {
+          en: 'Hover over “links” first.',
+          ar: 'مرّر المؤشر فوق «الروابط» أولاً.',
+          source: codes[2],
+          icon: 'lock',
+        },
+      ],
+    });
+    const plan = planOutline(value, context);
+    applyOutline(course, plan, measuring);
+    const rows = toCourseJson(doc)
+      .slides.find((s) => s.id === slideId)
+      ?.base.objects.filter((object) => /^Point \d$/.test(object.name));
+    for (const language of ['en', 'ar'] as const) {
+      const boxes = (rows ?? []).map((row) => resolveGeometry(row.geometry, language));
+      for (let i = 1; i < boxes.length; i++) {
+        const above = boxes[i - 1] as { y: number; height: number };
+        expect(boxes[i]?.y).toBeGreaterThanOrEqual(above.y + above.height);
+      }
+    }
+    // The long Arabic point is taller than its English.
+    const second = rows?.[1];
+    expect(second && resolveGeometry(second.geometry, 'ar').height).toBeGreaterThan(
+      (second && resolveGeometry(second.geometry, 'en').height) ?? 0,
+    );
+    expect(courseAfterOutline(course, plan, measuring)).toEqual([
+      expect.objectContaining({ text: expect.stringMatching(/no result slide/) }),
+    ]);
+  });
+
+  it('shrinks text that doesn’t fit, then says what still doesn’t, per slide and language', () => {
+    const { course, slideId, codes, context } = scripted();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      points: Array.from({ length: 6 }, () => ({ ...long(14), source: codes[1] })),
+    });
+    const plan = planOutline(value, context);
+    const messages = courseAfterOutline(course, plan, measuring).map((message) => message.text);
+    expect(messages).toContain(
+      "Slide 1: the points don't fit in Arabic, even at the smallest size. Use fewer or shorter points, or move details to reveal layers.",
+    );
+    applyOutline(course, plan, measuring);
+    const box = course
+      .objectIds(slideId, course.baseLayerId(slideId))
+      .find(
+        (id) => course.object(slideId, course.baseLayerId(slideId), id).get('outline') === 'points',
+      );
+    const size = (
+      course.object(slideId, course.baseLayerId(slideId), box as string).get('style') as {
+        text: { size: number };
+      }
+    ).text.size;
+    expect(size).toBe(16);
   });
 });
 

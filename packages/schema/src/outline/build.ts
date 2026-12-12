@@ -50,7 +50,32 @@ export interface OutlineAssets {
     /** Its name as the editor shows it (stage AC: not its key). */
     name?: string;
   } | null;
+  /**
+   * Session 3 (ADR 0049): how tall each of these text objects must be to hold its text, as the
+   * player draws it, in a language, at its width and text size now. The editor measures; without
+   * it (the schema's tests, the check without the window), points keep the layout's even rows.
+   */
+  measure?(
+    course: CourseDoc,
+    slideId: string,
+    objectIds: readonly string[],
+    language: Language,
+  ): Map<string, number>;
+  /** Told of a part whose text still doesn't fit at the smallest size, in a language. */
+  misfit?(slideId: string, part: string, language: Language): void;
 }
+
+/**
+ * Session 3 (ADR 0049): the smallest sizes a layout shrinks its text to, so it fits; below them
+ * the text is said not to fit.
+ */
+export const MIN_POINT_SIZE = 16;
+export const MIN_TITLE_SIZE = 24;
+const MIN_SUBTITLE_SIZE = 20;
+/** The space between rows of points, in slide pixels. */
+const ROW_GAP = 12;
+/** Points' text size before any shrinking (the body text's). */
+const POINT_SIZE = 24;
 
 export interface BuiltText {
   text: PlannedOutlineText;
@@ -503,6 +528,11 @@ function buildSlide(
       size,
     );
     slots[slot] = id;
+    // Session 3 (ADR 0049): a long title shrinks to fit its place, to a smallest size.
+    const min = role === 'title' ? MIN_TITLE_SIZE : MIN_SUBTITLE_SIZE;
+    for (const language of shrinkToFit(course, slideId, base, id, rect.height, min, assets)) {
+      assets.misfit?.(slideId, role, language);
+    }
     if (role === 'title') animate(base, id, outline.animation?.title);
     tie(base, id, text);
     claimSegments(course, slideId, [text], null);
@@ -544,6 +574,7 @@ function buildSlide(
       assets,
       outline.animation?.points,
       !!outline.narration,
+      role === 'point' ? 'points' : 'second column',
     );
     ready.forEach((text, i) => {
       record(text, base, ids[i] ?? ids[0] ?? null);
@@ -773,6 +804,7 @@ function buildSlide(
         assets,
         undefined,
         !!outline.narration,
+        `points on the layer "${layer.name}"`,
       );
       ready.forEach((text, i) => {
         record(text, layerId, ids[i] ?? ids[0] ?? null);
@@ -929,6 +961,94 @@ function claimSegments(
  * Points in a rect: one box of bullets, or, when any point has an icon, a row each with its
  * icon at the start side. Returns the boxes, in the points' order.
  */
+/** The text size of a box's text, in slide pixels. */
+function textSize(course: CourseDoc, slideId: string, layerId: string, objectId: string): number {
+  const style = course.object(slideId, layerId, objectId).get('style') as
+    | { text?: { size?: number } }
+    | undefined;
+  return style?.text?.size ?? POINT_SIZE;
+}
+
+/**
+ * Session 3 (ADR 0049): shrinks a box's text, two pixels at a time, until it fits `height` in
+ * every language or reaches `min`. Returns the languages it still doesn't fit.
+ */
+function shrinkToFit(
+  course: CourseDoc,
+  slideId: string,
+  layerId: string,
+  objectId: string,
+  height: number,
+  min: number,
+  assets: OutlineAssets,
+): Language[] {
+  const measure = assets.measure;
+  if (!measure) return [];
+  let size = textSize(course, slideId, layerId, objectId);
+  for (;;) {
+    const over = LANGUAGES.filter(
+      (language) =>
+        (measure(course, slideId, [objectId], language).get(objectId) ?? 0) > height + 2,
+    );
+    if (!over.length || size <= min) return over;
+    size = Math.max(min, size - 2);
+    course.setStyle({ slideId, layerId, objectId }, { text: { size } });
+  }
+}
+
+/**
+ * Session 3 (ADR 0049): rows of points sized by their text, in each language: each row as tall
+ * as its text (or its icon), a gap between them, from the top of `rect`; shrunk, all alike, to
+ * MIN_POINT_SIZE when they don't fit. Arabic rows get their own heights as well as their
+ * mirrored places. Returns the languages they still don't fit.
+ */
+function fitRows(
+  course: CourseDoc,
+  slideId: string,
+  layerId: string,
+  rect: Rect,
+  rows: ReadonlyArray<{ text: string; icon: string | null }>,
+  iconSize: number,
+  assets: OutlineAssets,
+): Language[] {
+  const measure = assets.measure;
+  if (!measure || !rows.length) return [];
+  const ids = rows.map((row) => row.text);
+  let size = POINT_SIZE;
+  let heights = {} as Record<Language, number[]>;
+  const total = (language: Language) =>
+    heights[language].reduce((sum, height) => sum + Math.max(height, iconSize), 0) +
+    ROW_GAP * (rows.length - 1);
+  for (;;) {
+    for (const language of LANGUAGES) {
+      const measured = measure(course, slideId, ids, language);
+      heights[language] = ids.map((id) => Math.ceil(measured.get(id) ?? 0));
+    }
+    if (LANGUAGES.every((language) => total(language) <= rect.height) || size <= MIN_POINT_SIZE) {
+      break;
+    }
+    size = Math.max(MIN_POINT_SIZE, size - 2);
+    for (const id of ids) course.setStyle({ slideId, layerId, objectId: id }, { text: { size } });
+    heights = {} as Record<Language, number[]>;
+  }
+  const line = Math.round(size * 1.4);
+  for (const language of LANGUAGES) {
+    let y = rect.y;
+    rows.forEach((row, index) => {
+      const height = Math.max(heights[language][index] ?? 0, iconSize);
+      // English is the shared geometry; Arabic its own, beside its mirrored place.
+      const target = language === 'en' ? undefined : language;
+      course.setGeometry({ slideId, layerId, objectId: row.text }, { y, height }, target);
+      if (row.icon) {
+        const iconY = y + Math.max(0, Math.round((line - iconSize) / 2));
+        course.setGeometry({ slideId, layerId, objectId: row.icon }, { y: iconY }, target);
+      }
+      y += height + ROW_GAP;
+    });
+  }
+  return LANGUAGES.filter((language) => total(language) > rect.height + 2);
+}
+
 function placePoints(
   course: CourseDoc,
   slideId: string,
@@ -938,8 +1058,13 @@ function placePoints(
   assets: OutlineAssets,
   preset: AnimationPreset | undefined,
   narration: boolean,
+  /** How the review names these points when they don't fit: "points", "second column"… */
+  part: string,
 ): string[] {
   const address = (objectId: string) => ({ slideId, layerId, objectId });
+  const misfit = (languages: readonly Language[]) => {
+    for (const language of languages) assets.misfit?.(slideId, part, language);
+  };
   const codes = (language: Language) => texts.map((text) => text.found[language]?.code ?? null);
   const withIcons = texts.some((text) => text.icon && assets.glyph(text.icon));
   if (!withIcons) {
@@ -978,11 +1103,14 @@ function placePoints(
       ];
     }
     if (animations.length) course.setAnimations(address(id), animations);
+    // Session 3 (ADR 0049): smaller text, rather than text running out of its box.
+    misfit(shrinkToFit(course, slideId, layerId, id, rect.height, MIN_POINT_SIZE, assets));
     return [id];
   }
   const rowHeight = Math.min(96, Math.floor(rect.height / texts.length));
   const iconSize = Math.max(32, Math.min(56, rowHeight - 16));
-  return texts.map((text, index) => {
+  const rows: Array<{ text: string; icon: string | null }> = [];
+  const placed = texts.map((text, index) => {
     const y = rect.y + index * rowHeight;
     const glyph = text.icon ? assets.glyph(text.icon) : null;
     const textRect: Rect = {
@@ -1023,6 +1151,7 @@ function placePoints(
       course.object(slideId, layerId, icon).set('outline', 'icon');
       ids.push(icon);
     }
+    rows.push({ text: id, icon: ids[1] ?? null });
     // One by one: each row a little after the one before, or as its segment is heard.
     const code = text.found.en?.code ?? null;
     for (const objectId of ids) {
@@ -1035,6 +1164,9 @@ function placePoints(
     }
     return id;
   });
+  // Session 3 (ADR 0049): each row as tall as its text, in each language.
+  misfit(fitRows(course, slideId, layerId, rect, rows, iconSize, assets));
+  return placed;
 }
 
 /** For the review: an object's outline role, if an outline built it. */
