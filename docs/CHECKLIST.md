@@ -397,7 +397,7 @@ Asked 10 Dec 2026 (ADR 0047, decision 73; ADR 0046 and decision 72 amended).
 Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
 
 - [x] Copy buttons say "Copied ✓" on themselves for two seconds, and screen readers hear it; no "Copied." line under the box (11 Dec: the guide, the outline, the messages for the assistant, the AI app setup and the learner pseudonyms; `e2e/editor/outline.spec.ts` and `publish.spec.ts`. Help › Copy diagnostics is a menu item and keeps its message, which says what was copied)
-- [ ] The Moodle time-limit test doesn't depend on timing: the login waits for Moodle to leave its login page
+- [x] The Moodle time-limit test doesn't depend on timing: the login waits for Moodle to leave its login page (12 Dec: the CI failure was the login page coming back, not the time limit, whose limit is 10 minutes; Moodle 4.5 and 5.3 passed 32 each in three runs of `pnpm verify --fresh`)
 - [x] Choice labels (A., a), أ-, 1., (B)) are stripped on import, in Make a question and in an outline's question (11 Dec: one rule for all three, `packages/schema/src/choice-label.test.ts`; an outline's "A. IT support" builds as "IT support", `outline/question.test.ts`)
 - [x] A project started from a script takes its Arabic course title from the script's cover, or New project asks for it (11 Dec: the lines before the script's table and its rows before the first slide; Create waits for the Arabic title otherwise. `script-import.test.ts` and `e2e/editor/script.spec.ts`; checked against the structure of our real script, whose cover is English only)
 - [x] The exported outline carries each question slide's question in full, a result's pass mark, and the language choice slide marked (11 Dec: `outline/question.test.ts` and `outline.test.ts`: an outline imported as exported changes nothing)
@@ -406,7 +406,8 @@ Asked 11 Dec 2026 (ADR 0048, decision 74; decisions 41 and 70 amended).
 - [x] The MCP check, with and without the window, lists the changes the author will approve (11 Dec: `apps/editor/src/ai/answer.test.ts`, `e2e/editor/ai.spec.ts`, `crates/mcp` tests; what Haoua won't build still goes back to the app first)
 - [x] The AI guide: the defaults first, then when the author asks; "Marking a question" rewritten (11 Dec: a full example with four choices and their sources, "right" only where the script or the author names it, the outline's own fields and no marker table; 19,529 characters, `outline.test.ts` and the copy in `docs/guides`)
 - [x] The user guide and `final-checks.md` session 3 (11 Dec: the user guide's script, question and AI assistant sections; four lines in session 3)
-- [ ] Stage AH verified: `pnpm verify --fresh`
+- [x] Stage AH verified: `pnpm verify --fresh` (12 Dec: every step passed in 30.3 minutes at the third run: unit 1002, Rust 187, Playwright 612 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first two runs each lost one Playwright test, a different one each time, to `net::ERR_NO_BUFFER_SPACE` at the page's first load, with every other step passing)
+- [x] Release 0.8.2, as 0.8.1; `final-checks.md` brought up to 0.8.2 (12 Dec: built from d3742bf and tagged v0.8.2 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.2.md`). The installer is 7.7 MB, SHA-256 143a3034…ae63eb6557. Startup measured alternating with a fresh build of v0.8.1: first launch 1.58 to 1.84 s against 0.8.1's 1.74 to 1.87 s, later launches 1.07 to 1.27 s against 1.15 to 1.31 s; the very first runs 3.15 s and 2.79 s; in the release notes)
 
 ## Optional, not needed for rollout
 
