@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkCourse } from '../check';
 import { toCourseJson } from '../export';
 import { readContent } from '../read';
-import { addLanguageChoiceSlide, addQuestionSlide, addResultSlide } from '../templates';
+import { addLanguageChoiceSlide, addQuestionSlide, addResultSlide, addTitle } from '../templates';
 import { newTestCourse } from '../test-utils';
 import { createUndoManager } from '../undo';
 import { courseAfterOutline } from './after';
@@ -201,6 +201,65 @@ describe('reading an outline', () => {
     const second = plan.slides[0]?.texts[1];
     expect(second?.found.en?.exact).toBe('Hover over “links” first.');
     expect(second?.found.ar?.exact).toBe('مرّر المؤشر فوق «الروابط» أولاً.');
+  });
+});
+
+describe('a layout on a slide from the script import (Session 3, ADR 0049)', () => {
+  function imported() {
+    const setup = scripted();
+    const { course, slideId } = setup;
+    // As the import leaves a content slide: its title in a box, and a part put on the slide.
+    addTitle(course, slideId, 'Phishing', 'التصيّد');
+    const base = course.baseLayerId(slideId);
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Text 2',
+      rect: { x: 80, y: 200, width: 600, height: 80 },
+      content: {
+        en: paragraph('Hover over “links” first.'),
+        ar: paragraph('مرّر المؤشر فوق «الروابط» أولاً.'),
+      },
+    });
+    // Added by hand: stays.
+    course.addObject(slideId, base, {
+      type: 'text',
+      name: 'Note',
+      rect: { x: 80, y: 600, width: 600, height: 60 },
+      content: { en: paragraph('Draft for review'), ar: paragraph('مسودة للمراجعة') },
+    });
+    const names = () =>
+      toCourseJson(setup.doc)
+        .slides.find((s) => s.id === slideId)
+        ?.base.objects.map((object) => object.name)
+        .sort();
+    return { ...setup, names };
+  }
+
+  it('replaces the import’s title box and boxes of script text, never stacking a second title', () => {
+    const { course, slideId, codes, context, names } = imported();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      title: { en: 'Spot a phishing email', ar: 'اكتشف رسالة التصيد', source: codes[0] },
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+    });
+    applyOutline(course, planOutline(value, context), assets);
+    expect(names()).toEqual(['Note', 'Points', 'Title']);
+  });
+
+  it('reuses the import’s title box in the layout’s place when the outline keeps the title', () => {
+    const { doc, course, slideId, codes, context, names } = imported();
+    const value = outline({
+      id: slideId,
+      layout: 'titleAndBody',
+      points: [{ en: 'Check the sender.', ar: 'تحقق من المرسل.', source: codes[1] }],
+    });
+    applyOutline(course, planOutline(value, context), assets);
+    expect(names()).toEqual(['Note', 'Points', 'Title']);
+    const title = toCourseJson(doc)
+      .slides.find((s) => s.id === slideId)
+      ?.base.objects.find((object) => object.name === 'Title');
+    expect(title?.geometry.base).toMatchObject({ x: 80, y: 60, width: 1120, height: 90 });
   });
 });
 

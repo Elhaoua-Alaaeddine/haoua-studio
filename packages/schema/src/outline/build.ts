@@ -17,8 +17,9 @@ import {
 import type { CourseDoc } from '../course-doc';
 import { defaultEmphasis } from '../emphasis';
 import { LAYOUTS, type LayoutId } from '../layouts';
+import { readLocalized } from '../localized';
 import { addMotionPath } from '../paths';
-import { readGeometry } from '../read';
+import { readContent, readGeometry } from '../read';
 import { getEntity, getString, type YEntity } from '../roots';
 import { addReviewButton, newBooleanVariable, removeReviewButton } from '../templates';
 import { ANIMATION_PRESETS, type AnimationPreset, withPreset } from '../timeline';
@@ -33,6 +34,7 @@ import type {
   PlannedRules,
 } from './plan';
 import { buildQuestion } from './question';
+import { findSpan } from './verbatim';
 
 /**
  * Building from an outline (stage O, ADR 0016), one undo step. Each slide is laid out from its
@@ -188,6 +190,58 @@ function clearOutline(course: CourseDoc, slideId: string): void {
     );
     if (kept.length !== conditions.length)
       course.updateTrigger(slideId, base, triggerId, { conditions: kept });
+  }
+}
+
+/**
+ * Session 3 (ADR 0049): the text boxes a layout replaces, so a slide never shows two titles:
+ * the script import's title box and any other text box on the slide, not
+ * built by an outline, whose every line is the slide's script or its title. They are removed,
+ * but for the title box when the outline keeps the slide's title (`titleRect`): that one moves
+ * into the layout's title place. Pictures, shapes, buttons and text not from the script stay.
+ */
+function replaceScriptBoxes(course: CourseDoc, slideId: string, titleRect: Rect | null): void {
+  const base = course.baseLayerId(slideId);
+  const segments = course.segments(slideId);
+  const titles = readLocalized(getEntity(course.slide(slideId), 'title'));
+  const fromScript = (text: string, language: Language) =>
+    text
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .every(
+        (line) =>
+          segments.some((segment) => findSpan(line, plainText(segment.text[language]))) ||
+          (!!titles[language] && !!findSpan(line, titles[language])),
+      );
+  let reused = false;
+  for (const objectId of course.objectIds(slideId, base)) {
+    const object = course.object(slideId, base, objectId);
+    if (object.get('type') !== 'text' || object.get('outline') || object.get('panelId')) continue;
+    const name = getString(object, 'name');
+    const content = readContent(object);
+    const words = Object.fromEntries(
+      LANGUAGES.map((language) => [language, plainText(content[language]).trim()]),
+    ) as Record<Language, string>;
+    // The import's title box. A marked script's "Screen text" boxes hold words that aren't
+    // parts of its script, which an outline can't copy, so they go only by the rule below.
+    const imported = name === 'Title';
+    const script =
+      LANGUAGES.some((language) => words[language]) &&
+      LANGUAGES.every((language) => !words[language] || fromScript(words[language], language));
+    if (!imported && !script) continue;
+    const title =
+      name === 'Title' ||
+      LANGUAGES.some((language) => words[language] && words[language] === titles[language].trim());
+    if (titleRect && title && !reused) {
+      // Kept as the slide's title, in the layout's place for it.
+      const address = { slideId, layerId: base, objectId };
+      course.setGeometry(address, titleRect);
+      course.setGeometry(address, mirrored(course, titleRect).ar, 'ar');
+      reused = true;
+      continue;
+    }
+    course.removeObject({ slideId, layerId: base, objectId });
   }
 }
 
@@ -386,6 +440,12 @@ function buildSlide(
   const layout = planned.layout;
   clearOutline(course, slideId);
   const at = (slot: string) => slotRect(course, layout, slot);
+  // Session 3 (ADR 0049): the layout replaces the script import's boxes, never a second title.
+  replaceScriptBoxes(
+    course,
+    slideId,
+    planned.texts.some((text) => text.role === 'title') ? null : at('title'),
+  );
   const animate = (layerId: string, objectId: string, preset: AnimationPreset | undefined) => {
     if (preset) course.setAnimations({ slideId, layerId, objectId }, withPreset([], preset));
   };
