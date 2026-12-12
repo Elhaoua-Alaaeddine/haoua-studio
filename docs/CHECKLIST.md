@@ -421,7 +421,8 @@ Asked 12 Dec 2026 (ADR 0049, decision 75).
 - [x] The AI guide gives each layout's capacity, and says a point is usually its heading (12 Dec: lines and characters worked out from each layout's place for points at 24 px; 20,699 characters; `outline.test.ts`)
 - [x] "1 slide" in the singular (12 Dec: also "Import 1 slide", "Imported 1 slide" and the translation table's "1 change"; `tCount` in `apps/editor/src/i18n`)
 - [x] The user guide and `final-checks.md` session 3 (12 Dec: edited words, words that differ, how a layout places the words; two lines in session 3)
-- [ ] Stage AI verified: `pnpm verify --fresh`
+- [x] Stage AI verified: `pnpm verify --fresh` (12 Dec: every step passed in 31.7 minutes at the first run: unit 1019, Rust 188, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The port watcher's fullest moment: 560 TCP and 41 UDP sockets; no shortage)
+- [x] Release 0.8.3, as 0.8.2; `final-checks.md` brought up to 0.8.3 (12 Dec: built from 72af5a9 and tagged v0.8.3 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.3.md`). The installer is 7.7 MB, SHA-256 1eafa89b…badb18165e. Startup measured alternating with a fresh build of v0.8.2: first launch 1.39 to 1.40 s against 0.8.2's 1.35 to 1.53 s, later launches 0.97 to 1.03 s against 0.95 to 1.11 s; the very first runs 2.54 s and 2.37 s; in the release notes)
 
 ## Optional, not needed for rollout
 
