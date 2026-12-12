@@ -136,6 +136,12 @@ export interface AvailableUpdate {
 /** A text file the editor writes: an outline (.json), the AI guide (.md) or captions (.srt). */
 export type TextKind = 'outline' | 'guide' | 'captions';
 
+/** Stage AJ: what New project learns about a name before it creates the project. */
+export interface FreeProjectName {
+  free: string;
+  existing: string | null;
+}
+
 export interface Platform {
   /** Reads and writes the open project. */
   readonly backend: ProjectBackend;
@@ -144,6 +150,11 @@ export interface Platform {
   /** `Documents\Haoua Studio`, where new projects and the sample go by default. */
   projectsFolder(): Promise<string>;
   createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo>;
+  /**
+   * Stage AJ: the name if `parent` has nothing by it, else the first free "Name 2", "Name 3";
+   * and the project already there by that name, by its `.haoua` file, when there is one.
+   */
+  freeProjectName(parent: string, name: string): Promise<FreeProjectName>;
   openProject(manifestPath: string): Promise<ProjectInfo>;
   /** Opens a .haouapkg as a new project folder in `parent`, "Name (2)" if Name is taken. */
   importPackage(packagePath: string, parent: string): Promise<ProjectInfo>;

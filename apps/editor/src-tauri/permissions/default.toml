@@ -7,6 +7,7 @@ description = "Commands the main editor window may call."
 permissions = [
   "allow-device-id",
   "allow-create-project",
+  "allow-free-project-name",
   "allow-open-project",
   "allow-read-project",
   "allow-append-update",

@@ -15,7 +15,7 @@ import { Input, Label } from '../components/ui/input';
 import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
-import type { Platform } from '../platform/platform';
+import type { FreeProjectName, Platform } from '../platform/platform';
 import { useProfiles } from '../profiles/profiles';
 
 /** What a new project starts with (ADR 0014; a Word script, stage K; an AI app's outline, stage P). */
@@ -46,6 +46,8 @@ interface NewProjectDialogProps {
   onPickFolder(start: string): Promise<string | null>;
   /** Asks for the Word script a project starts from. */
   onPickScript(): Promise<string | null>;
+  /** Stage AJ: opens the project already there by the name typed, when the author asks. */
+  onOpenExisting?(manifestPath: string): void;
 }
 
 /** Name and place for a new project. The folder defaults to Documents\Haoua Studio. */
@@ -58,6 +60,8 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
   const [name, setName] = useState('');
   const [folder, setFolder] = useState(props.defaultFolder);
   const [error, setError] = useState<string | null>(null);
+  /** Stage AJ: the name is taken in the folder; the free name, and the project there if any. */
+  const [taken, setTaken] = useState<FreeProjectName | null>(null);
   const [working, setWorking] = useState(false);
   const [start, setStart] = useState<ProjectStart>('starter');
   const { profiles, reload } = useProfiles(props.platform);
@@ -86,6 +90,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     setScript(null);
     setCoverArabic(undefined);
     setError(null);
+    setTaken(null);
     setFolder(props.defaultFolder);
   }, [open, props.defaultFolder, props.fromOutline]);
   // A profile saved a moment ago is offered too.
@@ -93,18 +98,31 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
     if (open) void reload();
   }, [open, reload]);
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!name.trim() || working || (start === 'script' && !script) || arabicMissing) return;
+  const create = async (folderName: string) => {
     setWorking(true);
     const chosen = profiles.find((listed) => listed.path === profilePath);
-    const problem = await props.onCreate(folder, name, start, script ?? undefined, {
+    const problem = await props.onCreate(folder, folderName, start, script ?? undefined, {
       ...(otherTitle.trim() ? { otherTitle } : {}),
       ...(chosen ? { profile: chosen } : {}),
+      // A free name ("… 2") names the folder; the course keeps the title as typed (stage AJ).
+      ...(folderName !== name.trim() ? { title: name.trim() } : {}),
     });
     setWorking(false);
     if (problem) setError(problem);
     else setOpenState(false);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!name.trim() || working || (start === 'script' && !script) || arabicMissing) return;
+    // Stage AJ: a name already taken in the folder is said before anything is made, with a way
+    // on: open the project there, or create this one under the first free name.
+    const found = await props.platform.freeProjectName(folder, name);
+    if (found.free !== name.trim()) {
+      setTaken(found);
+      return;
+    }
+    await create(name.trim());
   };
 
   const changeFolder = async () => {
@@ -138,8 +156,32 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               onChange={(event) => {
                 setName(event.target.value);
                 setError(null);
+                setTaken(null);
               }}
             />
+            {taken && (
+              <div role="alert" className="grid gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+                <p>{t('newProject.taken', { name: name.trim(), free: taken.free })}</p>
+                <div className="flex flex-wrap gap-2">
+                  {taken.existing && props.onOpenExisting && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        const path = taken.existing as string;
+                        setOpenState(false);
+                        props.onOpenExisting?.(path);
+                      }}
+                    >
+                      {t('newProject.openExisting', { name: name.trim() })}
+                    </Button>
+                  )}
+                  <Button size="sm" disabled={working} onClick={() => void create(taken.free)}>
+                    {t('newProject.useFree', { name: taken.free })}
+                  </Button>
+                </div>
+              </div>
+            )}
             {error && (
               <p id={errorId} role="alert" className="text-destructive text-sm">
                 {error}

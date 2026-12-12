@@ -7,11 +7,12 @@ use std::time::SystemTime;
 
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
-    CompactionReport, DEFAULT_ROTATE_BYTES, ImportedAsset, LogWriter, ProjectManifest, compact,
-    copy_project as store_copy, create_project as store_create, ensure_device_id,
-    export_package as store_export, find_manifest, import_asset as store_import,
-    import_asset_bytes as store_import_bytes, import_package as store_import_package,
-    open_project as store_open, read_asset as store_read_asset, read_project as store_read,
+    CompactionReport, DEFAULT_ROTATE_BYTES, FreeName, ImportedAsset, LogWriter, ProjectManifest,
+    compact, copy_project as store_copy, create_project as store_create, ensure_device_id,
+    export_package as store_export, find_manifest, free_project_name as store_free_name,
+    import_asset as store_import, import_asset_bytes as store_import_bytes,
+    import_package as store_import_package, open_project as store_open,
+    read_asset as store_read_asset, read_project as store_read,
     set_schema_version as store_set_schema_version,
 };
 use serde::{Deserialize, Serialize};
@@ -99,6 +100,12 @@ pub fn create_project(
     );
     let opened = store_create(&PathBuf::from(parent), &manifest).map_err(message)?;
     remember(&app, &state, opened, session_id)
+}
+
+/// Stage AJ: whether New project's name is free in the folder, and the first free one if not.
+#[tauri::command]
+pub fn free_project_name(parent: String, name: String) -> FreeName {
+    store_free_name(&PathBuf::from(parent), &name)
 }
 
 #[tauri::command]

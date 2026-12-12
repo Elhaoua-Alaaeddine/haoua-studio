@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-free-project-name"
+description = "Enables the free_project_name command without any pre-configured scope."
+commands.allow = ["free_project_name"]
+
+[[permission]]
+identifier = "deny-free-project-name"
+description = "Denies the free_project_name command without any pre-configured scope."
+commands.deny = ["free_project_name"]

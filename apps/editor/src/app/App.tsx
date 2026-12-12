@@ -262,6 +262,7 @@ export function App({ platform, storage }: AppProps) {
           if (path) await openPath(path);
         }}
         onOpenRecent={(entry) => void openPath(entry.manifestPath, entry)}
+        onOpenProject={(path) => void openPath(path)}
         onForget={(entry) => {
           setRecent(forgetProject(storage, entry.manifestPath));
           setError(null);

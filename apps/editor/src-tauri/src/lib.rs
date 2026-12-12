@@ -60,6 +60,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             project::device_id,
             project::create_project,
+            project::free_project_name,
             project::open_project,
             project::read_project,
             project::append_update,

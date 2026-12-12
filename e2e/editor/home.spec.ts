@@ -47,8 +47,26 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await dialog.getByRole('button', { name: 'Change…' }).click();
   await dialog.getByLabel('Project name').fill('التصيّد الاحتيالي');
   await dialog.getByRole('button', { name: 'Create' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('already exists in this folder');
-  await expect(dialog.getByLabel('Project name')).toHaveAttribute('aria-invalid', 'true');
+  // Stage AJ: the name is taken, so New project offers the free name or the project there.
+  const taken = dialog.getByRole('alert');
+  await expect(taken).toContainText(
+    'This folder already has “التصيّد الاحتيالي”. Open it, or make this project as “التصيّد الاحتيالي 2”: its course title stays “التصيّد الاحتيالي”.',
+  );
+  await taken.getByRole('button', { name: 'Make it as “التصيّد الاحتيالي 2”' }).click();
+  await expect(page.getByRole('heading', { name: 'التصيّد الاحتيالي 2' })).toBeVisible();
+
+  await closeProject(page);
+  await page.getByRole('button', { name: 'New project…' }).click();
+  await answerDialogs(page, 'D:\\Team\\Courses');
+  await dialog.getByRole('button', { name: 'Change…' }).click();
+  await dialog.getByLabel('Project name').fill('التصيّد الاحتيالي');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(
+    dialog.getByRole('button', { name: 'Make it as “التصيّد الاحتيالي 3”' }),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Open “التصيّد الاحتيالي”' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'التصيّد الاحتيالي', exact: true })).toBeVisible();
 });
 
 test('Project › Export as single file, then opening it next to its project makes "Name (2)"', async ({

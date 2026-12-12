@@ -125,6 +125,33 @@ describe('opening projects', () => {
     );
   });
 
+  it('offers a free name for a name taken, and keeps the course title as typed (stage AJ)', async () => {
+    const platform = new MemoryPlatform();
+    const folder = await platform.projectsFolder();
+    expect(await platform.freeProjectName(folder, 'Course')).toEqual({
+      free: 'Course',
+      existing: null,
+    });
+    const first = await createNewProject(platform, folder, 'Course', 'blank', ignore);
+    await closeOpenedProject(platform, first);
+    const found = await platform.freeProjectName(folder, ' Course ');
+    expect(found).toEqual({ free: 'Course 2', existing: first.info.manifestPath });
+    const second = await createNewProject(
+      platform,
+      folder,
+      found.free,
+      'blank',
+      ignore,
+      undefined,
+      {
+        title: 'Course',
+      },
+    );
+    expect(second.info.root).toBe(`${folder}\\Course 2`);
+    expect(toCourseJson(second.session.doc).title).toEqual({ en: 'Course', ar: '' });
+    expect((await platform.freeProjectName(folder, 'Course')).free).toBe('Course 3');
+  });
+
   it('builds the sample once, with its picture under the expected hash', async () => {
     const platform = new MemoryPlatform();
     const sample = await openSampleProject(platform, ignore);

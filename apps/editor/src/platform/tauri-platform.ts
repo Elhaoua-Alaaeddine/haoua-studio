@@ -27,6 +27,7 @@ import {
   type AvailableUpdate,
   type ConvertedMedia,
   type CopyProjectRequest,
+  type FreeProjectName,
   MediaCancelled,
   type MediaRequest,
   type Platform,
@@ -59,6 +60,10 @@ export class TauriPlatform implements Platform {
 
   createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo> {
     return this.opened(createProject(parent, name, schemaVersion));
+  }
+
+  freeProjectName(parent: string, name: string): Promise<FreeProjectName> {
+    return invoke<FreeProjectName>('free_project_name', { parent, name });
   }
 
   openProject(manifestPath: string): Promise<ProjectInfo> {

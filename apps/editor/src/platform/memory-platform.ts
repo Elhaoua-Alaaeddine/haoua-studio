@@ -11,6 +11,7 @@ import {
   type AvailableUpdate,
   type ConvertedMedia,
   type CopyProjectRequest,
+  type FreeProjectName,
   type ImportedAsset,
   MediaCancelled,
   type MediaRequest,
@@ -94,6 +95,14 @@ export class MemoryPlatform implements Platform {
 
   async projectsFolder(): Promise<string> {
     return joinPath(this.documents, 'Haoua Studio');
+  }
+
+  async freeProjectName(parent: string, name: string): Promise<FreeProjectName> {
+    const clean = name.trim();
+    const existing = this.find(joinPath(parent, clean));
+    let free = clean;
+    for (let number = 2; this.find(joinPath(parent, free)); number++) free = `${clean} ${number}`;
+    return { free, existing: existing?.info.manifestPath ?? null };
   }
 
   async createProject(parent: string, name: string, schemaVersion: number): Promise<ProjectInfo> {

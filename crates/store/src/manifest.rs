@@ -56,6 +56,39 @@ pub struct OpenedProject {
 }
 
 /// Creates `<parent>/<name>/` with its manifest and empty `updates`, `snapshots` and `assets`.
+/// Stage AJ (ADR 0050): `name` when `parent` has nothing by that name, else the first free
+/// `name 2`, `name 3`, …, so New project can offer it instead of leaving the author to invent
+/// one. Also says whether `name` itself is a project there, which New project offers to open.
+pub fn free_project_name(parent: &Path, name: &str) -> FreeName {
+    let name = name.trim();
+    let taken = |candidate: &str| parent.join(candidate).exists();
+    let manifest = parent
+        .join(name)
+        .join(format!("{name}.{MANIFEST_EXTENSION}"));
+    let mut free = name.to_owned();
+    let mut number = 2;
+    while taken(&free) {
+        free = format!("{name} {number}");
+        number += 1;
+    }
+    FreeName {
+        free,
+        existing: manifest
+            .is_file()
+            .then(|| manifest.to_string_lossy().into_owned()),
+    }
+}
+
+/// What New project learns about a name (stage AJ).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FreeName {
+    /// The name, or the first free `name 2`, `name 3`, ….
+    pub free: String,
+    /// The project of that name in the folder, by its `.haoua` file, when there is one.
+    pub existing: Option<String>,
+}
+
 pub fn create_project(parent: &Path, manifest: &ProjectManifest) -> Result<OpenedProject> {
     let name = manifest.name.trim();
     if !is_valid_file_name(name) {

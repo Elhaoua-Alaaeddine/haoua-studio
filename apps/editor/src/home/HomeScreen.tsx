@@ -38,6 +38,8 @@ interface HomeScreenProps {
   onPickScript(): Promise<string | null>;
   onOpenFile(): void;
   onOpenRecent(project: RecentProject): void;
+  /** Stage AJ: opens a project by its `.haoua` file (New project's name was taken). */
+  onOpenProject(manifestPath: string): void;
   onForget(project: RecentProject): void;
   onOpenSample(): void;
   /** The Client profiles dialog (stage J2). */
@@ -77,6 +79,7 @@ export function HomeScreen(props: HomeScreenProps) {
           onCreate={props.onCreate}
           onPickFolder={props.onPickFolder}
           onPickScript={props.onPickScript}
+          onOpenExisting={props.onOpenProject}
           platform={props.platform}
         >
           <Button disabled={busy}>

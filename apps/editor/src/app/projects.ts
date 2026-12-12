@@ -58,7 +58,8 @@ export async function createNewProject(
   const info = await platform.createProject(parent, name.trim(), SCHEMA_VERSION);
   const session = await ProjectSession.open(platform.backend, { onError });
   const course = new CourseDoc(session.doc);
-  const title = name.trim();
+  // The course title as typed, also when the folder took a free name ("… 2"; stage AJ).
+  const title = (extra.title ?? name).trim();
   course.transact(() => {
     // The name becomes the course title in the language it is written in.
     // The title in the other language, when the author gave it (stage AC).
@@ -96,6 +97,8 @@ export async function createNewProject(
 export interface NewProjectExtras {
   /** The course title in the other language. */
   otherTitle?: string;
+  /** Stage AJ: the course title, when the folder has a free name ("… 2") instead. */
+  title?: string;
   /** A client profile to apply once it opens. */
   profile?: ListedProfile;
   /** Stage P: an AI app's outline, whose slides and script the project starts with. */

@@ -4,6 +4,7 @@
 const COMMANDS: &[&str] = &[
     "device_id",
     "create_project",
+    "free_project_name",
     "open_project",
     "read_project",
     "append_update",

@@ -29,7 +29,8 @@ pub use kit::{
 };
 pub use log::{DEFAULT_ROTATE_BYTES, LogWriter, decode_log};
 pub use manifest::{
-    OpenedProject, ProjectManifest, create_project, find_manifest, open_project, set_schema_version,
+    FreeName, OpenedProject, ProjectManifest, create_project, find_manifest, free_project_name,
+    open_project, set_schema_version,
 };
 pub use read::{ProjectContents, read_project};
 

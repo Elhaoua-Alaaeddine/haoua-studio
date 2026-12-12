@@ -2,8 +2,8 @@ use std::fs;
 
 use haoua_store::manifest::{ASSETS_DIR, SNAPSHOTS_DIR, UPDATES_DIR};
 use haoua_store::{
-    ProjectManifest, StoreError, create_project, ensure_device_id, find_manifest, open_project,
-    set_schema_version,
+    ProjectManifest, StoreError, create_project, ensure_device_id, find_manifest,
+    free_project_name, open_project, set_schema_version,
 };
 
 fn manifest(name: &str) -> ProjectManifest {
@@ -148,4 +148,26 @@ fn replaces_a_damaged_device_file_and_refuses_bad_ids() {
     );
     let fresh = tempfile::tempdir().unwrap();
     assert!(ensure_device_id(fresh.path(), "../escape", "now").is_err());
+}
+
+#[test]
+fn offers_a_free_name_and_the_project_already_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let free = free_project_name(dir.path(), " Phishing basics ");
+    assert_eq!(free.free, "Phishing basics");
+    assert_eq!(free.existing, None);
+
+    let project = create_project(dir.path(), &manifest("Phishing basics")).unwrap();
+    fs::create_dir(dir.path().join("Phishing basics 2")).unwrap();
+    let free = free_project_name(dir.path(), "Phishing basics");
+    assert_eq!(free.free, "Phishing basics 3");
+    assert_eq!(
+        free.existing.as_deref(),
+        Some(project.manifest_path.to_string_lossy().as_ref())
+    );
+    // A folder that isn't a project is only a name that's taken.
+    assert_eq!(
+        free_project_name(dir.path(), "Phishing basics 2").existing,
+        None
+    );
 }
