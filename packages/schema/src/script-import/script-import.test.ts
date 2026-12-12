@@ -433,6 +433,50 @@ describe('planning a script import', () => {
     expect(issues).toEqual([{ kind: 'notInQuestion', slide: 1, count: 2 }]);
   });
 
+  it('gives a question without a right answer one part per line, for Make a question (Session 3)', () => {
+    // Without a right answer it isn't a question slide. Read by headings, short answers can
+    // group differently in the two languages and leave the question one unpaired part.
+    const { slides, issues } = plan([
+      [
+        'Q4',
+        'السؤال 4',
+        [
+          p('A visitor asks to print a file from their own memory card. What do you do?'),
+          p('A. Print it for them'),
+          p('B. Print it, then delete it'),
+          p('C. Send them to reception'),
+          p('D. Ask the IT desk first'),
+        ],
+        [
+          p('يطلب زائر طباعة ملف من بطاقة ذاكرة يملكها. ماذا تفعل؟'),
+          p('أ- أطبعه له'),
+          p('ب- أطبعه ثم أحذفه'),
+          p('ج- أوجّهه إلى الاستقبال'),
+          p('د- أسأل مكتب الدعم التقني أولاً'),
+        ],
+      ],
+    ]);
+    const [slide] = slides;
+    expect(slide?.kind).toBe('content');
+    expect(slide?.pairing).toBe('full');
+    expect(slide?.segments.map((segment) => segment.kind)).toEqual([
+      'question',
+      'choice',
+      'choice',
+      'choice',
+      'choice',
+    ]);
+    expect(slide?.segments.map((segment) => text(segment.text.en))).toEqual([
+      'A visitor asks to print a file from their own memory card. What do you do?',
+      'A. Print it for them',
+      'B. Print it, then delete it',
+      'C. Send them to reception',
+      'D. Ask the IT desk first',
+    ]);
+    expect(text(slide?.segments[3]?.text.ar)).toBe('ج- أوجّهه إلى الاستقبال');
+    expect(issues).toEqual([{ kind: 'questionNoAnswer', slide: 1 }]);
+  });
+
   it('keeps a scenario’s lines among its options that aren’t options', () => {
     const { slides, issues } = plan([
       [

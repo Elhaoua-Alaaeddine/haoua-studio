@@ -71,6 +71,8 @@ export function describeIssue(issue: ScriptIssue, plan: ScriptPlan): string {
       return t('import.issue.titleMissing', { ...at, language });
     case 'scenarioVideo':
       return t('import.issue.scenarioVideo', at);
+    case 'questionNoAnswer':
+      return t('import.issue.questionNoAnswer', at);
     case 'notInQuestion':
       return t(`import.issue.notInQuestion.${issue.count === 1 ? 'one' : 'other'}` as const, {
         ...at,

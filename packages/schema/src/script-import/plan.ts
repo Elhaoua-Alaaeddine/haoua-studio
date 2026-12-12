@@ -112,6 +112,11 @@ export type ScriptIssue =
    * or outcomes. Nothing is dropped silently: they are kept as a part of the slide's script.
    */
   | { kind: 'notInQuestion'; slide: number; count: number }
+  /**
+   * Session 3 on 0.8.3: a question with lettered answers whose script says no answer is right,
+   * which comes in as a content slide with each line its own part, for Make a question.
+   */
+  | { kind: 'questionNoAnswer'; slide: number }
   /** Stage AE: a scenario video, which needs the video team's file. */
   | { kind: 'scenarioVideo'; slide: number };
 
@@ -449,6 +454,11 @@ function planSlide(
   ) {
     return planScenario(base, en, ar, placeholders, issues);
   }
+  const unanswered = unansweredQuestion(en, ar, placeholders);
+  if (unanswered) {
+    issues.push({ kind: 'questionNoAnswer', slide: number });
+    return { ...base, kind: 'content', segments: unanswered, pairing: 'full' };
+  }
   const { segments, pairing } = pairLines(en, ar, placeholders);
   if (en.length > 0 && ar.length > 0) {
     if (pairing === 'none') issues.push({ kind: 'unpaired', slide: number });
@@ -469,6 +479,39 @@ function whole(
     paired,
     text: { en: linesToRich(en, placeholders), ar: linesToRich(ar, placeholders) },
   };
+}
+
+/**
+ * Session 3 on 0.8.3: a question whose script doesn't say which answer is right, its lettered
+ * answers on their own lines in both languages, comes in as a content slide with the question
+ * as one part and each answer as its own, ready for Make a question. Grouping by headings
+ * would join some of its short lines and not others, and leave it one unpaired part.
+ */
+function unansweredQuestion(
+  en: readonly ScriptLine[],
+  ar: readonly ScriptLine[],
+  placeholders: Placeholders,
+): SegmentDraft[] | null {
+  const split = (lines: readonly ScriptLine[], language: Language) => {
+    const pattern = language === 'en' ? CHOICE_EN : CHOICE_AR;
+    const first = lines.findIndex((line) => pattern.test(line.text));
+    if (first < 1) return null;
+    const answers = choiceLines(lines.slice(first), language);
+    const all = lines.slice(first).every((line) => pattern.test(line.text));
+    return all && answers.length >= 2 ? { prompt: lines.slice(0, first), answers } : null;
+  };
+  const left = split(en, 'en');
+  const right = split(ar, 'ar');
+  if (!left || !right || left.answers.length !== right.answers.length) return null;
+  return [
+    { ...whole(left.prompt, right.prompt, placeholders, true), kind: 'question' },
+    ...left.answers.map(
+      (line, index): SegmentDraft => ({
+        ...whole([line], [right.answers[index] as ScriptLine], placeholders, true),
+        kind: 'choice',
+      }),
+    ),
+  ];
 }
 
 /** A line with several choices ("A. Yes B. No") counts as one line per choice. */

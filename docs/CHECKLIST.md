@@ -430,7 +430,7 @@ Asked 12 Dec 2026 (ADR 0050, decision 76; decisions 44 and 75 amended).
 
 - [ ] An outline that changes the words of a slide's title on it changes the slide's own title too, in each language where they matched
 - [ ] What the author approved before Build counts as accepted in "Check the text against the script"
-- [ ] A question whose script gives no right answer comes in with the question and each answer as their own parts, listed, for Make a question
+- [x] A question whose script gives no right answer comes in with the question and each answer as their own parts, listed, for Make a question (12 Dec: the test script's copy has no right answer for that question, so it was read as a content slide, and its short answers grouped differently in the two languages; 0.8.1's importer did the same with that copy. Now it comes in as a content slide with a Question part and an Answer part per line, and the import says to use Make a question. The original script still imports it as a question. `script-import.test.ts`)
 - [ ] Every point on a layer shrinks to one size, the smallest any of them needs
 - [x] The course title's "&" checked: typed after New project refused a name already taken, not added by Haoua (12 Dec: Haoua's log has "A project named … already exists in this folder" a few seconds before the project with the "&" was made; New project uses the name as typed, and nothing in Haoua adds "&")
 - [ ] The export describes each slide exactly (layout, both columns, each point's icon and colour), and an outline sent back unchanged changes nothing; a round-trip test
