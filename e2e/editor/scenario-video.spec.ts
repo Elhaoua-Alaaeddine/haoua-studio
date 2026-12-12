@@ -76,9 +76,16 @@ async function importScript(page: Page) {
 /** Each row's heading in the script (the list's third column). */
 async function recordingListHeadings(page: Page, name: string): Promise<string[]> {
   const file = `${PROJECTS}\\${name}.xlsx`;
-  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, file);
-  await page.getByRole('menuitem', { name: 'Export recording list (optional)…' }).click();
+  // Under a busy machine (a push's hook run, 12 Dec) the menu has closed again before its item
+  // could be clicked: open it and click until the click lands.
+  const item = page.getByRole('menuitem', { name: 'Export recording list (optional)…' });
+  await expect(async () => {
+    if (!(await item.isVisible())) {
+      await page.getByRole('button', { name: 'Project', exact: true }).click();
+    }
+    await item.click({ timeout: 2000 });
+  }).toPass();
   const saved = page.getByRole('status').filter({ hasText: 'Saved the recording list' });
   await expect(saved).toBeVisible();
   // Out of the way of the next export's menu.
