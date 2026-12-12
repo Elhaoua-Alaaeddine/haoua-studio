@@ -22,7 +22,7 @@ import { getEntity, getString } from '../roots';
 import type { Segment } from '../script';
 import type { AnimationPreset } from '../timeline';
 import { projectVideos } from '../video';
-import { questionOf } from './export';
+import { exportOutline, questionOf } from './export';
 import {
   LAYOUT_IDS,
   LAYOUT_ROOM,
@@ -344,6 +344,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     return slide?.title.en || slide?.title.ar || '';
   };
   const seen = new Set<string>();
+  let exported: Map<string, OutlineSlide> | undefined;
   outline.slides.forEach((raw, index) => {
     const place = index + 1;
     const at = `Slide ${place}`;
@@ -392,6 +393,15 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
       plan.slides.push({ place, slideId, layout: 'custom', outline: slide, texts: [] });
     const notBuilt = (text: string) => plan.misses.push({ slide: place, text: `${at}: ${text}` });
     const onScreen = ON_SCREEN.filter((key) => slide[key] !== undefined);
+    // Session 3 on 0.8.3: a slide sent back as Haoua exported it changes nothing, so it isn't
+    // built again (which would also undo what the author moved by hand since).
+    exported ??= new Map(
+      exportOutline(course, current).slides.flatMap((each) => (each.id ? [[each.id, each]] : [])),
+    );
+    if (sameSlide(slide, exported.get(slideId))) {
+      keep();
+      return;
+    }
 
     // What kind of slide it asks for (Session 3): content and question only, both ways.
     const asked = slide.kind;
@@ -1058,6 +1068,29 @@ export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
       slide.result !== undefined ||
       slide.isNew === true ||
       slide.makeContent === true,
+  );
+}
+
+/** What an outline may leave out or copy back as it is: they are there to read (Session 3). */
+const READ_ONLY_KEYS = new Set(['script', 'slideTitle']);
+
+/** A value with its object keys in order and read-only fields left out, to compare. */
+function canonical(value: unknown, top = false): unknown {
+  if (Array.isArray(value)) return value.map((item) => canonical(item));
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter(([key, item]) => item !== undefined && !(top && READ_ONLY_KEYS.has(key)))
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, item]) => [key, canonical(item)]),
+  );
+}
+
+/** Session 3 on 0.8.3: the outline's slide is the one Haoua would export for it now. */
+function sameSlide(slide: OutlineSlide, exported: OutlineSlide | undefined): boolean {
+  return (
+    !!exported &&
+    JSON.stringify(canonical(slide, true)) === JSON.stringify(canonical(exported, true))
   );
 }
 

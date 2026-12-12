@@ -12,7 +12,13 @@ import { applyOutline, approvedBeforeBuild, type OutlineAssets } from './build';
 import { exportOutline } from './export';
 import { OUTLINE_FORMAT, OUTLINE_VERSION } from './format';
 import { authoringGuide, GUIDE_BUDGET } from './guide';
-import { changedSlides, messagesForAssistant, parseOutline, planOutline } from './plan';
+import {
+  changedSlides,
+  messagesForAssistant,
+  outlineChangesCourse,
+  parseOutline,
+  planOutline,
+} from './plan';
 import { revealOutline } from './reveal';
 import { closestPassage, findSpan, normalise } from './verbatim';
 
@@ -1297,6 +1303,60 @@ describe('export as outline', () => {
     const again = planOutline(JSON.parse(JSON.stringify(exported)), context);
     expect(again.problems).toEqual([]);
     expect(again.misses).toEqual([]);
+  });
+
+  it('describes each slide exactly as built, so an outline sent back unchanged changes nothing (Session 3)', () => {
+    const { course, doc, slideId, codes, context } = scripted();
+    const point = (index: 1 | 2 | 4, icon: string, colour?: string) => ({
+      en: SCRIPT[index][0],
+      ar: SCRIPT[index][1],
+      source: codes[index],
+      icon,
+      ...(colour ? { colour } : {}),
+    });
+    const designed = {
+      id: slideId,
+      layout: 'titleTwoColumns',
+      title: { en: SCRIPT[0][0], ar: SCRIPT[0][1], source: codes[0] },
+      // The second point's icon is the first's warning colour; the columns sit side by side,
+      // their rows at the same heights.
+      points: [point(1, 'envelope', 'accent'), point(2, 'lock')],
+      secondColumn: [point(4, 'link', 'textAccent'), point(2, 'envelope')],
+      animation: { points: 'pointsOneByOne' },
+    };
+    const measured: OutlineAssets = {
+      ...assets,
+      glyph: (name) => (['lock', 'envelope', 'link'].includes(name) ? glyph(name) : null),
+    };
+    applyOutline(course, planOutline(outline(designed), context), measured);
+    const exported = exportOutline(course, toCourseJson(doc));
+    const slide = exported.slides.find((s) => s.id === slideId);
+    const { script: _script, slideTitle: _title, ...described } = slide ?? {};
+    expect(described).toEqual({ ...designed, kind: 'content' });
+
+    // Sent back unchanged, nothing is built again.
+    const back = planOutline(JSON.parse(JSON.stringify(exported)), context);
+    expect(back.problems).toEqual([]);
+    expect(outlineChangesCourse(back)).toBe(false);
+    // One word changed, the slide is built again from it, and exports as asked.
+    const edited = { ...designed };
+    edited.secondColumn = [point(4, 'link', 'textAccent')];
+    applyOutline(course, planOutline(outline(edited), context), measured);
+    const after = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(after?.secondColumn).toEqual(edited.secondColumn);
+    expect(after?.points).toEqual(designed.points);
+
+    // A slide built before columns and icons were marked reads by where things are.
+    for (const layerId of [course.baseLayerId(slideId)]) {
+      for (const objectId of course.objectIds(slideId, layerId)) {
+        const object = course.object(slideId, layerId, objectId);
+        object.delete('outlineColumn');
+        object.delete('outlinePoint');
+      }
+    }
+    const older = exportOutline(course, toCourseJson(doc)).slides.find((s) => s.id === slideId);
+    expect(older?.points).toEqual(designed.points);
+    expect(older?.secondColumn).toEqual(edited.secondColumn);
   });
 });
 

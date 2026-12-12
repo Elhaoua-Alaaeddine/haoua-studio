@@ -6,6 +6,7 @@ import {
   flowSlides,
   type Layer,
   type LocalizedText,
+  parseRole,
   plainText,
   type RichText,
   reportedResultId,
@@ -139,7 +140,34 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           : undefined;
       const title = textOf(one('title'));
       const subtitle = textOf(one('subtitle'));
-      const points = pointsOf(slide.base, (object) => role(slide.base.id, object.id), segments);
+      const attr = (layerId: string) => (object: CourseObject, name: string) =>
+        course.object(slide.id, layerId, object.id).get(name);
+      // Session 3 on 0.8.3: the second column on its own, as "secondColumn".
+      const second =
+        layoutId === 'titleTwoColumns'
+          ? LAYOUTS.find((layout) => layout.id === layoutId)?.slots.find((s) => s.name === 'second')
+          : undefined;
+      const secondX = second
+        ? (second.rect.x * current.settings.stage.width) / 1280
+        : Number.POSITIVE_INFINITY;
+      const columnOf =
+        (layerId: string) =>
+        (object: CourseObject): 1 | 2 => {
+          const marked = attr(layerId)(object, 'outlineColumn');
+          if (marked === 2) return 2;
+          if (marked !== undefined) return 1;
+          return object.geometry.base.x >= secondX - 2 ? 2 : 1;
+        };
+      const points = pointsOf(
+        slide.base,
+        attr(slide.base.id),
+        segments,
+        columnOf(slide.base.id),
+        1,
+      );
+      const secondColumn = second
+        ? pointsOf(slide.base, attr(slide.base.id), segments, columnOf(slide.base.id), 2)
+        : [];
       // Phase 5: an outline-built table, its cells as rows.
       const tableObject = one('table');
       const table =
@@ -169,9 +197,15 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
             ['illustration', illustration],
           ] as const
         ).flatMap(([part, object]) => {
-          const preset = object
-            ? presetOf(object.animations, part === 'points' && !!one('point'))
-            : null;
+          const marked = object
+            ? course.object(slide.id, slide.base.id, object.id).get('outlinePreset')
+            : undefined;
+          const preset =
+            typeof marked === 'string' && marked in ANIMATION_PRESETS
+              ? (marked as AnimationPreset)
+              : object
+                ? presetOf(object.animations, part === 'points' && !!one('point'))
+                : null;
           return preset ? [[part, preset]] : [];
         }),
       );
@@ -193,7 +227,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
           {
             name: layer.name,
             button,
-            points: pointsOf(layer, (object) => role(layer.id, object.id), segments),
+            points: pointsOf(layer, attr(layer.id), segments, () => 1, 1),
           },
         ];
       });
@@ -242,6 +276,7 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         ...(title ? { title } : {}),
         ...(subtitle ? { subtitle } : {}),
         ...(points.length ? { points } : {}),
+        ...(secondColumn.length ? { secondColumn } : {}),
         ...(table ? { table } : {}),
         ...(illustration?.type === 'illustration'
           ? { illustration: illustration.illustration.id }
@@ -515,13 +550,23 @@ function sourceOf(content: Record<'en' | 'ar', RichText>, segments: readonly Seg
   return segment ? { source: segment.code } : {};
 }
 
-/** A layer's points: the parts of its points box, or its rows, each with its icon. */
+/**
+ * A layer's points: the parts of its points box, or its rows, each with its icon and the icon's
+ * colour role. Session 3 on 0.8.3: one column at a time (`column` 2 is "secondColumn"), and
+ * each icon with the point it was built for, so an outline sent back unchanged changes nothing.
+ * Slides built before then are read by where things are: a column by the place it starts in,
+ * an icon by the row it sits beside.
+ */
 function pointsOf(
   layer: Layer,
-  role: (object: CourseObject) => string,
+  attr: (object: CourseObject, name: string) => unknown,
   segments: readonly Segment[],
+  columnOf: (object: CourseObject) => 1 | 2,
+  column: 1 | 2,
 ): OutlinePoint[] {
-  const box = layer.objects.find((object) => role(object) === 'points');
+  const role = (object: CourseObject) => String(attr(object, 'outline') ?? '');
+  const mine = layer.objects.filter((object) => columnOf(object) === column);
+  const box = mine.find((object) => role(object) === 'points');
   if (box && 'content' in box) {
     const en = textPartsOf(box.content.en);
     const ar = textPartsOf(box.content.ar);
@@ -531,25 +576,38 @@ function pointsOf(
     });
   }
   const top = (object: CourseObject) => object.geometry.base.y;
-  const icons = layer.objects.filter((object) => role(object) === 'icon');
-  return layer.objects
-    .filter((object) => role(object) === 'point')
-    .sort((a, b) => top(a) - top(b))
-    .flatMap((row): OutlinePoint[] => {
-      if (!('content' in row)) return [];
-      const icon = icons.find(
-        (candidate) =>
-          candidate.type === 'icon' &&
-          Math.abs(top(candidate) - top(row)) < row.geometry.base.height,
-      );
-      return [
-        {
-          ...texts(row.content),
-          ...sourceOf(row.content, segments),
-          ...(icon?.type === 'icon' ? { icon: icon.glyph.name } : {}),
-        },
-      ];
-    });
+  const icons = mine.filter((object) => role(object) === 'icon');
+  const used = new Set<string>();
+  const rows = mine.filter((object) => role(object) === 'point').sort((a, b) => top(a) - top(b));
+  const iconOf = (row: CourseObject) => {
+    const linked = icons.find((icon) => attr(icon, 'outlinePoint') === row.id);
+    if (linked) return linked;
+    // Built before icons were linked: the nearest unused icon beside the row.
+    const beside = icons
+      .filter(
+        (icon) =>
+          !used.has(icon.id) &&
+          !attr(icon, 'outlinePoint') &&
+          top(icon) >= top(row) - 8 &&
+          top(icon) < top(row) + row.geometry.base.height,
+      )
+      .sort((a, b) => Math.abs(top(a) - top(row)) - Math.abs(top(b) - top(row)));
+    return beside[0];
+  };
+  return rows.flatMap((row): OutlinePoint[] => {
+    if (!('content' in row)) return [];
+    const icon = iconOf(row);
+    if (icon) used.add(icon.id);
+    const colour = icon?.type === 'icon' ? parseRole(String(attr(icon, 'colour') ?? '')) : null;
+    return [
+      {
+        ...texts(row.content),
+        ...sourceOf(row.content, segments),
+        ...(icon?.type === 'icon' ? { icon: icon.glyph.name } : {}),
+        ...(colour && colour.role !== 'primary' ? { colour: colour.role } : {}),
+      },
+    ];
+  });
 }
 
 /** The preset an object's entrance or exit came from, if it is one. */

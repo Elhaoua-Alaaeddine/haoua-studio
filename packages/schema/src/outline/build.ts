@@ -110,6 +110,9 @@ export function approvedBeforeBuild(
   return indexes;
 }
 
+/** How the review names the second column, and how its boxes are marked (Session 3). */
+const SECOND_COLUMN = 'second column';
+
 /** The words of the reveal layers' Close buttons: the player's own kind of label, not content. */
 const CLOSE = { en: 'Close', ar: 'إغلاق' };
 
@@ -666,7 +669,7 @@ function buildSlide(
       assets,
       outline.animation?.points,
       !!outline.narration,
-      role === 'point' ? 'points' : 'second column',
+      role === 'point' ? 'points' : SECOND_COLUMN,
       pointGroups,
     );
     ready.forEach((text, i) => {
@@ -1199,6 +1202,7 @@ function placePoints(
       content,
     });
     course.object(slideId, layerId, id).set('outline', 'points');
+    if (part === SECOND_COLUMN) course.object(slideId, layerId, id).set('outlineColumn', 2);
     let animations: AnimationSpec[] = preset ? withPreset([], preset) : [];
     const first = codes('en').find(Boolean) ?? null;
     if (narration && first) {
@@ -1247,6 +1251,7 @@ function placePoints(
       ) as Record<Language, RichText>,
     });
     course.object(slideId, layerId, id).set('outline', 'point');
+    if (part === SECOND_COLUMN) course.object(slideId, layerId, id).set('outlineColumn', 2);
     const ids = [id];
     if (glyph) {
       const iconRect: Rect = {
@@ -1266,6 +1271,9 @@ function placePoints(
         colour: roleColour(text.colour ?? 'primary'),
       });
       course.object(slideId, layerId, icon).set('outline', 'icon');
+      // Session 3 on 0.8.3: the icon's point, so the export pairs them exactly.
+      course.object(slideId, layerId, icon).set('outlinePoint', id);
+      if (part === SECOND_COLUMN) course.object(slideId, layerId, icon).set('outlineColumn', 2);
       ids.push(icon);
     }
     rows.push({ text: id, icon: ids[1] ?? null });
@@ -1277,6 +1285,9 @@ function placePoints(
       else if (preset === 'pointsOneByOne')
         course.setTiming(address(objectId), { startMs: index * 700, endMs: null });
       const rowPreset = preset === 'pointsOneByOne' ? 'floatUp' : preset;
+      // Session 3 on 0.8.3: the outline's own preset, which rows alone can't tell apart.
+      if (preset && objectId === id)
+        course.object(slideId, layerId, id).set('outlinePreset', preset);
       if (rowPreset) course.setAnimations(address(objectId), withPreset([], rowPreset));
     }
     return id;
