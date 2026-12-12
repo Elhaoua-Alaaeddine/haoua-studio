@@ -1,0 +1,66 @@
+{
+  "file-from-stranger": {
+    "en": "A stranger’s phone sends a file to yours, with a warning on your screen.",
+    "ar": "هاتف شخص غريب يرسل ملفاً إلى هاتفك، مع تحذير على شاشتك."
+  },
+  "headphones-pairing": {
+    "en": "A phone sends signals to wireless headphones to pair with them.",
+    "ar": "هاتف يرسل إشارات إلى سماعات لاسلكية ليقترن بها."
+  },
+  "phishing-email": {
+    "en": "A fishing hook pulls a letter out of its envelope, with a warning beside it.",
+    "ar": "صنارة صيد تسحب رسالة من مغلّفها، وبجانبها تحذير."
+  },
+  "password-lock": {
+    "en": "A padlock clicks shut above a hidden password.",
+    "ar": "قفل يُغلق فوق كلمة مرور مخفية."
+  },
+  "laptop-shield": {
+    "en": "A shield with a tick on a laptop’s screen.",
+    "ar": "درع عليه علامة صح على شاشة حاسوب محمول."
+  },
+  "malware-device": {
+    "en": "A bug on a phone’s screen among its apps, and a warning sign.",
+    "ar": "حشرة على شاشة هاتف بين تطبيقاته، وعلامة تحذير."
+  },
+  "public-wifi": {
+    "en": "A cup of coffee beside a Wi-Fi signal, with an open padlock.",
+    "ar": "فنجان قهوة بجانب إشارة واي فاي، مع قفل مفتوح."
+  },
+  "usb-on-floor": {
+    "en": "A USB stick lying on the floor, with a warning.",
+    "ar": "ذاكرة USB ملقاة على الأرض، مع تحذير."
+  },
+  "qr-code-scan": {
+    "en": "A phone beside a sign with a QR code, scanning it, with a warning.",
+    "ar": "هاتف بجانب لافتة عليها رمز QR يمسحه، مع تحذير."
+  },
+  "suspicious-notification": {
+    "en": "A phone showing a notification, and a ringing bell.",
+    "ar": "هاتف يعرض إشعاراً، وجرس يرن."
+  },
+  "boss-urgent-email": {
+    "en": "A manager beside an email with money coming out of it, and a warning.",
+    "ar": "مدير بجانب رسالة بريد إلكتروني يخرج منها مال، مع تحذير."
+  },
+  "files-leaving-device": {
+    "en": "Documents rising out of a laptop.",
+    "ar": "مستندات تخرج من حاسوب محمول."
+  },
+  "stranger-nearby": {
+    "en": "A woman works on a laptop while a stranger’s phone points at her screen.",
+    "ar": "امرأة تعمل على حاسوب محمول بينما يتجه هاتف شخص غريب نحو شاشتها."
+  },
+  "suspicious-call": {
+    "en": "A phone ringing with a call from an unknown caller, and a warning.",
+    "ar": "هاتف يرن بمكالمة من متصل مجهول، مع تحذير."
+  },
+  "software-update": {
+    "en": "Turning arrows on a laptop’s screen, and a tick.",
+    "ar": "أسهم دائرية على شاشة حاسوب محمول، وعلامة صح."
+  },
+  "sign-in-code": {
+    "en": "A message with a hidden sign-in code arrives on a phone, beside a key.",
+    "ar": "رسالة فيها رمز دخول مخفي تصل إلى هاتف، بجانب مفتاح."
+  }
+}

@@ -888,6 +888,58 @@ test('a package that can’t start', async ({ page }) => {
   }
 });
 
+// Stage AJ (ADR 0050): each starter illustration's alt text, which screen readers read out once an
+// author makes the illustration meaningful. Shown beside the drawing, in Haoua's default colours.
+const ILLUSTRATIONS = 'apps/editor/src/illustrations/starter';
+/** Haoua's default colour roles (DEFAULT_PALETTE), as the picker shows the drawings. */
+const ROLE_COLOURS: Record<string, string> = {
+  primary: '#1E40AF',
+  secondary: '#E5E7EB',
+  accent: '#B91C1C',
+  textAccent: '#1E40AF',
+  bodyText: '#1F2937',
+  background: '#F8FAFC',
+};
+
+test('illustrations: their alt text', async ({ page }) => {
+  const group = 'Illustrations: alt text';
+  const alts = JSON.parse(readFileSync(`${ILLUSTRATIONS}/alt-text.json`, 'utf-8')) as Record<
+    string,
+    Bilingual
+  >;
+  const css = Object.entries(ROLE_COLOURS)
+    .map(([role, colour]) => `.role-${role}{fill:${colour}}.role-${role}-stroke{stroke:${colour}}`)
+    .join('');
+  for (const [id, words] of Object.entries(alts)) {
+    const svg = readFileSync(`${ILLUSTRATIONS}/${id}.svg`, 'utf-8').replace(
+      /<circle id="pivot-[^"]*"[^>]*\/>/g,
+      '',
+    );
+    await row(
+      {
+        group,
+        name: id,
+        key: `illustration:${id}`,
+        template: words,
+        ...words,
+        how: 'Heard',
+        where: 'Read out by screen readers when the author makes the illustration meaningful',
+      },
+      `illustration-${id}.png`,
+      async (path) => {
+        await page.setViewportSize({ width: 640, height: 560 });
+        await page.setContent(
+          `<style>${css} body{margin:0;background:${ROLE_COLOURS.background}} svg{width:640px;height:480px;display:block} p{margin:0;padding:12px 16px;background:#fef3c7;font:20px/1.5 Tahoma,sans-serif}</style><p dir="rtl" lang="ar"></p>${svg}`,
+        );
+        await page.locator('p').evaluate((element, text) => {
+          element.textContent = text;
+        }, words.ar);
+        await page.screenshot({ path });
+      },
+    );
+  }
+});
+
 test.afterAll(() => {
   // Every label in the player's list was shown in place.
   const listed = new Set(entries.map((entry) => entry.key));
