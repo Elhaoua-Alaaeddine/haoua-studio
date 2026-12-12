@@ -81,6 +81,17 @@ The dashed frame is taken out of both placeholders' drawings. Courses that alrea
   - It says not to use the same illustration on more than two slides unless the author asks.
 - **Order of work.** The first six are made, then shown to the user in two client profiles' colours, playing, in the picker and on a slide, before the other ten.
 
+**Amended 12 Dec 2026 (user, after the first six):**
+- **Style.** The first six were approved in style. Every illustration is kept very simple: few shapes, no fine detail.
+- **No hands.** A person is a simple head-and-shoulders figure, with the phone or laptop beside them, not held. "Pairing headphones" and "A file from a stranger" were redrawn to follow this.
+- **Dress.** Where people appear, the set includes Gulf office dress (kandura and ghutra, abaya and shayla) as well as everyday office clothes. Their white and black stay as they are, like skin and hair.
+- **Confirmed:** the starter set counts as finished work; the placeholders go last and leave the AI guide; alt text in both languages.
+- **Review.** Each illustration's Arabic alt text is in `docs/verification/arabic-labels.html`, so it is reviewed with the player's labels.
+
+### New project and a name already taken
+
+When New project finds a project of the same name in the folder, it says so and offers to open that project, or to use the first free name ("… 2", "… 3"). The author no longer has to invent one, which is how the "&" got into a course title. The course title keeps the name as typed.
+
 ## Consequences
 
 - **New marks on built objects.** Objects an outline builds carry three more marks: the second column, an icon's point, and the points' preset. They are kept with the object, like the role the outline gave it. Copying an object keeps them too.

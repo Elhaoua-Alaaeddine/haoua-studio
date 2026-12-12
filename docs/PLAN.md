@@ -441,7 +441,10 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 6. The export describes each slide exactly: layout, both columns, each point's icon and colour; a slide sent back unchanged isn't built again; a round-trip test.
 7. Placeholders: no dashed frame in the editor, Preview or a published course; Properties says it's a placeholder.
 8. A starter set of 16 animated illustrations of our own, to the illustration spec, in colour roles but for natural skin and hair and near-black outlines; named in the AI guide with a use each, one illustration on at most two slides unless asked. The first six, then stop: a preview page of them playing in two client profiles' colours, the picker and a slide. `pnpm verify --fresh` before stopping.
-9. After the user's look: the other ten, the user guide, `final-checks.md` session 3, and release 0.8.4.
+9. After the user's look (12 Dec: approved in style): very simple, no hands, people as head-and-shoulders figures with devices beside them, Gulf office dress among them; "Pairing headphones" and "A file from a stranger" redrawn; the other ten.
+10. Each illustration's Arabic alt text in `docs/verification/arabic-labels.html`.
+11. New project, finding a project of the same name: open it, or use a free name ("… 2").
+12. The user guide and `final-checks.md` session 3; `pnpm verify --fresh`; release 0.8.4.
 
 ## How I'll work
 - Each commit is one checklist item, or a few tiny ones. I tick items in the same commit, include the tests, and push.
@@ -823,3 +826,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Release 0.8.3 carries stage AI. `final-checks.md` now names 0.8.3.
   - Built and tagged v0.8.3 (from 72af5a9) once `pnpm verify --fresh` passed every step at the first run (unit 1019, Rust 188, Playwright 613, real app 12, cmi5 5, Moodle 32 in each version); no port shortage. The installer is 7.7 MB. It opens as quickly as 0.8.2, measured side by side.
   - Eight findings from the AI tests on 0.8.3 (ADR 0050, decision 76): slide titles in step with the title on the slide, approvals counted once, a question without a right answer in parts, one point size per layer, the course title's "&" (typed, not added), an export that matches the slides, placeholders without a frame, and a starter set of illustrations of our own. Stage AJ, for release 0.8.4, stopping after the first six illustrations for the user's look.
+  - The first six approved in style, with rules for the set: very simple, no hands, head-and-shoulders people with devices beside them, Gulf office dress among them. The two with hands redrawn and the other ten made; the Arabic alt text in the label review; New project offers to open a project of the same name or a free name. Then release 0.8.4.
