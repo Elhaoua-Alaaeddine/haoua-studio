@@ -93,6 +93,8 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(1).click();
   await insert(page, 'Text box');
+  // Keys sent before the new box's editor has focus are lost (it failed so twice under load).
+  await expect(page.locator('[data-text-editor] .ProseMirror')).toBeFocused();
   await page.keyboard.type('Only in English');
   await page.keyboard.press('Escape');
 
