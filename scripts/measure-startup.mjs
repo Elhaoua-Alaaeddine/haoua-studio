@@ -4,35 +4,46 @@
 // time is from starting the process to the window being usable. Only the process this script
 // started is closed, by its ID.
 //
+// Every launch here is on a throwaway profile and projects folder in temp, never the user's
+// own settings or Documents (user, 13 Dec 2026), and versions come from each build's file
+// details, never from running it.
+//
 //   pnpm build:app, then: node scripts/measure-startup.mjs
+//   Side by side with an earlier release's build, kept by `pnpm release` in out/builds/:
+//   node scripts/measure-startup.mjs --against 0.8.5 [--rounds 3]
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
+import { exeVersion } from './app-version.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const EXE = join(ROOT, 'target', 'release', 'haoua-editor.exe');
 const PORT = 9225;
 const BUDGET_MS = 3000;
 
+const option = (name) => {
+  const at = process.argv.indexOf(name);
+  return at === -1 ? undefined : process.argv[at + 1];
+};
+const against = option('--against');
+const rounds = Number(option('--rounds') ?? (against ? 3 : 1));
+
 if (!existsSync(EXE)) {
   console.error('There is no release build. Run pnpm build:app first, then run this again.');
   process.exit(1);
 }
+const other = against ? join(ROOT, 'out', 'builds', against, 'haoua-editor.exe') : null;
+if (other && !existsSync(other)) {
+  console.error(`There is no kept build of ${against} in out/builds. pnpm release keeps one.`);
+  process.exit(1);
+}
 
-const temp = mkdtempSync(join(tmpdir(), 'haoua-startup-'));
-const env = {
-  ...process.env,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
-  WEBVIEW2_USER_DATA_FOLDER: join(temp, 'webview2'),
-  HAOUA_PROJECTS_DIR: join(temp, 'projects'),
-};
-
-/** Starts the app and waits until `ready` finds what a usable window shows. */
-async function launch(label, ready) {
+/** Starts `exe` on `env` and waits until `ready` finds what a usable window shows. */
+async function launch(exe, env, label, ready) {
   const started = performance.now();
-  const app = spawn(EXE, [], { env, stdio: 'ignore' });
+  const app = spawn(exe, [], { env, stdio: 'ignore' });
   try {
     let browser;
     while (!browser) {
@@ -66,27 +77,45 @@ const shown = (page, selector) =>
     timeout: 60_000,
   });
 
-// The home screen is small, so its role query is cheap.
-const results = [];
-try {
-  results.push(
-    await launch('First launch (builds and opens the sample)', (page) =>
-      shown(page, '[role="listbox"][aria-label="Slides in course order"] [role="option"]'),
-    ),
-  );
-  results.push(
-    await launch('Later launch (home screen)', (page) =>
-      page.getByRole('button', { name: 'New project…' }).waitFor({ timeout: 60_000 }),
-    ),
-  );
-} finally {
-  rmSync(temp, { recursive: true, force: true });
+/** One round for one build: its first launch and a later one, on a fresh throwaway profile. */
+async function measure(exe) {
+  const temp = mkdtempSync(join(tmpdir(), 'haoua-startup-'));
+  const env = {
+    ...process.env,
+    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
+    WEBVIEW2_USER_DATA_FOLDER: join(temp, 'webview2'),
+    HAOUA_PROJECTS_DIR: join(temp, 'projects'),
+  };
+  try {
+    return [
+      // The home screen is small, so its role query is cheap.
+      await launch(exe, env, 'First launch (builds and opens the sample)', (page) =>
+        shown(page, '[role="listbox"][aria-label="Slides in course order"] [role="option"]'),
+      ),
+      await launch(exe, env, 'Later launch (home screen)', (page) =>
+        page.getByRole('button', { name: 'New project…' }).waitFor({ timeout: 60_000 }),
+      ),
+    ];
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 }
 
+const builds = [{ exe: EXE, version: exeVersion(EXE) }];
+if (other) builds.push({ exe: other, version: exeVersion(other) });
+
 let over = false;
-for (const { label, ms } of results) {
-  const ok = ms <= BUDGET_MS;
-  over ||= !ok;
-  console.log(`${label}: ${(ms / 1000).toFixed(2)} s${ok ? '' : `  (over ${BUDGET_MS / 1000} s)`}`);
+for (let round = 1; round <= rounds; round++) {
+  // Alternating, so a busy moment on the PC falls on both builds alike.
+  for (const [index, build] of builds.entries()) {
+    for (const { label, ms } of await measure(build.exe)) {
+      const ok = ms <= BUDGET_MS;
+      // The budget is for the build being released; an earlier one is only compared.
+      if (index === 0) over ||= !ok;
+      console.log(
+        `${build.version}, round ${round}: ${label}: ${(ms / 1000).toFixed(2)} s${ok ? '' : `  (over ${BUDGET_MS / 1000} s)`}`,
+      );
+    }
+  }
 }
 process.exit(over ? 1 : 0);

@@ -42,6 +42,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Run `pnpm test:app` before pushing a change to the preview, its protocol, the CSP or the Tauri setup.
 - Run `pnpm verify --fresh` at the end of each stage and before any release (`docs/ci.md`, ADR 0038). It needs Docker Desktop running.
 - Close or kill only processes you started yourself, by PID. Never match processes or windows by title.
+- Never start Haoua Studio (`haoua-editor.exe`, any build) outside the test harness, not even to read its version: `--version` opens the real app. Every launch uses a throwaway WebView2 profile and projects folder in temp (`WEBVIEW2_USER_DATA_FOLDER`, `HAOUA_PROJECTS_DIR`), as `pnpm test:app`, `pnpm verify` and `scripts/measure-startup.mjs` do, never the user's settings or Documents. Read a version from the build files or the exe's file details, never by running it.
 - Real-app checks use a throwaway project in a temp folder. Never modify projects in Documents, or anywhere outside the repo and temp folders.
 - At the end of each phase, give the user a usability test script with 5 real tasks.
 - Keep `docs/PLAN.md` current: when the plan changes, update it and note the change in its change log.

@@ -3,7 +3,8 @@
 //
 // 1. Writes THIRD-PARTY-NOTICES.txt, which the installer carries (tauri.release.conf.json).
 // 2. Builds the app and its installer (`pnpm build:app`).
-// 3. Puts what to send colleagues in out/release/<version>/: the installer, SHA256SUMS.txt for
+// 3. Keeps a copy of the build in out/builds/<version>/, for the next release's startup check.
+// 4. Puts what to send colleagues in out/release/<version>/: the installer, SHA256SUMS.txt for
 //    checking it, the notices, the release notes (docs/releases/<version>.md) and the guides
 //    authors use, as web pages, and the FFmpeg source.
 //
@@ -11,9 +12,18 @@
 // --allow-dirty to try a build anyway (never to send out).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { exeVersion, sourceVersion } from './app-version.mjs';
 import { page } from './markdown.mjs';
 import { staleGuides } from './release-guides.mjs';
 
@@ -30,8 +40,8 @@ if (dirty && !process.argv.includes('--allow-dirty')) {
   process.exit(1);
 }
 
-const conf = JSON.parse(readFileSync(join(ROOT, 'apps/editor/src-tauri/tauri.conf.json'), 'utf8'));
-const version = conf.version;
+// The version from the build files; the app itself is never started here (user, 13 Dec).
+const version = sourceVersion(ROOT);
 const notes = join(ROOT, 'docs/releases', `${version}.md`);
 if (!existsSync(notes)) {
   console.error(`Write the release notes first: docs/releases/${version}.md`);
@@ -51,6 +61,22 @@ const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
 run('node', ['scripts/fetch-ffmpeg.mjs', '--source']);
 run('node', ['scripts/third-party-notices.mjs']);
 run('pnpm', ['build:app']);
+// The build says, in its file details, the version it was built as.
+const exe = join(ROOT, 'target/release/haoua-editor.exe');
+const built = exeVersion(exe);
+if (built !== version) {
+  console.error(`The build's file details say ${built}, but tauri.conf.json says ${version}.`);
+  process.exit(1);
+}
+// A copy of this build, to measure the next release's startup against
+// (node scripts/measure-startup.mjs --against <version>).
+const kept = join(ROOT, 'out', 'builds', version);
+rmSync(kept, { recursive: true, force: true });
+mkdirSync(kept, { recursive: true });
+for (const item of ['haoua-editor.exe', 'player', 'fonts', 'ffmpeg', 'THIRD-PARTY-NOTICES.txt']) {
+  const from = join(ROOT, 'target/release', item);
+  if (existsSync(from)) cpSync(from, join(kept, item), { recursive: true });
+}
 
 const folder = join(ROOT, 'out', 'release', version);
 rmSync(folder, { recursive: true, force: true });

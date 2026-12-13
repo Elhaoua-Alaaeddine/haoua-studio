@@ -454,6 +454,20 @@ Asked 13 Dec 2026 (ADR 0050 and decisions 44 and 76 amended).
 - [x] Verified: `pnpm verify --fresh` (13 Dec: every step passed in 26.1 minutes: unit 1028, Rust 189, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The run before it failed two Firefox tests whose browser page didn't open within 30 seconds, before either began, while the PC was busy; both passed 32 runs out of 32 on their own)
 - [x] Release 0.8.5, as 0.8.4; `final-checks.md` brought up to 0.8.5 (13 Dec: built from 3251c84 and tagged v0.8.5 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.5.md`). The installer is 7.7 MB, SHA-256 b72ec06f…01fcb12d3. Startup measured alternating with 0.8.4's release build: first launch 1.52 to 1.55 s against 0.8.4's 1.62 to 1.71 s, later launches 1.07 to 1.11 s against 1.12 to 1.25 s; the very first runs 3.32 s and 2.57 s, straight after the build on a busy PC; in the release notes. The tag's CI run failed one cmi5 test on Windows: its checks passed in a second, then closing the test's own LMS server waited on a keep-alive connection from the closed tab until the test's time ran out. The server now closes its connections; the whole `pnpm e2e` passed after)
 
+## Stage AK: more Session 3 findings, for 0.8.6
+
+Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
+
+- [x] Haoua Studio started only by the test harness, on a throwaway profile and projects folder (CLAUDE.md); the release and startup scripts read versions from the build files; `pnpm release` keeps each build for the next startup comparison (13 Dec: `scripts/app-version.mjs` reads a build's version from its exe's file details without running it, `scripts/app-version.test.mjs`; `pnpm release` stops if the build's version isn't the one in `tauri.conf.json`, and keeps the build in `out/builds/<version>/`; `measure-startup.mjs --against <version>` alternates with it; `docs/verification/release.md`)
+- [ ] The verbatim check always uses the course's own script; an outline's changed "script" or "slideTitle" is ignored, and the author told by slide
+- [ ] "Copy the messages for the assistant" starts by asking it to change only what the messages say
+- [ ] Unknown icon and illustration names come with the closest real one, every one in one pass, also on slides refused for another reason
+- [ ] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review
+- [ ] The AI guide prefers a different illustration on every slide
+- [ ] The user guide and `final-checks.md`
+- [ ] Verified: `pnpm verify --fresh`
+- [ ] Release 0.8.6
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
