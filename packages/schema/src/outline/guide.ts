@@ -302,7 +302,7 @@ A content slide can have:
 - "video": instead of an illustration, a video the project already has, by its file name from the outline's "videos" list. It plays with the slide. Never invent a name; without a "videos" list, leave it out.
 - "animation": a preset for "title", "points" and "illustration".
 - "narration": true makes the title and points appear as their segments are heard in the recordings, in each language.
-- "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers. Opening one layer closes the others, and each button gets its hover look and, once opened, a tick by itself: don't describe them.
+- "layers": click to reveal. Each layer has a "name" (for the author), a "button" (its words from the script, with "source"), and "points" (at most 6). The button goes on the slide; the layer opens over it with a Close button, and the layer's segments are heard when it opens. At most 4 layers. Opening one layer closes the others, and each button gets its hover look and, once opened, a tick by itself: don't describe them. A button's words must not also be a point on the same slide: the button already says it, so leave that point out.
 - "hideBackground": true hides the course background (the client's logo and brand bar) on this slide. Use it only where a slide needs the whole screen, such as a section title.
 - "emphasis": parts emphasised while they show, to draw the eye: each with "part" ("title", "points" or "illustration", one the slide has), "effect" ("pulse", "grow", "spin", "colourPulse" or "teeter") and optionally "after" (seconds after the part appears; 1 by default). Use it sparingly: one emphasis on a slide is plenty.
 - "paths": up to 3 parts that move along a path when the slide starts, to draw the eye: each with "part" ("title", "points" or "illustration", one the slide has), "shape" ("line" or "arc"), "toward" ("start", "end", "top" or "bottom"; the start side is the left in English and the right in Arabic, so the move mirrors by itself) and, if it should go further, "distance": "long". Use them sparingly.
@@ -363,7 +363,7 @@ ${GUIDE_ICONS.join(', ')}
 
 ## Illustrations
 
-Choose the one whose topic matches the slide. Use each illustration on at most two slides, unless the author asks for more: on a third slide about the same thing, leave "illustration" out, or use an icon.
+Choose the one whose topic matches the slide, and prefer a different illustration on every slide. Use one twice only when no other fits that slide's topic; otherwise leave "illustration" out, or use an icon.
 
 ${illustrations}
 

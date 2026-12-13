@@ -462,8 +462,8 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 - [x] The verbatim check always uses the course's own script; an outline's changed "script" or "slideTitle" is ignored, and the author told by slide (13 Dec: "Haoua noticed" in the review: "The assistant changed the script on slides 4, 5 and 6; Haoua ignored it…", and the same in the messages for the assistant; a test writes the assistant's words into the outline's script and they are still listed as words not from the script. `outline.test.ts`)
 - [x] "Copy the messages for the assistant" starts by asking it to change only what the messages say (13 Dec: "Change only what these messages say. Keep every other line exactly as it was, including every id, script and title." `outline.test.ts`, `e2e/editor/outline.spec.ts`)
 - [x] Unknown icon and illustration names come with the closest real one, every one in one pass, also on slides refused for another reason (13 Dec: a table of names from other icon sets (settings → gear, eye-off → eye-slash, user-x → user-minus…), else the closest by spelling; the table goes to the check without the window in `outline-names.json`. `outline.test.ts`, `ai-guide.test.ts` (each suggestion is one of our icons), `crates/mcp`)
-- [ ] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review
-- [ ] The AI guide prefers a different illustration on every slide
+- [x] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review (13 Dec: "Haoua noticed" lists it by slide, in words for the assistant; Build still works. `outline.test.ts`)
+- [x] The AI guide prefers a different illustration on every slide (13 Dec: "use one twice only when no other fits that slide's topic"; 22,682 characters)
 - [ ] The user guide and `final-checks.md`
 - [ ] Verified: `pnpm verify --fresh`
 - [ ] Release 0.8.6
