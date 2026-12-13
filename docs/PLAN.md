@@ -474,6 +474,13 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   3. The Playwright harness passes in en and ar.
   4. You upload to SCORM Cloud and your LMS and follow `milestone-1.md`: Arabic renders and mirrors, the language switch works, resume works, and score, completion and interactions report with Arabic intact.
 
+
+**AK. More Session 3 findings, for 0.8.6** (asked 13 Dec 2026; ADR 0051, decision 77; decision 76 amended):
+1. Haoua Studio started only by the test harness, on a throwaway profile and projects folder (CLAUDE.md); the release and startup scripts read versions from the build files; `pnpm release` keeps each build for the next comparison.
+2. The verbatim check always uses the course's own script; an outline's changed "script" or "slideTitle" ignored and the author told by slide; the messages for the assistant start by asking it to change only what they say; unknown icon and illustration names with the closest real one, all in one pass.
+3. A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review.
+4. The AI guide prefers a different illustration on every slide.
+5. The user guide and `final-checks.md`; `pnpm verify --fresh`; release 0.8.6.
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -832,3 +839,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **13 Dec 2026:** no people in any illustration, and red only for warnings (user; ADR 0050 and decisions 44 and 76 amended). The three with people redrawn with devices only, the two sparkles removed, other non-warning red moved to the main colours; the spec, the importer, the Arabic labels page and the preview page updated. For the next release.
   - Release 0.8.5 carries it (user, 13 Dec). `final-checks.md` now names 0.8.5.
   - Built and tagged v0.8.5 (from 3251c84) once `pnpm verify --fresh` passed every step (unit 1028, Rust 189, Playwright 613, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.7 MB. It opens as quickly as 0.8.4, measured side by side.
+- **13 Dec 2026 (after 0.8.5):** more Session 3 findings (ADR 0051, decision 77): the app started only by the test harness, AI fix rounds kept on the course's script, unknown names with suggestions, reveal buttons not repeated as points, a different illustration on every slide. Stage AK, for release 0.8.6.
