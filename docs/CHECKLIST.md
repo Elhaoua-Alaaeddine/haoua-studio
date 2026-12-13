@@ -444,6 +444,14 @@ Asked 12 Dec 2026 (ADR 0050, decision 76; decisions 44 and 75 amended).
 - [x] The user guide and `final-checks.md` session 3 (12 Dec: New project's offer, the starter illustrations, what happens after Build and when an outline comes back unchanged; four lines in session 3, and the illustrations' Arabic alt text in session 1)
 - [x] Release 0.8.4, as 0.8.3; `final-checks.md` brought up to 0.8.4 (12 Dec: built from 6d40a00 and tagged v0.8.4 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.4.md`). The installer is 7.7 MB, SHA-256 d38aeb8a…46b3614bb. Startup measured alternating with 0.8.3's release build: first launch 1.46 to 1.47 s against 0.8.3's 1.40 to 1.48 s, later launches 0.96 to 1.01 s against 0.97 to 1.01 s; the very first runs 2.54 s and 1.92 s; in the release notes. The tag's CI run failed its Moodle job twice, each time on a test's timing that passed locally: Moodle 5.3's return page after Exit course, then a stale login token in 4.5. Both tests fixed (f50b46c, 00362ac); the full CI run on main then passed every job)
 
+## After 0.8.4: illustrations without people
+
+Asked 13 Dec 2026 (ADR 0050 and decisions 44 and 76 amended).
+
+- [x] No people in any illustration: "A file from a stranger" (an unknown phone with a "?"), "An urgent email from the boss" (a tie as the sender, a money sign) and "A stranger nearby with a phone" (an unknown phone reaching for your laptop), with new alt text in both languages (13 Dec: no skin or hair colours left; `svg-drawing.test.ts`)
+- [x] Red only for warnings: no sparkles on "A password and a lock" or "A USB stick found on the floor" (its light blinks instead); the headphones' signals, the QR scan line, the call's rings and buttons, and the tick and key badges in the main colours, outlined near-black where a light main colour would fade (13 Dec: checked in Haoua's colours and in a profile with a light main colour)
+- [x] The designer's spec (no people, no hands, red only for warnings, the dress rule gone, only white and near-black fixed), the importer's fixed colours, the Arabic labels page and the preview page updated (13 Dec)
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

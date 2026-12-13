@@ -69,7 +69,7 @@ Every text has an English and an Arabic version.
 - a Text box, a Rectangle or an Ellipse, a Button or a Hotspot;
 - a Picture…, also by dragging files in from File Explorer;
 - a Video… (MP4), the same way;
-- an Icon… or an Illustration… from the libraries. The illustrations are a starter set of sixteen, each saying what it is for: phishing, passwords, public Wi-Fi, a found USB stick and more. They take the client's colours; skin, hair and outlines keep theirs. Their parts move gently while they show, and stay still for learners who turn animations off. Each comes with alt text in both languages for when you untick **Decorative**;
+- an Icon… or an Illustration… from the libraries. The illustrations are a starter set of sixteen, each saying what it is for: phishing, passwords, public Wi-Fi, a found USB stick and more. They show devices and objects, never people, and they take the client's colours, with near-black outlines; red, in most clients' colours, only marks a warning. Their parts move gently while they show, and stay still for learners who turn animations off. Each comes with alt text in both languages for when you untick **Decorative**;
 - the Client logo or Our logo, which show the logos from the client's profile;
 - a Scrolling panel;
 - a Table.

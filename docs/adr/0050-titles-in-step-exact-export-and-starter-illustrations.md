@@ -88,6 +88,16 @@ The dashed frame is taken out of both placeholders' drawings. Courses that alrea
 - **Confirmed:** the starter set counts as finished work; the placeholders go last and leave the AI guide; alt text in both languages.
 - **Review.** Each illustration's Arabic alt text is in `docs/verification/arabic-labels.html`, so it is reviewed with the player's labels.
 
+**Amended 13 Dec 2026 (user, after the sixteen):**
+- **No people.** No illustration shows a person, so the dress rule and the skin and hair colours go. The three that had people are drawn with devices and objects only:
+  - "A file from a stranger": an unknown phone, with a "?" where its owner's picture would be, sends a file to yours;
+  - "An urgent email from the boss": an email marked urgent, its sender shown as a tie, and a money sign;
+  - "A stranger nearby with a phone": your laptop, and an unknown phone ("?") close by, reaching for it.
+- **Red only means a warning.** The accent colour, red in most profiles, is used only for warnings: a warning sign or badge, or the threat itself.
+  - The sparkles on "A password and a lock" and "A USB stick found on the floor" are gone; the USB stick's light blinks instead.
+  - The headphones' signals, the QR code's scan line, the call's rings and buttons, and the tick and key badges moved to the main colours, with near-black outlines where a light main colour would fade.
+- **The spec, the importer and the labels page** follow: only white and near-black are fixed colours, and the redrawn three have new alt text.
+
 ### New project and a name already taken
 
 When New project finds a project of the same name in the folder, it says so and offers to open that project, or to use the first free name ("… 2", "… 3"). The author no longer has to invent one, which is how the "&" got into a course title. The course title keeps the name as typed.

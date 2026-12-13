@@ -63,7 +63,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Let an AI lay out slides from your script. No slide shows two titles, and in both languages no point runs out of its box or over the next one. If too much is asked of a slide, the review says which slide and language before you build.
 - [ ] Let an AI change a slide's title: the slide list and the course menu show the new title too. What you ticked before Build is already ticked in the check after it. Both columns of points are the same size.
 - [ ] Export the outline after building and import it back unchanged: Haoua says there's nothing to build. Its two columns, icons and icon colours are as they are on the slides.
-- [ ] Insert › Illustration…: sixteen illustrations, each saying what it's for, with no hands and simply drawn people. Apply a client profile: they take its colours, while skin, hair and outlines stay. In Preview they move; with Windows animations off, they stay still.
+- [ ] Insert › Illustration…: sixteen illustrations, each saying what it's for, with no people and red only on warnings. Apply a client profile: they take its colours, while outlines stay near-black. In Preview they move; with Windows animations off, they stay still.
 - [ ] New project with the name of a project already in that folder: Haoua offers to open it or to make yours as "… 2", and the course title stays as you typed it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 

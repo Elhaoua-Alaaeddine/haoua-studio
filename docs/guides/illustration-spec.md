@@ -37,7 +37,7 @@ Haoua rebuilds every drawing shape by shape. Anything outside these lists is dro
 | --- | --- |
 | Elements | `svg`, `g`, `path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`; `title` and `desc` are kept out of the drawing |
 | Attributes | geometry (`d`, `cx`, `cy`, `r`, `rx`, `ry`, `x`, `y`, `width`, `height`, `x1`, `y1`, `x2`, `y2`, `points`), `transform`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `stroke-miterlimit`, `stroke-dasharray`, `fill-rule`, `clip-rule`, `opacity`, `fill-opacity`, `stroke-opacity`, and `id`, `class` and `data-` attributes as described below |
-| Fixed colours | `fill="none"`, `stroke="none"`, white (`#FFFFFF`) for highlights, near-black (`#1D1F24`) for outlines, and natural skin and hair colours (section 3). Every other colour comes from a colour class |
+| Fixed colours | `fill="none"`, `stroke="none"`, white (`#FFFFFF`) for highlights, and near-black (`#1D1F24`) for outlines (section 3). Every other colour comes from a colour class |
 
 These are **not** allowed:
 - text and letters;
@@ -57,7 +57,7 @@ Each client has six colour roles, and every course takes the client's colours fr
 | --- | --- | --- | --- |
 | `role-primary` | `role-primary-stroke` | The client's main brand colour | the main object |
 | `role-secondary` | `role-secondary-stroke` | A quiet supporting colour, usually light | backgrounds, pots, boards |
-| `role-accent` | `role-accent-stroke` | A strong contrasting colour, used sparingly | the one thing to notice |
+| `role-accent` | `role-accent-stroke` | A strong contrasting colour, red in most profiles | warnings only: a warning sign or badge, a threat |
 | `role-textAccent` | `role-textAccent-stroke` | The colour of emphasised text | small details |
 | `role-bodyText` | `role-bodyText-stroke` | The text colour, usually near black | outlines, dark details |
 | `role-background` | `role-background-stroke` | The slide background, usually near white | holes, shines, cut-outs |
@@ -68,15 +68,13 @@ How the classes work:
 - For a sample palette while you draw, use primary `#1E40AF`, secondary `#E5E7EB`, accent `#B91C1C`, text accent `#1E40AF`, body text `#1F2937` and background `#F8FAFC`. Then check the drawing still reads with the roles swapped, for example a light primary or a dark secondary.
 - If a drawing needs a shade the six roles can't give, tell us rather than adding a fixed colour.
 
-Three kinds of colour stay the same for every client (decided 12 Dec 2026):
-
-| What | Colours |
-| --- | --- |
-| Outlines, and small dark details such as eyes and keyholes | near-black `#1D1F24`, at one line weight (section 6) |
-| Skin | `#F6D3B3`, `#E8B58E`, `#C98B5E`, `#9A6440`, `#6B4129` |
-| Hair | `#1F1A17`, `#3B2A20`, `#6A4A2E`, `#A9A9A9` |
+Two colours stay the same for every client (decided 12 Dec 2026):
+- outlines, and small dark details such as keyholes: near-black `#1D1F24`, at one line weight (section 6);
+- highlights: white `#FFFFFF`.
 
 Use these exact values. Haoua reports any other fixed colour when the file is added.
+
+**Red only means a warning** (user, 13 Dec 2026). Use `role-accent`, which is red in most clients' colours, only for warnings: a warning sign or badge, or the threat itself (malware, a suspicious caller). Never use it to decorate, for example for a sparkle or a glint. A light main colour needs a near-black outline under thin lines and around white symbols, so they stay clear.
 
 ## 4. Named parts and pivots
 
@@ -130,11 +128,7 @@ On the 800-wide canvas:
 Every illustration appears in both English and Arabic courses, and it is not flipped for Arabic.
 - **No text.** No letters, numbers or words in any language. Where words belong, such as on the "Confidential" stamp, draw bold lines in their place; the course puts the word beside it in each language.
 - **No reading direction.** Nothing that only makes sense read left to right, such as a progress arrow or a timeline. Where direction matters, make it point up, or tell us and we'll ask for both versions.
-- **People** (user, 12 Dec 2026):
-  - A person is a simple head-and-shoulders figure. A phone or laptop stands beside them, never held.
-  - No hands at all: never draw a hand holding a phone or anything else.
-  - Across the set, include people in Gulf office dress (kandura and ghutra, abaya and shayla) as well as everyday office clothes, all kept just as simple. The kandura and ghutra are white (`#FFFFFF`), and the abaya and shayla near-black (`#1D1F24`), as they really are; an agal is a near-black line.
-  - Skin and hair use the colours in section 3, with a mix of them.
+- **No people, and no hands** (user, 13 Dec 2026). Draw devices and objects only. Where a person is meant, show their device instead: a stranger is an unknown phone with a "?" where its owner's picture would be, and a manager is an email whose sender is shown as a tie. Never draw a hand holding a phone or anything else.
 - **Avoid:** religious symbols, alcohol, pigs, and anything a client could see as political.
 - **Alt text.** With each file, send one sentence describing what it shows, in English and, if you can, in Arabic. We use it for learners who use a screen reader.
 
@@ -154,10 +148,10 @@ A plant in a pot.
     <path class="role-primary-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M400 400 C400 330 405 260 400 180"/>
   </g>
   <g id="part-leaf-left" data-motion="sway" data-duration="2400" data-delay="1500">
-    <path class="role-accent" d="M400 300 C350 290 320 250 320 220 C360 225 395 260 400 300 Z"/>
+    <path class="role-textAccent" d="M400 300 C350 290 320 250 320 220 C360 225 395 260 400 300 Z"/>
   </g>
   <g id="part-leaf-right" data-motion="sway" data-duration="2400" data-delay="1800">
-    <path class="role-accent" d="M402 240 C450 230 480 195 485 165 C445 168 410 200 402 240 Z"/>
+    <path class="role-textAccent" d="M402 240 C450 230 480 195 485 165 C445 168 410 200 402 240 Z"/>
   </g>
   <circle id="pivot-leaf-left" cx="400" cy="300" r="4"/>
   <circle id="pivot-leaf-right" cx="402" cy="240" r="4"/>
@@ -187,7 +181,7 @@ These are for security-awareness courses, agreed on 21 Oct 2026. Each has two to
 | `eye` | Privacy, screen and preview exposure | An open eye | The eyelids blink now and then; the pupil floats slightly |
 | `wireless` | Bluetooth and Wi-Fi | A device sending wireless waves | The waves draw on from the inside out, then pulse in turn |
 | `confidential` | Data classification | A document and a stamp marked as confidential, with lines where the word goes | The stamp floats down onto the page; its mark draws on |
-| `id-badge` | Physical security | An ID badge held at a door reader | The badge floats towards the reader; the reader's light pulses |
+| `id-badge` | Physical security | An ID badge at a door reader, on its own | The badge floats towards the reader; the reader's light pulses |
 
 The padlock and the shield are not illustrations. Authors make them from icons, with the swap and pulse motions.
 
