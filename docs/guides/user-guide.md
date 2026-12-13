@@ -282,9 +282,11 @@ Haoua checks every reply. **Changes to approve** lists each change beyond the de
 
 **How a layout places the words.** A layout replaces the boxes the script import put on the slide, so a slide never shows two titles; what you added yourself stays. Each point gets the room its text needs, in English and in Arabic, and text that doesn't fit shrinks, down to 16 px for points and 24 px for titles. What still doesn't fit is listed before **Build**, slide by slide and language by language, in words you can paste to the assistant.
 
+**When an assistant drifts.** **Copy the messages for the assistant** always starts by asking it to change only what the messages say, and to keep every id, script and title as it was. Haoua checks the words against your course's own script, never the copy inside the outline: if an assistant rewrites that copy or a slide's title, **Haoua noticed** says on which slides, and that it was ignored. It also says when a reveal button's words are repeated as a point on its slide. An icon or illustration name Haoua doesn't know comes with the closest real one ("settings": did you mean "gear"?), and every unknown name is listed at once.
+
 **After Build.** **Check the text against the script** shows each text the outline placed. What you already approved before Build is ticked there. When an outline changes the words of a slide's title, the slide's own title in Properties and the course menu changes too, unless you had given the slide a title of its own. All the points on a slide shrink together, so both columns end up the same size.
 
-**Sending an outline back.** **Export as outline…** describes each slide as it is: its layout, both columns, and each point's icon and colour. Slides an outline sends back unchanged aren't built again, so what you moved by hand stays where you put it. The AI guide names each illustration and what to use it for, and asks for each one on at most two slides.
+**Sending an outline back.** **Export as outline…** describes each slide as it is: its layout, both columns, and each point's icon and colour. Slides an outline sends back unchanged aren't built again, so what you moved by hand stays where you put it. The AI guide names each illustration and what to use it for, and asks for a different one on every slide where one fits.
 
 Paste only what your company allows into AI services it has approved. Each **Copy** button reads "Copied ✓" for a moment when it has worked.
 

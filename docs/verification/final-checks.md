@@ -64,6 +64,8 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Let an AI change a slide's title: the slide list and the course menu show the new title too. What you ticked before Build is already ticked in the check after it. Both columns of points are the same size.
 - [ ] Export the outline after building and import it back unchanged: Haoua says there's nothing to build. Its two columns, icons and icon colours are as they are on the slides.
 - [ ] Insert › Illustration…: sixteen illustrations, each saying what it's for, with no people and red only on warnings. Apply a client profile: they take its colours, while outlines stay near-black. In Preview they move; with Windows animations off, they stay still.
+- [ ] Ask an AI for a second round of fixes. The copied messages start with "Change only what these messages say". If it changes a slide's script or title in the outline, Haoua says on which slides and ignores it, and an icon name it invented comes with the closest real one.
+- [ ] Ask an AI for a slide with reveal buttons: no button's words are also a point on that slide, or Haoua says so. Most slides get a different illustration.
 - [ ] New project with the name of a project already in that folder: Haoua offers to open it or to make yours as "… 2", and the course title stays as you typed it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 

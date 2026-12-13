@@ -464,7 +464,7 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 - [x] Unknown icon and illustration names come with the closest real one, every one in one pass, also on slides refused for another reason (13 Dec: a table of names from other icon sets (settings → gear, eye-off → eye-slash, user-x → user-minus…), else the closest by spelling; the table goes to the check without the window in `outline-names.json`. `outline.test.ts`, `ai-guide.test.ts` (each suggestion is one of our icons), `crates/mcp`)
 - [x] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review (13 Dec: "Haoua noticed" lists it by slide, in words for the assistant; Build still works. `outline.test.ts`)
 - [x] The AI guide prefers a different illustration on every slide (13 Dec: "use one twice only when no other fits that slide's topic"; 22,682 characters)
-- [ ] The user guide and `final-checks.md`
+- [x] The user guide and `final-checks.md` (13 Dec: "When an assistant drifts" in the user guide's AI section; two lines in session 3)
 - [ ] Verified: `pnpm verify --fresh`
 - [ ] Release 0.8.6
 
