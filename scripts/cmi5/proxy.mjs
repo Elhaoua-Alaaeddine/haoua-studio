@@ -2,21 +2,21 @@
 // both behind one web server: a course served by the player then reports to the suite on the
 // same origin, which browsers allow. Node's own http only, no dependency.
 //
-//   node scripts/cmi5/proxy.mjs [port]     (63390 by default)
+//   node scripts/cmi5/proxy.mjs [port]     (43390 by default)
 //
 // /cmi5/player/… goes to the player (which serves under that root in this setup); everything
 // else goes to the test suite, with the Host header kept so the suite builds its launch
 // addresses on this one.
 import { createServer, request as httpRequest } from 'node:http';
 
-const port = Number(process.argv[2] ?? 63390);
+const port = Number(process.argv[2] ?? 43390);
 /** "host:port" of each, from the environment (inside Docker, by service name). */
 const upstream = (value, fallback) => {
   const [host, number] = (value ?? fallback).split(':');
   return { host, port: Number(number) };
 };
-const PLAYER = upstream(process.env.HAOUA_PROXY_PLAYER, '127.0.0.1:63398');
-const SUITE = upstream(process.env.HAOUA_PROXY_SUITE, '127.0.0.1:63399');
+const PLAYER = upstream(process.env.HAOUA_PROXY_PLAYER, '127.0.0.1:43398');
+const SUITE = upstream(process.env.HAOUA_PROXY_SUITE, '127.0.0.1:43399');
 const LISTEN = process.env.HAOUA_PROXY_LISTEN ?? '127.0.0.1';
 
 createServer((incoming, outgoing) => {

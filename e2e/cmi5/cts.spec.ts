@@ -12,8 +12,8 @@ import { playPhase5 } from '../phase5';
  * the API calls go to 127.0.0.1 with that name as the Host, and the suite builds its launch
  * addresses on it.
  */
-const CTS = 'http://127.0.0.1:63390/api/v1';
-const HOST = 'cmi5.localhost:63390';
+const CTS = 'http://127.0.0.1:43390/api/v1';
+const HOST = 'cmi5.localhost:43390';
 
 /** Node's fs, typed by hand: the e2e sources have no Node types. */
 const { readFileSync } = (

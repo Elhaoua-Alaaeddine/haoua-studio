@@ -27,7 +27,7 @@ services:
       LRSQL_DB_NAME: ":memory:"
       LRSQL_ALLOW_ALL_ORIGINS: "true"
     ports:
-      - "127.0.0.1:${HAOUA_LRS_PORT:-63380}:8080"
+      - "127.0.0.1:${HAOUA_LRS_PORT:-43380}:8080"
 
   catapult-db:
     image: mysql@sha256:3d7ae561cf6095f6aca8eb7830e1d14734227b1fb4748092f2be2cfbccf7d614 # 8.0.31
@@ -76,8 +76,8 @@ services:
       # What the browser sees: the player on localhost, or behind scripts/cmi5/proxy.mjs under
       # /cmi5/player with the test suite (cmi5.mjs sets these for the suite).
       PLAYER_API_ROOT: "${HAOUA_PLAYER_ROOT:-}"
-      CONTENT_URL: "${HAOUA_PLAYER_PUBLIC:-http://localhost:63398}/content"
-      PLAYER_STANDALONE_LAUNCH_URL_BASE: "${HAOUA_PLAYER_PUBLIC:-http://localhost:63398}"
+      CONTENT_URL: "${HAOUA_PLAYER_PUBLIC:-http://localhost:43398}/content"
+      PLAYER_STANDALONE_LAUNCH_URL_BASE: "${HAOUA_PLAYER_PUBLIC:-http://localhost:43398}"
       API_KEY: haoua-player-key
       API_SECRET: haoua-player-secret
       TOKEN_SECRET: haoua-player-token-secret-for-tests-only
@@ -86,7 +86,7 @@ services:
       LRS_PASSWORD: haoua-secret
       LRS_XAPI_VERSION: "1.0.3"
     ports:
-      - "127.0.0.1:${HAOUA_PLAYER_PORT:-63398}:3398"
+      - "127.0.0.1:${HAOUA_PLAYER_PORT:-43398}:3398"
 
   # The player and the suite on one address, as ADL's own setup has them behind a web server:
   # a course served by the player then reports to the suite on the same origin. Our own
@@ -98,7 +98,7 @@ services:
     image: node@sha256:f9ab18e354e6855ae56ef2b290dd225c1e51a564f87584b9bd21dd651838830e
     volumes:
       - "${HAOUA_CMI5_SCRIPTS}/proxy.mjs:/proxy/proxy.mjs:ro"
-    command: ["node", "/proxy/proxy.mjs", "63390"]
+    command: ["node", "/proxy/proxy.mjs", "43390"]
     environment:
       HAOUA_PROXY_PLAYER: "catapult-player:3398"
       HAOUA_PROXY_SUITE: "catapult-cts:3399"
@@ -107,7 +107,7 @@ services:
       default:
         aliases: ["cmi5.localhost"]
     ports:
-      - "127.0.0.1:63390:63390"
+      - "127.0.0.1:43390:43390"
 
   catapult-cts:
     profiles: ["cts"]
@@ -151,4 +151,4 @@ services:
       LRS_XAPI_VERSION: "1.0.3"
       CTS_SESSION_COOKIE_PASSWORD: haoua-cts-cookie-password-for-tests-only
     ports:
-      - "127.0.0.1:${HAOUA_CTS_PORT:-63399}:3399"
+      - "127.0.0.1:${HAOUA_CTS_PORT:-43399}:3399"

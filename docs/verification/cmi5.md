@@ -18,7 +18,7 @@ The suite plays the LMS. It launches our packaged sample, and Phase 5's build of
 
 Each run must have no rule broken (the session's `violatedReqIds`) and no statement refused.
 
-`node scripts/cmi5/cmi5.mjs up` leaves the suite running, at http://cmi5.localhost:63390/ (user `haoua`, password `haoua-test-only`).
+`node scripts/cmi5/cmi5.mjs up` leaves the suite running, at http://cmi5.localhost:43390/ (user `haoua`, password `haoua-test-only`).
 
 ## Moodle with ADL's cmi5 Launch Link plugin
 

@@ -1,7 +1,7 @@
 // The cmi5 test harness (stage 4D, ADR 0039; docs/verification/cmi5.md): ADL's cmi5 Content
 // Test Suite and player, the SQL LRS and MySQL in Docker (scripts/cmi5/compose.cmi5.yml).
 //
-//   node scripts/cmi5/cmi5.mjs up      build and start the suite (http://localhost:63390)
+//   node scripts/cmi5/cmi5.mjs up      build and start the suite (http://localhost:43390)
 //   node scripts/cmi5/cmi5.mjs test    start it fresh, run e2e/cmi5 against it, remove it
 //   node scripts/cmi5/cmi5.mjs down    stop and remove it, with its data
 //   node scripts/cmi5/cmi5.mjs lock    write the lockfiles CATAPULT's images install from
@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCRIPTS = join(ROOT, 'scripts', 'cmi5');
 const PROJECT = 'haoua-cmi5';
-export const PROXY_PORT = 63390;
+export const PROXY_PORT = 43390;
 
 /** The environment the compose file reads: the player behind the proxy, with the suite. */
 export function cmi5Env(extra = {}) {
@@ -60,7 +60,7 @@ async function waitForSuite() {
   try {
     for (let i = 0; i < 90; i++) {
       try {
-        const response = await fetch('http://127.0.0.1:63399/', {
+        const response = await fetch('http://127.0.0.1:43399/', {
           signal: AbortSignal.timeout(5000),
         });
         if (response.status < 500) return;

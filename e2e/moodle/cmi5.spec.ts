@@ -7,7 +7,7 @@ import { MOODLE_URL, MOODLE_VERSION } from './moodle-cli.mjs';
 // scripts/moodle/php/setup.php. What the course sent is read from the LRS; what Moodle made of
 // it, from the plugin's own pages.
 
-const LRS = 'http://127.0.0.1:63380/xapi/';
+const LRS = 'http://127.0.0.1:43380/xapi/';
 const LRS_AUTH = `Basic ${btoa('haoua-key:haoua-secret')}`;
 
 interface Statement {

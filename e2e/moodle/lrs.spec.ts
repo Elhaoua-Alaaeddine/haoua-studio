@@ -8,7 +8,7 @@ import { MOODLE_VERSION, moodleReport } from './moodle-cli.mjs';
 // as the learner ID: the username, an email address where usernames are emails. Moodle gives
 // the course the learner's name too; it never reaches the LRS.
 
-const LRS = 'http://127.0.0.1:63380/xapi/';
+const LRS = 'http://127.0.0.1:43380/xapi/';
 const LRS_AUTH = `Basic ${btoa('haoua-key:haoua-secret')}`;
 const HOME = 'https://moodle.haoua.test';
 const COPY = 'https://moodle.haoua.test/xapi/categories/lms-copy';

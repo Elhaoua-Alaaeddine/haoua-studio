@@ -42,8 +42,8 @@ const CMI5_PLUGIN = 'https://github.com/adlnet/Moodle-mod_cmi5launch.git';
 const CMI5_PLUGIN_COMMIT = '9c7d90da44035839a239380fcc2e0c7aa6910a85';
 const PACKAGE_CMI5 = join(ROOT, 'out', 'sample-cmi5.zip');
 /** The player as browsers reach it, and the LRS as tests read it. */
-export const CMI5_PLAYER = 'http://localhost:63398';
-export const CMI5_LRS = 'http://127.0.0.1:63380/xapi/';
+export const CMI5_PLAYER = 'http://localhost:43398';
+export const CMI5_LRS = 'http://127.0.0.1:43380/xapi/';
 /** A Storyline export to compare, if the user put one there (never committed). */
 const STORYLINE = join(ROOT, 'private', 'storyline-comparison.zip');
 
@@ -344,7 +344,7 @@ function lrsCourse(sample) {
     courseIri: `https://moodle.haoua.test/xapi/courses/${course.id}`,
     level: 'standard',
     lrs: {
-      endpoint: 'http://127.0.0.1:63380/xapi/',
+      endpoint: 'http://127.0.0.1:43380/xapi/',
       authorization: `Basic ${Buffer.from('haoua-key:haoua-secret').toString('base64')}`,
       homePage: 'https://moodle.haoua.test',
     },

@@ -41,7 +41,11 @@ const run = (command, args, options = {}) =>
   spawnSync(command, args, { cwd: ROOT, env, stdio: 'inherit', shell: true, ...options }).status ===
   0;
 
-/** Ports the test servers, the app and the Moodle sites need. */
+/**
+ * Ports the test servers, the app and the Moodle sites need. All below 49152, Windows' dynamic
+ * range: Hyper-V and Docker reserve blocks of that range, which move with restarts, and on
+ * 13 Dec one covered the cmi5 harness's ports, 63380 to 63399 then.
+ */
 const PORTS = {
   1420: 'the editor',
   5174: 'the player',
@@ -50,10 +54,10 @@ const PORTS = {
   9223: "the app's WebView2",
   8045: 'Moodle 4.5',
   8053: 'Moodle 5.3',
-  63380: 'the cmi5 LRS',
-  63390: "the cmi5 test suite's address",
-  63398: 'the cmi5 player',
-  63399: 'the cmi5 test suite',
+  43380: 'the cmi5 LRS',
+  43390: "the cmi5 test suite's address",
+  43398: 'the cmi5 player',
+  43399: 'the cmi5 test suite',
 };
 
 const free = (port) =>
