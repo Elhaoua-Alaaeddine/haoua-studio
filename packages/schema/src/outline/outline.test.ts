@@ -1490,8 +1490,8 @@ describe('the AI authoring guide', () => {
       '- `phishing-email`: A phishing email. Use it for phishing and suspicious emails.',
     );
     expect(guide).toContain('prefer a different illustration on every slide');
-    expect(guide).toContain('Use one twice only when no other fits that slide\'s topic');
-    expect(guide).toContain('A button\'s words must not also be a point on the same slide');
+    expect(guide).toContain("Use one twice only when no other fits that slide's topic");
+    expect(guide).toContain("A button's words must not also be a point on the same slide");
     // Placeholders aren't offered to assistants.
     expect(guide).not.toContain('placeholder-idea');
   });
