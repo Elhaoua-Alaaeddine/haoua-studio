@@ -451,8 +451,8 @@ Asked 13 Dec 2026 (ADR 0050 and decisions 44 and 76 amended).
 - [x] No people in any illustration: "A file from a stranger" (an unknown phone with a "?"), "An urgent email from the boss" (a tie as the sender, a money sign) and "A stranger nearby with a phone" (an unknown phone reaching for your laptop), with new alt text in both languages (13 Dec: no skin or hair colours left; `svg-drawing.test.ts`)
 - [x] Red only for warnings: no sparkles on "A password and a lock" or "A USB stick found on the floor" (its light blinks instead); the headphones' signals, the QR scan line, the call's rings and buttons, and the tick and key badges in the main colours, outlined near-black where a light main colour would fade (13 Dec: checked in Haoua's colours and in a profile with a light main colour)
 - [x] The designer's spec (no people, no hands, red only for warnings, the dress rule gone, only white and near-black fixed), the importer's fixed colours, the Arabic labels page and the preview page updated (13 Dec)
-- [ ] Verified: `pnpm verify --fresh`
-- [ ] Release 0.8.5, as 0.8.4; `final-checks.md` brought up to 0.8.5
+- [x] Verified: `pnpm verify --fresh` (13 Dec: every step passed in 26.1 minutes: unit 1028, Rust 189, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The run before it failed two Firefox tests whose browser page didn't open within 30 seconds, before either began, while the PC was busy; both passed 32 runs out of 32 on their own)
+- [x] Release 0.8.5, as 0.8.4; `final-checks.md` brought up to 0.8.5 (13 Dec: built from 3251c84 and tagged v0.8.5 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.5.md`). The installer is 7.7 MB, SHA-256 b72ec06f…01fcb12d3. Startup measured alternating with 0.8.4's release build: first launch 1.52 to 1.55 s against 0.8.4's 1.62 to 1.71 s, later launches 1.07 to 1.11 s against 1.12 to 1.25 s; the very first runs 3.32 s and 2.57 s, straight after the build on a busy PC; in the release notes)
 
 ## Optional, not needed for rollout
 
