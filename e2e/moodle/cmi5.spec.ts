@@ -80,8 +80,11 @@ test(`cmi5 in Moodle ${MOODLE_VERSION}: a learner passes, the LRS has the statem
   // Exit course goes back to Moodle when the plugin gives a return address.
   await course.getByRole('button', { name: 'Menu' }).click();
   const exit = course.getByRole('button', { name: 'Exit course' });
-  if (await exit.count()) await exit.click();
-  else await course.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  if (await exit.count()) {
+    await exit.click();
+    // Back on the plugin's page: wait for it, or a later page.goto races with it (CI, 12 Dec).
+    await page.waitForURL(/\/mod\/cmi5launch\/view\.php/, { timeout: 30_000 });
+  } else await course.evaluate(() => window.dispatchEvent(new Event('pagehide')));
 
   await expect
     .poll(async () => verbs(await statements('cmi5en', since)), { timeout: 20_000 })
