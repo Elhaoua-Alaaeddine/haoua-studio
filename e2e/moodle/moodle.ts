@@ -16,8 +16,10 @@ export const ANSWERS = {
 /**
  * Logs in, waiting for Moodle to leave its login page rather than for a fixed time (Session 3:
  * once on CI the login page came back, with no error, as a slow Moodle can when its login
- * token goes stale). That case alone is tried again, once; a wrong password or any other
- * message fails at once, with Moodle's own words.
+ * token goes stale). That case is tried again, once, and so is "Invalid login": Moodle says
+ * that for a stale token too (the v0.8.4 tag's CI run, for admin, whose password is right).
+ * A wrong password fails the second time as well, and any other message fails at once, with
+ * Moodle's own words.
  */
 export async function login(page: Page, username: string, password = PASSWORD) {
   await page.context().clearCookies();
@@ -36,7 +38,8 @@ export async function login(page: Page, username: string, password = PASSWORD) {
     )
       .join(' ')
       .trim();
-    if (error || attempt === 2) {
+    const stale = !error || /invalid login/i.test(error);
+    if (!stale || attempt === 2) {
       throw new Error(`Moodle didn't log ${username} in: ${error || 'its login page came back.'}`);
     }
   }
