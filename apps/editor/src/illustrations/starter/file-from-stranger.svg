@@ -1,16 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
-  <title>A file from a stranger: a stranger's phone sends a file to yours</title>
-  <ellipse class="role-bodyText" opacity="0.15" cx="150" cy="552" rx="110" ry="14"/>
-  <ellipse class="role-bodyText" opacity="0.15" cx="302" cy="512" rx="44" ry="14"/>
+  <title>A file from a stranger: an unknown phone sends a file to yours</title>
+  <ellipse class="role-bodyText" opacity="0.15" cx="190" cy="512" rx="90" ry="14"/>
   <ellipse class="role-bodyText" opacity="0.15" cx="580" cy="548" rx="120" ry="14"/>
-  <path class="role-secondary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M50 548 C50 414 88 386 150 384 C212 386 250 414 250 548 Z"/><path fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M126 386 L150 428 L174 386 Z"/><rect fill="#9A6440" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="137" y="354" width="26" height="36" rx="8"/><circle fill="#9A6440" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" cx="150" cy="324" r="48"/><path fill="#1F1A17" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M101 330 C92 278 126 266 150 266 C180 266 208 282 199 330 C190 306 170 298 150 298 C128 298 110 308 101 330 Z"/><circle fill="#1D1F24" cx="134" cy="328" r="6"/><circle fill="#1D1F24" cx="166" cy="328" r="6"/>
-  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="272" y="360" width="64" height="140" rx="16"/><rect class="role-background" x="284" y="382" width="40" height="96" rx="6"/>
-  <rect class="role-primary" x="290" y="400" width="28" height="30" rx="5"/>
+  <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="120" y="190" width="140" height="300" rx="24"/><rect class="role-background" x="133" y="213" width="114" height="254" rx="10"/>
+  <circle fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="190" cy="300" r="40"/><path fill="none" stroke="#1D1F24" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M178 290 C178 272 203 272 203 290 C203 302 190 302 190 312"/><circle fill="#1D1F24" cx="190" cy="324" r="6"/>
+  <rect class="role-bodyText" opacity="0.35" x="146" y="368" width="88" height="14" rx="7"/>
   <rect class="role-bodyText" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="480" y="90" width="200" height="420" rx="30"/><rect class="role-background" x="498" y="118" width="164" height="364" rx="16"/>
   <rect class="role-secondary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" x="510" y="210" width="140" height="160" rx="16"/>
   <rect class="role-primary-stroke" fill="none" stroke-width="6" stroke-dasharray="10 12" stroke-linecap="round" x="548" y="250" width="64" height="80" rx="8"/>
-  <path class="role-primary-stroke" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 22" d="M294 403 A824 824 0 0 1 601 288"/>
-  <g id="part-file" data-motion="sway" data-duration="3600"><path fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M410 290 H454 L474 310 V370 H410 Z"/><path class="role-primary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M454 290 V310 H474 Z"/><path class="role-textAccent-stroke" fill="none" stroke-width="7" stroke-linecap="round" d="M424 334 H460 M424 352 H450"/></g>
-  <circle id="pivot-file" cx="730" cy="1102" r="4"/>
+  <path class="role-primary-stroke" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 22" d="M239 324 A919 919 0 0 1 604 295"/>
+  <g id="part-file" data-motion="sway" data-duration="3600"><path fill="#FFFFFF" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M388 251 H432 L452 271 V331 H388 Z"/><path class="role-primary" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M432 251 V271 H452 Z"/><path class="role-textAccent-stroke" fill="none" stroke-width="7" stroke-linecap="round" d="M402 295 H438 M402 313 H428"/></g>
+  <circle id="pivot-file" cx="495" cy="1207" r="4"/>
   <g id="part-badge" data-motion="pulse" data-duration="1600" data-delay="900"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="676" cy="110" r="32"/><rect fill="#FFFFFF" x="672" y="90" width="8" height="22" rx="4"/><circle fill="#FFFFFF" cx="676" cy="120" r="6"/></g><circle id="pivot-badge" cx="676" cy="110" r="4"/>
 </svg>

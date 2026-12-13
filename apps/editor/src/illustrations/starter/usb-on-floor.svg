@@ -5,8 +5,7 @@
   <rect class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="270" y="384" width="210" height="80" rx="20"/>
   <rect fill="#FFFFFF" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="480" y="398" width="70" height="52" rx="6"/>
   <rect fill="#1D1F24" x="500" y="412" width="14" height="12" rx="3"/><rect fill="#1D1F24" x="524" y="412" width="14" height="12" rx="3"/>
-  <circle class="role-background" cx="310" cy="424" r="12"/>
-  <g id="part-glint" data-motion="pulse" data-duration="1400"><path class="role-accent" stroke="#1D1F24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M232 290 L246 330 L286 344 L246 358 L232 398 L218 358 L178 344 L218 330 Z" transform="translate(0 -30)"/></g>
-  <circle id="pivot-glint" cx="232" cy="314" r="4"/>
+  <g id="part-light" data-motion="pulse" data-duration="1400"><circle fill="#FFFFFF" stroke="#1D1F24" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" cx="310" cy="424" r="13"/></g>
+  <circle id="pivot-light" cx="310" cy="424" r="4"/>
   <g id="part-badge" data-motion="pulse" data-duration="1600" data-delay="700"><circle class="role-accent" stroke="#1D1F24" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" cx="600" cy="300" r="36"/><rect fill="#FFFFFF" x="596" y="280" width="8" height="22" rx="4"/><circle fill="#FFFFFF" cx="600" cy="310" r="6"/></g><circle id="pivot-badge" cx="600" cy="300" r="4"/>
 </svg>

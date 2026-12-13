@@ -6,11 +6,11 @@
   <rect class="role-secondary" x="182" y="230" width="106" height="44" rx="12"/>
   <rect class="role-primary" x="182" y="288" width="106" height="44" rx="12"/>
   <circle fill="#FFFFFF" cx="206" cy="310" r="10"/><rect fill="#FFFFFF" x="226" y="304" width="46" height="12" rx="6"/>
-  <g id="part-wave-1" data-motion="pulse" data-duration="1500" data-delay="0"><path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 166 A48 48 0 0 1 367 198"/></g>
+  <g id="part-wave-1" data-motion="pulse" data-duration="1500" data-delay="0"><path fill="none" stroke="#1D1F24" stroke-width="26" stroke-linecap="round" d="M322 166 A48 48 0 0 1 367 198"/><path class="role-primary-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 166 A48 48 0 0 1 367 198"/></g>
   <circle id="pivot-wave-1" cx="322" cy="214" r="4"/>
-  <g id="part-wave-2" data-motion="pulse" data-duration="1500" data-delay="250"><path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 130 A84 84 0 0 1 401 185"/></g>
+  <g id="part-wave-2" data-motion="pulse" data-duration="1500" data-delay="250"><path fill="none" stroke="#1D1F24" stroke-width="26" stroke-linecap="round" d="M322 130 A84 84 0 0 1 401 185"/><path class="role-primary-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 130 A84 84 0 0 1 401 185"/></g>
   <circle id="pivot-wave-2" cx="322" cy="214" r="4"/>
-  <g id="part-wave-3" data-motion="pulse" data-duration="1500" data-delay="500"><path class="role-accent-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 94 A120 120 0 0 1 435 173"/></g>
+  <g id="part-wave-3" data-motion="pulse" data-duration="1500" data-delay="500"><path fill="none" stroke="#1D1F24" stroke-width="26" stroke-linecap="round" d="M322 94 A120 120 0 0 1 435 173"/><path class="role-primary-stroke" fill="none" stroke-width="12" stroke-linecap="round" d="M322 94 A120 120 0 0 1 435 173"/></g>
   <circle id="pivot-wave-3" cx="322" cy="214" r="4"/>
   <g id="part-headphones" data-motion="float" data-duration="3000"><path fill="none" stroke="#1D1F24" stroke-width="42" stroke-linecap="round" d="M510 300 C510 150 690 150 690 300"/><path class="role-primary-stroke" fill="none" stroke-width="26" stroke-linecap="round" d="M510 300 C510 150 690 150 690 300"/><rect class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="480" y="270" width="64" height="120" rx="30"/><rect class="role-primary" stroke="#1D1F24" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" x="656" y="270" width="64" height="120" rx="30"/></g>
 </svg>

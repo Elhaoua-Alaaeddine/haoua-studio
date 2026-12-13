@@ -22,8 +22,8 @@ import { defaultMotion, PART_MOTIONS, readMotion } from '@haoua/schema';
  *   turns and grows around; the marker itself is not drawn;
  * - colours are classes: `role-primary` fills with the primary colour, `role-primary-stroke`
  *   outlines with it (any of the six roles), so illustrations take the client's colours; the
- *   only fixed colours are white, near-black outlines, and natural skin and hair
- *   (`FIXED_COLOURS`); any other is kept and reported;
+ *   only fixed colours are white and near-black outlines (`FIXED_COLOURS`); any other is
+ *   kept and reported;
  * - only the shapes and attributes a drawing may have are kept; anything else (text, images,
  *   styles, gradients, scripts, links) is left out and reported.
  */
@@ -35,23 +35,17 @@ export interface ParsedIllustration {
 }
 
 /**
- * Session 3 on 0.8.3 (ADR 0050): the only fixed colours a drawing may have. Everything else
- * comes from the colour roles, so a client profile recolours it. Skin and hair keep natural
- * colours, outlines are near-black, and white is for highlights.
+ * Session 3 on 0.8.3 (ADR 0050): the only fixed colours a drawing may have: white for
+ * highlights, and near-black for outlines and small dark details. Everything else comes from
+ * the colour roles, so a client profile recolours it. Drawings have no people, so no skin or
+ * hair colours (user, 13 Dec).
  */
 export const FIXED_COLOURS = {
   white: '#FFFFFF',
   outline: '#1D1F24',
-  skin: ['#F6D3B3', '#E8B58E', '#C98B5E', '#9A6440', '#6B4129'],
-  hair: ['#1F1A17', '#3B2A20', '#6A4A2E', '#A9A9A9'],
 } as const;
 
-const ALLOWED_FIXED = new Set<string>([
-  FIXED_COLOURS.white,
-  FIXED_COLOURS.outline,
-  ...FIXED_COLOURS.skin,
-  ...FIXED_COLOURS.hair,
-]);
+const ALLOWED_FIXED = new Set<string>([FIXED_COLOURS.white, FIXED_COLOURS.outline]);
 
 const ROLE_CLASS = /^role-([a-zA-Z]+?)(-stroke)?$/;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -107,7 +101,7 @@ export function parseIllustration(svgText: string): ParsedIllustration {
           !ALLOWED_FIXED.has(value.toUpperCase())
         ) {
           problems.push(
-            `The fixed colour ${name}="${value}" on <${tag}> won't take a client's colours. Use a colour class, or one of the spec's skin, hair or outline colours.`,
+            `The fixed colour ${name}="${value}" on <${tag}> won't take a client's colours. Use a colour class, white, or the spec's near-black for outlines.`,
           );
         }
       } else {

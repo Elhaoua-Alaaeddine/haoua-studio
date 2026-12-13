@@ -1,7 +1,7 @@
 {
   "file-from-stranger": {
-    "en": "A stranger’s phone sends a file to yours, with a warning on your screen.",
-    "ar": "هاتف شخص غريب يرسل ملفاً إلى هاتفك، مع تحذير على شاشتك."
+    "en": "An unknown phone sends a file to yours, with a warning on your screen.",
+    "ar": "هاتف مجهول يرسل ملفاً إلى هاتفك، مع تحذير على شاشتك."
   },
   "headphones-pairing": {
     "en": "A phone sends signals to wireless headphones to pair with them.",
@@ -40,16 +40,16 @@
     "ar": "هاتف يعرض إشعاراً، وجرس يرن."
   },
   "boss-urgent-email": {
-    "en": "A manager beside an email with money coming out of it, and a warning.",
-    "ar": "مدير بجانب رسالة بريد إلكتروني يخرج منها مال، مع تحذير."
+    "en": "An urgent email from a sender shown as a tie, asking for money.",
+    "ar": "رسالة بريد إلكتروني عاجلة من مرسل تمثله ربطة عنق، تطلب مالاً."
   },
   "files-leaving-device": {
     "en": "Documents rising out of a laptop.",
     "ar": "مستندات تخرج من حاسوب محمول."
   },
   "stranger-nearby": {
-    "en": "A woman works on a laptop while a stranger’s phone points at her screen.",
-    "ar": "امرأة تعمل على حاسوب محمول بينما يتجه هاتف شخص غريب نحو شاشتها."
+    "en": "An unknown phone close to your laptop, reaching for its screen.",
+    "ar": "هاتف مجهول قريب من حاسوبك المحمول، يمتد نحو شاشته."
   },
   "suspicious-call": {
     "en": "A phone ringing with a call from an unknown caller, and a warning.",

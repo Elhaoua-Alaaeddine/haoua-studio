@@ -15,14 +15,12 @@ function workedExample(): string {
 
 describe('the designer’s spec', () => {
   it('lists the fixed colours the importer allows, and reports any other (Session 3)', () => {
-    for (const colour of [FIXED_COLOURS.outline, ...FIXED_COLOURS.skin, ...FIXED_COLOURS.hair]) {
-      expect(spec).toContain(`\`${colour}\``);
-    }
+    expect(spec).toContain(`\`${FIXED_COLOURS.outline}\``);
     const { problems } = parseIllustration(
-      `<svg viewBox="0 0 800 600"><rect fill="${FIXED_COLOURS.skin[2]}" stroke="${FIXED_COLOURS.outline}" width="9" height="9"/><circle fill="#FF0000" r="5"/></svg>`,
+      `<svg viewBox="0 0 800 600"><rect fill="${FIXED_COLOURS.white}" stroke="${FIXED_COLOURS.outline}" width="9" height="9"/><circle fill="#FF0000" r="5"/></svg>`,
     );
     expect(problems).toEqual([
-      "The fixed colour fill=\"#FF0000\" on <circle> won't take a client's colours. Use a colour class, or one of the spec's skin, hair or outline colours.",
+      "The fixed colour fill=\"#FF0000\" on <circle> won't take a client's colours. Use a colour class, white, or the spec's near-black for outlines.",
     ]);
   });
 
@@ -49,7 +47,7 @@ describe('the designer’s spec', () => {
     ]);
     // The colour classes became roles; the pivot markers are not drawn.
     expect(drawingColours(drawing)).toEqual(
-      expect.arrayContaining(['role:primary', 'role:secondary', 'role:accent', 'none']),
+      expect.arrayContaining(['role:primary', 'role:secondary', 'role:textAccent', 'none']),
     );
     expect(JSON.stringify(drawing)).not.toContain('"r":"4"');
   });
@@ -102,14 +100,9 @@ describe('parseIllustration', () => {
 });
 
 describe('the library', () => {
-  it('imports every illustration cleanly, coloured by the roles but for skin, hair and outlines', () => {
+  it('imports every illustration cleanly, coloured by the roles but for white and outlines', () => {
     expect(new Set(ILLUSTRATIONS.map((entry) => entry.id)).size).toBe(ILLUSTRATIONS.length);
-    const fixed = new Set<string>([
-      FIXED_COLOURS.white,
-      FIXED_COLOURS.outline,
-      ...FIXED_COLOURS.skin,
-      ...FIXED_COLOURS.hair,
-    ]);
+    const fixed = new Set<string>([FIXED_COLOURS.white, FIXED_COLOURS.outline]);
     for (const entry of ILLUSTRATIONS) {
       expect(parseIllustration(entry.svg).problems, entry.id).toEqual([]);
       const { illustration, parts } = illustrationContent(entry);
