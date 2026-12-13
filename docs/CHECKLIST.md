@@ -461,7 +461,7 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 - [x] Haoua Studio started only by the test harness, on a throwaway profile and projects folder (CLAUDE.md); the release and startup scripts read versions from the build files; `pnpm release` keeps each build for the next startup comparison (13 Dec: `scripts/app-version.mjs` reads a build's version from its exe's file details without running it, `scripts/app-version.test.mjs`; `pnpm release` stops if the build's version isn't the one in `tauri.conf.json`, and keeps the build in `out/builds/<version>/`; `measure-startup.mjs --against <version>` alternates with it; `docs/verification/release.md`)
 - [ ] The verbatim check always uses the course's own script; an outline's changed "script" or "slideTitle" is ignored, and the author told by slide
 - [ ] "Copy the messages for the assistant" starts by asking it to change only what the messages say
-- [ ] Unknown icon and illustration names come with the closest real one, every one in one pass, also on slides refused for another reason
+- [x] Unknown icon and illustration names come with the closest real one, every one in one pass, also on slides refused for another reason (13 Dec: a table of names from other icon sets (settings → gear, eye-off → eye-slash, user-x → user-minus…), else the closest by spelling; the table goes to the check without the window in `outline-names.json`. `outline.test.ts`, `ai-guide.test.ts` (each suggestion is one of our icons), `crates/mcp`)
 - [ ] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review
 - [ ] The AI guide prefers a different illustration on every slide
 - [ ] The user guide and `final-checks.md`

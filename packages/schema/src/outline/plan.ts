@@ -284,6 +284,105 @@ function nearest(name: string, names: Iterable<string>): string | null {
   return best && best.score > 0.5 ? best.name : null;
 }
 
+/**
+ * Session 3 (ADR 0051): icon names assistants know from other icon sets (Lucide, Feather,
+ * Material), and ours for the same picture.
+ */
+export const ICON_SYNONYMS: Readonly<Record<string, string>> = {
+  settings: 'gear',
+  cog: 'gear',
+  'eye-off': 'eye-slash',
+  'user-x': 'user-minus',
+  'alert-triangle': 'warning',
+  'alert-circle': 'warning-circle',
+  'alert-octagon': 'warning-octagon',
+  mail: 'envelope',
+  email: 'envelope',
+  home: 'house',
+  search: 'magnifying-glass',
+  'trash-2': 'trash',
+  'log-out': 'sign-out',
+  'log-in': 'sign-in',
+  edit: 'pencil-simple',
+  refresh: 'arrow-clockwise',
+  'refresh-cw': 'arrow-clockwise',
+  'phone-off': 'phone-x',
+  'wifi-off': 'wifi-slash',
+  wifi: 'wifi-high',
+  'bell-ring': 'bell-ringing',
+  'shield-alert': 'shield-warning',
+  'message-circle': 'chat-circle',
+  'message-square': 'chat-text',
+  'help-circle': 'question',
+  help: 'question',
+  smartphone: 'device-mobile',
+  mobile: 'device-mobile',
+  'dollar-sign': 'currency-dollar',
+  unlock: 'lock-open',
+  'more-horizontal': 'dots-three',
+  'check-circle-2': 'check-circle',
+  'x-octagon': 'prohibit',
+  ban: 'prohibit',
+};
+
+/**
+ * The real name closest to one Haoua doesn't know: the same picture's name in our set, else
+ * the closest by spelling (ADR 0051).
+ */
+export function suggestName(name: string, names: ReadonlySet<string>): string | null {
+  const wanted = name.trim().toLowerCase();
+  const synonym = ICON_SYNONYMS[wanted];
+  if (synonym && names.has(synonym)) return synonym;
+  return nearest(wanted, names);
+}
+
+/**
+ * Session 3 (ADR 0051): every icon and illustration name Haoua doesn't know, on every slide of
+ * the outline, refused or not, in one pass, each with the closest real one, so a second round
+ * doesn't turn up more.
+ */
+function checkNames(
+  slides: readonly unknown[],
+  context: OutlineContext,
+  problem: (text: string, slide?: number) => void,
+): void {
+  slides.forEach((raw, index) => {
+    if (!raw || typeof raw !== 'object') return;
+    const slide = raw as OutlineSlide;
+    const place = index + 1;
+    const at = `Slide ${place}`;
+    const mean = (near: string | null) => (near ? ` Did you mean ${quote(near)}?` : '');
+    if (typeof slide.illustration === 'string' && !context.illustrations.has(slide.illustration)) {
+      problem(
+        `${at}: the illustration ${quote(slide.illustration)} isn't in the library.${mean(suggestName(slide.illustration, context.illustrations))} Use a name from the guide's list of illustrations, or leave it out.`,
+        place,
+      );
+    }
+    const icons = (points: unknown, where: string) => {
+      if (!Array.isArray(points)) return;
+      points.forEach((point, i) => {
+        const icon = (point as OutlinePoint | null)?.icon;
+        if (typeof icon !== 'string' || context.icons.has(icon)) return;
+        problem(
+          `${at}, ${where}point ${i + 1}: the icon ${quote(icon)} isn't one Haoua has.${mean(suggestName(icon, context.icons))} Use a name from the guide's icon list.`,
+          place,
+        );
+      });
+    };
+    icons(slide.points, '');
+    icons(slide.secondColumn, 'second column, ');
+    if (Array.isArray(slide.layers)) {
+      slide.layers.forEach((layer, i) => {
+        const name = (layer as OutlineLayer | null)?.name;
+        icons(
+          (layer as OutlineLayer | null)?.points,
+          `layer ${typeof name === 'string' && name ? quote(name) : i + 1}, `,
+        );
+      });
+    }
+  });
+}
+
 /** Reads an outline's text: JSON, or JSON inside a Markdown code block, as assistants send it. */
 export function parseOutline(text: string): { outline: unknown } | { problem: OutlineMessage } {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
@@ -499,6 +598,9 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     }
     plan.slides.push(planContent(slide, place, slideId, context, plan, problem, segments));
   });
+  // Session 3 (ADR 0051): every unknown name, on every slide, in one pass.
+  checkNames(outline.slides, context, problem);
+  plan.problems.sort((a, b) => (a.slide ?? 0) - (b.slide ?? 0));
 
   // Session 3: the outline's order is the course's when it lists every slide; a new slide
   // goes after the slide before it in the outline. An outline may list only some slides.
@@ -1460,12 +1562,6 @@ function checkSlide(
       );
     }
   }
-  if (slide.illustration !== undefined && !context.illustrations.has(slide.illustration)) {
-    problem(
-      `${at}: the illustration ${quote(String(slide.illustration))} isn't in the library. Use one of: ${list([...context.illustrations])}, or leave it out.`,
-      place,
-    );
-  }
   for (const [part, preset] of Object.entries(slide.animation ?? {})) {
     if (!['title', 'points', 'illustration'].includes(part)) {
       problem(
@@ -1519,13 +1615,6 @@ function checkSlide(
     if (!isText(point)) {
       problem(`${at}, ${label}: each point must have "en" and "ar", each a string.`, place);
       return;
-    }
-    if (point.icon !== undefined && !context.icons.has(point.icon)) {
-      const near = nearest(point.icon, context.icons);
-      problem(
-        `${at}, ${label}: the icon ${quote(point.icon)} isn't one Haoua has.${near ? ` Did you mean ${quote(near)}?` : ''} Use a name from the guide's icon list.`,
-        place,
-      );
     }
     if (point.colour !== undefined && !ROLE_IDS.includes(point.colour)) {
       problem(`${at}, ${label}: "colour" must be one of: ${list(ROLE_IDS)}.`, place);

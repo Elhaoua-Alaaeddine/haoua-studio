@@ -12,7 +12,7 @@
 //! asked for them. They are listed as changes the author approves in Haoua. A slide with no
 //! "id" is a new slide, whose words may come from any slide's script.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -26,6 +26,48 @@ struct Names {
     layouts: Vec<String>,
     icons: Vec<String>,
     illustrations: Vec<String>,
+    /// Session 3 (ADR 0051): ours for icon names from other icon sets.
+    #[serde(rename = "iconSynonyms", default)]
+    icon_synonyms: HashMap<String, String>,
+}
+
+/// How many letters must change to turn `a` into `b`.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, ca) in a.chars().enumerate() {
+        let mut previous = row[0];
+        row[0] = i + 1;
+        for (j, cb) in b.iter().enumerate() {
+            let current = row[j + 1];
+            row[j + 1] = (row[j + 1] + 1)
+                .min(row[j] + 1)
+                .min(previous + usize::from(ca != *cb));
+            previous = current;
+        }
+    }
+    row[b.len()]
+}
+
+/// Session 3 (ADR 0051): the real name closest to an unknown one, as the window suggests it:
+/// the same picture's name in our set, else the nearest by spelling.
+fn suggest(name: &str, known: &HashSet<&str>, synonyms: &HashMap<String, String>) -> String {
+    let wanted = name.trim().to_lowercase();
+    let found = synonyms
+        .get(&wanted)
+        .filter(|ours| known.contains(ours.as_str()))
+        .map(String::as_str)
+        .or_else(|| {
+            known
+                .iter()
+                .map(|candidate| (distance(&wanted, candidate), *candidate))
+                .filter(|(slips, candidate)| *slips <= 2.max(candidate.chars().count() / 4))
+                .min()
+                .map(|(_, candidate)| candidate)
+        });
+    found
+        .map(|near| format!(r#" Did you mean "{near}"?"#))
+        .unwrap_or_default()
 }
 
 fn names() -> &'static Names {
@@ -251,8 +293,9 @@ pub fn check(outline: &Value) -> Checked {
         if let Some(name) = slide.get("illustration").and_then(Value::as_str)
             && !illustrations.contains(name)
         {
+            let near = suggest(name, &illustrations, &HashMap::new());
             problems.push(format!(
-                r#"{at}: there is no illustration called "{name}". Use one the guide lists."#
+                r#"{at}: there is no illustration called "{name}".{near} Use one the guide lists."#
             ));
         }
         // What the slide's words may come from: its script and its title; any slide's for a
@@ -271,8 +314,9 @@ pub fn check(outline: &Value) -> Checked {
             if let Some(icon) = text.get("icon").and_then(Value::as_str)
                 && !icons.contains(icon)
             {
+                let near = suggest(icon, &icons, &names.icon_synonyms);
                 problems.push(format!(
-                    r#"{at}, {label}: there is no icon called "{icon}"."#
+                    r#"{at}, {label}: there is no icon called "{icon}".{near}"#
                 ));
             }
             for (language, name) in [("en", "English"), ("ar", "Arabic")] {
@@ -448,6 +492,31 @@ mod tests {
         added.as_object_mut().unwrap().remove("slideTitle");
         let checked = check(&outline(json!([script_slide(json!([])), added])));
         assert_eq!(checked, Checked::default());
+    }
+
+    #[test]
+    fn suggests_the_closest_real_name_as_the_window_does() {
+        // Session 3 (ADR 0051): names from other icon sets, and slips.
+        let slide = json!({
+            "id": "a", "layout": "titlePointsIllustration", "illustration": "phishing-emial",
+            "points": [
+                { "en": "x", "ar": "y", "icon": "settings" },
+                { "en": "x", "ar": "y", "icon": "eye-off" },
+                { "en": "x", "ar": "y", "icon": "lok" }
+            ]
+        });
+        let problems = check(&outline(json!([slide]))).problems;
+        for wanted in [
+            r#"there is no illustration called "phishing-emial". Did you mean "phishing-email"?"#,
+            r#"point 1: there is no icon called "settings". Did you mean "gear"?"#,
+            r#"point 2: there is no icon called "eye-off". Did you mean "eye-slash"?"#,
+            r#"point 3: there is no icon called "lok". Did you mean "lock"?"#,
+        ] {
+            assert!(
+                problems.iter().any(|p| p.contains(wanted)),
+                "{wanted}: {problems:?}"
+            );
+        }
     }
 
     #[test]

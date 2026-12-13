@@ -128,6 +128,8 @@ describe('reading an outline', () => {
       expect.stringMatching(
         /^Slide 1: "layout" is "title-points", which Haoua doesn't have\..*Use one of: "titleAndBody"/,
       ),
+      // Unknown names too, on a slide refused for another reason (Session 3, ADR 0051).
+      'Slide 1, point 1: the icon "padlok" isn\'t one Haoua has. Use a name from the guide\'s icon list.',
     ]);
     const second = planOutline(
       outline({
@@ -142,9 +144,33 @@ describe('reading an outline', () => {
     expect(second.problems.map((p) => p.text)).toEqual([
       'Slide 1: the layout "titleAndBody" has no place for an illustration. Use "titlePointsIllustration", "titleIllustrationPoints" or "pictureAndText", or leave "illustration" out.',
       expect.stringContaining('Slide 1: the animation "spin" isn\'t a preset Haoua has.'),
-      'Slide 1, point 1: the icon "lok" isn\'t one Haoua has. Did you mean "lock"? Use a name from the guide\'s icon list.',
       expect.stringContaining('Slide 1, point 1: "colour" must be one of: "primary"'),
+      'Slide 1, point 1: the icon "lok" isn\'t one Haoua has. Did you mean "lock"? Use a name from the guide\'s icon list.',
     ]);
+    // Names from other icon sets get ours; every unknown name in one pass, layers too.
+    const names = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titlePointsIllustration',
+        illustration: 'phishing',
+        points: [{ en: 'x', ar: 'y', icon: 'settings' }],
+        layers: [
+          {
+            name: 'More',
+            button: { en: 'More', ar: 'المزيد' },
+            points: [{ en: 'x', ar: 'y', icon: 'eye-off' }],
+          },
+        ],
+      }),
+      { ...context, icons: new Set(['gear', 'eye-slash', 'lock']) },
+    );
+    expect(names.problems.map((p) => p.text)).toEqual(
+      expect.arrayContaining([
+        'Slide 1: the illustration "phishing" isn\'t in the library. Did you mean "phishing-email"? Use a name from the guide\'s list of illustrations, or leave it out.',
+        'Slide 1, point 1: the icon "settings" isn\'t one Haoua has. Did you mean "gear"? Use a name from the guide\'s icon list.',
+        'Slide 1, layer "More", point 1: the icon "eye-off" isn\'t one Haoua has. Did you mean "eye-slash"? Use a name from the guide\'s icon list.',
+      ]),
+    );
     expect(messagesForAssistant(second)).toMatch(
       /^Haoua checked the outline and found these problems\. Fix them/,
     );
