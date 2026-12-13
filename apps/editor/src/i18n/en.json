@@ -1633,6 +1633,7 @@
   "outline.misses": "What Haoua won’t build",
   "outline.courseAfter": "Once built, the course would have these problems. You can build it and fix them in Haoua, or send them to the assistant.",
   "outline.notes": "Notes",
+  "outline.warnings": "Haoua noticed",
   "outline.changesTitle": "Changes to approve ({count})",
   "outline.changesHelp": "These go beyond copying the script into the slides as they are. Tick each one you asked the assistant for. If you didn’t ask for one, don’t build: copy the messages to the assistant instead.",
   "outline.differencesTitle": "Words that differ from the script ({count})",

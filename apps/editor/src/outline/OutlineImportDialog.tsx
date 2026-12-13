@@ -92,6 +92,7 @@ export function OutlineImportDialog({
           problems: [parsed.problem],
           misses: [],
           notes: [],
+          warnings: [],
           changes: [],
           differences: [],
           removed: [],
@@ -283,6 +284,7 @@ export function OutlineImportDialog({
                 step.plan.misses.length > 0 ||
                 step.plan.changes.length > 0 ||
                 step.plan.differences.length > 0 ||
+                step.plan.warnings.length > 0 ||
                 (step.plan.course?.length ?? 0) > 0) && (
                 <CopyButton
                   variant="outline"
@@ -418,6 +420,7 @@ function Checked({
       )}
       <Messages title={t('outline.problems')} items={plan.problems} tone="problem" />
       <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
+      <Messages title={t('outline.warnings')} items={plan.warnings} tone="miss" />
       <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
       <Messages title={t('outline.courseAfter')} items={plan.course ?? []} tone="miss" />
       {open && plan.changes.length > 0 && (

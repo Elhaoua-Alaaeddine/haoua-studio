@@ -139,7 +139,9 @@ test('export, check, build and review: only the script’s words reach the slide
   await expect(point).toContainText('استخدم اثني عشر حرفا على الاقل.');
   await dialog.getByRole('button', { name: 'Copy the messages for the assistant' }).click();
   const messages = await page.evaluate(() => navigator.clipboard.readText());
-  expect(messages).toMatch(/^These are changes beyond the defaults\./);
+  expect(messages).toMatch(
+    /^Change only what these messages say\. Keep every other line exactly as it was, including every id, script and title\.\n\nThese are changes beyond the defaults\./,
+  );
   expect(messages).toContain('Change it every week');
   const build = dialog.getByRole('button', { name: 'Build 1 slide' });
   await expect(build).toBeDisabled();

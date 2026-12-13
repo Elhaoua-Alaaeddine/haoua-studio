@@ -55,7 +55,7 @@ import {
   planQuestion,
   type QuestionMode,
 } from './question';
-import { closestPassage, findSpan, likeness } from './verbatim';
+import { closestPassage, findSpan, likeness, normalise } from './verbatim';
 
 /**
  * Reading an outline (stage O, ADR 0016): every problem in plain words that say where, written
@@ -234,6 +234,12 @@ export interface OutlinePlan {
   /** Strings found in another segment than their `source`: used, with a note. */
   notes: OutlineMessage[];
   /**
+   * Session 3 (ADR 0051): what the outline did that Haoua ignored or that should change, for
+   * the author and the assistant, which doesn't stop Build: its own copy of the script or the
+   * slide titles changed, a reveal button's words repeated as a point.
+   */
+  warnings: OutlineMessage[];
+  /**
    * Stage AC: what the course would be like once built (courseAfterOutline): slides no learner
    * could reach, a course the LMS could never complete. Building still works.
    */
@@ -405,6 +411,7 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     problems: [],
     misses: [],
     notes: [],
+    warnings: [],
     changes: [],
     differences: [],
     removed: [],
@@ -444,6 +451,8 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
   };
   const seen = new Set<string>();
   let exported: Map<string, OutlineSlide> | undefined;
+  const changedScript: number[] = [];
+  const changedTitles: number[] = [];
   outline.slides.forEach((raw, index) => {
     const place = index + 1;
     const at = `Slide ${place}`;
@@ -497,6 +506,15 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
     exported ??= new Map(
       exportOutline(course, current).slides.flatMap((each) => (each.id ? [[each.id, each]] : [])),
     );
+    // Session 3 (ADR 0051): the words are always matched against the course's own script; an
+    // outline's own copy, changed, is ignored and the author told.
+    const was = exported.get(slideId);
+    if (Array.isArray(slide.script) && was && !sameValue(slide.script, was.script ?? [])) {
+      changedScript.push(place);
+    }
+    if (slide.slideTitle !== undefined && was && !sameValue(slide.slideTitle, was.slideTitle)) {
+      changedTitles.push(place);
+    }
     if (sameSlide(slide, exported.get(slideId))) {
       keep();
       return;
@@ -600,6 +618,19 @@ export function planOutline(value: unknown, context: OutlineContext): OutlinePla
   });
   // Session 3 (ADR 0051): every unknown name, on every slide, in one pass.
   checkNames(outline.slides, context, problem);
+  const slidesText = (places: number[]) =>
+    `${places.length === 1 ? 'slide' : 'slides'} ${places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} and ${places.at(-1)}`}`;
+  if (changedScript.length) {
+    plan.warnings.push({
+      text: `The assistant changed the script on ${slidesText(changedScript)}; Haoua ignored it and checked the words against the course's own script. Keep each "script" exactly as Haoua exported it.`,
+    });
+  }
+  if (changedTitles.length) {
+    plan.warnings.push({
+      text: `The assistant changed "slideTitle" on ${slidesText(changedTitles)}; Haoua ignored it. Keep each "slideTitle" exactly as Haoua exported it; a slide's title on screen is its "title".`,
+    });
+  }
+  checkRevealRepeats(outline.slides, plan);
   plan.problems.sort((a, b) => (a.slide ?? 0) - (b.slide ?? 0));
 
   // Session 3: the outline's order is the course's when it lists every slide; a new slide
@@ -1171,6 +1202,47 @@ export function changedSlides(plan: OutlinePlan): PlannedOutlineSlide[] {
       slide.isNew === true ||
       slide.makeContent === true,
   );
+}
+
+/** Two JSON values alike, whatever the order of their keys (Session 3, ADR 0051). */
+function sameValue(a: unknown, b: unknown): boolean {
+  return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+}
+
+/**
+ * Session 3 (ADR 0051): a reveal button's words also shown as a point on the same slide, which
+ * says the same thing twice. Flagged by slide, for the assistant; it doesn't stop Build.
+ */
+function checkRevealRepeats(slides: readonly unknown[], plan: OutlinePlan): void {
+  const words = (text: unknown, language: Language) => {
+    const value = (text as OutlineText | null)?.[language];
+    return typeof value === 'string' ? normalise(value.split('\n')[0] ?? '').text.trim() : '';
+  };
+  slides.forEach((raw, index) => {
+    if (!raw || typeof raw !== 'object') return;
+    const slide = raw as OutlineSlide;
+    if (!Array.isArray(slide.layers)) return;
+    const points = [
+      ...(Array.isArray(slide.points) ? slide.points : []),
+      ...(Array.isArray(slide.secondColumn) ? slide.secondColumn : []),
+    ];
+    for (const layer of slide.layers) {
+      const button = (layer as OutlineLayer | null)?.button;
+      if (!button) continue;
+      const repeated = points.find((point) =>
+        LANGUAGES.some((language) => {
+          const said = words(button, language);
+          return !!said && said === words(point, language);
+        }),
+      );
+      if (repeated) {
+        plan.warnings.push({
+          slide: index + 1,
+          text: `Slide ${index + 1}: the point ${quote(repeated.en ?? '')} has the same words as the reveal button ${quote(button.en ?? '')}. A reveal button's words shouldn't also be a point on its slide: leave the point out, or move what it says onto the layer.`,
+        });
+      }
+    }
+  });
 }
 
 /** What an outline may leave out or copy back as it is: they are there to read (Session 3). */
@@ -1863,7 +1935,7 @@ export function findText(
  */
 export function messagesForAssistant(
   plan: Pick<OutlinePlan, 'problems' | 'misses' | 'notes' | 'course'> &
-    Partial<Pick<OutlinePlan, 'changes' | 'differences'>>,
+    Partial<Pick<OutlinePlan, 'changes' | 'differences' | 'warnings'>>,
 ): string {
   const lines = [...plan.problems, ...plan.misses, ...(plan.course ?? [])].map(
     (message) => `- ${message.text}`,
@@ -1901,5 +1973,14 @@ export function messagesForAssistant(
       ].join('\n'),
     );
   }
-  return blocks.join('\n\n');
+  const warnings = (plan.warnings ?? []).map((warning) => `- ${warning.text}`);
+  if (warnings.length) {
+    blocks.push(['Haoua also noticed these:', '', ...warnings].join('\n'));
+  }
+  // Session 3 (ADR 0051): a fix round changes only what the messages say.
+  return blocks.length ? [FIX_ONLY, ...blocks].join('\n\n') : '';
 }
+
+/** The first line of every message to the assistant (Session 3, ADR 0051). */
+export const FIX_ONLY =
+  'Change only what these messages say. Keep every other line exactly as it was, including every id, script and title.';

@@ -172,7 +172,8 @@ describe('reading an outline', () => {
       ]),
     );
     expect(messagesForAssistant(second)).toMatch(
-      /^Haoua checked the outline and found these problems\. Fix them/,
+      // Session 3 (ADR 0051): a fix round changes only what the messages say.
+      /^Change only what these messages say\. Keep every other line exactly as it was, including every id, script and title\.\n\nHaoua checked the outline and found these problems\. Fix them/,
     );
   });
 
@@ -226,7 +227,7 @@ describe('reading an outline', () => {
       },
     ]);
     expect(messagesForAssistant(plan)).toMatch(
-      /^These are changes beyond the defaults\. The author approves each one in Haoua before it is built\./,
+      /^Change only what these messages say\.[^\n]*\n\nThese are changes beyond the defaults\. The author approves each one in Haoua before it is built\./,
     );
     expect(plan.notes.map((n) => n.text)).toEqual([
       `Slide 1, point 2: "source" says ${codes[0]}, but the text is in ${codes[2]}. Haoua used ${codes[2]}.`,
@@ -507,6 +508,68 @@ describe('words the author asked to change (Session 3, ADR 0049)', () => {
     // The author's choice of the outline's words counts as accepting them after Build.
     const chosen = approvedBeforeBuild(again, built, new Set(), new Set([difference?.key ?? '']));
     expect([...chosen].map((index) => built[index]?.text.label)).toEqual(['point 1']);
+  });
+});
+
+describe('fix rounds that drift (Session 3, ADR 0051)', () => {
+  it('checks words against the course’s own script, and says where the outline’s copy changed', () => {
+    const { course, doc, slideId, codes, context } = scripted();
+    const exported = exportOutline(course, toCourseJson(doc));
+    const slide = exported.slides.find((s) => s.id === slideId);
+    if (!slide?.script || !slide.slideTitle) throw new Error('no script');
+    // The assistant's own wording, written into its copy of the script, and an Arabic title.
+    slide.script = slide.script.map((part, i) =>
+      i === 1 ? { ...part, en: 'Check who sent it.' } : part,
+    );
+    slide.slideTitle = { ...slide.slideTitle, ar: 'عنوان آخر' };
+    Object.assign(slide, {
+      layout: 'titleAndBody',
+      points: [{ en: 'Check who sent it.', ar: 'تحقّقْ من المُرسِل.', source: codes[1] }],
+    });
+    const plan = planOutline(JSON.parse(JSON.stringify(exported)), context);
+    expect(plan.problems).toEqual([]);
+    // Not in the course's script, whatever the outline's copy says.
+    expect(plan.changes.map((change) => change.title)).toEqual(['Words not from the script']);
+    expect(plan.warnings.map((warning) => warning.text)).toEqual([
+      'The assistant changed the script on slide 1; Haoua ignored it and checked the words against the course\'s own script. Keep each "script" exactly as Haoua exported it.',
+      'The assistant changed "slideTitle" on slide 1; Haoua ignored it. Keep each "slideTitle" exactly as Haoua exported it; a slide\'s title on screen is its "title".',
+    ]);
+    expect(messagesForAssistant(plan)).toContain('Haoua also noticed these:');
+  });
+
+  it('flags a reveal button’s words repeated as a point on its slide', () => {
+    const { slideId, codes, context } = scripted();
+    const plan = planOutline(
+      outline({
+        id: slideId,
+        layout: 'titleAndBody',
+        points: [
+          { en: 'Why it matters', ar: 'لماذا يهمّ ذلك', source: codes[3] },
+          { en: 'Check the sender.', ar: 'تحقّقْ من المُرسِل.', source: codes[1] },
+        ],
+        layers: [
+          {
+            name: 'Why',
+            button: { en: 'Why it matters', ar: 'لماذا يهمّ ذلك', source: codes[3] },
+            points: [
+              {
+                en: 'One click can let attackers in.',
+                ar: 'نقرة واحدة قد تُدخل المهاجمين.',
+                source: codes[4],
+              },
+            ],
+          },
+        ],
+      }),
+      context,
+    );
+    expect(plan.problems).toEqual([]);
+    expect(plan.warnings).toEqual([
+      {
+        slide: 1,
+        text: 'Slide 1: the point "Why it matters" has the same words as the reveal button "Why it matters". A reveal button\'s words shouldn\'t also be a point on its slide: leave the point out, or move what it says onto the layer.',
+      },
+    ]);
   });
 });
 
