@@ -840,3 +840,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Release 0.8.5 carries it (user, 13 Dec). `final-checks.md` now names 0.8.5.
   - Built and tagged v0.8.5 (from 3251c84) once `pnpm verify --fresh` passed every step (unit 1028, Rust 189, Playwright 613, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.7 MB. It opens as quickly as 0.8.4, measured side by side.
 - **13 Dec 2026 (after 0.8.5):** more Session 3 findings (ADR 0051, decision 77): the app started only by the test harness, AI fix rounds kept on the course's script, unknown names with suggestions, reveal buttons not repeated as points, a different illustration on every slide. Stage AK, for release 0.8.6.
+  - Release 0.8.6 carries stage AK. `final-checks.md` now names 0.8.6.
