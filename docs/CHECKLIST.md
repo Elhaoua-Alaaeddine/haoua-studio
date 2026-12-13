@@ -465,8 +465,8 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 - [x] A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review (13 Dec: "Haoua noticed" lists it by slide, in words for the assistant; Build still works. `outline.test.ts`)
 - [x] The AI guide prefers a different illustration on every slide (13 Dec: "use one twice only when no other fits that slide's topic"; 22,682 characters)
 - [x] The user guide and `final-checks.md` (13 Dec: "When an assistant drifts" in the user guide's AI section; two lines in session 3)
-- [ ] Verified: `pnpm verify --fresh`
-- [ ] Release 0.8.6
+- [x] Verified: `pnpm verify --fresh` (13 Dec: every step passed in 37.6 minutes: unit 1032, Rust 190, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first try couldn't start: Windows had reserved 63373 to 63472 since the last run, covering the cmi5 harness's ports, which moved below the dynamic range (f901fb7). The run after it failed a formatting slip in a test and a new e2e check that didn't allow Windows line endings, both mine, both fixed)
+- [x] Release 0.8.6, as 0.8.5; `final-checks.md` brought up to 0.8.6 (13 Dec: built from 32deeb2 and tagged v0.8.6 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.6.md`). The installer is 7.8 MB, SHA-256 081f5395…84817f3c. `pnpm release` checked the build's version in its file details and kept the build in `out/builds/0.8.6/`. Startup by `measure-startup.mjs --against 0.8.5`, three rounds alternating: first launch 1.56 to 2.39 s against 0.8.5's 1.56 to 2.92 s, later launches 1.11 to 1.26 s against 1.11 to 1.17 s; in the release notes)
 
 ## Optional, not needed for rollout
 
