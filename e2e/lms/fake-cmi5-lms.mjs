@@ -111,6 +111,12 @@ export async function lmsServer(options = {}) {
   return {
     ...lms,
     url: `http://127.0.0.1:${port}`,
-    close: () => new Promise((done) => server.close(() => done())),
+    // A tab that has gone can leave a keep-alive connection open, and close() waits for every
+    // connection to end: on CI's Windows runner that took the test past its time (v0.8.5 tag).
+    close: () =>
+      new Promise((done) => {
+        server.close(() => done());
+        server.closeAllConnections();
+      }),
   };
 }
