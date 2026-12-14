@@ -14,8 +14,8 @@ mod run;
 pub use encoders::{ENCODER_FILES, INSTALL_MEDIA_FEATURE_PACK, missing_encoders, system_folder};
 pub use pin::{FfmpegBinaries, Pin, VerifyError, pin};
 pub use plan::{
-    AudioKind, AudioTarget, PAUSE_MIN_MS, PAUSE_NOISE_DB, Plan, audio_args, measure_args, pause_args,
-    plan_video,
+    AudioKind, AudioTarget, PAUSE_MIN_MS, PAUSE_NOISE_DB, Plan, audio_args, measure_args,
+    pause_args, plan_video,
 };
 pub use probe::{AudioStream, MediaInfo, VideoStream, parse_probe, probe};
 pub use run::{Cancel, Loudness, RunError, parse_loudness, parse_pauses, run_ffmpeg};

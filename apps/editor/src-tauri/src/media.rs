@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use haoua_media::{
     AudioKind, AudioTarget, Cancel, FfmpegBinaries, INSTALL_MEDIA_FEATURE_PACK, MediaInfo, Plan,
-    RunError, audio_args, measure_args, missing_encoders, parse_loudness, parse_pauses,
-    pause_args, plan_video, probe, run_ffmpeg, system_folder,
+    RunError, audio_args, measure_args, missing_encoders, parse_loudness, parse_pauses, pause_args,
+    plan_video, probe, run_ffmpeg, system_folder,
 };
 use haoua_store::{ImportedAsset, import_asset};
 use serde::{Deserialize, Serialize};
@@ -299,9 +299,7 @@ pub async fn find_pauses<R: Runtime>(
     state: State<'_, AppState>,
     asset: String,
 ) -> Result<Vec<[u64; 2]>, String> {
-    let root = state
-        .project_root()
-        .ok_or("Open a project first.")?;
+    let root = state.project_root().ok_or("Open a project first.")?;
     // Only a plain file name: an asset key never names another folder.
     if asset.is_empty() || asset.contains(['/', '\\']) || asset.contains("..") {
         return Err("That file isn't in the project.".into());
@@ -539,7 +537,10 @@ mod tests {
             let pauses = converted.pauses.expect("pauses");
             assert_eq!(pauses.len(), 1, "{pauses:?}");
             let [from, to] = pauses[0];
-            assert!(from.abs_diff(1000) < 80 && to.abs_diff(1800) < 80, "{pauses:?}");
+            assert!(
+                from.abs_diff(1000) < 80 && to.abs_diff(1800) < 80,
+                "{pauses:?}"
+            );
         }
         // Music isn't searched for pauses.
         let music = convert(
