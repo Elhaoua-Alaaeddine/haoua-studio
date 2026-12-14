@@ -8,8 +8,8 @@ use std::sync::Mutex;
 
 use haoua_media::{
     AudioKind, AudioTarget, Cancel, FfmpegBinaries, INSTALL_MEDIA_FEATURE_PACK, MediaInfo, Plan,
-    RunError, audio_args, measure_args, missing_encoders, parse_loudness, plan_video, probe,
-    run_ffmpeg, system_folder,
+    RunError, audio_args, measure_args, missing_encoders, parse_loudness, parse_pauses,
+    pause_args, plan_video, probe, run_ffmpeg, system_folder,
 };
 use haoua_store::{ImportedAsset, import_asset};
 use serde::{Deserialize, Serialize};
@@ -56,6 +56,10 @@ pub struct Converted {
     /// True when a sound was copied in as it is because Windows' media encoders are missing
     /// (Windows N without the Media Feature Pack): the editor tells the author what to install.
     encoders_missing: bool,
+    /// Session 3 on 0.8.6 (ADR 0052): a voiceover's pauses, from and to in milliseconds, found
+    /// in the file as stored. None for video and music, or when they couldn't be found.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pauses: Option<Vec<[u64; 2]>>,
 }
 
 /// Sounds every browser plays, which can go in as they are when they can't be converted.
@@ -245,7 +249,16 @@ pub fn convert(
             None
         };
         let measured = output_info.as_ref().unwrap_or(&info);
+        // A voiceover's pauses, for placing its script parts and cutting it; never a reason to
+        // refuse the file.
+        let pauses = if request.kind == "voice" {
+            let stored_path = root.join("assets").join(&stored.key);
+            find(&ffmpeg, &stored_path, measured.duration_ms, cancel).ok()
+        } else {
+            None
+        };
         Ok(Converted {
+            pauses,
             duration_ms: measured.duration_ms,
             width: measured.video.as_ref().map(|video| video.width),
             height: measured.video.as_ref().map(|video| video.height),
@@ -256,6 +269,52 @@ pub fn convert(
     })();
     let _ = std::fs::remove_dir_all(&work);
     result
+}
+
+/// The pauses in a sound file, with build 3's silencedetect filter.
+fn find(
+    ffmpeg: &FfmpegBinaries,
+    file: &Path,
+    duration_ms: u64,
+    cancel: &Cancel,
+) -> Result<Vec<[u64; 2]>, String> {
+    let said = run_ffmpeg(
+        &ffmpeg.ffmpeg,
+        file,
+        &pause_args(),
+        None,
+        duration_ms,
+        cancel,
+        |_| {},
+    )
+    .map_err(|error| error.to_string())?;
+    Ok(parse_pauses(&said, duration_ms))
+}
+
+/// Session 3 on 0.8.6 (ADR 0052): the pauses in a recording already in the project, by its asset
+/// key, for recordings imported before Haoua found them on import.
+#[tauri::command]
+pub async fn find_pauses<R: Runtime>(
+    app: AppHandle<R>,
+    state: State<'_, AppState>,
+    asset: String,
+) -> Result<Vec<[u64; 2]>, String> {
+    let root = state
+        .project_root()
+        .ok_or("Open a project first.")?;
+    // Only a plain file name: an asset key never names another folder.
+    if asset.is_empty() || asset.contains(['/', '\\']) || asset.contains("..") {
+        return Err("That file isn't in the project.".into());
+    }
+    let file = root.join("assets").join(&asset);
+    let folder = binaries_folder(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let ffmpeg = FfmpegBinaries::verified(&folder).map_err(|e| e.to_string())?;
+        let info = probe(&ffmpeg.ffprobe, &file).map_err(|e| e.to_string())?;
+        find(&ffmpeg, &file, info.duration_ms, &Cancel::new())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 fn run(
@@ -422,6 +481,77 @@ mod tests {
             std::fs::read(setup.project.join("assets").join(&converted.asset.key)).unwrap(),
             std::fs::read(&source).unwrap()
         );
+    }
+
+    /// Session 3 on 0.8.6 (ADR 0052): a tone, 0.8 s of silence, a tone; 8 kHz mono.
+    fn with_a_pause(path: &Path) {
+        let rate = 8_000u32;
+        let values: Vec<i16> = (0..rate * 28 / 10)
+            .map(|i| {
+                let silent = (rate..rate * 18 / 10).contains(&i);
+                if silent {
+                    0
+                } else {
+                    (3000.0 * (f64::from(i) * 0.3).sin()) as i16
+                }
+            })
+            .collect();
+        let samples = values.len() as u32;
+        let mut bytes = Vec::new();
+        for part in [
+            &b"RIFF"[..],
+            &(36 + samples * 2).to_le_bytes(),
+            b"WAVEfmt ",
+            &16u32.to_le_bytes(),
+            &1u16.to_le_bytes(),
+            &1u16.to_le_bytes(),
+            &rate.to_le_bytes(),
+            &(rate * 2).to_le_bytes(),
+            &2u16.to_le_bytes(),
+            &16u16.to_le_bytes(),
+            b"data",
+            &(samples * 2).to_le_bytes(),
+        ] {
+            bytes.extend_from_slice(part);
+        }
+        for value in values {
+            bytes.extend_from_slice(&value.to_le_bytes());
+        }
+        std::fs::write(path, bytes).unwrap();
+    }
+
+    #[test]
+    fn a_voiceover_comes_in_with_its_pauses_converted_or_not() {
+        let Some(ffmpeg) = binaries() else { return };
+        let setup = setup();
+        let source = setup.folder.join("Slide 2 - ENG.wav");
+        with_a_pause(&source);
+        for system in [system_folder(), setup.windows_n.clone()] {
+            let converted = convert(
+                &ffmpeg,
+                &system,
+                &setup.project,
+                &request(&source, "voice"),
+                &Cancel::new(),
+                |_| {},
+            )
+            .unwrap();
+            let pauses = converted.pauses.expect("pauses");
+            assert_eq!(pauses.len(), 1, "{pauses:?}");
+            let [from, to] = pauses[0];
+            assert!(from.abs_diff(1000) < 80 && to.abs_diff(1800) < 80, "{pauses:?}");
+        }
+        // Music isn't searched for pauses.
+        let music = convert(
+            &ffmpeg,
+            &setup.windows_n,
+            &setup.project,
+            &request(&source, "music"),
+            &Cancel::new(),
+            |_| {},
+        )
+        .unwrap();
+        assert!(music.pauses.is_none());
     }
 
     #[test]

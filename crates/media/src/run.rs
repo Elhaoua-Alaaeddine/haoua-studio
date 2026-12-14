@@ -181,9 +181,49 @@ pub fn parse_loudness(stderr: &str) -> Option<Loudness> {
     serde_json::from_str(&stderr[start..end]).ok()
 }
 
+/// The pauses silencedetect found, from and to in milliseconds, in order. A pause still going
+/// at the end of the recording ends with it.
+pub fn parse_pauses(stderr: &str, duration_ms: u64) -> Vec<[u64; 2]> {
+    let seconds = |line: &str, key: &str| -> Option<f64> {
+        let at = line.find(key)? + key.len();
+        line[at..].split_whitespace().next()?.parse::<f64>().ok()
+    };
+    let to_ms = |s: f64| ((s.max(0.0) * 1000.0).round() as u64).min(duration_ms);
+    let mut pauses = Vec::new();
+    let mut start: Option<u64> = None;
+    for line in stderr.lines().filter(|line| line.contains("silencedetect")) {
+        if let Some(s) = seconds(line, "silence_start:") {
+            start = Some(to_ms(s));
+        } else if let Some(s) = seconds(line, "silence_end:")
+            && let Some(from) = start.take()
+        {
+            let to = to_ms(s);
+            if to > from {
+                pauses.push([from, to]);
+            }
+        }
+    }
+    if let Some(from) = start
+        && duration_ms > from
+    {
+        pauses.push([from, duration_ms]);
+    }
+    pauses
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_pauses_silencedetect_found() {
+        let said = "Input #0, wav...\n[silencedetect @ 0000020] silence_start: -0.0213\n[silencedetect @ 0000020] silence_end: 0.412 | silence_duration: 0.433\nsize=N/A\n[silencedetect @ 0000020] silence_start: 2.5\n[silencedetect @ 0000020] silence_end: 3.25 | silence_duration: 0.75\n[silencedetect @ 0000020] silence_start: 5.9\n";
+        assert_eq!(
+            parse_pauses(said, 6400),
+            vec![[0, 412], [2500, 3250], [5900, 6400]]
+        );
+        assert!(parse_pauses("no pauses here", 1000).is_empty());
+    }
 
     #[test]
     fn reads_the_measured_loudness_and_skips_silence() {

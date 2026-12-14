@@ -13,9 +13,12 @@ mod run;
 
 pub use encoders::{ENCODER_FILES, INSTALL_MEDIA_FEATURE_PACK, missing_encoders, system_folder};
 pub use pin::{FfmpegBinaries, Pin, VerifyError, pin};
-pub use plan::{AudioKind, AudioTarget, Plan, audio_args, measure_args, plan_video};
+pub use plan::{
+    AudioKind, AudioTarget, PAUSE_MIN_MS, PAUSE_NOISE_DB, Plan, audio_args, measure_args, pause_args,
+    plan_video,
+};
 pub use probe::{AudioStream, MediaInfo, VideoStream, parse_probe, probe};
-pub use run::{Cancel, Loudness, RunError, parse_loudness, run_ffmpeg};
+pub use run::{Cancel, Loudness, RunError, parse_loudness, parse_pauses, run_ffmpeg};
 
 /// Everything that can go wrong converting a file, in words for the author.
 #[derive(Debug, thiserror::Error)]

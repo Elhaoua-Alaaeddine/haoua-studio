@@ -37,6 +37,7 @@ permissions = [
   "allow-read-outline-file",
   "allow-read-caption-file",
   "allow-convert-media",
+  "allow-find-pauses",
   "allow-cancel-media",
   "allow-media-encoders-available",
   "allow-update-status",

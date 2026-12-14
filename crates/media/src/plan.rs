@@ -145,6 +145,26 @@ pub struct AudioTarget {
     pub even_loudness: bool,
 }
 
+/// Session 3 on 0.8.6 (ADR 0052): a pause is at least this long…
+pub const PAUSE_MIN_MS: u64 = 300;
+/// …and quieter than this, in dB below full scale.
+pub const PAUSE_NOISE_DB: i32 = -35;
+
+/// FFmpeg's arguments for finding a recording's pauses with the silencedetect filter (build 3).
+/// It only reads: the decoded sound goes to FFmpeg's null output.
+pub fn pause_args() -> Vec<String> {
+    vec![
+        "-vn".into(),
+        "-af".into(),
+        format!(
+            "silencedetect=noise={PAUSE_NOISE_DB}dB:d={:.3}",
+            PAUSE_MIN_MS as f64 / 1000.0
+        ),
+        "-f".into(),
+        "null".into(),
+    ]
+}
+
 /// FFmpeg's arguments for the measuring pass of loudness normalisation (EBU R128).
 pub fn measure_args() -> Vec<String> {
     vec![

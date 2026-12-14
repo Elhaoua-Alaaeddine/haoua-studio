@@ -7,7 +7,7 @@ use std::process::Command;
 
 use haoua_media::{
     AudioKind, AudioTarget, Cancel, FfmpegBinaries, Plan, RunError, audio_args, measure_args,
-    parse_loudness, pin, plan_video, probe, run_ffmpeg,
+    parse_loudness, parse_pauses, pause_args, pin, plan_video, probe, run_ffmpeg,
 };
 
 fn binaries() -> Option<FfmpegBinaries> {
@@ -209,6 +209,117 @@ fn a_voiceover_becomes_48_kbps_mono_aac_at_the_same_loudness_as_the_rest() {
         "{} LUFS",
         after.input_i
     );
+}
+
+/// A synthetic recording: a tone ("speech") and quiet room noise ("pauses"), in the given
+/// lengths in milliseconds, starting with a tone. 16-bit mono at 44.1 kHz.
+fn spoken(path: &Path, lengths: &[u32]) {
+    let rate = 44_100u32;
+    let mut values: Vec<i16> = Vec::new();
+    let mut noise = 12_345u32;
+    for (index, ms) in lengths.iter().enumerate() {
+        let speaking = index % 2 == 0;
+        for i in 0..rate * ms / 1000 {
+            // Room noise about 50 dB below full scale, under the tone or alone.
+            noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let hiss = ((noise >> 16) % 200) as f64 - 100.0;
+            let tone = if speaking {
+                5000.0 * (i as f64 * 220.0 * std::f64::consts::TAU / rate as f64).sin()
+            } else {
+                0.0
+            };
+            values.push((tone + hiss) as i16);
+        }
+    }
+    let samples = values.len() as u32;
+    let mut bytes = Vec::new();
+    for part in [
+        &b"RIFF"[..],
+        &(36 + samples * 2).to_le_bytes(),
+        b"WAVEfmt ",
+        &16u32.to_le_bytes(),
+        &1u16.to_le_bytes(),
+        &1u16.to_le_bytes(),
+        &rate.to_le_bytes(),
+        &(rate * 2).to_le_bytes(),
+        &2u16.to_le_bytes(),
+        &16u16.to_le_bytes(),
+        b"data",
+        &(samples * 2).to_le_bytes(),
+    ] {
+        bytes.extend_from_slice(part);
+    }
+    for value in values {
+        bytes.extend_from_slice(&value.to_le_bytes());
+    }
+    std::fs::write(path, bytes).unwrap();
+}
+
+/// Session 3 on 0.8.6 (ADR 0052): build 3's silencedetect finds a recording's pauses where they
+/// are, in the file as it came and once converted (loudness evened out, AAC).
+#[test]
+fn finds_the_pauses_in_a_recording_before_and_after_conversion() {
+    let Some(ffmpeg) = binaries() else { return };
+    let (_dir, folder) = temp();
+    let input = folder.join("Slide 4 - ENG.wav");
+    // Speech 1.5 s, a pause of 0.6 s, speech 2 s, a pause of 0.8 s, speech 1 s; and a short
+    // breath of 0.15 s that isn't a pause.
+    spoken(&input, &[1500, 600, 2000, 800, 1000, 150, 900]);
+    let duration = 1500 + 600 + 2000 + 800 + 1000 + 150 + 900;
+    let cancel = Cancel::new();
+    let find = |file: &Path| {
+        let said = run_ffmpeg(
+            &ffmpeg.ffmpeg,
+            file,
+            &pause_args(),
+            None,
+            duration,
+            &cancel,
+            |_| {},
+        )
+        .unwrap();
+        parse_pauses(&said, duration as u64)
+    };
+    let close = |found: &[[u64; 2]]| {
+        let expected = [[1500u64, 2100u64], [4100, 4900]];
+        assert_eq!(found.len(), expected.len(), "{found:?}");
+        for (pause, want) in found.iter().zip(expected) {
+            assert!(
+                pause[0].abs_diff(want[0]) < 60 && pause[1].abs_diff(want[1]) < 60,
+                "{found:?}"
+            );
+        }
+    };
+    close(&find(&input));
+
+    let measured = parse_loudness(
+        &run_ffmpeg(
+            &ffmpeg.ffmpeg,
+            &input,
+            &measure_args(),
+            None,
+            duration,
+            &cancel,
+            |_| {},
+        )
+        .unwrap(),
+    );
+    let output = folder.join("Slide 4 - ENG.m4a");
+    let target = AudioTarget {
+        kbps: 48,
+        even_loudness: true,
+    };
+    run_ffmpeg(
+        &ffmpeg.ffmpeg,
+        &input,
+        &audio_args(AudioKind::Voice, target, measured.as_ref()),
+        Some(&output),
+        duration,
+        &cancel,
+        |_| {},
+    )
+    .unwrap();
+    close(&find(&output));
 }
 
 #[test]

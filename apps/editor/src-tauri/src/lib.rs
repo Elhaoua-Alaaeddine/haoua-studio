@@ -90,6 +90,7 @@ pub fn run() {
             outline::read_outline_file,
             captions::read_caption_file,
             media::convert_media,
+            media::find_pauses,
             media::cancel_media,
             media::media_encoders_available,
             updates::update_status,

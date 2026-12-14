@@ -34,6 +34,7 @@ const COMMANDS: &[&str] = &[
     "read_outline_file",
     "read_caption_file",
     "convert_media",
+    "find_pauses",
     "cancel_media",
     "media_encoders_available",
     "update_status",
