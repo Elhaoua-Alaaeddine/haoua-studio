@@ -537,6 +537,41 @@ describe('fix rounds that drift (Session 3, ADR 0051)', () => {
     expect(messagesForAssistant(plan)).toContain('Haoua also noticed these:');
   });
 
+  it('doesn’t warn when only the spacing of the script differs (Session 3 on 0.8.6)', () => {
+    const { doc, course } = newTestCourse();
+    const slideId = course.addSlide({ title: { en: 'Phishing', ar: 'التصيّد' } });
+    const narrow = String.fromCodePoint(0x202f);
+    const noBreak = String.fromCodePoint(0xa0);
+    course.addSegment(slideId, {
+      text: {
+        en: paragraph(`Check the${noBreak}sender.`),
+        ar: paragraph(`تحقّقْ${narrow}من${narrow}المُرسِل.`),
+      },
+    });
+    const [code] = course.segments(slideId).map((segment) => segment.code);
+    const context = { course, icons: new Set<string>(), illustrations: new Set<string>() };
+    const exported = exportOutline(course, toCourseJson(doc));
+    Object.assign(exported.slides.find((s) => s.id === slideId) ?? {}, {
+      layout: 'titleAndBody',
+      points: [{ en: 'Check the sender.', ar: `تحقّقْ${narrow}من${narrow}المُرسِل.`, source: code }],
+    });
+    applyOutline(course, planOutline(JSON.parse(JSON.stringify(exported)), context), assets);
+    const again = exportOutline(course, toCourseJson(doc));
+    // The assistant copies the narrow and no-break spaces as ordinary ones, everywhere.
+    const copied = JSON.parse(JSON.stringify(again).replace(/\\u202f|\\u00a0|\u202f|\u00a0/g, ' '));
+    expect(JSON.stringify(copied)).not.toContain(narrow);
+    const plan = planOutline(copied, context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.warnings).toEqual([]);
+    expect(changedSlides(plan)).toEqual([]);
+    // A changed word is still a change.
+    const slide = copied.slides.find((s: { id?: string }) => s.id === slideId);
+    slide.script[0].ar = 'تحقق من العنوان.';
+    expect(planOutline(copied, context).warnings.map((w) => w.text)[0]).toContain(
+      'The assistant changed the script on slide 1',
+    );
+  });
+
   it('flags a reveal button’s words repeated as a point on its slide', () => {
     const { slideId, codes, context } = scripted();
     const plan = planOutline(

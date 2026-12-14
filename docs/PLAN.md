@@ -481,6 +481,15 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 3. A reveal button's words not also a point on its slide: in the AI guide, and flagged in the review.
 4. The AI guide prefers a different illustration on every slide.
 5. The user guide and `final-checks.md`; `pnpm verify --fresh`; release 0.8.6.
+
+**AL. Session 3 findings on 0.8.6, for 0.8.7** (asked 14 Dec 2026; ADR 0052, decision 78):
+1. The changed-script warning, and a slide sent back as exported, compare words, not spacing.
+2. A script's no-break spaces between words become ordinary spaces on import, counted in the summary; a one-click clean-up for courses already imported, and a warning before publishing.
+3. FFmpeg build 3 with the silencedetect filter. After a slide's parts are spread by length, each part's start snaps to the nearest pause in its recording, in each language; the import report says how many.
+4. Version words in audio file names ("v2", "final", "new", "updated"): the highest version kept, the others removed with a note, Bring back remembered.
+5. Cutting a recording on the timeline: Split at playhead, Split at pauses…, Move to layer…, Join with next; the original file unchanged; Replace audio… keeps the cuts where it can.
+6. The user guide and `final-checks.md`; `pnpm verify --fresh`; release 0.8.7.
+
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -842,3 +851,5 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **13 Dec 2026 (after 0.8.5):** more Session 3 findings (ADR 0051, decision 77): the app started only by the test harness, AI fix rounds kept on the course's script, unknown names with suggestions, reveal buttons not repeated as points, a different illustration on every slide. Stage AK, for release 0.8.6.
   - Release 0.8.6 carries stage AK. `final-checks.md` now names 0.8.6.
   - Built and tagged v0.8.6 (from 32deeb2) once `pnpm verify --fresh` passed every step (unit 1032, Rust 190, Playwright 613, real app 12, cmi5 5, Moodle 32 in each version). The cmi5 harness's ports moved below Windows' dynamic range on the way. The installer is 7.8 MB. It opens as quickly as 0.8.5, measured side by side.
+- **14 Dec 2026:** the v0.8.6 tag's CI passed; CI's Windows job now runs Playwright under the port watcher, which counts sockets by state and by the port they talk to. The tests leave no connections open, only up to about 700 closed ones waiting (TIME_WAIT), about 4% of Windows' dynamic ports.
+- **14 Dec 2026 (after 0.8.6):** Session 3 findings (ADR 0052, decision 78): words not spacing in the changed-script warning, ordinary spaces from the script, marks snapped to pauses (FFmpeg build 3 adds silencedetect), version words in audio file names, and cutting recordings on the timeline. Stage AL, for release 0.8.7.

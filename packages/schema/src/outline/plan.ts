@@ -1248,8 +1248,23 @@ function checkRevealRepeats(slides: readonly unknown[], plan: OutlinePlan): void
 /** What an outline may leave out or copy back as it is: they are there to read (Session 3). */
 const READ_ONLY_KEYS = new Set(['script', 'slideTitle']);
 
+/**
+ * Session 3 on 0.8.6: text compared by its words, not its spacing. Assistants copy a narrow
+ * no-break space (U+202F) or a no-break space as an ordinary one, and drop invisible marks, so
+ * any run of spaces counts as one space and invisible marks as nothing; line breaks still count.
+ */
+export function spacingInsensitive(text: string): string {
+  return text
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u061C]/g, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+/g, ' ')
+    .replace(/ ?\n ?/g, '\n')
+    .trim();
+}
+
 /** A value with its object keys in order and read-only fields left out, to compare. */
 function canonical(value: unknown, top = false): unknown {
+  if (typeof value === 'string') return spacingInsensitive(value);
   if (Array.isArray(value)) return value.map((item) => canonical(item));
   if (!value || typeof value !== 'object') return value;
   return Object.fromEntries(

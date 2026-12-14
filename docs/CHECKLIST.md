@@ -468,6 +468,21 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 - [x] Verified: `pnpm verify --fresh` (13 Dec: every step passed in 37.6 minutes: unit 1032, Rust 190, Playwright 613 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The first try couldn't start: Windows had reserved 63373 to 63472 since the last run, covering the cmi5 harness's ports, which moved below the dynamic range (f901fb7). The run after it failed a formatting slip in a test and a new e2e check that didn't allow Windows line endings, both mine, both fixed)
 - [x] Release 0.8.6, as 0.8.5; `final-checks.md` brought up to 0.8.6 (13 Dec: built from 32deeb2 and tagged v0.8.6 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with the FFmpeg source, the notices, the guides and release notes (`docs/releases/0.8.6.md`). The installer is 7.8 MB, SHA-256 081f5395…84817f3c. `pnpm release` checked the build's version in its file details and kept the build in `out/builds/0.8.6/`. Startup by `measure-startup.mjs --against 0.8.5`, three rounds alternating: first launch 1.56 to 2.39 s against 0.8.5's 1.56 to 2.92 s, later launches 1.11 to 1.26 s against 1.11 to 1.17 s; in the release notes. The tag's CI run passed every job on its third try of the Windows job: the first try, the accessibility check hung for 30 s in Firefox on `e2e/player/timed.spec.ts` (usually 5 s; cause not found yet, to look at if it comes back); the second, GitHub's runner ran out of network buffer space (`ERR_NO_BUFFER_SPACE`))
 
+## Stage AL: Session 3 findings on 0.8.6, for 0.8.7
+
+Asked 14 Dec 2026 (ADR 0052, decision 78).
+
+- [x] The "assistant changed the script" warning compares words, not spacing; a slide sent back as exported with only its spacing changed changes nothing (14 Dec: runs of spaces, narrow and ordinary no-break spaces among them, count as one space, invisible marks as nothing, line breaks still count. `outline.test.ts`: a script with U+202F and U+00A0 copied back with ordinary spaces gives no warning and nothing to build; a changed word still warns)
+- [ ] No-break spaces between words become ordinary spaces on import, counted in the summary; a one-click clean-up for courses already imported; a warning before publishing
+- [ ] FFmpeg build 3 with the silencedetect filter, pinned; pauses found when a recording is converted, or when first needed
+- [ ] After a slide's parts are spread by length, each part's start snaps to the nearest pause, in each language; the import report says how many; tested with synthetic recordings with known pauses
+- [ ] Version words in audio file names: the highest version kept, the others removed with "Older version, replaced by …", Bring back remembered
+- [ ] Cutting a recording: Split at playhead, Split at pauses… (cut points confirmed first), each part its own clip, Move to layer…, Join with next, one undo step each; the original file unchanged; each language on its own
+- [ ] Replace audio… on a cut recording keeps the cuts where it can and says which parts need checking
+- [ ] The user guide and `final-checks.md`
+- [ ] Verified: `pnpm verify --fresh`
+- [ ] Release 0.8.7, as 0.8.6; `final-checks.md` brought up to 0.8.7
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
