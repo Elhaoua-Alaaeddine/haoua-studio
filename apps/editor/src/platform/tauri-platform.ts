@@ -356,6 +356,10 @@ export class TauriPlatform implements Platform {
     return { job, done };
   }
 
+  findPauses(asset: string): Promise<Array<[number, number]>> {
+    return invoke<Array<[number, number]>>('find_pauses', { asset });
+  }
+
   async cancelMedia(job: string): Promise<void> {
     await invoke('cancel_media', { job });
   }

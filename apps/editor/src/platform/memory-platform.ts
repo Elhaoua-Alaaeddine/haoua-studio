@@ -352,6 +352,7 @@ export class MemoryPlatform implements Platform {
         name: `${stem}.${video ? 'mp4' : 'm4a'}`,
         durationMs: 0,
         converted: true,
+        ...(request.kind === 'voice' ? { pauses: wavPauses(bytes) } : {}),
       };
     })();
     return { job, done };
@@ -359,6 +360,13 @@ export class MemoryPlatform implements Platform {
 
   async mediaEncodersAvailable(): Promise<boolean> {
     return !this.encodersMissing;
+  }
+
+  /** As FFmpeg's silencedetect would find them, in the tests' WAV files. */
+  async findPauses(asset: string): Promise<Array<[number, number]>> {
+    const bytes = this.open?.assets.get(asset);
+    if (!bytes) throw new Error('That file isn’t in the project.');
+    return wavPauses(bytes);
   }
 
   async cancelMedia(job: string): Promise<void> {
@@ -760,4 +768,54 @@ export class MemoryPlatform implements Platform {
   private find(root: string): MemoryProject | undefined {
     return this.projects.find((project) => samePath(project.info.root, root));
   }
+}
+
+/**
+ * Session 3 on 0.8.6: the pauses in a 16-bit PCM WAV file, as build 3's silencedetect finds them
+ * (at least 0.3 s quieter than -35 dB), for the tests' synthetic recordings. Measured in 10 ms
+ * windows; anything that isn't such a file has none.
+ */
+export function wavPauses(bytes: Uint8Array): Array<[number, number]> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const text = (at: number) => String.fromCharCode(...bytes.subarray(at, at + 4));
+  if (bytes.length < 44 || text(0) !== 'RIFF' || text(8) !== 'WAVE') return [];
+  let channels = 1;
+  let rate = 0;
+  let bits = 0;
+  let data: [number, number] | null = null;
+  for (let at = 12; at + 8 <= bytes.length; ) {
+    const size = view.getUint32(at + 4, true);
+    if (text(at) === 'fmt ') {
+      channels = view.getUint16(at + 10, true);
+      rate = view.getUint32(at + 12, true);
+      bits = view.getUint16(at + 22, true);
+    } else if (text(at) === 'data') data = [at + 8, Math.min(size, bytes.length - at - 8)];
+    at += 8 + size + (size % 2);
+  }
+  if (!data || bits !== 16 || rate === 0) return [];
+  const frame = channels * 2;
+  const window = Math.max(1, Math.round(rate / 100));
+  const frames = Math.floor(data[1] / frame);
+  const threshold = 32768 * 10 ** (-35 / 20);
+  const pauses: Array<[number, number]> = [];
+  let quietFrom: number | null = null;
+  const msAt = (index: number) => Math.round((index * 1000) / rate);
+  for (let start = 0; start < frames; start += window) {
+    let sum = 0;
+    const end = Math.min(frames, start + window);
+    for (let i = start; i < end; i++) {
+      const value = view.getInt16(data[0] + i * frame, true);
+      sum += value * value;
+    }
+    const quiet = Math.sqrt(sum / (end - start)) < threshold;
+    if (quiet && quietFrom === null) quietFrom = start;
+    if (!quiet && quietFrom !== null) {
+      if (msAt(start - quietFrom) >= 300) pauses.push([msAt(quietFrom), msAt(start)]);
+      quietFrom = null;
+    }
+  }
+  if (quietFrom !== null && msAt(frames - quietFrom) >= 300) {
+    pauses.push([msAt(quietFrom), msAt(frames)]);
+  }
+  return pauses;
 }

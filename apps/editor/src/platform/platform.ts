@@ -33,6 +33,11 @@ export interface ConvertedMedia extends ImportedAsset {
    * without the Media Feature Pack). The author is told what to install.
    */
   encodersMissing?: boolean;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): a voiceover's pauses, from and to in milliseconds, found by
+   * FFmpeg's silencedetect in the stored file.
+   */
+  pauses?: Array<[number, number]>;
 }
 
 /** A conversion the author cancelled. */
@@ -202,6 +207,11 @@ export interface Platform {
     onProgress: (fraction: number) => void,
   ): { job: string; done: Promise<ConvertedMedia> };
   cancelMedia(job: string): Promise<void>;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): the pauses in a recording already in the project, for one
+   * imported before Haoua found them on import.
+   */
+  findPauses(asset: string): Promise<Array<[number, number]>>;
   /** Whether Windows' media encoders are there (decision 58). */
   mediaEncodersAvailable(): Promise<boolean>;
   /** Asks for a caption file (.vtt or .srt). Null when the author cancels. */

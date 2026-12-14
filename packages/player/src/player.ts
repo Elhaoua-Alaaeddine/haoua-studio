@@ -1106,6 +1106,8 @@ export class Player {
       const play = () => this.playClip(layerId, clip, Math.max(0, fromMs - clip.startMs));
       if (clip.startMs <= fromMs) timers.push(setTimeout(play, 0));
       else at(clip.startMs, play);
+      // A part of a cut recording (Session 3 on 0.8.6) stops where its part of the file ends.
+      if (clip.fromMs !== undefined) at(clipEnd, () => this.stopClip(layerId, clip.id));
       for (const caption of clip.captions) {
         const shownAt = clip.startMs + caption.atMs;
         const hiddenAt = clip.startMs + caption.endMs;
@@ -1405,7 +1407,16 @@ export class Player {
 
   private playClip(layerId: string, clip: AudioClip, offsetMs: number): void {
     const url = this.assetUrl(clip.asset);
-    const sound = new Audio(offsetMs > 0 ? `${url}#t=${(offsetMs / 1000).toFixed(3)}` : url);
+    // A part of a cut recording plays its own stretch of the file (Session 3 on 0.8.6).
+    const from = (clip.fromMs ?? 0) + offsetMs;
+    const seconds = (ms: number) => (ms / 1000).toFixed(3);
+    const sound = new Audio(
+      clip.fromMs !== undefined
+        ? `${url}#t=${seconds(from)},${seconds(clip.fromMs + clip.durationMs)}`
+        : from > 0
+          ? `${url}#t=${seconds(from)}`
+          : url,
+    );
     sound.dataset.clipId = clip.id;
     sound.volume = this.volumeLevel;
     // The music goes down while a voiceover plays, and back up after (stage U).
@@ -1429,6 +1440,13 @@ export class Player {
         this.showStart();
       }
     });
+  }
+
+  /** Stops a clip's sound on a layer: a part of a cut recording, at the end of its part. */
+  private stopClip(layerId: string, clipId: string): void {
+    for (const sound of this.sounds.get(layerId) ?? []) {
+      if (sound.dataset.clipId === clipId) sound.pause();
+    }
   }
 
   /**

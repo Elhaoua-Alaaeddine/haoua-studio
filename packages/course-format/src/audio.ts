@@ -30,6 +30,11 @@ export interface AudioClip {
   /** On its layer's timeline. */
   startMs: number;
   durationMs: number;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): a part of a cut recording, played from this point in its
+   * file for `durationMs`. Absent: the whole file.
+   */
+  fromMs?: number;
   /** The segments it covers, in order; the first at 0. */
   segments: ClipSegment[];
   captions: Caption[];

@@ -1166,6 +1166,9 @@ export class CourseDoc {
     > & {
       /** Stage AF: the author's captions; null goes back to the script's. */
       captions?: StoredClip['captions'] | null;
+      /** Session 3 on 0.8.6: a part's place in its file and recording; null: a whole one. */
+      fromMs?: number | null;
+      part?: string | null;
     },
   ): void {
     this.transact(() => {
@@ -1173,8 +1176,8 @@ export class CourseDoc {
       const entity = this.roots.clips.get(clipId) as YEntity;
       for (const [key, value] of Object.entries(patch)) {
         if (value === undefined) continue;
-        if (value === null && key === 'captions') {
-          entity.delete('captions');
+        if (value === null) {
+          entity.delete(key);
           continue;
         }
         entity.set(key, key === 'startMs' ? Math.max(0, value as number) : plain(value));
@@ -1319,6 +1322,15 @@ export class CourseDoc {
       for (const clip of this.clips(slideId)) {
         if (clip.codes[0] === code) this.moveClipToLayer(clip.id, target ?? base);
       }
+    });
+  }
+
+  /** Session 3 on 0.8.6: a clip onto another layer of its slide, after its clips there. */
+  putClipOnLayer(clipId: string, layerId: string): void {
+    this.transact(() => {
+      const slideId = this.clip(clipId).slideId;
+      if (layerId !== this.baseLayerId(slideId)) this.layer(slideId, layerId);
+      this.moveClipToLayer(clipId, layerId);
     });
   }
 

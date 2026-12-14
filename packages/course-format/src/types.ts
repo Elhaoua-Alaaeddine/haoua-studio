@@ -53,6 +53,11 @@ export interface Asset {
    * Windows' media encoders were missing: not at the course's bitrate, loudness not evened out.
    */
   unconverted?: boolean;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): a voiceover's pauses, from and to in milliseconds, as FFmpeg's
+   * silencedetect found them; for placing its script parts and cutting it.
+   */
+  pauses?: Array<[number, number]>;
 }
 
 /**

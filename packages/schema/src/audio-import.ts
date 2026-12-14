@@ -7,6 +7,7 @@ import {
 } from '@haoua/course-format';
 import type { ClipSource, StoredClip } from './clips';
 import type { CourseDoc } from './course-doc';
+import { type Pause, replaceCutRecording, snapMarks } from './pauses';
 import { RECORDING_NAMING, readRecordingName, recordingCodes } from './recordings';
 import { codePrefix, type Segment } from './script';
 
@@ -528,6 +529,8 @@ export interface PlacedAudio {
   asset: string;
   name: string;
   durationMs: number;
+  /** Session 3 on 0.8.6: the pauses FFmpeg found in it, when it could. */
+  pauses?: readonly Pause[];
 }
 
 export interface AudioPlacement {
@@ -536,6 +539,12 @@ export interface AudioPlacement {
   replaced: ReplacedAudio[];
   /** Slides whose new files went after recordings the author had already timed. */
   appended: string[];
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): the script parts' starts moved to a pause in the voice, and
+   * those that found none close enough and stayed where their length put them.
+   */
+  snapped: number;
+  unsnapped: number;
 }
 
 const sourceOf = (row: AudioRow): ClipSource => ({
@@ -551,20 +560,36 @@ const sourceOf = (row: AudioRow): ClipSource => ({
  */
 export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): AudioPlacement {
   return course.transact(() => {
-    const result: AudioPlacement = { added: [], replaced: [], appended: [] };
+    const result: AudioPlacement = {
+      added: [],
+      replaced: [],
+      appended: [],
+      snapped: 0,
+      unsnapped: 0,
+    };
+    const pausesOf = new Map(placed.map((item) => [item.asset, item.pauses ?? []]));
     const groups = new Map<string, PlacedAudio[]>();
     for (const item of placed) {
       const { row } = item;
       if (!row.slideId || !row.language || row.forScenarioVideo || row.removed) continue;
       if (row.existing) {
-        result.replaced.push(
-          replaceClipAudio(course, row.existing.clipId, {
-            asset: item.asset,
-            name: item.name,
-            durationMs: item.durationMs,
-            source: sourceOf(row),
-          }),
-        );
+        const file = {
+          asset: item.asset,
+          name: item.name,
+          durationMs: item.durationMs,
+          source: sourceOf(row),
+        };
+        // A cut recording (Session 3 on 0.8.6) takes the new file in all its parts.
+        if (course.clip(row.existing.clipId).part) {
+          const cut = replaceCutRecording(course, row.existing.clipId, file, item.pauses ?? []);
+          result.replaced.push({
+            clipId: row.existing.clipId,
+            deltaMs: cut.deltaMs,
+            moved: [],
+            stretched: true,
+            toCheck: cut.toCheck,
+          });
+        } else result.replaced.push(replaceClipAudio(course, row.existing.clipId, file));
         continue;
       }
       if (row.how === 'code' && row.codes) {
@@ -636,9 +661,18 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
       clips.forEach((clip, index) => {
         const parts = spread[index];
         if (!parts) return;
+        // Each part's start moves to the nearest pause in this recording's voice.
+        let marks = parts.marks;
+        const pauses = pausesOf.get(clip.asset);
+        if (marks && pauses?.length) {
+          const snapped = snapMarks(marks, pauses, clip.durationMs);
+          marks = snapped.marks;
+          result.snapped += snapped.snapped;
+          result.unsnapped += marks.length - snapped.snapped;
+        } else if (marks) result.unsnapped += marks.length;
         course.updateClip(clip.id, {
           codes: parts.codes,
-          marks: parts.marks,
+          marks,
           ...(shares[index] ? { captions: shares[index] } : {}),
         });
       });
@@ -691,6 +725,8 @@ export interface ReplacedAudio {
   moved: string[];
   /** Its marks or edited captions were stretched to its new length. */
   stretched: boolean;
+  /** Session 3 on 0.8.6: a cut recording's parts, from 1, whose start found no pause. */
+  toCheck?: number[];
 }
 
 /**

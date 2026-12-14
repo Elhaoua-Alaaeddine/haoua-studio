@@ -98,6 +98,36 @@ describe('voiceovers', () => {
     player.destroy();
   });
 
+  it('play a part of a cut recording from its own point in the file, and stop at its end (Session 3 on 0.8.6)', () => {
+    vi.useFakeTimers();
+    const course = testCourse([]);
+    const slide = course.slides[0];
+    if (!slide) throw new Error('no slide');
+    // The second part of an English recording: 2.6 s into the file, for 4.3 s, at 1 s.
+    slide.base.audio = [{ ...clip('en', 4300, 2000), fromMs: 2600 }];
+    const root = document.createElement('div');
+    const player = new Player(root, course, { assetUrl: (key) => `media/${key}` });
+    vi.advanceTimersByTime(1000);
+    expect(FakeAudio.made.map((sound) => [sound.src, sound.paused])).toEqual([
+      ['media/en.mp3#t=2.600,6.900', false],
+    ]);
+    vi.advanceTimersByTime(4299);
+    expect(FakeAudio.made[0]?.paused).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(FakeAudio.made[0]?.paused).toBe(true);
+    player.destroy();
+    // Paused half a second into the part and played again: from there in the file.
+    const again = new Player(document.createElement('div'), course, {
+      assetUrl: (key) => `media/${key}`,
+    });
+    vi.advanceTimersByTime(1500);
+    again.pause();
+    again.play();
+    vi.advanceTimersByTime(1);
+    expect(FakeAudio.made.at(-1)?.src).toBe('media/en.mp3#t=3.100,6.900');
+    again.destroy();
+  });
+
   it('stop with the learner’s pause, the caption staying up, and carry on from there (stage X)', () => {
     vi.useFakeTimers();
     const root = document.createElement('div');

@@ -25,6 +25,7 @@ export * from './painter';
 export * from './palette';
 export * from './panels';
 export * from './paths';
+export * from './pauses';
 export * from './place-video';
 export * from './profile';
 export * from './reach';

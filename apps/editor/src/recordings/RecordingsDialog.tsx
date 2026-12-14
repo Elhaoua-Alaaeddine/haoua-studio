@@ -242,6 +242,15 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
                 {step.result.cancelled && ` ${t('recordings.cancelled')}`}
               </p>
               {step.result.unconverted && <p role="alert">{t('recordings.unconverted')}</p>}
+              {/* Session 3 on 0.8.6 (ADR 0052): the marks that found a pause in the voice. */}
+              {step.result.snapped + step.result.unsnapped > 0 && (
+                <p data-audio-snapped>
+                  {t('audio.snapped', {
+                    snapped: step.result.snapped,
+                    count: step.result.snapped + step.result.unsnapped,
+                  })}
+                </p>
+              )}
               {step.result.replaced.length > 0 && (
                 <ul className="grid list-disc gap-0.5 ps-5">
                   {step.result.replaced.map((line) => (

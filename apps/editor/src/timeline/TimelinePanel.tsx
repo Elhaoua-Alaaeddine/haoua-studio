@@ -3,10 +3,21 @@ import {
   type CourseObject,
   type CuePoint,
   type Layer,
+  plainText,
   resolveLayerTiming,
   segmentStartMs,
 } from '@haoua/course-format';
 import { timedMoves } from '@haoua/player/render';
+import {
+  cutAt,
+  joinWithNext,
+  moveClipToLayer,
+  nextPart,
+  type Pause,
+  proposedCuts,
+  recordingParts,
+  splitClip,
+} from '@haoua/schema';
 import { FileAudioIcon, Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
 import {
   type KeyboardEvent,
@@ -27,6 +38,7 @@ import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { CaptionsDialog } from '../properties/CaptionsDialog';
 import { addRecordings, isSoundFile, replaceRecording } from '../recordings/recordings';
+import { MoveToLayerDialog, type OfferedCut, SplitDialog } from './CutDialogs';
 
 /** Pixels per second of timeline. */
 const SCALE = 80;
@@ -122,6 +134,13 @@ export function TimelinePanel() {
   } = useEditor();
   // Stage AF: the recording whose captions are being edited.
   const [captioning, setCaptioning] = useState<string | null>(null);
+  // Session 3 on 0.8.6 (ADR 0052): a recording being cut at pauses, or a part being moved.
+  const [splitting, setSplitting] = useState<{
+    clipId: string;
+    cuts: OfferedCut[];
+    found: Pause[] | null;
+  } | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const slide = current.slides.find((candidate) => candidate.id === slideId);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -156,6 +175,58 @@ export function TimelinePanel() {
   const replaceFrom = async (clipId: string) => {
     const path = await platform.pickAudioFile();
     if (path) await replaceWith(clipId, path);
+  };
+
+  // Cutting a recording (Session 3 on 0.8.6, ADR 0052). Its pauses were found when it was
+  // imported; one imported before has them found now, and kept with the cut.
+  const pausesOf = async (clipId: string): Promise<{ pauses: Pause[]; found: Pause[] | null }> => {
+    const asset = current.assets.find((each) => each.key === course.clip(clipId).asset);
+    if (asset?.pauses) return { pauses: asset.pauses, found: null };
+    try {
+      const found = await platform.findPauses(course.clip(clipId).asset);
+      return { pauses: found, found };
+    } catch {
+      return { pauses: [], found: null };
+    }
+  };
+  const keepPauses = (clipId: string, found: Pause[] | null) => {
+    if (!found) return;
+    const asset = current.assets.find((each) => each.key === course.clip(clipId).asset);
+    if (asset) course.registerAsset({ ...asset, pauses: found.map(([a, b]) => [a, b]) });
+  };
+  const splitHere = async (clip: AudioClip) => {
+    const at = (playhead ?? -1) - clip.startMs;
+    if (at <= 0 || at >= clip.durationMs) {
+      notify(t('audio.noPlayhead'), 'problem');
+      return;
+    }
+    const { pauses, found } = await pausesOf(clip.id);
+    const cut = cutAt(course.clip(clip.id), at, pauses);
+    commit(() =>
+      course.transact(() => {
+        keepPauses(clip.id, found);
+        splitClip(course, clip.id, [cut]);
+      }),
+    );
+    notify(
+      t('audio.splitHereDone', { name: clip.name, at: ((clip.startMs + cut) / 1000).toFixed(1) }),
+    );
+  };
+  const splitAtPauses = async (clip: AudioClip) => {
+    const { pauses, found } = await pausesOf(clip.id);
+    const stored = course.clip(clip.id);
+    const segments = course.segments(stored.slideId);
+    const later = clip.segments.slice(1);
+    const cuts = proposedCuts(stored, segments, pauses).map((atMs) => {
+      // The words of the script part that starts nearest the cut.
+      const nearest = [...later].sort(
+        (a, b) => Math.abs(a.atMs - atMs) - Math.abs(b.atMs - atMs),
+      )[0];
+      const segment = segments.find((each) => each.code === nearest?.code);
+      const text = segment ? plainText(segment.text[clip.language]).trim() : '';
+      return { atMs, words: text.length > 40 ? `${text.slice(0, 40)}…` : text };
+    });
+    setSplitting({ clipId: clip.id, cuts, found });
   };
   // Add audio… (Session 3 finding 4): the plain way in, with no matching or checks. On this
   // timeline, in the language being edited, at the playhead.
@@ -208,19 +279,25 @@ export function TimelinePanel() {
     // The language's recordings play along, from the playhead (stage N).
     const from = playhead ?? 0;
     const sounds: HTMLAudioElement[] = [];
+    const stops: ReturnType<typeof setTimeout>[] = [];
     const timers = clips.flatMap((clip) => {
       if (clip.startMs + clip.durationMs <= from) return [];
+      const offset = Math.max(0, from - clip.startMs);
       const play = () => {
         const sound = new Audio(assetUrl(clip.asset));
-        sound.currentTime = Math.max(0, from - clip.startMs) / 1000;
+        // A part of a cut recording plays its own stretch of the file (Session 3 on 0.8.6).
+        sound.currentTime = ((clip.fromMs ?? 0) + offset) / 1000;
         sounds.push(sound);
         void sound.play().catch(() => {});
+        if (clip.fromMs !== undefined) {
+          stops.push(setTimeout(() => sound.pause(), clip.durationMs - offset));
+        }
       };
       return [setTimeout(play, Math.max(0, clip.startMs - from))];
     });
     return () => {
       if (frame.current !== null) cancelAnimationFrame(frame.current);
-      for (const timer of timers) clearTimeout(timer);
+      for (const timer of [...timers, ...stops]) clearTimeout(timer);
       for (const sound of sounds) sound.pause();
     };
   }, [playing, durationMs, setPlayhead]);
@@ -553,6 +630,23 @@ export function TimelinePanel() {
                     onReplace={() => void replaceFrom(clip.id)}
                     onCaptions={() => setCaptioning(clip.id)}
                     onRemove={() => commit(() => course.removeClip(clip.id))}
+                    onSplitHere={() => void splitHere(clip)}
+                    onSplitPauses={() => void splitAtPauses(clip)}
+                    onMove={() => setMoving(clip.id)}
+                    canMove={slide.layers.length > 0}
+                    onJoin={() => {
+                      if (commit(() => joinWithNext(course, clip.id))) {
+                        notify(t('audio.joined', { name: clip.name }));
+                      }
+                    }}
+                    canJoin={!!nextPart(course, course.clip(clip.id))}
+                    partLabel={(() => {
+                      const parts = recordingParts(course, course.clip(clip.id));
+                      const n = parts.findIndex((part) => part.id === clip.id) + 1;
+                      return parts.length > 1
+                        ? t('audio.part', { name: clip.name, n, count: parts.length })
+                        : clip.name;
+                    })()}
                     durationMs={durationMs}
                     onPointerDown={(event) =>
                       begin(event, {
@@ -775,12 +869,60 @@ export function TimelinePanel() {
             captions={clip.captions}
             videoUrl={assetUrl(clip.asset)}
             durationMs={clip.durationMs}
+            offsetMs={clip.fromMs ?? 0}
             name={clip.name.replace(/\.[^.]+$/, '')}
             onSave={(captions) => course.updateClip(clip.id, { captions })}
             onClose={() => setCaptioning(null)}
           />
         ) : null;
       })()}
+      {splitting && (
+        <SplitDialog
+          name={course.clip(splitting.clipId).name}
+          cuts={splitting.cuts}
+          onSplit={(cuts) => {
+            const parts = commit(() =>
+              course.transact(() => {
+                keepPauses(splitting.clipId, splitting.found);
+                return splitClip(course, splitting.clipId, cuts);
+              }),
+            );
+            notify(
+              t('audio.splitDone', {
+                name: course.clip(splitting.clipId).name,
+                count: parts.length,
+              }),
+            );
+          }}
+          onClose={() => setSplitting(null)}
+        />
+      )}
+      {moving &&
+        (() => {
+          const clip = course.clip(moving);
+          const layers = [slide.base, ...slide.layers]
+            .filter((each) => each.id !== clip.layerId)
+            .map((each) => ({
+              id: each.id,
+              name: each.id === slide.base.id ? t('audio.onSlide') : each.name,
+            }));
+          return (
+            <MoveToLayerDialog
+              name={clip.name}
+              layers={layers}
+              onMove={(target) => {
+                commit(() => moveClipToLayer(course, moving, target));
+                notify(
+                  t('audio.movedTo', {
+                    name: clip.name,
+                    layer: layers.find((each) => each.id === target)?.name ?? '',
+                  }),
+                );
+              }}
+              onClose={() => setMoving(null)}
+            />
+          );
+        })()}
     </section>
   );
 }
@@ -865,6 +1007,13 @@ function ClipBar({
   onReplace,
   onCaptions,
   onRemove,
+  onSplitHere,
+  onSplitPauses,
+  onMove,
+  canMove,
+  onJoin,
+  canJoin,
+  partLabel,
 }: {
   clip: AudioClip;
   durationMs: number;
@@ -872,6 +1021,15 @@ function ClipBar({
   onReplace(): void;
   onCaptions(): void;
   onRemove(): void;
+  /** Session 3 on 0.8.6 (ADR 0052): cutting it, moving a part, joining parts. */
+  onSplitHere(): void;
+  onSplitPauses(): void;
+  onMove(): void;
+  canMove: boolean;
+  onJoin(): void;
+  canJoin: boolean;
+  /** Its name, and which part it is of a cut recording. */
+  partLabel: string;
   onPointerDown(event: ReactPointerEvent): void;
   onKey(event: KeyboardEvent): void;
   onMarkPointerDown(event: ReactPointerEvent, index: number): void;
@@ -885,7 +1043,7 @@ function ClipBar({
           data-clip-id={clip.id}
           role="slider"
           tabIndex={0}
-          aria-label={t('timeline.clip', { name: clip.name })}
+          aria-label={t('timeline.clip', { name: partLabel })}
           aria-valuemin={0}
           aria-valuemax={durationMs}
           aria-valuenow={clip.startMs}
@@ -926,6 +1084,14 @@ function ClipBar({
       <ContextMenuContent>
         <ContextMenuItem onSelect={onReplace}>{t('audio.replace')}</ContextMenuItem>
         <ContextMenuItem onSelect={onCaptions}>{t('audio.editCaptions')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onSplitHere}>{t('audio.splitHere')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onSplitPauses}>{t('audio.splitPauses')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onMove} disabled={!canMove}>
+          {t('audio.moveToLayer')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={onJoin} disabled={!canJoin}>
+          {t('audio.join')}
+        </ContextMenuItem>
         <ContextMenuItem onSelect={onRemove}>{t('audio.remove')}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

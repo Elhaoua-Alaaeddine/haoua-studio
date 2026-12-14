@@ -33,6 +33,7 @@ export function CaptionsDialog({
   videoUrl,
   durationMs,
   name,
+  offsetMs = 0,
   onClose,
 }: {
   /** The dialog's title: a video's captions in a language, or a recording's. */
@@ -45,6 +46,10 @@ export function CaptionsDialog({
   durationMs: number;
   /** The video's name, for the file's suggested name. */
   name: string;
+  /**
+   * Session 3 on 0.8.6: where the captions' 0 is in the file, for a part of a cut recording.
+   */
+  offsetMs?: number;
   onClose(): void;
 }) {
   const { commit, notify, platform } = useEditor();
@@ -60,7 +65,7 @@ export function CaptionsDialog({
     const element = video.current;
     if (!element) return;
     const onTime = () => {
-      if (stopAt.current !== null && element.currentTime * 1000 >= stopAt.current) {
+      if (stopAt.current !== null && element.currentTime * 1000 >= stopAt.current + offsetMs) {
         element.pause();
         stopAt.current = null;
         setPlaying(null);
@@ -68,11 +73,11 @@ export function CaptionsDialog({
     };
     element.addEventListener('timeupdate', onTime);
     return () => element.removeEventListener('timeupdate', onTime);
-  }, []);
+  }, [offsetMs]);
 
   const change = (index: number, patch: Partial<Caption>) =>
     setRows((now) => now.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-  const now = () => Math.round((video.current?.currentTime ?? 0) * 1000);
+  const now = () => Math.max(0, Math.round((video.current?.currentTime ?? 0) * 1000) - offsetMs);
   const play = (index: number) => {
     const element = video.current;
     const row = rows[index];
@@ -83,7 +88,7 @@ export function CaptionsDialog({
       setPlaying(null);
       return;
     }
-    element.currentTime = row.atMs / 1000;
+    element.currentTime = (row.atMs + offsetMs) / 1000;
     stopAt.current = row.endMs;
     setPlaying(index);
     void element.play();
@@ -125,7 +130,7 @@ export function CaptionsDialog({
             // biome-ignore lint/a11y/useMediaCaption: the captions being edited are the track
             <video
               ref={video}
-              src={videoUrl}
+              src={offsetMs ? `${videoUrl}#t=${(offsetMs / 1000).toFixed(3)}` : videoUrl}
               controls
               preload="metadata"
               className="max-h-56 w-full rounded-md bg-black"

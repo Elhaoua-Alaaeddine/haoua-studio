@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { testClip } from '../test-clips';
+import { spokenClip, testClip } from '../test-clips';
 import { answerDialogs, openEditor, PROJECTS, projectMenu, type TestWindow } from './helpers';
 
 // Importing the audio we already have (stage AF, ADR 0046): files named loosely by slide and
@@ -13,6 +13,7 @@ interface Paragraph {
 type Scripts = TestWindow & { haouaTest: { scripts: Map<string, { blocks: unknown[] }> } };
 
 const p = (text: string): Paragraph => ({ type: 'paragraph', runs: [{ text }] });
+const bold = (text: string) => ({ type: 'paragraph', runs: [{ text, bold: true }] });
 const SCRIPT = `${PROJECTS}\\Desk script.docx`;
 const FOLDER = 'C:\\Users\\Author\\Documents\\Desk audio';
 const timeline = (page: Page) => page.getByRole('region', { name: 'Timeline' });
@@ -283,4 +284,119 @@ test('Add audio… puts a file at the playhead, in the language shown; a sound d
   ).toHaveAttribute('aria-valuetext', `From ${start.toFixed(1)} s to ${(start + 2).toFixed(1)} s`);
   // Not taken for a picture on the stage.
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('marks snap to the pauses; a recording is cut, moved to a reveal, joined and replaced (Session 3 on 0.8.6)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  const rows = [
+    [[p('Slide 1: Three habits')], [p('الشريحة 1: ثلاث عادات')]],
+    [
+      [
+        p('Lock it\nLock your screen when you go.'),
+        p('Passwords\nUse a long, strong password.'),
+        p('Report\nReport anything that looks odd.'),
+      ],
+      [
+        bold('اقفلها'),
+        p('اقفل شاشتك عند المغادرة.'),
+        bold('كلمات المرور'),
+        p('استخدم كلمة مرور طويلة وقوية.'),
+        bold('أبلغ'),
+        p('أبلغ عن أي شيء يبدو غريباً.'),
+      ],
+    ],
+  ];
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    { file: SCRIPT, rows },
+  );
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, SCRIPT);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await page
+    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('button', { name: 'Import 1 slide' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Script imported' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+  await page.getByRole('option', { name: /Three habits/ }).click();
+  await page.getByRole('button', { name: 'New layer' }).click();
+  await page
+    .getByRole('listbox', { name: 'Layers of this slide, top first' })
+    .getByRole('option')
+    .last()
+    .click();
+
+  // One file for the slide: speech 1.5 s, a pause, speech 1.5 s, a pause, speech 1.5 s.
+  await addFiles(page, { 'Slide 1 - ENG.wav': spokenClip([1500, 600, 1500, 600, 1500]) });
+  const dialog = await openImport(page);
+  await dialog.getByRole('button', { name: 'Place 1 file' }).click();
+  await expect(dialog.locator('[data-audio-snapped]')).toContainText(
+    '2 of 2 script parts start at a pause in the voice',
+  );
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+
+  const recording = (name: string) =>
+    timeline(page).getByRole('slider', { name: `Recording “${name}”` });
+  const whole = recording('Slide 1 - ENG.m4a');
+  // The marks sit in the middle of the pauses, 1.8 s and 3.9 s.
+  await expect(whole.getByRole('slider')).toHaveCount(2);
+  await expect(whole.getByRole('slider').first()).toHaveAttribute('aria-valuenow', '1800');
+  await expect(whole.getByRole('slider').last()).toHaveAttribute('aria-valuenow', '3900');
+
+  // Split at pauses: the two cut points offered, then three parts.
+  await whole.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Split at pauses…' }).click();
+  const split = page.getByRole('dialog', { name: 'Split “Slide 1 - ENG.m4a” at pauses' });
+  await expect(split.getByRole('checkbox')).toHaveCount(2);
+  await expect(split).toContainText('At 1.8 s, before “Passwords');
+  await split.getByRole('button', { name: 'Split into 3 parts' }).click();
+  const part = (n: number, of: number) => recording(`Slide 1 - ENG.m4a, part ${n} of ${of}`);
+  await expect(part(2, 3)).toHaveAttribute('aria-valuetext', 'From 1.8 s to 3.9 s');
+
+  // The second part to the reveal: it plays there from its start.
+  await part(2, 3).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move to layer…' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Move', exact: true }).click();
+  await expect(part(2, 3)).toHaveCount(0);
+  await page
+    .getByRole('listbox', { name: 'Layers of this slide, top first' })
+    .getByRole('option', { name: /Layer 1/ })
+    .click();
+  await expect(part(2, 3)).toHaveAttribute('aria-valuetext', 'From 0.0 s to 2.1 s');
+  // One undo puts it back.
+  await page.keyboard.press('Control+z');
+  await expect(part(2, 3)).toHaveCount(0);
+  await page
+    .getByRole('listbox', { name: 'Layers of this slide, top first' })
+    .getByRole('option')
+    .last()
+    .click();
+  await expect(part(2, 3)).toHaveAttribute('aria-valuetext', 'From 1.8 s to 3.9 s');
+
+  // Join the first two again.
+  await part(1, 3).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Join with next' }).click();
+  await expect(part(1, 2)).toHaveAttribute('aria-valuetext', 'From 0.0 s to 3.9 s');
+
+  // A new take, a little slower: the cut moves to its pause, and Haoua says so.
+  await addFiles(page, { 'take 2.wav': spokenClip([1600, 600, 1700, 600, 1500]) });
+  await answerDialogs(page, `${FOLDER}\\take 2.wav`);
+  await part(1, 2).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Replace audio…' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'cut at the same places in the new file' }),
+  ).toContainText('each at a pause');
+  await expect(recording('take 2.m4a, part 1 of 2')).toHaveAttribute(
+    'aria-valuetext',
+    'From 0.0 s to 4.2 s',
+  );
 });

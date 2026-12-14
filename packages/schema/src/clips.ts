@@ -48,6 +48,13 @@ export interface StoredClip {
   source?: ClipSource;
   /** Stage AF: its captions as the author edited them, in place of those from the script. */
   captions?: Caption[];
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): for a part of a cut recording, where in its file it starts.
+   * The file itself never changes.
+   */
+  fromMs?: number;
+  /** For a part of a cut recording: the ID shared by all its parts. */
+  part?: string;
 }
 
 /** The file a recording came from: its name, size and when it was last changed. */
@@ -86,11 +93,17 @@ export function readClip(entity: YEntity): StoredClip | null {
 }
 
 /** Stage AF's optional fields, when they are there and well formed. */
-function optionalClipFields(entity: YEntity): Pick<StoredClip, 'label' | 'source' | 'captions'> {
+function optionalClipFields(
+  entity: YEntity,
+): Pick<StoredClip, 'label' | 'source' | 'captions' | 'fromMs' | 'part'> {
   const label = entity.get('label');
+  const fromMs = entity.get('fromMs');
+  const part = entity.get('part');
   const source = entity.get('source') as Partial<ClipSource> | undefined;
   const captions = entity.get('captions');
   return {
+    ...(typeof fromMs === 'number' && fromMs >= 0 ? { fromMs } : {}),
+    ...(typeof part === 'string' && part ? { part } : {}),
     ...(typeof label === 'string' && label ? { label } : {}),
     ...(source &&
     typeof source.name === 'string' &&
@@ -170,6 +183,8 @@ export function layerAudio(
         asset: clip.asset,
         startMs: clip.startMs,
         durationMs: clip.durationMs,
+        // A part of a cut recording plays its own stretch of the file.
+        ...(clip.part ? { fromMs: clip.fromMs ?? 0 } : {}),
         segments: starts,
         // The author's own captions (stage AF), or the script's, timed by its parts.
         captions:

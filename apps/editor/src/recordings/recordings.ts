@@ -12,6 +12,7 @@ import {
   recordingListTable,
   rememberAudio,
   replaceClipAudio,
+  replaceCutRecording,
   timeTextToRecordings,
 } from '@haoua/schema';
 import { t } from '../i18n';
@@ -194,6 +195,9 @@ export interface AudioImportResult {
   timed: number;
   cancelled: boolean;
   unconverted: boolean;
+  /** Session 3 on 0.8.6: script parts' starts moved to a pause, and those that found none. */
+  snapped: number;
+  unsnapped: number;
 }
 
 /** A converted file in the project, measured and registered: what placing needs. */
@@ -202,7 +206,13 @@ async function convertVoice(
   course: CourseDoc,
   path: string,
   position?: { index: number; count: number },
-): Promise<{ asset: string; name: string; durationMs: number; unconverted: boolean }> {
+): Promise<{
+  asset: string;
+  name: string;
+  durationMs: number;
+  unconverted: boolean;
+  pauses: Array<[number, number]>;
+}> {
   const converted = await convertWithProgress(
     platform,
     { source: path, kind: 'voice', ...course.audioImport() },
@@ -215,11 +225,31 @@ async function convertVoice(
     height: _h,
     converted: _c,
     encodersMissing,
+    pauses,
     ...asset
   } = converted;
   const durationMs = await measureAudio(platform.assetUrl(asset.key));
-  course.registerAsset({ ...asset, durationMs, ...(encodersMissing ? { unconverted: true } : {}) });
-  return { asset: asset.key, name: asset.name, durationMs, unconverted: !!encodersMissing };
+  // Session 3 on 0.8.6 (ADR 0052): its pauses, kept with the file for placing and cutting.
+  course.registerAsset({
+    ...asset,
+    durationMs,
+    ...(encodersMissing ? { unconverted: true } : {}),
+    ...(pauses ? { pauses } : {}),
+  });
+  return {
+    asset: asset.key,
+    name: asset.name,
+    durationMs,
+    unconverted: !!encodersMissing,
+    pauses: pauses ?? [],
+  };
+}
+
+/** "2, 3 and 5". */
+function listed(numbers: readonly number[]): string {
+  return numbers.length > 1
+    ? `${numbers.slice(0, -1).join(', ')} ${t('import.and')} ${numbers.at(-1)}`
+    : String(numbers[0] ?? '');
 }
 
 /** "Replaced “…”: 2.3 s longer; 1 recording after it moved." */
@@ -233,7 +263,13 @@ export function describeReplaced(course: CourseDoc, replaced: ReplacedAudio): st
   const moved = replaced.moved.length
     ? t('audio.moved', { count: replaced.moved.length, names: replaced.moved.join(', ') })
     : '';
-  const stretched = replaced.stretched ? t('audio.stretched') : '';
+  const stretched = replaced.toCheck
+    ? replaced.toCheck.length
+      ? t('audio.partsToCheck', { parts: listed(replaced.toCheck) })
+      : t('audio.partsKept')
+    : replaced.stretched
+      ? t('audio.stretched')
+      : '';
   return [t('audio.replacedOne', { name: clip.name, length }), moved, stretched]
     .filter(Boolean)
     .join(' ');
@@ -270,7 +306,13 @@ export async function importAudio(
         count: wanted.length,
       });
       if (file.unconverted) unconverted = true;
-      ready.push({ row, asset: file.asset, name: file.name, durationMs: file.durationMs });
+      ready.push({
+        row,
+        asset: file.asset,
+        name: file.name,
+        durationMs: file.durationMs,
+        pauses: file.pauses,
+      });
     } catch (error) {
       if (error instanceof MediaCancelled) {
         cancelled = true;
@@ -281,7 +323,13 @@ export async function importAudio(
     }
   }
   let timed = 0;
-  let placement: AudioPlacement = { added: [], replaced: [], appended: [] };
+  let placement: AudioPlacement = {
+    added: [],
+    replaced: [],
+    appended: [],
+    snapped: 0,
+    unsnapped: 0,
+  };
   commit(() =>
     course.transact(() => {
       placement = placeAudio(course, ready);
@@ -301,6 +349,8 @@ export async function importAudio(
     timed,
     cancelled,
     unconverted,
+    snapped: placement.snapped,
+    unsnapped: placement.unsnapped,
   };
 }
 
@@ -317,13 +367,13 @@ export async function replaceRecording(
 ): Promise<{ text: string; problem: boolean }> {
   try {
     const file = await convertVoice(platform, course, path);
-    const replaced = commit(() =>
-      replaceClipAudio(course, clipId, {
-        asset: file.asset,
-        name: file.name,
-        durationMs: file.durationMs,
-      }),
-    );
+    const into = { asset: file.asset, name: file.name, durationMs: file.durationMs };
+    const replaced: ReplacedAudio = commit(() => {
+      // A cut recording takes the new file in all its parts (Session 3 on 0.8.6).
+      if (!course.clip(clipId).part) return replaceClipAudio(course, clipId, into);
+      const cut = replaceCutRecording(course, clipId, into, file.pauses);
+      return { clipId, deltaMs: cut.deltaMs, moved: [], stretched: true, toCheck: cut.toCheck };
+    });
     return { text: describeReplaced(course, replaced), problem: false };
   } catch (error) {
     if (error instanceof MediaCancelled) return { text: '', problem: false };
