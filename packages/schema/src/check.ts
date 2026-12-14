@@ -22,7 +22,9 @@ import {
 } from '@haoua/course-format';
 import { BACKGROUND_ID } from './background';
 import { type Detail, resolveAddress } from './details';
+import { spansInCourse } from './find';
 import { completionProblem, reachableSlides } from './reach';
+import { noBreakSpans } from './spaces';
 import { INSTRUCTIONS, TEMPLATE_LABELS } from './templates';
 import { type GapField, translationGaps } from './translation';
 
@@ -94,7 +96,12 @@ export type IssueCode =
   /** 30 Nov: the resume data can come close to what the LMS keeps (detail: size/limit). */
   | 'resumeNearLimit'
   /** Stage AE (ADR 0045): a scenario video slide still without its video. */
-  | 'scenarioVideoEmpty';
+  | 'scenarioVideoEmpty'
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): no-break spaces between words, which stop lines wrapping
+   * (detail: how many, then the slides' IDs: `12|id1,id2`).
+   */
+  | 'noBreakSpaces';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -179,6 +186,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
   issues.push(...reachIssues(course));
   issues.push(...bankIssues(course));
   issues.push(...timeLimitIssues(course));
+  issues.push(...noBreakSpaceIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
   if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
@@ -243,6 +251,21 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
   return [
     ...relevant.filter((issue) => issue.severity === 'error'),
     ...relevant.filter((issue) => issue.severity === 'warning'),
+  ];
+}
+
+/** Session 3 on 0.8.6: one warning for the whole course, going to the first slide with any. */
+function noBreakSpaceIssues(course: Course): Issue[] {
+  const found = spansInCourse(course, noBreakSpans, { languages: courseLanguages(course) });
+  if (found.length === 0) return [];
+  const slideIds = [...new Set(found.flatMap((match) => (match.slideId ? [match.slideId] : [])))];
+  return [
+    {
+      severity: 'warning',
+      code: 'noBreakSpaces',
+      ...(slideIds[0] ? { slideId: slideIds[0] } : {}),
+      detail: `${found.length}|${slideIds.join(',')}`,
+    },
   ];
 }
 

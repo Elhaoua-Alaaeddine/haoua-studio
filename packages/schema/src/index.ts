@@ -40,6 +40,7 @@ export * from './scenario-video';
 export * from './script';
 export * from './script-check';
 export * from './script-import';
+export * from './spaces';
 export * from './states';
 export * from './templates';
 export * from './timeline';

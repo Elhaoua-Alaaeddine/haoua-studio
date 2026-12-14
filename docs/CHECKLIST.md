@@ -473,7 +473,7 @@ Asked 13 Dec 2026 (ADR 0051, decision 77; decision 76 amended).
 Asked 14 Dec 2026 (ADR 0052, decision 78).
 
 - [x] The "assistant changed the script" warning compares words, not spacing; a slide sent back as exported with only its spacing changed changes nothing (14 Dec: runs of spaces, narrow and ordinary no-break spaces among them, count as one space, invisible marks as nothing, line breaks still count. `outline.test.ts`: a script with U+202F and U+00A0 copied back with ordinary spaces gives no warning and nothing to build; a changed word still warns)
-- [ ] No-break spaces between words become ordinary spaces on import, counted in the summary; a one-click clean-up for courses already imported; a warning before publishing
+- [x] No-break spaces between words become ordinary spaces on import, counted in the summary; a one-click clean-up for courses already imported; a warning before publishing (14 Dec: U+00A0 and U+202F with a word on each side, read across Word's runs, the cover too; one after a number stays, as the sample's "24 hours". The Script tab's note counts them in the script and the course's text, and "Change to ordinary spaces" is one undo step; the check's one warning lists the slides, its Fix opening the Script tab. `spaces.test.ts`, `e2e/editor/script.spec.ts`)
 - [ ] FFmpeg build 3 with the silencedetect filter, pinned; pauses found when a recording is converted, or when first needed
 - [ ] After a slide's parts are spread by length, each part's start snaps to the nearest pause, in each language; the import report says how many; tested with synthetic recordings with known pauses
 - [ ] Version words in audio file names: the highest version kept, the others removed with "Older version, replaced by …", Bring back remembered

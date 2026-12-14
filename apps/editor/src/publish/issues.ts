@@ -1,6 +1,6 @@
 import { type Course, LANGUAGES } from '@haoua/course-format';
 import { BACKGROUND_ID, backgroundAsSlide, type Issue } from '@haoua/schema';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import type { TranslationTarget } from '../translation/open-at';
 
@@ -15,6 +15,8 @@ export interface FixTarget {
   quizTab?: boolean;
   /** Stage AC: open the Triggers tab, for a trigger that needs fixing. */
   triggersTab?: boolean;
+  /** Session 3 on 0.8.6: open the Script tab, whose clean-up changes no-break spaces. */
+  scriptTab?: boolean;
 }
 
 /** One check result in words, with where to fix it when there is a place to go. */
@@ -195,6 +197,24 @@ export function describeIssue(
       };
     case 'missingCaptions':
       return { text: t('check.missingCaptions', values), fix: at() };
+    case 'noBreakSpaces': {
+      const [count = '0', ids = ''] = (issue.detail ?? '').split('|');
+      const numbers = ids
+        .split(',')
+        .map((id) => course.slides.findIndex((s) => s.id === id) + 1)
+        .filter((n) => n > 0);
+      const listed =
+        numbers.length > 1
+          ? `${numbers.slice(0, -1).join(', ')} ${t('import.and')} ${numbers.at(-1)}`
+          : String(numbers[0] ?? '');
+      const slides = t(numbers.length > 1 ? 'check.slideListMany' : 'check.slideList', {
+        slides: listed,
+      });
+      return {
+        text: tCount('check.noBreakSpaces', Number(count), { slides }),
+        fix: at({ scriptTab: true }),
+      };
+    }
     case 'missingNarrationCaptions':
       return { text: t('check.missingNarrationCaptions', values), fix: at() };
     case 'fixedColour':

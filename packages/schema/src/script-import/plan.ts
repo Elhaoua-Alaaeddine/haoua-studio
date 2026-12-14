@@ -1,6 +1,7 @@
 import type { Language, LocalizedText, RichText } from '@haoua/course-format';
 import { choiceLabelLength, withoutChoiceLabel } from '../choice-label';
 import { isScenarioVideoTitle } from '../scenario-video';
+import { withOrdinarySpaces } from '../spaces';
 import { withoutDirections } from './directions';
 import { cellLines, type ScriptLine, withoutStart } from './lines';
 import { planMarked, REVIEW_QUIZ, usesMarkers } from './markers';
@@ -27,6 +28,11 @@ export interface ScriptPlan {
   issues: ScriptIssue[];
   /** The script uses the writing convention's markers and was imported by them. */
   marked: boolean;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): the no-break spaces between words made ordinary spaces, so
+   * they can't stop text from wrapping.
+   */
+  spaces?: number;
 }
 
 /** Stage AE: `scenarioVideo` is a script's "Interactive scenario" slide, a video (ADR 0045). */
@@ -144,6 +150,11 @@ const QUESTION_HEADER = /^\s*(?:Q|question)\s*(\d+)\b\s*[:.\-–—]?\s*(.*)$/is
 const LANGUAGE_LABEL = /^\s*(english|arabic|en|ar|عربي|العربية|الإنجليزية|الانجليزية|إنجليزي)\s*$/i;
 
 export function planScriptImport(document: WordDocument, options: PlanOptions = {}): ScriptPlan {
+  const cleaned = withOrdinarySpaces(document);
+  return { ...planCleanScript(cleaned.document, options), spaces: cleaned.count };
+}
+
+function planCleanScript(document: WordDocument, options: PlanOptions): ScriptPlan {
   const table = scriptTable(document.blocks);
   if (!table) throw new NoScriptTableError();
   const columns = languageColumns(table);
@@ -292,7 +303,8 @@ function scriptTable(blocks: readonly WordBlock[]): WordTable | null {
  * the English, the first line with Latin letters and none. Our covers give the English title
  * twice, so the Arabic is often null, and New project asks for it.
  */
-export function scriptCoverTitles(document: WordDocument): Record<Language, string | null> {
+export function scriptCoverTitles(given: WordDocument): Record<Language, string | null> {
+  const { document } = withOrdinarySpaces(given);
   const table = scriptTable(document.blocks);
   const lines: string[] = [];
   const read = (blocks: readonly WordBlock[]) => {

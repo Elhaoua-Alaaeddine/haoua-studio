@@ -282,6 +282,10 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         {(step.kind === 'plan' || step.kind === 'report') && (
           <div className="grid gap-4">
             <p className="text-sm">{counts(step.plan)}</p>
+            {/* Session 3 on 0.8.6 (ADR 0052): no-break spaces between words made ordinary. */}
+            {(step.plan.spaces ?? 0) > 0 && (
+              <p className="text-sm">{tCount('import.spaces', step.plan.spaces ?? 0)}</p>
+            )}
             <p className="text-sm">{t(step.plan.marked ? 'import.marked' : 'import.shape')}</p>
             {answers(step.plan)}
             {step.plan.passMark !== null && (

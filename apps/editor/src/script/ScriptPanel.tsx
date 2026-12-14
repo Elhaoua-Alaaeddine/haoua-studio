@@ -7,6 +7,8 @@ import {
 } from '@haoua/course-format';
 import {
   applyOutline,
+  cleanNoBreakSpaces,
+  noBreakSpacesInCourse,
   planOutline,
   refitLayout,
   revealOutline,
@@ -19,7 +21,7 @@ import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
-import { t } from '../i18n';
+import { t, tCount } from '../i18n';
 import { outlineAssets, outlineContext } from '../outline/outline';
 import { fitButtons } from '../text/fit';
 import { MakeQuestionDialog } from './MakeQuestionDialog';
@@ -63,6 +65,9 @@ export function ScriptPanel() {
     () => (slideId ? course.segments(slideId) : []),
     [course, slideId, current],
   );
+  // Session 3 on 0.8.6 (ADR 0052): no-break spaces between words, from a script imported before
+  // 0.8.7, changed to ordinary spaces in one click.
+  const noBreak = useMemo(() => noBreakSpacesInCourse(course, current).length, [course, current]);
   const slide = current.slides.find((candidate) => candidate.id === slideId);
   if (!slide || !slideId) return null;
 
@@ -126,6 +131,26 @@ export function ScriptPanel() {
 
   return (
     <section aria-label={t('script.region')} className="grid gap-3 px-3 pb-4">
+      {noBreak > 0 && (
+        <div
+          role="note"
+          data-no-break-spaces={noBreak}
+          className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
+        >
+          <p>{tCount('script.noBreak', noBreak)}</p>
+          <Button
+            size="sm"
+            variant="outline"
+            className="justify-self-start"
+            onClick={() => {
+              const count = commit(() => cleanNoBreakSpaces(course, current));
+              notify(tCount('script.noBreakDone', count));
+            }}
+          >
+            {t('script.noBreakFix')}
+          </Button>
+        </div>
+      )}
       {unpaired && (
         <div
           role="note"

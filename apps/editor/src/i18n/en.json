@@ -1999,5 +1999,16 @@
   "emphasis.helpColour": "A ring of colour around it, never faster than twice a second. It plays even for learners who turn animations off, as nothing moves.",
   "triggers.emphasise": "emphasise {object}",
   "triggerEditor.emphasise": "Emphasise an object",
-  "triggerEditor.noEmphasis": "No object on this slide has an emphasis yet. Choose one in Properties › Emphasis."
+  "triggerEditor.noEmphasis": "No object on this slide has an emphasis yet. Choose one in Properties › Emphasis.",
+  "check.noBreakSpaces.one": "1 no-break space between words, on {slides}, keeps two words together, so a line can’t wrap there. Change it to an ordinary space in the Script tab.",
+  "check.noBreakSpaces.other": "{count} no-break spaces between words, on {slides}, keep words together, so lines can’t wrap there. Change them to ordinary spaces in the Script tab.",
+  "check.slideList": "slide {slides}",
+  "check.slideListMany": "slides {slides}",
+  "import.spaces.one": "1 no-break space between words became an ordinary space, so text can wrap there.",
+  "import.spaces.other": "{count} no-break spaces between words became ordinary spaces, so text can wrap there.",
+  "script.noBreak.one": "This course has 1 no-break space between words, from its script. It keeps two words together, so a line can’t wrap there.",
+  "script.noBreak.other": "This course has {count} no-break spaces between words, from its script. They keep words together, so lines can’t wrap there.",
+  "script.noBreakFix": "Change to ordinary spaces",
+  "script.noBreakDone.one": "Changed 1 no-break space to an ordinary space, in the script and on the slides.",
+  "script.noBreakDone.other": "Changed {count} no-break spaces to ordinary spaces, in the script and on the slides."
 }

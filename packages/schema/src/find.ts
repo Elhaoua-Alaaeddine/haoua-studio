@@ -84,13 +84,26 @@ export function findInCourse(
   scripts: ReadonlyMap<string, readonly Segment[]> = new Map(),
 ): FindMatch[] {
   if (query.trim() === '') return [];
+  return spansInCourse(course, (text) => findAll(query, text, options), options, scripts);
+}
+
+/**
+ * Every place in the course's text where `spansOf` finds something, in the same places Find
+ * looks (Session 3 on 0.8.6: also the no-break spaces between words).
+ */
+export function spansInCourse(
+  course: Course,
+  spansOf: (text: string) => ReadonlyArray<{ start: number; end: number }>,
+  options: Pick<FindOptions, 'languages' | 'slideId'>,
+  scripts: ReadonlyMap<string, readonly Segment[]> = new Map(),
+): FindMatch[] {
   const matches: FindMatch[] = [];
   const plain = (
     text: string,
     where: Omit<FindMatch, 'context' | 'start' | 'end' | 'replaceable'>,
     replaceable = true,
   ) => {
-    for (const span of findAll(query, text, options)) {
+    for (const span of spansOf(text)) {
       matches.push({ ...where, context: text, ...span, replaceable });
     }
   };
@@ -100,7 +113,7 @@ export function findInCourse(
     replaceable = true,
   ) => {
     stretches(text).forEach((stretch, index) => {
-      for (const span of findAll(query, stretch, options)) {
+      for (const span of spansOf(stretch)) {
         matches.push({ ...where, stretch: index, context: stretch, ...span, replaceable });
       }
     });

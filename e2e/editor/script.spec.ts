@@ -377,3 +377,54 @@ test('the Word template with script markers is saved from Help, as optional', as
   await expect(saved).toContainText(`The template is saved as ${PROJECTS}Script template.dotx.`);
   await expect(saved).toContainText('Our usual scripts need no markers');
 });
+
+test('no-break spaces between words: ordinary after import, and one click cleans up a course (Session 3 on 0.8.6)', async ({
+  page,
+}) => {
+  const noBreak = String.fromCodePoint(0xa0);
+  const narrow = String.fromCodePoint(0x202f);
+  await openEditor(page, { firstLaunch: true });
+  await page.evaluate(
+    ({ file, rows }) =>
+      (window as unknown as Scripts).haouaTest.scripts.set(file, {
+        blocks: [{ type: 'table', rows }],
+      }),
+    {
+      file: FILE,
+      rows: [
+        [[p('Slide 1: Links')], [p('الشريحة 1: الروابط')]],
+        [[p(`Check${noBreak}the sender.`)], [p(`تحقق${narrow}من المرسل.`)]],
+      ],
+    },
+  );
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
+  await answerDialogs(page, FILE);
+  await page.getByRole('menuitem', { name: 'Import script…' }).click();
+  await expect(importDialog(page)).toContainText(
+    '2 no-break spaces between words became ordinary spaces, so text can wrap there.',
+  );
+  await importDialog(page).getByRole('button', { name: 'Import 1 slide' }).click();
+  await report(page).getByRole('button', { name: 'Close' }).first().click();
+  await page.getByRole('tab', { name: 'Script' }).click();
+  await expect(script(page)).toContainText('Check the sender.');
+  const note = script(page).locator('[data-no-break-spaces]');
+  await expect(note).toHaveCount(0);
+
+  // A course imported before 0.8.7 kept them: here, typed into the script.
+  await script(page).getByRole('button', { name: 'Edit S01_01' }).click();
+  const editing = page.getByRole('dialog');
+  await editing.getByLabel('English').fill(`Look${noBreak}twice.`);
+  await editing.getByRole('button', { name: 'Save' }).click();
+  await expect(note).toContainText('This course has 1 no-break space between words');
+  await note.getByRole('button', { name: 'Change to ordinary spaces' }).click();
+  await expect(
+    page.getByText(
+      'Changed 1 no-break space to an ordinary space, in the script and on the slides.',
+    ),
+  ).toBeVisible();
+  await expect(note).toHaveCount(0);
+  await expect(script(page)).toContainText('Look twice.');
+  // One undo step brings it back.
+  await page.keyboard.press('Control+z');
+  await expect(note).toHaveCount(1);
+});

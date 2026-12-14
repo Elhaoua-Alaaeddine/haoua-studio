@@ -114,6 +114,7 @@ export function PublishDialog() {
     if (target.language) editor.setLanguage(target.language);
     if (target.quizTab) editor.setSideTab('quiz');
     if (target.triggersTab) editor.setSideTab('triggers');
+    if (target.scriptTab) editor.setSideTab('script');
   };
 
   const saveDomain = () => {
