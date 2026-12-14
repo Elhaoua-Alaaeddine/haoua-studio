@@ -278,7 +278,7 @@ fn finds_the_pauses_in_a_recording_before_and_after_conversion() {
             |_| {},
         )
         .unwrap();
-        parse_pauses(&said, duration as u64)
+        parse_pauses(&said, duration)
     };
     let close = |found: &[[u64; 2]]| {
         let expected = [[1500u64, 2100u64], [4100, 4900]];
