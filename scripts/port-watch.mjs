@@ -22,9 +22,32 @@ const exec = (command, args) =>
     ),
   );
 
-/** netstat -anoq's sockets, as how many each process holds, TCP and UDP. */
+/** Windows' dynamic ports start here; a port below it is a service's (or a fixed one). */
+const DYNAMIC = 49152;
+
+const portOf = (address) => Number(address?.slice(address.lastIndexOf(':') + 1));
+
+/**
+ * The port a TCP connection serves: the side below the dynamic range, as our test servers'
+ * are, else the far end's (14 Dec 2026). A socket in TIME_WAIT belongs to no process (netstat
+ * shows 0), so its service port is what tells whose connection it was.
+ */
+export function servicePort(local, remote) {
+  const near = portOf(local);
+  const far = portOf(remote);
+  if (near > 0 && near < DYNAMIC) return near;
+  if (far > 0) return far;
+  return near;
+}
+
+/**
+ * netstat -anoq's sockets, as how many each process holds, TCP and UDP; and the TCP ones by
+ * state, and by state and service port.
+ */
 export function parseNetstat(text) {
   const holders = new Map();
+  const states = new Map();
+  const services = new Map();
   let tcp = 0;
   let udp = 0;
   for (const line of text.split('\n')) {
@@ -36,13 +59,24 @@ export function parseNetstat(text) {
     if (proto === 'TCP') {
       held.tcp++;
       tcp++;
+      const state = parts[3] ?? '?';
+      states.set(state, (states.get(state) ?? 0) + 1);
+      if (state !== 'LISTENING' && state !== 'BOUND') {
+        const key = `${state} ${servicePort(parts[1], parts[2])}`;
+        services.set(key, (services.get(key) ?? 0) + 1);
+      }
     } else {
       held.udp++;
       udp++;
     }
     holders.set(pid, held);
   }
-  return { tcp, udp, holders };
+  return { tcp, udp, holders, states, services };
+}
+
+/** The largest counts in a map, most first, as [key, count]. */
+export function largest(counts, count = 5) {
+  return [...counts].sort((a, b) => b[1] - a[1]).slice(0, count);
 }
 
 /** tasklist /FO CSV /NH: each process's name by its ID. */
@@ -66,12 +100,19 @@ export function topHolders(holders, names, count = 5) {
 const clock = (date) => date.toTimeString().slice(0, 8);
 const number = (n) => n.toLocaleString('en-GB');
 
-/** A sample in words: the totals, then who holds the most. */
+/** A sample in words: the totals, who holds the most, and the TCP sockets by state and port. */
 export function describeSample(sample) {
   const who = sample.top
     .map((p) => `${p.name} (process ${p.pid}) ${number(p.tcp)} TCP and ${number(p.udp)} UDP`)
     .join('; ');
-  return `at ${clock(sample.at)}, ${number(sample.tcp)} TCP and ${number(sample.udp)} UDP sockets in all. Most held by: ${who}.`;
+  const states = (sample.states ?? []).map(([state, n]) => `${state} ${number(n)}`).join(', ');
+  const services = (sample.services ?? [])
+    .map(([key, n]) => {
+      const [state, port] = key.split(' ');
+      return `${number(n)} ${state} with port ${port}`;
+    })
+    .join('; ');
+  return `at ${clock(sample.at)}, ${number(sample.tcp)} TCP and ${number(sample.udp)} UDP sockets in all. Most held by: ${who}.${states ? ` TCP by state: ${states}.` : ''}${services ? ` Most connections: ${services}.` : ''}`;
 }
 
 /**
@@ -146,6 +187,8 @@ export function watchPorts(everyMs = 3000) {
         tcp: counted.tcp,
         udp: counted.udp,
         top: topHolders(counted.holders, parseTasklist(tasks)),
+        states: largest(counted.states),
+        services: largest(counted.services),
       };
       samples.push(sample);
       if (samples.length > 2400) samples.shift();

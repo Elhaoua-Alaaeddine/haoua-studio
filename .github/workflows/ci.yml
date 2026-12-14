@@ -91,9 +91,11 @@ jobs:
         if: ${{ !cancelled() }}
         run: pnpm exec playwright install chromium firefox webkit
       # The player, the test LMS and the editor in Chromium, Firefox, WebKit, Chrome and Edge.
+      # Watched for ports running out (scripts/port-watch.mjs): GitHub's Windows runner ran out
+      # once too. Every run ends with its fullest moment, on the run's summary page as well.
       - name: Playwright
         if: ${{ !cancelled() }}
-        run: pnpm e2e
+        run: node scripts/e2e-watched.mjs
       # The Playwright setup built the player: its bundle must not contain Yjs (ADR 0001).
       - run: node scripts/check-player-boundary.mjs --bundle
         if: ${{ !cancelled() }}

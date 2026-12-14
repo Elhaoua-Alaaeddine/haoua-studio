@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { parseNetstat, parseTasklist, portReport, topHolders } from './port-watch.mjs';
+import {
+  describeSample,
+  largest,
+  parseNetstat,
+  parseTasklist,
+  portReport,
+  servicePort,
+  topHolders,
+} from './port-watch.mjs';
 
 // Naming what holds the ports when they run out (user, 12 Dec 2026).
 
@@ -27,6 +35,40 @@ describe('the ports each process holds', () => {
       { pid: '4321', name: 'leaky.exe', tcp: 2, udp: 1 },
       { pid: '1284', name: 'svchost.exe', tcp: 1, udp: 1 },
     ]);
+  });
+});
+
+describe('whose connections the sockets are (14 Dec 2026)', () => {
+  it('counts TCP by state, and connections by the port they serve', () => {
+    const { states, services } = parseNetstat(`${NETSTAT}
+  TCP    127.0.0.1:5175         127.0.0.1:61001        TIME_WAIT       0
+  TCP    127.0.0.1:61002        127.0.0.1:5175         TIME_WAIT       0
+  TCP    10.0.0.5:61003         20.1.2.3:443           ESTABLISHED     4321`);
+    expect(Object.fromEntries(states)).toEqual({
+      LISTENING: 1,
+      TIME_WAIT: 3,
+      BOUND: 2,
+      ESTABLISHED: 1,
+    });
+    expect(largest(services)).toEqual([
+      ['TIME_WAIT 5175', 2],
+      ['TIME_WAIT 5176', 1],
+      ['ESTABLISHED 443', 1],
+    ]);
+    expect(servicePort('127.0.0.1:61002', '127.0.0.1:61009')).toBe(61009);
+  });
+
+  it('says them in words', () => {
+    const text = describeSample({
+      at: new Date(Date.UTC(2026, 11, 14, 9, 0, 0)),
+      tcp: 700,
+      udp: 30,
+      top: [{ pid: '0', name: 'System Idle Process', tcp: 600, udp: 0 }],
+      states: [['TIME_WAIT', 600]],
+      services: [['TIME_WAIT 5175', 412]],
+    });
+    expect(text).toContain('TCP by state: TIME_WAIT 600.');
+    expect(text).toContain('Most connections: 412 TIME_WAIT with port 5175.');
   });
 });
 
