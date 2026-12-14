@@ -220,6 +220,27 @@ test('a file left out of the import stays out next time, until it is brought bac
   await expect(third.getByLabel('Show removed files (1)')).toBeVisible();
 });
 
+test('an older version of a file is removed for the newer, and can be brought back (Session 3 on 0.8.6)', async ({
+  page,
+}) => {
+  await course(page);
+  await addFiles(page, {
+    'Slide 1 - ARB.wav': testClip(1, 'tone'),
+    'Slide 1 - ARB - v2.wav': testClip(1.5, 'tone'),
+  });
+  const dialog = await openImport(page);
+  await expect(dialog.locator('[data-audio-row="Slide 1 - ARB.wav"]')).toHaveCount(0);
+  await expect(dialog.locator('[data-audio-row="Slide 1 - ARB - v2.wav"]')).toBeVisible();
+  await dialog.getByLabel('Show removed files (1)').check();
+  await expect(dialog.locator('[data-audio-removed="Slide 1 - ARB.wav"]')).toContainText(
+    'Older version, replaced by Slide 1 - ARB - v2.wav',
+  );
+  await dialog.getByRole('button', { name: 'Bring back Slide 1 - ARB.wav' }).click();
+  await expect(dialog.locator('[data-audio-row="Slide 1 - ARB.wav"]')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Place 2 files' }).click();
+  await expect(dialog.getByRole('status')).toContainText('2 recordings placed');
+});
+
 test('Add audio… puts a file at the playhead, in the language shown; a sound dropped on the timeline too', async ({
   page,
 }) => {

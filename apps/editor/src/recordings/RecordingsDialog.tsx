@@ -484,8 +484,16 @@ function Review({
                   className="flex items-center gap-2 text-muted-foreground"
                   data-audio-removed={row.name}
                 >
-                  <span dir="ltr" className="min-w-0 flex-1 break-all font-mono text-xs">
-                    {row.name}
+                  <span className="grid min-w-0 flex-1 gap-0.5">
+                    <span dir="ltr" className="break-all font-mono text-xs">
+                      {row.name}
+                    </span>
+                    {/* Session 3 on 0.8.6: removed for a newer version of it. */}
+                    {row.replacedBy && (
+                      <span className="text-xs">
+                        {t('audio.olderVersion', { name: row.replacedBy })}
+                      </span>
+                    )}
                   </span>
                   <Button
                     size="sm"

@@ -28,6 +28,44 @@ export interface AudioName {
   label: string;
   /** The first number in the label, which puts a slide's files in order. */
   order: number | null;
+  /**
+   * Session 3 on 0.8.6 (ADR 0052): the version the name gives, such as "v2" or "final", which
+   * is neither part of the label nor a part number. Null when it gives none.
+   */
+  version: AudioVersion | null;
+}
+
+/** A version in a file's name: its words as written, and how recent it is. */
+export interface AudioVersion {
+  words: string;
+  /** Higher is newer: a number for "v2", above them "new" and "updated", "final" highest. */
+  rank: number;
+}
+
+const NEWER_WORDS = new Set(['new', 'updated', 'جديد', 'الجديد', 'محدث', 'المحدث']);
+const FINAL_WORDS = new Set(['final', 'نهائي', 'النهائي']);
+const VERSION_WORDS = new Set(['v', 'ver', 'version', 'نسخة', 'النسخة']);
+/** Above any version number a name will have. */
+const NEWER_RANK = 10_000;
+const FINAL_RANK = 20_000;
+
+/** Takes the version words out of a name's words: "v 2", "version 3", "final", "new"… */
+function takeVersion(words: string[]): { rest: string[]; version: AudioVersion | null } {
+  const rest: string[] = [];
+  let version = null as AudioVersion | null;
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i] as string;
+    const next = words[i + 1];
+    if (VERSION_WORDS.has(word) && next !== undefined && /^\d+$/.test(next)) {
+      version = { words: `${word === 'v' ? 'v' : `${word} `}${next}`, rank: Number(next) };
+      i++;
+    } else if (FINAL_WORDS.has(word)) {
+      version = { words: word, rank: FINAL_RANK };
+    } else if (NEWER_WORDS.has(word)) {
+      version = { words: word, rank: Math.max(version?.rank ?? 0, NEWER_RANK) };
+    } else rest.push(word);
+  }
+  return { rest, version };
 }
 
 const ENGLISH = new Set([
@@ -92,9 +130,17 @@ export function readAudioName(fileName: string): AudioName {
       rest = [...rest.slice(0, i - before), ...rest.slice(i + 1 + after)];
     }
   }
+  const versioned = takeVersion(rest);
+  rest = versioned.rest;
   const label = rest.join(' ');
   const number = rest.find((word) => /^\d+$/.test(word));
-  return { slide, language, label, order: number === undefined ? null : Number(number) };
+  return {
+    slide,
+    language,
+    label,
+    order: number === undefined ? null : Number(number),
+    version: versioned.version,
+  };
 }
 
 /** A slide's key in the matcher: "S4", "Q2" or "INTRO". */
@@ -149,6 +195,11 @@ export interface AudioMemory {
   layers: Record<string, string>;
   languages: Record<string, Language>;
   removed: Record<string, true>;
+  /**
+   * Session 3 on 0.8.6: older versions the author brought back, by the whole name, so they
+   * aren't removed for a newer version again.
+   */
+  kept: Record<string, true>;
 }
 
 const slideKey = (fileName: string) =>
@@ -164,6 +215,7 @@ export function readAudioMemory(course: CourseDoc): AudioMemory {
     layers: { ...(stored?.layers ?? {}) },
     languages: { ...(stored?.languages ?? {}) },
     removed: { ...(stored?.removed ?? {}) },
+    kept: { ...(stored?.kept ?? {}) },
   };
 }
 
@@ -202,8 +254,15 @@ export interface AudioRow extends AudioFile {
   forScenarioVideo: boolean;
   /** Removed from the import by the author, now or on an earlier import: not placed. */
   removed?: boolean;
+  /**
+   * Session 3 on 0.8.6: removed because it is an older version of this file, for the same
+   * slide and language ("Slide 5 - ARB - v2.wav").
+   */
+  replacedBy?: string;
   /** Importing again: the recording already placed from a file of this name, and whether the file changed. */
   existing?: { clipId: string; changed: boolean };
+  /** Session 3 on 0.8.6: the version its name gives. */
+  version?: AudioVersion;
 }
 
 /**
@@ -261,6 +320,7 @@ export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]):
         language,
         label: name.label,
         order: name.order ?? 0,
+        ...(name.version ? { version: name.version } : {}),
         how,
         ...(codes ? { codes } : {}),
         forScenarioVideo: !!slideId && !course.inRecordingList(slideId),
@@ -269,7 +329,46 @@ export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]):
     })
     // Files for a scenario video are the video team's: not offered at all (finding 2).
     .filter((row) => !row.forScenarioVideo);
-  return markExisting(course, orderRows(rows));
+  return orderRows(olderVersions(markExisting(course, orderRows(rows)), memory));
+}
+
+/**
+ * Session 3 on 0.8.6 (ADR 0052): files for the same slide, layer and language whose names differ
+ * only by a version ("v2", "final", "new", "updated"). The highest version is kept, a tie going
+ * to the file changed last; the others are removed, each saying which replaced it, unless the
+ * author brought it back before. A recording placed from an older one is replaced by the newer.
+ */
+function olderVersions(rows: AudioRow[], memory: AudioMemory): AudioRow[] {
+  const groups = new Map<string, AudioRow[]>();
+  for (const row of rows) {
+    if (!row.slideId || !row.language || row.removed) continue;
+    const key = `${row.slideId}:${row.layerId ?? ''}:${row.language}:${row.label}`;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const changes = new Map<AudioRow, AudioRow>();
+  for (const group of groups.values()) {
+    const versions = new Set(group.map((row) => row.version?.words ?? ''));
+    if (versions.size < 2) continue;
+    const rank = (row: AudioRow) => row.version?.rank ?? 0;
+    const newest = [...group].sort(
+      (a, b) => rank(b) - rank(a) || b.modified - a.modified || a.name.localeCompare(b.name),
+    )[0] as AudioRow;
+    const older = group.filter(
+      (row) =>
+        (row.version?.words ?? '') !== (newest.version?.words ?? '') &&
+        !memory.kept[languageKey(row.name)],
+    );
+    const placed = older.find((row) => row.existing)?.existing;
+    for (const row of older) {
+      const { existing: _existing, ...rest } = row;
+      changes.set(row, { ...rest, removed: true, replacedBy: newest.name });
+    }
+    // The newer file takes the place of the recording the older one made.
+    if (placed && !newest.existing) {
+      changes.set(newest, { ...newest, existing: { clipId: placed.clipId, changed: true } });
+    }
+  }
+  return rows.map((row) => changes.get(row) ?? row);
 }
 
 /**
@@ -682,8 +781,14 @@ export function rememberAudio(
       changed = true;
     }
     if (!!row.removed !== !!before.removed) {
-      if (row.removed) memory.removed[languageKey(row.name)] = true;
-      else delete memory.removed[languageKey(row.name)];
+      if (row.removed) {
+        memory.removed[languageKey(row.name)] = true;
+        delete memory.kept[languageKey(row.name)];
+      } else {
+        delete memory.removed[languageKey(row.name)];
+        // An older version brought back stays, next time too (Session 3 on 0.8.6).
+        if (before.replacedBy) memory.kept[languageKey(row.name)] = true;
+      }
       changed = true;
     }
   }

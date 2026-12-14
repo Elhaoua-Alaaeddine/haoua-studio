@@ -62,6 +62,7 @@ describe('reading a file’s name', () => {
       language: 'en',
       label: '',
       order: null,
+      version: null,
     });
     expect(readAudioName('Slide12-ARB-Host.mp3')).toMatchObject({
       slide: { kind: 'slide', number: 12 },
@@ -328,6 +329,89 @@ describe('placing', () => {
     const clips = c.clips(ids[0] as string);
     expect(clips).toHaveLength(2);
     expect(clips.find((clip) => clip.language === 'ar')?.asset).toBe('b');
+  });
+});
+
+describe('versions in file names (Session 3 on 0.8.6)', () => {
+  it('reads a version apart from the label and the part number', () => {
+    expect(readAudioName('Slide 5 - ARB - v2.wav')).toMatchObject({
+      slide: { kind: 'slide', number: 5 },
+      language: 'ar',
+      label: '',
+      order: null,
+      version: { words: 'v2', rank: 2 },
+    });
+    expect(readAudioName('Slide 5 - ENG - voice 2 - version 3.wav')).toMatchObject({
+      label: 'voice 2',
+      order: 2,
+      version: { rank: 3 },
+    });
+    expect(readAudioName('Slide 5 ENG final.wav').version?.words).toBe('final');
+    expect(readAudioName('Slide 5 ENG updated.wav').version?.words).toBe('updated');
+    expect(readAudioName('الشريحة 5 عربي جديد.wav').version?.words).toBe('جديد');
+  });
+
+  it('keeps the highest version and removes the others, saying which replaced them', () => {
+    const { course: doc } = course();
+    const names = [
+      'Slide 2 - ARB.wav',
+      'Slide 2 - ARB - v2.wav',
+      'Slide 2 - ARB - v3.wav',
+      'Slide 2 - ENG - v2.wav',
+      'Slide 2 - ENG - final.wav',
+      // A different label is a different file, whatever its version.
+      'Slide 2 - ENG - part 2.wav',
+    ];
+    const rows = planAudioImport(
+      doc,
+      names.map((name) => file(name)),
+    );
+    const state = Object.fromEntries(
+      rows.map((row) => [row.name, row.removed ? `older than ${row.replacedBy}` : 'kept']),
+    );
+    expect(state).toEqual({
+      'Slide 2 - ARB.wav': 'older than Slide 2 - ARB - v3.wav',
+      'Slide 2 - ARB - v2.wav': 'older than Slide 2 - ARB - v3.wav',
+      'Slide 2 - ARB - v3.wav': 'kept',
+      'Slide 2 - ENG - v2.wav': 'older than Slide 2 - ENG - final.wav',
+      'Slide 2 - ENG - final.wav': 'kept',
+      'Slide 2 - ENG - part 2.wav': 'kept',
+    });
+    // The version isn't a part number: each kept file is first in its order.
+    expect(rows.find((row) => row.name === 'Slide 2 - ARB - v3.wav')?.order).toBe(1);
+    // "new" against "updated": the file changed last.
+    const tie = planAudioImport(doc, [
+      file('Slide 1 - ENG - new.wav', 1000, 5),
+      file('Slide 1 - ENG - updated.wav', 1000, 9),
+    ]);
+    expect(tie.find((row) => !row.removed)?.name).toBe('Slide 1 - ENG - updated.wav');
+  });
+
+  it('remembers an older version brought back, and a newer one replaces its recording', () => {
+    const { course: doc, ids } = course();
+    // First the older file alone, placed.
+    const first = planAudioImport(doc, [file('Slide 1 - ENG.wav')]);
+    placeAudio(
+      doc,
+      first.map((row) => ({ row, asset: 'old', name: row.name, durationMs: 2000 })),
+    );
+    const files = [file('Slide 1 - ENG.wav'), file('Slide 1 - ENG - v2.wav')];
+    const planned = planAudioImport(doc, files);
+    const newer = planned.find((row) => row.name === 'Slide 1 - ENG - v2.wav');
+    expect(newer?.existing).toMatchObject({ changed: true });
+    placeAudio(
+      doc,
+      planned.map((row) => ({ row, asset: 'new', name: row.name, durationMs: 2500 })),
+    );
+    const clips = doc.clips(ids[0] as string);
+    expect(clips.map((clip) => [clip.asset, clip.durationMs])).toEqual([['new', 2500]]);
+    // The author brings the older one back: it stays, next time too.
+    rememberAudio(
+      doc,
+      planned,
+      planned.map((row) => ({ ...row, removed: false })),
+    );
+    expect(planAudioImport(doc, files).some((row) => row.removed)).toBe(false);
   });
 });
 

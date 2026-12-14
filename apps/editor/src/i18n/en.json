@@ -1507,6 +1507,7 @@
   "audio.removedTitle": "Files left out of the import",
   "audio.showRemoved": "Show removed files ({count})",
   "audio.bringBack": "Bring back",
+  "audio.olderVersion": "Older version, replaced by {name}",
   "audio.bringBackFile": "Bring back {name}",
   "audio.saveRemovals": "Save",
   "audio.removalsSaved": "Removed files are remembered: importing this folder again won’t offer them. Show removed files brings them back.",
