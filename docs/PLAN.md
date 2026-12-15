@@ -490,6 +490,15 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 5. Cutting a recording on the timeline: Split at playhead, Split at pauses…, Move to layer…, Join with next; the original file unchanged; Replace audio… keeps the cuts where it can.
 6. The user guide and `final-checks.md`; `pnpm verify --fresh`; release 0.8.7.
 
+**AM. Dialects** (asked 15 Dec 2026; ADR 0053, accepted for dialects; decision 79). For the next 0.8.x patch:
+1. The course file: variants of English or Arabic, their own text where given, their own recordings; publishing one flavour of each language in its parent's place; the dialect's tag everywhere; courses without dialects unchanged.
+2. Course settings, Publish and client copies: dialects, names learners see, file words, languages per package.
+3. Editing: a language menu, F8 cycling, Compare with any two, the stage and timeline in a dialect.
+4. The translation table with a column per dialect.
+5. Word scripts and Import audio for dialects.
+6. The check before publishing; outlines and the AI guide.
+7. Decided rows amended, the user guide, "Dialects" in `final-checks.md`; `pnpm verify --fresh`.
+
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -856,3 +865,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Release 0.8.7 carries stage AL. `final-checks.md` now names 0.8.7.
   - Built and tagged v0.8.7 (from 8da2e7b) once `pnpm verify --fresh` passed every step (unit 1048, Rust 193, Playwright 616, real app 12, cmi5 5, Moodle 32 in each version). FFmpeg build 3 adds silencedetect. The installer is 7.8 MB. It opens as quickly as 0.8.6, measured side by side.
 - **15 Dec 2026:** S and Ctrl+B split the selected recording on the timeline. More languages proposed (`docs/proposals/more-languages.md`, ADR 0053, Proposed): not built until the user answers.
+- **15 Dec 2026 (later):** the user's answers: dialects only for now, built as stage AM before the rest of Session 3, for the next 0.8.x patch. Full new languages stay proposed.

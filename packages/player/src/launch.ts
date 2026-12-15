@@ -1,4 +1,4 @@
-import type { Course } from '@haoua/course-format';
+import { type Course, languageTag } from '@haoua/course-format';
 import {
   Cmi5Adapter,
   findScorm12Api,
@@ -31,6 +31,10 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
     showMessage(root, MESSAGES.tooNew);
     return null;
   }
+  // Dialects (ADR 0053): statements name a dialect's language by its own tag, such as ar-AE.
+  if (course.tracking && course.settings.languageTags) {
+    course.tracking = { ...course.tracking, languageTags: course.settings.languageTags };
+  }
   let lms: LmsAdapter | undefined;
   const options: PlayerOptions = {};
   if (standard === 'cmi5') {
@@ -43,6 +47,7 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
       courseIri: session.params.activityId,
       level: 'standard',
       cmi5: { moveOn: 'CompletedAndPassed', masteryScore: null, launchMethod: 'AnyWindow' },
+      ...(course.settings.languageTags ? { languageTags: course.settings.languageTags } : {}),
     };
     usePassMark(course, session.launchData.masteryScore);
     const adapter = new Cmi5Adapter(session, tracking);
@@ -79,7 +84,8 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
   // Keep <html lang dir> and the page title in step, for screen readers and form controls.
   const syncDocument = () => {
     const language = player.currentLanguage;
-    document.documentElement.lang = language;
+    // Dialects (ADR 0053): a dialect's own tag, such as ar-AE.
+    document.documentElement.lang = languageTag(course, language);
     document.documentElement.dir = course.settings.textDirection[language];
     const title = course.title[language]?.trim() || course.title.en.trim();
     if (title) document.title = title;

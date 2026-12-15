@@ -286,6 +286,24 @@ fn cmi5_course_without_a_result_completes_and_opens_in_its_own_window() {
     assert!(!xml.contains("masteryScore"));
 }
 
+/// Dialects (ADR 0053): a package playing Emirati Arabic in Arabic's place names it ar-AE.
+#[test]
+fn cmi5_names_a_dialect_by_its_own_tag() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Cmi5;
+    input.course_json = cmi5_course(
+        r#"{"courseIri":"https://training.example/xapi/courses/course000001","level":"standard","cmi5":{"moveOn":"Completed","masteryScore":null,"launchMethod":"AnyWindow"}}"#,
+    )
+    .replace(
+        r#""settings":{"#,
+        r#""settings":{"languageTags":{"ar":"ar-AE"},"#,
+    );
+    let xml = text(&package_files(&input).expect("package"), "cmi5.xml");
+    assert!(xml.contains(r#"<langstring lang="ar-AE">"#), "{xml}");
+    assert!(xml.contains(r#"<langstring lang="en">"#), "{xml}");
+    assert!(!xml.contains(r#"<langstring lang="ar">"#), "{xml}");
+}
+
 #[test]
 fn cmi5_package_without_tracking_says_how_to_fix_it() {
     let (_dir, mut input) = fixture();

@@ -68,6 +68,8 @@ import { readScenarioVideo } from './scenario-video';
 import type { Segment } from './script';
 import { effectiveStates, layerOpeners, readStoredStates, type StoredStates } from './states';
 import { DEFAULT_LAYER_DURATION_MS, readAnimations, readCuePoints } from './timeline';
+import { variantRich } from './variant-values';
+import { readVariantSettings } from './variants';
 import { readDrawing, readGlyph, readMotion, readParts } from './vectors';
 import { readVideoCaptions } from './video';
 
@@ -313,6 +315,8 @@ function readSettings(settings: YEntity): CourseSettings {
     quiz: { ...DEFAULT_SETTINGS.quiz, ...group('quiz') },
     player: { ...DEFAULT_SETTINGS.player, ...group('player') },
     labels: { en: readLabels('en'), ar: readLabels('ar') },
+    // Dialects (ADR 0053): only in a course that has them, so older courses export as before.
+    ...readVariantSettings(settings),
     ...readLogo(settings),
     // Stage U: the course's music and last day.
     ...(readMusic(settings.get('music'))
@@ -836,12 +840,16 @@ function readTable(object: YEntity): Omit<TableObject, keyof ObjectBaseOf | 'typ
         const content = cell instanceof Y.Map ? (cell.get('content') as Y.Map<unknown>) : null;
         return {
           id,
-          content: Object.fromEntries(
-            LANGUAGES.map((language) => {
-              const fragment = content?.get(language);
-              return [language, fragment instanceof Y.XmlFragment ? readRichText(fragment) : []];
-            }),
-          ) as Record<Language, RichText>,
+          content: {
+            ...(Object.fromEntries(
+              LANGUAGES.map((language) => {
+                const fragment = content?.get(language);
+                return [language, fragment instanceof Y.XmlFragment ? readRichText(fragment) : []];
+              }),
+            ) as Record<Language, RichText>),
+            // Dialects (ADR 0053): a variant's own words, where it has them.
+            ...variantRich(content ?? undefined),
+          },
         };
       }),
     })),

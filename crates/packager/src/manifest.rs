@@ -96,10 +96,11 @@ pub fn scorm2004_manifest(identifier: &str, title: &str, files: &[String]) -> St
     )
 }
 
-/// One title in both languages, as cmi5's `langstring`s: each language that has text.
-fn langstrings(en: &str, ar: &str) -> String {
+/// One title in both languages, as cmi5's `langstring`s: each language that has text, under its
+/// tag (a dialect's own, such as ar-AE, ADR 0053).
+fn langstrings(en: &str, ar: &str, tags: (&str, &str)) -> String {
     let mut out = String::new();
-    for (lang, text) in [("en", en.trim()), ("ar", ar.trim())] {
+    for (lang, text) in [(tags.0, en.trim()), (tags.1, ar.trim())] {
         if !text.is_empty() {
             out.push_str(&format!(
                 "      <langstring lang=\"{lang}\">{}</langstring>
@@ -122,6 +123,9 @@ fn langstrings(en: &str, ar: &str) -> String {
 pub struct Cmi5Course {
     pub title_en: String,
     pub title_ar: String,
+    /// The tags English and Arabic play under: "en" and "ar", or a dialect's (ADR 0053).
+    pub tag_en: String,
+    pub tag_ar: String,
     /// The course's IRI; the AU's is the same with `/au`.
     pub course_iri: String,
     pub move_on: String,
@@ -132,7 +136,11 @@ pub struct Cmi5Course {
 /// cmi5.xml (spec section 13): the course and its one AU, launched from index.html. Titles and
 /// descriptions in English and Arabic; the description is the title, as the course has no other.
 pub fn cmi5_xml(course: &Cmi5Course) -> String {
-    let names = langstrings(&course.title_en, &course.title_ar);
+    let names = langstrings(
+        &course.title_en,
+        &course.title_ar,
+        (&course.tag_en, &course.tag_ar),
+    );
     let iri = escape(&course.course_iri);
     let mastery = course
         .mastery_score

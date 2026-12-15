@@ -1,4 +1,4 @@
-import type { Course, Language } from '@haoua/course-format';
+import { type Course, type Language, languageTag } from '@haoua/course-format';
 import { MockAdapter, type MockCall } from '@haoua/lms';
 import { Player } from './player';
 import { authoredSlideId } from './runtime/draw';
@@ -104,7 +104,7 @@ function play(
   const sync = () => {
     const language = player.currentLanguage;
     // Keep <html lang dir> in step, as a published package does.
-    document.documentElement.lang = language;
+    document.documentElement.lang = languageTag(course, language);
     document.documentElement.dir = course.settings.textDirection[language];
     // Phase 5: the slide as played (draws made), named by the slide the author made.
     const played = player.course.slides[player.currentSlideIndex];

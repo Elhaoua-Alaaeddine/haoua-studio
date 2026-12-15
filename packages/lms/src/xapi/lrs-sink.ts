@@ -86,7 +86,12 @@ export class LrsSink implements TrackingSink {
           objectType: 'Agent',
           account: { homePage: given.account.homePage, name: given.account.name },
         };
-    this.base = { actor, activityId: courseIri, courseIri };
+    this.base = {
+      actor,
+      activityId: courseIri,
+      courseIri,
+      ...(this.tracking.languageTags ? { languageTags: this.tracking.languageTags } : {}),
+    };
     this.storeKey = `haoua.lrs.${courseIri}|${actor.account.homePage}|${actor.account.name}`;
     const client = new XapiClient(lrs.endpoint, lrs.authorization, this.options.fetcher);
     this.queue = new StatementQueue({

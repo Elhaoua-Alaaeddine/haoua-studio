@@ -19,6 +19,8 @@ import {
   type IllustrationPart,
   LANGUAGES,
   type Language,
+  type LanguageId,
+  type LanguageVariant,
   type LocalizedText,
   type MediaRef,
   type Motion,
@@ -44,6 +46,7 @@ import {
   type TriggerEvent,
   type VariableType,
   type VariableValue,
+  variantIdOf,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 import { BACKGROUND_ID, backgroundSlide } from './background';
@@ -101,6 +104,8 @@ import {
   readAnimations,
   readCuePoints,
 } from './timeline';
+import { removeVariantValues, setLocalizedValue, setRichValue } from './variant-values';
+import { readVariantSettings, variantProblem } from './variants';
 import { readParts } from './vectors';
 import { SCHEMA_VERSION } from './version';
 
@@ -516,10 +521,121 @@ export class CourseDoc {
   }
 
   /** The course title in one language; an empty title means it still needs translating. */
-  setCourseTitle(language: Language, title: string): void {
+  setCourseTitle(language: LanguageId, title: string): void {
     this.transact(() => {
       const map = requireEntity(this.roots.settings, 'title', 'course title');
-      map.set(language, title);
+      setLocalizedValue(map, language, title);
+    });
+  }
+
+  // Dialects (ADR 0053) -----------------------------------------------------------------------
+
+  /** The course's variants of its languages, such as Emirati Arabic. */
+  variants(): LanguageVariant[] {
+    return readVariantSettings(this.roots.settings).variants ?? [];
+  }
+
+  /** Adds a dialect of English or Arabic; refuses one that can't be, in words. Returns its id. */
+  addVariant(init: {
+    parent: Language;
+    tag: string;
+    name: string;
+    fileWord: string;
+    learnerName?: string;
+  }): string {
+    const existing = this.variants();
+    const problem = variantProblem(existing, init);
+    if (problem) throw new Error(problem);
+    const id = variantIdOf(init.tag);
+    this.transact(() => {
+      this.roots.settings.set(
+        'variants',
+        plain([
+          ...existing,
+          {
+            id,
+            parent: init.parent,
+            tag: init.tag.trim(),
+            name: init.name.trim(),
+            fileWord: init.fileWord.trim(),
+          },
+        ]),
+      );
+      if (init.learnerName?.trim()) this.setLanguageName(id, init.learnerName);
+    });
+    return id;
+  }
+
+  /** A dialect's name for authors, its tag (same language and id) or its file word. */
+  updateVariant(id: string, patch: { name?: string; tag?: string; fileWord?: string }): void {
+    const existing = this.variants();
+    const variant = existing.find((each) => each.id === id);
+    if (!variant) throw new Error('That dialect is no longer in the course.');
+    const next = {
+      ...variant,
+      ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+      ...(patch.tag !== undefined ? { tag: patch.tag.trim() } : {}),
+      ...(patch.fileWord !== undefined ? { fileWord: patch.fileWord.trim() } : {}),
+    };
+    const others = existing.filter((each) => each.id !== id);
+    const problem = variantProblem(others, next);
+    if (problem) throw new Error(problem);
+    if (variantIdOf(next.tag) !== id) {
+      throw new Error(`Keep the code's language and region as they are: ${variant.tag}.`);
+    }
+    this.transact(() =>
+      this.roots.settings.set(
+        'variants',
+        plain(existing.map((each) => (each.id === id ? next : each))),
+      ),
+    );
+  }
+
+  /** Removes a dialect with all its own words and recordings, in one step. */
+  removeVariant(id: string): void {
+    this.transact(() => {
+      for (const root of Object.values(this.roots)) {
+        if (root instanceof Y.AbstractType) removeVariantValues(root, id);
+      }
+      for (const [clipId, clip] of [...this.roots.clips.entries()]) {
+        if (getString(clip, 'language') === id) this.roots.clips.delete(clipId);
+      }
+      this.roots.settings.set('variants', plain(this.variants().filter((each) => each.id !== id)));
+      this.setLanguageName(id, null);
+      const publish = readVariantSettings(this.roots.settings).publishLanguages;
+      if (publish?.includes(id)) {
+        this.setPublishLanguages(publish.filter((each) => each !== id));
+      }
+    });
+  }
+
+  /** The name learners see for a language or dialect; null goes back to the built-in one. */
+  setLanguageName(id: string, name: string | null): void {
+    this.transact(() => {
+      const names = { ...(readVariantSettings(this.roots.settings).languageNames ?? {}) };
+      if (name?.trim()) names[id] = name.trim();
+      else delete names[id];
+      if (Object.keys(names).length) this.roots.settings.set('languageNames', plain(names));
+      else this.roots.settings.delete('languageNames');
+    });
+  }
+
+  /** The word in audio file names for English or Arabic (ENG, ARB…); null: the built-in words. */
+  setFileWord(language: Language, word: string | null): void {
+    this.transact(() => {
+      const words = { ...(readVariantSettings(this.roots.settings).fileWords ?? {}) };
+      if (word?.trim()) words[language] = word.trim();
+      else delete words[language];
+      if (Object.keys(words).length) this.roots.settings.set('fileWords', plain(words));
+      else this.roots.settings.delete('fileWords');
+    });
+  }
+
+  /** The languages and dialects last chosen to publish; null: the course's own languages. */
+  setPublishLanguages(ids: readonly string[] | null): void {
+    this.transact(() => {
+      if (ids?.length) this.roots.settings.set('publishLanguages', plain([...ids]));
+      else this.roots.settings.delete('publishLanguages');
     });
   }
 
@@ -721,9 +837,9 @@ export class CourseDoc {
     });
   }
 
-  setBankTitle(bankId: string, language: Language, title: string): void {
+  setBankTitle(bankId: string, language: LanguageId, title: string): void {
     this.transact(() =>
-      requireEntity(this.bank(bankId), 'title', 'bank title').set(language, title),
+      setLocalizedValue(requireEntity(this.bank(bankId), 'title', 'bank title'), language, title),
     );
   }
 
@@ -843,9 +959,13 @@ export class CourseDoc {
   }
 
   /** A slide's title in one language: shown in the menu and the slide list. */
-  setSlideTitle(slideId: string, language: Language, title: string): void {
+  setSlideTitle(slideId: string, language: LanguageId, title: string): void {
     this.transact(() =>
-      requireEntity(this.slide(slideId), 'title', 'slide title').set(language, title),
+      setLocalizedValue(
+        requireEntity(this.slide(slideId), 'title', 'slide title'),
+        language,
+        title,
+      ),
     );
   }
 
@@ -1070,9 +1190,13 @@ export class CourseDoc {
     });
   }
 
-  setDetailValue(detailId: string, language: Language, text: string): void {
+  setDetailValue(detailId: string, language: LanguageId, text: string): void {
     this.transact(() =>
-      requireEntity(this.detail(detailId), 'value', 'detail value').set(language, text),
+      setLocalizedValue(
+        requireEntity(this.detail(detailId), 'value', 'detail value'),
+        language,
+        text,
+      ),
     );
   }
 
@@ -1251,8 +1375,15 @@ export class CourseDoc {
     });
   }
 
-  setSegmentText(segmentId: string, language: Language, rich: RichText): void {
-    this.transact(() => writeRichText(segmentFragment(this.segment(segmentId), language), rich));
+  setSegmentText(segmentId: string, language: LanguageId, rich: RichText): void {
+    this.transact(() =>
+      setRichValue(
+        requireEntity(this.segment(segmentId), 'text', 'script text'),
+        language,
+        rich,
+        `The course file is missing the ${language} script text.`,
+      ),
+    );
   }
 
   setSegmentFields(
@@ -2092,7 +2223,7 @@ export class CourseDoc {
   // Tables (Phase 5) --------------------------------------------------------------------------
 
   /** A table cell's text in one language, by its `<row ID>:<column ID>`. */
-  cellFragment(address: ObjectAddress, cellId: string, language: Language): Y.XmlFragment {
+  cellFragment(address: ObjectAddress, cellId: string, language: LanguageId): Y.XmlFragment {
     const cell = requireEntity(this.objectAt(address), 'cells', 'table cells').get(cellId);
     if (!(cell instanceof Y.Map)) throw new Error('That table cell no longer exists.');
     const fragment = (cell.get('content') as Y.Map<unknown>).get(language);
@@ -2100,8 +2231,17 @@ export class CourseDoc {
     return fragment;
   }
 
-  setCellText(address: ObjectAddress, cellId: string, language: Language, rich: RichText): void {
-    this.transact(() => writeRichText(this.cellFragment(address, cellId, language), rich));
+  setCellText(address: ObjectAddress, cellId: string, language: LanguageId, rich: RichText): void {
+    this.transact(() => {
+      const cell = requireEntity(this.objectAt(address), 'cells', 'table cells').get(cellId);
+      if (!(cell instanceof Y.Map)) throw new Error('That table cell no longer exists.');
+      setRichValue(
+        cell.get('content') as Y.Map<unknown>,
+        language,
+        rich,
+        'That table cell has no text.',
+      );
+    });
   }
 
   /**
@@ -2184,8 +2324,15 @@ export class CourseDoc {
 
   // Per-language object fields ----------------------------------------------------------------
 
-  setRichText(address: ObjectAddress, language: Language, rich: RichText): void {
-    this.transact(() => writeRichText(contentFragment(this.objectAt(address), language), rich));
+  setRichText(address: ObjectAddress, language: LanguageId, rich: RichText): void {
+    this.transact(() =>
+      setRichValue(
+        requireEntity(this.objectAt(address), 'content', 'text content'),
+        language,
+        rich,
+        `The course file is missing the ${language} text of this object.`,
+      ),
+    );
   }
 
   /**
@@ -2352,9 +2499,13 @@ export class CourseDoc {
     });
   }
 
-  setAltText(address: ObjectAddress, language: Language, text: string): void {
+  setAltText(address: ObjectAddress, language: LanguageId, text: string): void {
     this.transact(() =>
-      requireEntity(this.objectAt(address), 'altText', 'alt text').set(language, text),
+      setLocalizedValue(
+        requireEntity(this.objectAt(address), 'altText', 'alt text'),
+        language,
+        text,
+      ),
     );
   }
 
@@ -2557,14 +2708,14 @@ export class CourseDoc {
     });
   }
 
-  setTargetText(slideId: string, targetId: string, language: Language, text: string): void {
+  setTargetText(slideId: string, targetId: string, language: LanguageId, text: string): void {
     this.transact(() => {
       const target = getEntity(
         requireEntity(this.question(slideId), 'targets', 'targets'),
         targetId,
       );
       if (!target) throw new Error('That place no longer exists.');
-      requireEntity(target, 'text', 'target text').set(language, text);
+      setLocalizedValue(requireEntity(target, 'text', 'target text'), language, text);
     });
   }
 
@@ -2803,7 +2954,7 @@ export class CourseDoc {
   }
 
   /** A choice's text in one language; empty means it still needs writing or translating. */
-  setChoiceText(slideId: string, choiceId: string, language: Language, text: string): void {
+  setChoiceText(slideId: string, choiceId: string, language: LanguageId, text: string): void {
     this.transact(() => {
       // Phase 5: a place or match is written to as a choice is, by the translation table and find.
       const targets = this.question(slideId).get('targets');
@@ -2816,7 +2967,7 @@ export class CourseDoc {
         choiceId,
         'choice',
       );
-      requireEntity(choice, 'text', 'choice text').set(language, text);
+      setLocalizedValue(requireEntity(choice, 'text', 'choice text'), language, text);
     });
   }
 

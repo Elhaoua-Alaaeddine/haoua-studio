@@ -1,14 +1,17 @@
 import {
   type AudioClip,
   type Block,
+  baseOf,
   type Caption,
   type ClipSegment,
   clipCaptions,
-  LANGUAGES,
+  isLanguageId,
   type Language,
+  type LanguageId,
   plainText,
   type RichText,
   shareByLength,
+  valueIn,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 import type { Migration } from './migrations';
@@ -26,7 +29,8 @@ export interface StoredClip {
   id: string;
   slideId: string;
   layerId: string;
-  language: Language;
+  /** English, Arabic, or a dialect's code (ADR 0053). */
+  language: LanguageId;
   asset: string;
   /** The file name it was imported from. */
   name: string;
@@ -76,12 +80,12 @@ export function readClip(entity: YEntity): StoredClip | null {
   const language = getString(entity, 'language');
   const codes = entity.get('codes');
   const marks = entity.get('marks');
-  if (!(LANGUAGES as readonly string[]).includes(language) || !Array.isArray(codes)) return null;
+  if (!isLanguageId(language) || !Array.isArray(codes)) return null;
   return {
     id: getString(entity, 'id'),
     slideId: getString(entity, 'slideId'),
     layerId: getString(entity, 'layerId'),
-    language: language as Language,
+    language,
     asset: getString(entity, 'asset'),
     name: getString(entity, 'name'),
     startMs: Math.max(0, getNumber(entity, 'startMs', 0)),
@@ -125,6 +129,11 @@ function optionalClipFields(
   };
 }
 
+/** A part's words in a language: a dialect's own, else its parent's (ADR 0053). */
+export function segmentText(segment: Segment, language: LanguageId): RichText {
+  return valueIn(segment.text, language, baseOf(language));
+}
+
 /** Every clip of a slide, earliest first. */
 export function slideClips(roots: CourseRoots, slideId: string): StoredClip[] {
   return [...roots.clips.values()]
@@ -157,7 +166,7 @@ export function clipSegmentStarts(clip: StoredClip, segments: readonly Segment[]
     marks && marks.length === covered.length - 1
       ? [0, ...marks]
       : shareByLength(
-          covered.map((segment) => plainText(segment.text[clip.language]).length),
+          covered.map((segment) => plainText(segmentText(segment, clip.language)).length),
           clip.durationMs,
         );
   return covered.map((segment, index) => ({ code: segment.code, atMs: starts[index] ?? 0 }));
@@ -174,8 +183,10 @@ export function layerAudio(
     .filter((clip) => clip.layerId === layerId && clip.asset)
     .map((clip) => {
       const starts = clipSegmentStarts(clip, segments);
-      const text = (code: string) =>
-        plainText(segments.find((segment) => segment.code === code)?.text[clip.language] ?? []);
+      const text = (code: string) => {
+        const segment = segments.find((each) => each.code === code);
+        return segment ? plainText(segmentText(segment, clip.language)) : '';
+      };
       return {
         id: clip.id,
         name: clip.name,

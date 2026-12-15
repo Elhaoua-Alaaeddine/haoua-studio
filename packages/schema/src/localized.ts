@@ -1,5 +1,6 @@
 import { LANGUAGES, type Language, type LocalizedText } from '@haoua/course-format';
 import * as Y from 'yjs';
+import { variantStrings } from './variant-values';
 
 /**
  * A short localized string (title, alt text, choice text, label) is a Y.Map keyed by
@@ -17,5 +18,6 @@ export function readLocalized(map: Y.Map<unknown> | undefined): LocalizedText {
     const value = map?.get(language);
     return typeof value === 'string' ? value : '';
   };
-  return { en: read('en'), ar: read('ar') };
+  // Dialects (ADR 0053): a variant's own text, where it has one.
+  return { en: read('en'), ar: read('ar'), ...variantStrings(map) };
 }

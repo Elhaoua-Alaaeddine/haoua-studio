@@ -6,6 +6,7 @@ import {
   type CourseObject,
   LANGUAGES,
   type Language,
+  languageTag,
   type PlayerLabel,
   resolveSlideTiming,
   type Slide,
@@ -949,7 +950,7 @@ export class Player {
   }
 
   private render(from: ReadonlyMap<string, number> = new Map(), entering = false): void {
-    this.root.lang = this.state.language;
+    this.root.lang = languageTag(this.course, this.state.language);
     this.root.dir = this.course.settings.textDirection[this.state.language];
     // The viewport scrolls left to right in both languages (zoom, stage X); the slide doesn't.
     this.stage.dir = this.root.dir;
@@ -1463,7 +1464,7 @@ export class Player {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'haoua-start-button';
-    button.lang = this.state.language;
+    button.lang = languageTag(this.course, this.state.language);
     button.dir = this.course.settings.textDirection[this.state.language];
     button.textContent = label(this.course, this.state.language, 'start');
     button.addEventListener('click', () => {
@@ -1520,7 +1521,7 @@ export class Player {
     this.captionLayer = lines ? layerId : null;
     this.captionLines = lines;
     const box = this.captionBox;
-    box.lang = this.state.language;
+    box.lang = languageTag(this.course, this.state.language);
     box.dir = this.course.settings.textDirection[this.state.language];
     box.style.fontFamily = fontStack(this.course.settings.fonts[this.state.language]);
     box.replaceChildren(

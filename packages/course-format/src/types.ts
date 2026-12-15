@@ -1,5 +1,6 @@
 import type { AudioClip, Caption } from './audio';
 import type { RichText } from './rich-text';
+import type { LanguageVariant } from './variants';
 import type { VectorDrawing } from './vector';
 
 /** Every course holds both languages; the learner can switch at any time. */
@@ -828,6 +829,23 @@ export interface CourseSettings {
   expiresOn?: string;
   /** Per-course overrides of the built-in player labels. */
   labels: Record<Language, Record<string, string>>;
+  /**
+   * Dialects (ADR 0053): variants of the course languages, such as Emirati Arabic. Absent in a
+   * course without any, and in published packages, which play the chosen one in its parent's
+   * place.
+   */
+  variants?: LanguageVariant[];
+  /** Dialects: the name learners see for a language or variant, where the author set one. */
+  languageNames?: Record<string, string>;
+  /** Dialects: the word in audio file names for English or Arabic, where the author set one. */
+  fileWords?: Partial<Record<Language, string>>;
+  /** Dialects: the languages and variants the author last chose to publish. */
+  publishLanguages?: string[];
+  /**
+   * Dialects, in a published package: the language tag a language plays under, where a variant
+   * took its place (`ar-AE`). Absent: the language's own code.
+   */
+  languageTags?: Partial<Record<Language, string>>;
   /** Course logo at the top of the player menu, with per-language variants. */
   logo?: MediaRef;
 }
@@ -876,6 +894,8 @@ export type ReportingLevel = 'standard' | 'detailed';
 
 /** What Publish writes into a package's course.json for cmi5 or an LRS (ADR 0039). */
 export interface CourseTracking {
+  /** Dialects (ADR 0053): the tag a language plays under in this package, such as ar-AE. */
+  languageTags?: Partial<Record<Language, string>>;
   /**
    * The course's activity ID: `https://<TrackingDomain>/xapi/courses/<course ID>`. Slides,
    * questions and videos are below it, by their internal IDs, never their titles.

@@ -1,6 +1,6 @@
 import { type Caption, clipCaptions, plainText } from '@haoua/course-format';
 import type { ClipSource, StoredClip } from './clips';
-import { clipSegmentStarts } from './clips';
+import { clipSegmentStarts, segmentText } from './clips';
 import type { CourseDoc } from './course-doc';
 import type { Segment } from './script';
 
@@ -103,8 +103,10 @@ export function recordingParts(course: CourseDoc, clip: StoredClip): StoredClip[
 function captionsOf(clip: StoredClip, segments: readonly Segment[]): Caption[] {
   if (clip.captions) return clip.captions;
   const starts = clipSegmentStarts(clip, segments);
-  const text = (code: string) =>
-    plainText(segments.find((segment) => segment.code === code)?.text[clip.language] ?? []);
+  const text = (code: string) => {
+    const segment = segments.find((each) => each.code === code);
+    return segment ? plainText(segmentText(segment, clip.language)) : '';
+  };
   return clipCaptions(
     starts.map((start) => ({ ...start, text: text(start.code) })),
     clip.durationMs,

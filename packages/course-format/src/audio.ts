@@ -1,4 +1,4 @@
-import type { Language } from './types';
+import type { LanguageId } from './variants';
 
 /**
  * Voiceovers and captions (stage N, ADR 0020). A clip is a recording of one segment of the
@@ -24,7 +24,8 @@ export interface AudioClip {
   id: string;
   /** The recording's file name, as the studio delivered it. */
   name: string;
-  language: Language;
+  /** English, Arabic, or in the editor a dialect's code (ADR 0053). */
+  language: LanguageId;
   /** The asset key of the audio file. */
   asset: string;
   /** On its layer's timeline. */

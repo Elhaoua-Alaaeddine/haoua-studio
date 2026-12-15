@@ -51,6 +51,7 @@ export class Cmi5Adapter implements LmsAdapter {
       registration: params.registration,
       template: launchData.contextTemplate,
       masteryScore: launchData.masteryScore,
+      ...(tracking.languageTags ? { languageTags: tracking.languageTags } : {}),
     };
     this.document = session.saved
       ? { ...session.saved }

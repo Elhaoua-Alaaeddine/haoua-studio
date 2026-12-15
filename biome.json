@@ -6,7 +6,12 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!crates/mcp/src/outline-names.json", "!scripts/cmi5/catapult"]
+    "includes": [
+      "**",
+      "!crates/mcp/src/outline-names.json",
+      "!scripts/cmi5/catapult",
+      "!packages/schema/src/__golden__/before-dialects.json"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

@@ -61,12 +61,19 @@ const VIDEO = {
   length: 'https://w3id.org/xapi/video/extensions/length',
 } as const;
 
-/** A language map with the course's languages; an empty text is left out. */
-export function languageMap(text: LocalizedText, fallback = ''): Record<string, string> {
+/**
+ * A language map with the course's languages; an empty text is left out. A language a dialect
+ * plays in is keyed by the dialect's tag, such as ar-AE (ADR 0053).
+ */
+export function languageMap(
+  text: LocalizedText,
+  fallback = '',
+  tags: Partial<Record<Language, string>> = {},
+): Record<string, string> {
   const map: Record<string, string> = {};
   for (const language of ['en', 'ar'] as const) {
     const value = text[language]?.trim();
-    if (value) map[language] = value;
+    if (value) map[tags[language] ?? language] = value;
   }
   if (Object.keys(map).length === 0 && fallback) map.en = fallback;
   return map;
@@ -84,6 +91,8 @@ export interface StatementContext {
   template?: Record<string, unknown>;
   /** The masteryScore the LMS gave, for passed and failed. */
   masteryScore?: number | null;
+  /** Dialects (ADR 0053): the tag a language plays under, such as ar-AE. */
+  languageTags?: Partial<Record<Language, string>>;
 }
 
 type Extra = {
@@ -117,7 +126,7 @@ function context(base: StatementContext, extra: Extra): Record<string, unknown> 
     ...(base.registration ? { registration: base.registration } : {}),
     ...(Object.keys(activities).length ? { contextActivities: activities } : {}),
     ...(Object.keys(extensions).length ? { extensions } : {}),
-    ...(extra.language ? { language: extra.language } : {}),
+    ...(extra.language ? { language: base.languageTags?.[extra.language] ?? extra.language } : {}),
   };
 }
 
@@ -227,7 +236,10 @@ export function copyStatements(
   const course = {
     id: base.courseIri,
     objectType: 'Activity',
-    definition: { type: ACTIVITY_TYPES.course, name: languageMap(event.title, base.courseIri) },
+    definition: {
+      type: ACTIVITY_TYPES.course,
+      name: languageMap(event.title, base.courseIri, base.languageTags),
+    },
   };
   const copy = (verb: keyof typeof VERBS, result: Record<string, unknown>) => {
     const made = statement(base, verb, course, { language: event.language }, result, event.at);
@@ -259,7 +271,10 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
   if (event.kind === 'answered') {
     const { interaction } = event;
     const named = (list: NamedChoice[]) =>
-      list.map((choice) => ({ id: choice.id, description: languageMap(choice.name, choice.id) }));
+      list.map((choice) => ({
+        id: choice.id,
+        description: languageMap(choice.name, choice.id, base.languageTags),
+      }));
     // xAPI's components for each interaction type: choices, or (matching) sources and targets.
     const components =
       interaction.type === 'true-false' ||
@@ -277,7 +292,7 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
         objectType: 'Activity',
         definition: {
           type: ACTIVITY_TYPES.interaction,
-          name: languageMap(event.prompt, interaction.id),
+          name: languageMap(event.prompt, interaction.id, base.languageTags),
           interactionType: interaction.type,
           ...components,
           ...(interaction.correctResponses.length
@@ -305,7 +320,10 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
       {
         id: childIri(base.courseIri, 'slides', event.slideId),
         objectType: 'Activity',
-        definition: { type: ACTIVITY_TYPES.slide, name: languageMap(event.title, event.slideId) },
+        definition: {
+          type: ACTIVITY_TYPES.slide,
+          name: languageMap(event.title, event.slideId, base.languageTags),
+        },
       },
       { language: event.language, parent: true },
       { duration: isoDuration(event.durationMs) },
@@ -321,11 +339,11 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
         objectType: 'Activity',
         definition: {
           type: ACTIVITY_TYPES.interaction,
-          name: languageMap(event.title, event.slideId),
+          name: languageMap(event.title, event.slideId, base.languageTags),
           interactionType: 'choice',
           choices: event.choices.map((choice) => ({
             id: choice.id,
-            description: languageMap(choice.name, choice.id),
+            description: languageMap(choice.name, choice.id, base.languageTags),
           })),
         },
       },
@@ -357,7 +375,10 @@ export function eventStatement(base: StatementContext, event: TrackingEvent): St
     {
       id: childIri(base.courseIri, 'videos', event.objectId),
       objectType: 'Activity',
-      definition: { type: ACTIVITY_TYPES.video, name: languageMap(event.name, event.objectId) },
+      definition: {
+        type: ACTIVITY_TYPES.video,
+        name: languageMap(event.name, event.objectId, base.languageTags),
+      },
     },
     { language: event.language, parent: true },
     result,

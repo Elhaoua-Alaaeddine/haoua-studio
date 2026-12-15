@@ -1,5 +1,6 @@
 import {
   type AudioClip,
+  baseOf,
   type CourseObject,
   type CuePoint,
   type Layer,
@@ -16,6 +17,7 @@ import {
   type Pause,
   proposedCuts,
   recordingParts,
+  segmentText,
   splitClip,
 } from '@haoua/schema';
 import { FileAudioIcon, Link2Icon, PauseIcon, PlayIcon, PlusIcon, SquareIcon } from 'lucide-react';
@@ -227,7 +229,7 @@ export function TimelinePanel() {
         (a, b) => Math.abs(a.atMs - atMs) - Math.abs(b.atMs - atMs),
       )[0];
       const segment = segments.find((each) => each.code === nearest?.code);
-      const text = segment ? plainText(segment.text[clip.language]).trim() : '';
+      const text = segment ? plainText(segmentText(segment, clip.language)).trim() : '';
       return { atMs, words: text.length > 40 ? `${text.slice(0, 40)}…` : text };
     });
     setSplitting({ clipId: clip.id, cuts, found });
@@ -890,7 +892,7 @@ export function TimelinePanel() {
         return clip ? (
           <CaptionsDialog
             title={t('audio.captionsTitle', { name: clip.name })}
-            language={clip.language}
+            language={baseOf(clip.language)}
             captions={clip.captions}
             videoUrl={assetUrl(clip.asset)}
             durationMs={clip.durationMs}

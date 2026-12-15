@@ -20,6 +20,17 @@ describe('Player', () => {
     player.destroy();
   });
 
+  it('names a dialect playing in a language’s place by its own tag (ADR 0053)', () => {
+    const root = document.createElement('div');
+    const course = testCourse([textObject('title', 'Hello', 'مرحبا')]);
+    course.settings.languageTags = { ar: 'ar-AE' };
+    const player = new Player(root, course, { language: 'ar' });
+    expect([root.lang, root.dir]).toEqual(['ar-AE', 'rtl']);
+    player.setLanguage('en');
+    expect(root.lang).toBe('en');
+    player.destroy();
+  });
+
   it('switches language without leaving the slide', () => {
     const { root, player } = mount('en');
     expect(root.querySelector('.haoua-stage')?.textContent).toBe('Hello');

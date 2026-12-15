@@ -49,6 +49,8 @@ export * from './tracking';
 export * from './translation';
 export * from './translation-table';
 export * from './undo';
+export * from './variant-values';
+export * from './variants';
 export * from './vectors';
 export * from './version';
 export * from './video';

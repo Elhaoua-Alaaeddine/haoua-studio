@@ -218,6 +218,8 @@ fn cmi5_course(course_json: &str) -> Option<Cmi5Course> {
     Some(Cmi5Course {
         title_en: text(&course["title"]["en"]),
         title_ar: text(&course["title"]["ar"]),
+        tag_en: tag(&course["settings"]["languageTags"]["en"], "en"),
+        tag_ar: tag(&course["settings"]["languageTags"]["ar"], "ar"),
         course_iri: iri.to_owned(),
         move_on: move_on.to_owned(),
         mastery_score: cmi5["masteryScore"]
@@ -313,4 +315,13 @@ impl CourseInfo {
             assets,
         })
     }
+}
+
+/// A language tag from course.json (a dialect's, such as ar-AE), or the language's own code.
+fn tag(value: &serde_json::Value, language: &str) -> String {
+    value
+        .as_str()
+        .filter(|tag| !tag.is_empty() && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'))
+        .unwrap_or(language)
+        .to_owned()
 }

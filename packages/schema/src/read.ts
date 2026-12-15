@@ -11,6 +11,7 @@ import * as Y from 'yjs';
 import { plain } from './course-doc';
 import { readRichText } from './rich-text';
 import { getEntity, type YEntity } from './roots';
+import { variantRich } from './variant-values';
 
 const EMPTY_RECT: Rect = { x: 0, y: 0, width: 0, height: 0, rotation: 0 };
 const DIRECTIONS: readonly DirectionOverride[] = ['auto', 'ltr', 'rtl'];
@@ -46,7 +47,8 @@ export function readContent(object: YEntity): Record<Language, RichText> {
     const fragment = content?.get(language);
     return readRichText(fragment instanceof Y.XmlFragment ? fragment : undefined);
   };
-  return { en: read('en'), ar: read('ar') };
+  // Dialects (ADR 0053): a variant's own words, where it has them.
+  return { en: read('en'), ar: read('ar'), ...variantRich(content) };
 }
 
 export function readTextDirection(object: YEntity): Partial<Record<Language, DirectionOverride>> {

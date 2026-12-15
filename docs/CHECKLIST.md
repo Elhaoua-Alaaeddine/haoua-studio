@@ -491,6 +491,21 @@ Asked 15 Dec 2026.
 - [x] With nothing selected, S splits only the recording under the playhead in the language and layer shown; with more than one there, nothing is split and Haoua says "Click the recording you want to split"; S types normally in text boxes, such as a cue point's or a layer's name (15 Dec: `e2e/editor/audio-import.spec.ts`)
 - [ ] More languages than English and Arabic: `docs/proposals/more-languages.md` and ADR 0053 (Proposed), waiting for the user's answers
 
+## Stage AM: dialects
+
+Asked 15 Dec 2026 (ADR 0053, accepted for dialects; decision 79). Full new languages stay proposed.
+
+- [x] The course file: a dialect is a variant of English or Arabic with its own code (ar-AE), name and file word; its own text only where given, else its parent's; its own recordings. A package offers one flavour of each language, the dialect in its parent's place, with its tag in the player page, SCORM, cmi5 and the LRS. A course without dialects is exactly as before (15 Dec: `variants.test.ts`; `unchanged.test.ts` against a course.json written by 0.8.7's code; the packager's golden manifests; `cmi5_names_a_dialect_by_its_own_tag`; `statements.test.ts`; `player.test.ts`)
+- [ ] Course settings: dialects, the name learners see for each language, file words; Publish and client copies choose the languages, and the player offers only those
+- [ ] Editing: a language menu in place of EN | ع, F8 cycling, Compare with any two, the stage and timeline in a dialect, its own words typed on the stage
+- [ ] The translation table: a column per dialect, its parent's text in grey until the author types its own
+- [ ] Word scripts: a dialect column in the same table, and a separate script for one language matched by slide number; codes never change; what doesn't match is listed
+- [ ] Import audio: each language's file word; a dialect's timing by its own words where it has them, snapped to pauses
+- [ ] The check before publishing: slides with a parent recording but no dialect recording; a dialect's recordings captioned with the parent's words noted
+- [ ] Outlines and the AI guide: a dialect's text optional per item; the verbatim check per language against its own script
+- [ ] Decided rows amended; ADR 0053 accepted for dialects; the user guide; "Dialects" in `final-checks.md`
+- [ ] Verified: `pnpm verify --fresh`
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

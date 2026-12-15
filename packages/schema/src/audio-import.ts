@@ -1,11 +1,13 @@
 import {
+  baseOf,
   type Caption,
   clipCaptions,
   type Language,
+  type LanguageId,
   plainText,
   shareByLength,
 } from '@haoua/course-format';
-import type { ClipSource, StoredClip } from './clips';
+import { type ClipSource, type StoredClip, segmentText } from './clips';
 import type { CourseDoc } from './course-doc';
 import { type Pause, replaceCutRecording, snapMarks } from './pauses';
 import { RECORDING_NAMING, readRecordingName, recordingCodes } from './recordings';
@@ -24,7 +26,7 @@ export type AudioSlide = { kind: 'slide' | 'question'; number: number } | { kind
 
 export interface AudioName {
   slide: AudioSlide | null;
-  language: Language | null;
+  language: LanguageId | null;
   /** What else the name says, such as a speaker or a part number: "narrator 2". */
   label: string;
   /** The first number in the label, which puts a slide's files in order. */
@@ -111,7 +113,7 @@ export function readAudioName(fileName: string): AudioName {
   const words = audioWords(fileName);
   const english = words.filter((word) => ENGLISH.has(word));
   const arabic = words.filter((word) => ARABIC.has(word));
-  const language: Language | null =
+  const language: LanguageId | null =
     english.length && !arabic.length ? 'en' : arabic.length && !english.length ? 'ar' : null;
   let rest = words.filter((word) => !ENGLISH.has(word) && !ARABIC.has(word));
   let slide: AudioSlide | null = null;
@@ -194,7 +196,7 @@ export interface AudioMemory {
   slides: Record<string, string>;
   /** A layer's ID, or "" for the slide itself. */
   layers: Record<string, string>;
-  languages: Record<string, Language>;
+  languages: Record<string, LanguageId>;
   removed: Record<string, true>;
   /**
    * Session 3 on 0.8.6: older versions the author brought back, by the whole name, so they
@@ -237,7 +239,7 @@ export interface AudioRow extends AudioFile {
    * for the slide itself.
    */
   layerId: string | null;
-  language: Language | null;
+  language: LanguageId | null;
   label: string;
   /** Its place among its slide's files in its language, from 1. */
   order: number;
@@ -429,8 +431,8 @@ export function oneLanguageSlides(
   rows: readonly AudioRow[],
 ): Array<{ slideId: string; language: Language }> {
   const languages = new Map<string, Set<Language>>();
-  const add = (slideId: string, language: Language) =>
-    languages.set(slideId, new Set([...(languages.get(slideId) ?? []), language]));
+  const add = (slideId: string, language: LanguageId) =>
+    languages.set(slideId, new Set([...(languages.get(slideId) ?? []), baseOf(language)]));
   for (const row of rows) {
     if (row.slideId && row.language && !row.forScenarioVideo && !row.removed) {
       add(row.slideId, row.language);
@@ -453,17 +455,17 @@ export function oneLanguageSlides(
  */
 export function spreadParts(
   segments: readonly Segment[],
-  language: Language,
+  language: LanguageId,
   durations: readonly number[],
   /** The layer the recordings play on: its parts are the ones heard there. Null: the slide. */
   layerId: string | null = null,
 ): Array<Pick<StoredClip, 'codes' | 'marks'>> {
   const parts = segments.filter(
-    (segment) => segment.layerId === layerId && plainText(segment.text[language]).trim(),
+    (segment) => segment.layerId === layerId && plainText(segmentText(segment, language)).trim(),
   );
   const total = durations.reduce((sum, ms) => sum + ms, 0);
   const starts = shareByLength(
-    parts.map((segment) => plainText(segment.text[language]).length),
+    parts.map((segment) => plainText(segmentText(segment, language)).length),
     total,
   );
   const offsets: number[] = [];
@@ -497,13 +499,13 @@ export function spreadParts(
  */
 export function spreadCaptions(
   segments: readonly Segment[],
-  language: Language,
+  language: LanguageId,
   durations: readonly number[],
   layerId: string | null = null,
 ): Caption[][] {
   const text = segments
     .filter((segment) => segment.layerId === layerId)
-    .map((segment) => plainText(segment.text[language]).replace(/\s+/g, ' ').trim())
+    .map((segment) => plainText(segmentText(segment, language)).replace(/\s+/g, ' ').trim())
     .filter(Boolean)
     .join(' ');
   const total = durations.reduce((sum, ms) => sum + ms, 0);
@@ -602,7 +604,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
     for (const group of groups.values()) {
       const [{ row }] = group as [PlacedAudio];
       const slideId = row.slideId as string;
-      const language = row.language as Language;
+      const language = row.language as LanguageId;
       // The slide itself, or the layer (a reveal) the author sent its files to.
       const target =
         row.layerId && course.layerIds(slideId).includes(row.layerId) ? row.layerId : null;
@@ -685,7 +687,7 @@ export function placeAudio(course: CourseDoc, placed: readonly PlacedAudio[]): A
 function placeCoded(course: CourseDoc, item: PlacedAudio): string[] {
   const { row } = item;
   const slideId = row.slideId as string;
-  const language = row.language as Language;
+  const language = row.language as LanguageId;
   const codes = row.codes as string[];
   for (const clip of course.clips(slideId)) {
     if (clip.language === language && clip.codes.some((code) => codes.includes(code))) {

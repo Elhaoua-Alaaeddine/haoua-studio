@@ -1,4 +1,10 @@
-import { courseLanguages, LANGUAGES, type Language, resolveMedia } from '@haoua/course-format';
+import {
+  courseLanguages,
+  LANGUAGES,
+  type Language,
+  languageTag,
+  resolveMedia,
+} from '@haoua/course-format';
 import type { Player } from '../player';
 import { numberingFor } from '../render/format';
 import { fontStack } from '../render/objects';
@@ -204,7 +210,7 @@ export class Chrome {
     const language = this.player.currentLanguage;
     const dialog = document.createElement('dialog');
     dialog.className = body ? 'haoua-resume haoua-more-time' : 'haoua-resume';
-    dialog.lang = language;
+    dialog.lang = languageTag(course, language);
     dialog.dir = course.settings.textDirection[language];
     dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
     const title = document.createElement('p');
@@ -282,7 +288,7 @@ export class Chrome {
       label(course, language, key, values);
     const dialog = document.createElement('dialog');
     dialog.className = 'haoua-statement';
-    dialog.lang = language;
+    dialog.lang = languageTag(course, language);
     dialog.dir = course.settings.textDirection[language];
     dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
     const title = document.createElement('h2');
@@ -366,7 +372,7 @@ export class Chrome {
     const number = (value: number) => chromeNumber(course, language, value);
 
     for (const part of [this.bar, this.menu]) {
-      part.lang = language;
+      part.lang = languageTag(course, language);
       part.dir = dir;
       part.style.fontFamily = fontStack(course.settings.fonts[language]);
     }
@@ -384,7 +390,7 @@ export class Chrome {
     const other = this.otherLanguage();
     // A one-language course has no switch (decision 59).
     this.languageButton.hidden = courseLanguages(course).length === 1;
-    this.languageButton.lang = other;
+    this.languageButton.lang = languageTag(course, other);
     this.languageButton.dir = course.settings.textDirection[other];
     this.languageButton.textContent = label(course, other, 'languageName');
 

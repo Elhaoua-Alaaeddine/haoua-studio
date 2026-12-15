@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import type { Migration } from './migrations';
 import { readRichText } from './rich-text';
 import { getNumber, getString, type YEntity } from './roots';
+import { variantRich } from './variant-values';
 
 /**
  * A slide's script (stage K): what the narrator says and the source of the slide's text, as
@@ -125,12 +126,16 @@ export function readSegment(entity: YEntity): Segment {
     paired: entity.get('paired') !== false,
     layerId: getString(entity, 'layerId') || null,
     listed: entity.get('listed') === true,
-    text: Object.fromEntries(
-      LANGUAGES.map((language) => [
-        language,
-        readRichText(text instanceof Y.Map ? (text.get(language) as Y.XmlFragment) : undefined),
-      ]),
-    ) as Record<Language, RichText>,
+    text: {
+      ...(Object.fromEntries(
+        LANGUAGES.map((language) => [
+          language,
+          readRichText(text instanceof Y.Map ? (text.get(language) as Y.XmlFragment) : undefined),
+        ]),
+      ) as Record<Language, RichText>),
+      // Dialects (ADR 0053): a variant's own script, where it has one.
+      ...variantRich(text instanceof Y.Map ? text : undefined),
+    },
   };
 }
 
