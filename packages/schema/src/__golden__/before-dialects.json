@@ -1,0 +1,842 @@
+{
+  "formatVersion": 1,
+  "id": "course000001",
+  "title": {
+    "en": "Phishing basics",
+    "ar": "أساسيات التصيّد"
+  },
+  "settings": {
+    "stage": {
+      "width": 1280,
+      "height": 720
+    },
+    "defaultLanguage": "en",
+    "textDirection": {
+      "en": "ltr",
+      "ar": "rtl"
+    },
+    "numerals": "latn",
+    "fonts": {
+      "en": "Raleway",
+      "ar": "Tajawal"
+    },
+    "quiz": {
+      "passMarkPercent": 80,
+      "allowRetry": true
+    },
+    "player": {
+      "restrictedNavigation": false,
+      "resumePrompt": true,
+      "showMenu": true,
+      "showProgress": true,
+      "accent": "#1E40AF"
+    },
+    "labels": {
+      "en": {},
+      "ar": {}
+    }
+  },
+  "variables": [],
+  "slides": [
+    {
+      "id": "id0000000001",
+      "kind": "content",
+      "title": {
+        "en": "Passwords",
+        "ar": "كلمات المرور"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "id0000000002",
+        "name": "",
+        "objects": [
+          {
+            "id": "id0000000004",
+            "name": "Title",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 90,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Passwords",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "كلمات المرور",
+                      "marks": {
+                        "bold": true
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 40,
+                "color": "#1F2937"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "id0000000003",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "player",
+                "button": "next"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "jumpToSlide",
+                "target": {
+                  "kind": "next"
+                }
+              }
+            ]
+          }
+        ],
+        "durationMs": 5000,
+        "cuePoints": [],
+        "audio": [
+          {
+            "id": "id0000000029",
+            "name": "Slide 1 - en.m4a",
+            "language": "en",
+            "asset": "en.m4a",
+            "startMs": 0,
+            "durationMs": 6000,
+            "segments": [
+              {
+                "code": "S01_01",
+                "atMs": 0
+              },
+              {
+                "code": "S01_02",
+                "atMs": 3125
+              }
+            ],
+            "captions": [
+              {
+                "atMs": 0,
+                "endMs": 3125,
+                "lines": [
+                  "Long Use a long password."
+                ]
+              },
+              {
+                "atMs": 3125,
+                "endMs": 6000,
+                "lines": [
+                  "Private Never share it."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "id0000000030",
+            "name": "Slide 1 - ar.m4a",
+            "language": "ar",
+            "asset": "ar.m4a",
+            "startMs": 0,
+            "durationMs": 3500,
+            "fromMs": 0,
+            "segments": [
+              {
+                "code": "S01_01",
+                "atMs": 0
+              }
+            ],
+            "captions": [
+              {
+                "atMs": 0,
+                "endMs": 3500,
+                "lines": [
+                  "طويلة استخدم كلمة مرور طويلة."
+                ]
+              }
+            ]
+          },
+          {
+            "id": "id0000000031",
+            "name": "Slide 1 - ar.m4a",
+            "language": "ar",
+            "asset": "ar.m4a",
+            "startMs": 3500,
+            "durationMs": 3500,
+            "fromMs": 3500,
+            "segments": [
+              {
+                "code": "S01_02",
+                "atMs": 0
+              }
+            ],
+            "captions": [
+              {
+                "atMs": 0,
+                "endMs": 3500,
+                "lines": [
+                  "خاصة لا تشاركها أبداً."
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "layers": []
+    },
+    {
+      "id": "id0000000007",
+      "kind": "question",
+      "title": {
+        "en": "Is it safe to share it?",
+        "ar": "هل من الآمن مشاركتها؟"
+      },
+      "durationMs": 5000,
+      "base": {
+        "id": "id0000000008",
+        "name": "",
+        "objects": [
+          {
+            "id": "id0000000010",
+            "name": "Question",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 60,
+                "width": 1120,
+                "height": 130,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "text",
+            "content": {
+              "en": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Is it safe to share it?"
+                    }
+                  ]
+                }
+              ],
+              "ar": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "هل من الآمن مشاركتها؟"
+                    }
+                  ]
+                }
+              ]
+            },
+            "textDirection": {},
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 30,
+                "color": "#1F2937"
+              }
+            }
+          },
+          {
+            "id": "id0000000011",
+            "name": "Choices",
+            "geometry": {
+              "base": {
+                "x": 80,
+                "y": 210,
+                "width": 1120,
+                "height": 360,
+                "rotation": 0
+              }
+            },
+            "altText": {
+              "en": "",
+              "ar": ""
+            },
+            "decorative": false,
+            "tabOrder": null,
+            "timeline": {
+              "startMs": 0,
+              "endMs": null
+            },
+            "animations": [],
+            "hiddenAtStart": false,
+            "type": "choiceList",
+            "style": {
+              "fill": null,
+              "stroke": null,
+              "strokeWidth": 0,
+              "cornerRadius": 0,
+              "padding": 8,
+              "verticalAlign": "top",
+              "opacity": 1,
+              "text": {
+                "size": 22,
+                "color": "#1F2937"
+              }
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "id": "id0000000009",
+            "enabled": true,
+            "event": {
+              "type": "click",
+              "target": {
+                "kind": "player",
+                "button": "submit"
+              }
+            },
+            "conditions": [],
+            "actions": [
+              {
+                "type": "submitAnswer"
+              }
+            ]
+          }
+        ],
+        "durationMs": 5000,
+        "cuePoints": []
+      },
+      "layers": [
+        {
+          "id": "id0000000016",
+          "name": "Correct",
+          "objects": [
+            {
+              "id": "id0000000017",
+              "name": "Panel",
+              "geometry": {
+                "base": {
+                  "x": 240,
+                  "y": 190,
+                  "width": 800,
+                  "height": 340,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": true,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "shape",
+              "shape": "rectangle",
+              "content": {
+                "en": [],
+                "ar": []
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#F8FAFC",
+                "stroke": "#1E40AF",
+                "strokeWidth": 2,
+                "cornerRadius": 12,
+                "padding": 16,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "id0000000018",
+              "name": "Feedback",
+              "geometry": {
+                "base": {
+                  "x": 280,
+                  "y": 230,
+                  "width": 720,
+                  "height": 170,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Correct."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "إجابة صحيحة."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "id0000000019",
+              "name": "Continue button",
+              "geometry": {
+                "base": {
+                  "x": 540,
+                  "y": 440,
+                  "width": 200,
+                  "height": 56,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Continue"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "متابعة"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#1E40AF",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "id0000000020",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "id0000000019"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "jumpToSlide",
+                  "target": {
+                    "kind": "next"
+                  }
+                }
+              ]
+            }
+          ],
+          "durationMs": 5000,
+          "cuePoints": [],
+          "hideOthers": true
+        },
+        {
+          "id": "id0000000021",
+          "name": "Incorrect",
+          "objects": [
+            {
+              "id": "id0000000022",
+              "name": "Panel",
+              "geometry": {
+                "base": {
+                  "x": 240,
+                  "y": 190,
+                  "width": 800,
+                  "height": 340,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": true,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "shape",
+              "shape": "rectangle",
+              "content": {
+                "en": [],
+                "ar": []
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#F8FAFC",
+                "stroke": "#1E40AF",
+                "strokeWidth": 2,
+                "cornerRadius": 12,
+                "padding": 16,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "id0000000023",
+              "name": "Feedback",
+              "geometry": {
+                "base": {
+                  "x": 280,
+                  "y": 230,
+                  "width": 720,
+                  "height": 170,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "text",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Incorrect."
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "إجابة غير صحيحة."
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": null,
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 0,
+                "padding": 8,
+                "verticalAlign": "top",
+                "opacity": 1,
+                "text": {
+                  "size": 24,
+                  "color": "#1F2937"
+                }
+              }
+            },
+            {
+              "id": "id0000000024",
+              "name": "Continue button",
+              "geometry": {
+                "base": {
+                  "x": 540,
+                  "y": 440,
+                  "width": 200,
+                  "height": 56,
+                  "rotation": 0
+                }
+              },
+              "altText": {
+                "en": "",
+                "ar": ""
+              },
+              "decorative": false,
+              "tabOrder": null,
+              "timeline": {
+                "startMs": 0,
+                "endMs": null
+              },
+              "animations": [],
+              "hiddenAtStart": false,
+              "type": "button",
+              "content": {
+                "en": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Continue"
+                      }
+                    ]
+                  }
+                ],
+                "ar": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "متابعة"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "textDirection": {},
+              "style": {
+                "fill": "#1E40AF",
+                "stroke": null,
+                "strokeWidth": 0,
+                "cornerRadius": 8,
+                "padding": 12,
+                "verticalAlign": "middle",
+                "opacity": 1,
+                "text": {
+                  "size": 20,
+                  "color": "#FFFFFF"
+                }
+              },
+              "states": {
+                "hover": {
+                  "fill": "#4762BD"
+                },
+                "pressed": {
+                  "fill": "#6B81CA"
+                },
+                "disabled": {
+                  "opacity": 0.45
+                }
+              }
+            }
+          ],
+          "triggers": [
+            {
+              "id": "id0000000025",
+              "enabled": true,
+              "event": {
+                "type": "click",
+                "target": {
+                  "kind": "object",
+                  "objectId": "id0000000024"
+                }
+              },
+              "conditions": [],
+              "actions": [
+                {
+                  "type": "jumpToSlide",
+                  "target": {
+                    "kind": "next"
+                  }
+                }
+              ]
+            }
+          ],
+          "durationMs": 5000,
+          "cuePoints": [],
+          "hideOthers": true
+        }
+      ],
+      "question": {
+        "reportingId": "Q01",
+        "type": "multipleChoice",
+        "prompt": {
+          "en": "Is it safe to share it?",
+          "ar": "هل من الآمن مشاركتها؟"
+        },
+        "choices": [
+          {
+            "id": "id0000000012",
+            "reportingId": "Q01_A",
+            "text": {
+              "en": "Yes",
+              "ar": "نعم"
+            }
+          },
+          {
+            "id": "id0000000013",
+            "reportingId": "Q01_B",
+            "text": {
+              "en": "No",
+              "ar": "لا"
+            }
+          }
+        ],
+        "correctChoiceId": "id0000000013",
+        "shuffle": false,
+        "showResultOnChoices": true,
+        "points": 1,
+        "feedback": {
+          "correctLayerId": "id0000000016",
+          "incorrectLayerId": "id0000000021"
+        }
+      }
+    }
+  ],
+  "assets": []
+}
