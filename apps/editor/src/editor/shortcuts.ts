@@ -108,6 +108,22 @@ export function isTyping(target: EventTarget | null): boolean {
   );
 }
 
+/**
+ * Session 3 on 0.8.7: with the timeline focused, S or Ctrl+B splits the selected recording at
+ * the playhead. Only there: in text, Ctrl+B is bold and Ctrl+K a link, as before.
+ */
+export const SPLIT_KEYS = 'S / Ctrl+B';
+
+/** True for S, or Ctrl+B, with no other modifier: Split at playhead on the timeline. */
+export function isSplitKey(input: KeyInput): boolean {
+  const ctrl = input.ctrlKey || !!input.metaKey;
+  const code =
+    input.code ??
+    (input.key.length === 1 && /[a-z]/i.test(input.key) ? `Key${input.key.toUpperCase()}` : '');
+  if (input.shiftKey || input.altKey) return false;
+  return (code === 'KeyS' && !ctrl) || (code === 'KeyB' && ctrl);
+}
+
 /** What the Keyboard shortcuts screen lists, by area, with the keys as Windows writes them. */
 export const SHORTCUT_LIST: Array<{
   area: Parameters<typeof t>[0];
@@ -156,9 +172,18 @@ export const SHORTCUT_LIST: Array<{
     ],
   },
   {
+    area: 'keys.areaTimeline',
+    items: [
+      ['← → / Shift+← →', 'keys.timelineMove'],
+      [SPLIT_KEYS, 'keys.splitRecording'],
+      ['Delete', 'keys.removeRecording'],
+    ],
+  },
+  {
     area: 'keys.areaText',
     items: [
       ['Ctrl+B / Ctrl+I / Ctrl+U', 'keys.marks'],
+      ['Ctrl+K', 'keys.link'],
       ['Right Ctrl+Shift', 'keys.rtl'],
       ['Left Ctrl+Shift', 'keys.ltr'],
     ],

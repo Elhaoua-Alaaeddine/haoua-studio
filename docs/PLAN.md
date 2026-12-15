@@ -855,3 +855,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **14 Dec 2026 (after 0.8.6):** Session 3 findings (ADR 0052, decision 78): words not spacing in the changed-script warning, ordinary spaces from the script, marks snapped to pauses (FFmpeg build 3 adds silencedetect), version words in audio file names, and cutting recordings on the timeline. Stage AL, for release 0.8.7.
   - Release 0.8.7 carries stage AL. `final-checks.md` now names 0.8.7.
   - Built and tagged v0.8.7 (from 8da2e7b) once `pnpm verify --fresh` passed every step (unit 1048, Rust 193, Playwright 616, real app 12, cmi5 5, Moodle 32 in each version). FFmpeg build 3 adds silencedetect. The installer is 7.8 MB. It opens as quickly as 0.8.6, measured side by side.
+- **15 Dec 2026:** S and Ctrl+B split the selected recording on the timeline. More languages proposed (`docs/proposals/more-languages.md`, ADR 0053, Proposed): not built until the user answers.

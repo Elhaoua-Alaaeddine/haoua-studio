@@ -387,6 +387,28 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   await page.getByRole('menuitem', { name: 'Join with next' }).click();
   await expect(part(1, 2)).toHaveAttribute('aria-valuetext', 'From 0.0 s to 3.9 s');
 
+  // The menu shows the keys; S splits the selected recording at the playhead (Session 3 on
+  // 0.8.7), no pause being close to 1 s, and one undo puts it back.
+  await part(1, 2).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: /Split at playhead/ })).toContainText(
+    'S / Ctrl+B',
+  );
+  await page.keyboard.press('Escape');
+  await part(1, 2).click();
+  const tick = await timeline(page).locator('span', { hasText: /^1$/ }).first().boundingBox();
+  if (!tick) throw new Error('ruler not visible');
+  await page.mouse.click(tick.x + 1, tick.y + 2);
+  await page.keyboard.press('s');
+  await expect(part(1, 3)).toHaveAttribute('aria-valuetext', /^From 0\.0 s to 1\.\d s$/);
+  await page.keyboard.press('Control+z');
+  await expect(part(1, 2)).toHaveAttribute('aria-valuetext', 'From 0.0 s to 3.9 s');
+  // Ctrl+B does the same.
+  await part(1, 2).focus();
+  await page.keyboard.press('Control+b');
+  await expect(part(1, 3)).toBeVisible();
+  await page.keyboard.press('Control+z');
+  await expect(part(1, 2)).toBeVisible();
+
   // A new take, a little slower: the cut moves to its pause, and Haoua says so.
   await addFiles(page, { 'take 2.wav': spokenClip([1600, 600, 1700, 600, 1500]) });
   await answerDialogs(page, `${FOLDER}\\take 2.wav`);

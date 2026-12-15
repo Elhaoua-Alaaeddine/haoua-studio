@@ -31,9 +31,11 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuShortcut,
   ContextMenuTrigger,
 } from '../components/ui/context-menu';
 import { useEditor } from '../editor/editor-context';
+import { isSplitKey, isTyping, SPLIT_KEYS } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { CaptionsDialog } from '../properties/CaptionsDialog';
@@ -141,6 +143,8 @@ export function TimelinePanel() {
     found: Pause[] | null;
   } | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  // Session 3 on 0.8.7: the recording last clicked or focused, which S and Ctrl+B split.
+  const [selectedClip, setSelectedClip] = useState<string | null>(null);
   const slide = current.slides.find((candidate) => candidate.id === slideId);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [live, setLive] = useState<Live | null>(null);
@@ -499,11 +503,25 @@ export function TimelinePanel() {
     setRenaming(id);
   };
 
+  // S or Ctrl+B with the timeline focused: the selected recording, else the one under the
+  // playhead, is split at the playhead (Session 3 on 0.8.7).
+  const onTimelineKey = (event: KeyboardEvent) => {
+    if (isTyping(event.target) || !isSplitKey(event)) return;
+    event.preventDefault();
+    const at = playhead ?? -1;
+    const clip =
+      clips.find((each) => each.id === selectedClip) ??
+      clips.find((each) => at > each.startMs && at < each.startMs + each.durationMs);
+    if (clip) void splitHere(clip);
+    else notify(t('audio.noRecordingToSplit'), 'problem');
+  };
+
   return (
     <section
       aria-label={t('timeline.region')}
       data-timeline-drop=""
       className="flex min-w-0 flex-1 flex-col bg-background"
+      onKeyDown={onTimelineKey}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
@@ -631,6 +649,8 @@ export function TimelinePanel() {
                     onCaptions={() => setCaptioning(clip.id)}
                     onRemove={() => commit(() => course.removeClip(clip.id))}
                     onSplitHere={() => void splitHere(clip)}
+                    selected={clip.id === selectedClip}
+                    onSelect={() => setSelectedClip(clip.id)}
                     onSplitPauses={() => void splitAtPauses(clip)}
                     onMove={() => setMoving(clip.id)}
                     canMove={slide.layers.length > 0}
@@ -1014,6 +1034,8 @@ function ClipBar({
   onJoin,
   canJoin,
   partLabel,
+  selected,
+  onSelect,
 }: {
   clip: AudioClip;
   durationMs: number;
@@ -1030,6 +1052,9 @@ function ClipBar({
   canJoin: boolean;
   /** Its name, and which part it is of a cut recording. */
   partLabel: string;
+  /** Session 3 on 0.8.7: the recording S and Ctrl+B split, last clicked or focused. */
+  selected: boolean;
+  onSelect(): void;
   onPointerDown(event: ReactPointerEvent): void;
   onKey(event: KeyboardEvent): void;
   onMarkPointerDown(event: ReactPointerEvent, index: number): void;
@@ -1049,9 +1074,17 @@ function ClipBar({
           aria-valuenow={clip.startMs}
           aria-valuetext={t('timeline.barValue', { from: seconds(clip.startMs), to: seconds(end) })}
           title={t('timeline.clipHint', { name: clip.name })}
-          className="absolute top-1 bottom-1 flex cursor-grab items-center overflow-hidden rounded-sm bg-emerald-500/30 outline-none ring-emerald-700 focus-visible:ring-2"
+          data-selected={selected || undefined}
+          className={cn(
+            'absolute top-1 bottom-1 flex cursor-grab items-center overflow-hidden rounded-sm bg-emerald-500/30 outline-none ring-emerald-700 focus-visible:ring-2',
+            selected && 'ring-1',
+          )}
           style={{ left: px(clip.startMs), width: Math.max(4, px(clip.durationMs)) }}
-          onPointerDown={onPointerDown}
+          onFocus={onSelect}
+          onPointerDown={(event) => {
+            onSelect();
+            onPointerDown(event);
+          }}
           onKeyDown={onKey}
         >
           <span className="pointer-events-none truncate px-1 text-[10px]" dir="ltr">
@@ -1084,7 +1117,10 @@ function ClipBar({
       <ContextMenuContent>
         <ContextMenuItem onSelect={onReplace}>{t('audio.replace')}</ContextMenuItem>
         <ContextMenuItem onSelect={onCaptions}>{t('audio.editCaptions')}</ContextMenuItem>
-        <ContextMenuItem onSelect={onSplitHere}>{t('audio.splitHere')}</ContextMenuItem>
+        <ContextMenuItem onSelect={onSplitHere}>
+          {t('audio.splitHere')}
+          <ContextMenuShortcut>{SPLIT_KEYS}</ContextMenuShortcut>
+        </ContextMenuItem>
         <ContextMenuItem onSelect={onSplitPauses}>{t('audio.splitPauses')}</ContextMenuItem>
         <ContextMenuItem onSelect={onMove} disabled={!canMove}>
           {t('audio.moveToLayer')}

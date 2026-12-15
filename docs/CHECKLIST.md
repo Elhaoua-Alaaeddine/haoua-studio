@@ -483,6 +483,13 @@ Asked 14 Dec 2026 (ADR 0052, decision 78).
 - [x] Verified: `pnpm verify --fresh` (14 Dec: every step passed in 39.8 minutes at the first run on the release commit: unit 1048, Rust 193, Playwright 616 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. The port watcher's fullest moment: 518 TCP and 38 UDP sockets, 408 of them closed and waiting (TIME_WAIT), mostly with the test servers; no shortage)
 - [x] Release 0.8.7, as 0.8.6; `final-checks.md` brought up to 0.8.7 (14 Dec: built from 8da2e7b and tagged v0.8.7 after `pnpm verify --fresh` passed every step. Unsigned, updates off, with FFmpeg build 3's source, the notices, the guides and release notes (`docs/releases/0.8.7.md`). The installer is 7.8 MB, SHA-256 65ed1785…f6eb0e6970. `pnpm release` checked the build's version in its file details and kept the build in `out/builds/0.8.7/`. Startup by `measure-startup.mjs --against 0.8.6`, three rounds alternating, with Steam and the Epic Games launcher running: first launch 1.42 to 2.77 s (2.77 s the first run after the build) against 0.8.6's 1.49 to 1.91 s, later launches 1.03 to 1.33 s against 1.08 to 2.06 s; in the release notes. The tag's CI run passed every job but Moodle, where one Moodle 4.5 test's login got "Your session has timed out" with a fresh session; the login helper now tries that once more, as it does "Invalid login", and Moodle 4.5 and 5.3 passed 32 each here. The full CI run on main then passed every job, Moodle included, after one rerun of the Windows job: a video's captions hadn't shown in Firefox within 5 s on the runner, a test that passed 60 runs out of 60 here and on the tag's run)
 
+## After 0.8.7
+
+Asked 15 Dec 2026.
+
+- [x] With the timeline focused, S and Ctrl+B split the selected recording at the playhead; shown in its right-click menu and in Keyboard shortcuts (15 Dec: the recording last clicked or focused, else the one under the playhead; by the physical key, so an Arabic layout works too; not an editor-wide command, so text keeps Ctrl+B for bold and Ctrl+K for links, now listed too. `editor/shortcuts.test.ts`, `e2e/editor/audio-import.spec.ts`)
+- [ ] More languages than English and Arabic: `docs/proposals/more-languages.md` and ADR 0053 (Proposed), waiting for the user's answers
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
