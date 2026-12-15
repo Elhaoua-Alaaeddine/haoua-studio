@@ -504,16 +504,21 @@ export function TimelinePanel() {
   };
 
   // S or Ctrl+B with the timeline focused: the selected recording, else the one under the
-  // playhead, is split at the playhead (Session 3 on 0.8.7).
+  // playhead, is split at the playhead (Session 3 on 0.8.7). Text fields keep their S. With
+  // nothing selected, only the recordings shown count (this layer, the language being edited);
+  // if that still leaves more than one, nothing is split.
   const onTimelineKey = (event: KeyboardEvent) => {
     if (isTyping(event.target) || !isSplitKey(event)) return;
     event.preventDefault();
+    const selected = clips.find((each) => each.id === selectedClip);
+    if (selected) {
+      void splitHere(selected);
+      return;
+    }
     const at = playhead ?? -1;
-    const clip =
-      clips.find((each) => each.id === selectedClip) ??
-      clips.find((each) => at > each.startMs && at < each.startMs + each.durationMs);
-    if (clip) void splitHere(clip);
-    else notify(t('audio.noRecordingToSplit'), 'problem');
+    const under = clips.filter((each) => at > each.startMs && at < each.startMs + each.durationMs);
+    if (under.length === 1 && under[0]) void splitHere(under[0]);
+    else notify(t(under.length ? 'audio.whichToSplit' : 'audio.noRecordingToSplit'), 'problem');
   };
 
   return (

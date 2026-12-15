@@ -488,6 +488,7 @@ Asked 14 Dec 2026 (ADR 0052, decision 78).
 Asked 15 Dec 2026.
 
 - [x] With the timeline focused, S and Ctrl+B split the selected recording at the playhead; shown in its right-click menu and in Keyboard shortcuts (15 Dec: the recording last clicked or focused, else the one under the playhead; by the physical key, so an Arabic layout works too; not an editor-wide command, so text keeps Ctrl+B for bold and Ctrl+K for links, now listed too. `editor/shortcuts.test.ts`, `e2e/editor/audio-import.spec.ts`)
+- [x] With nothing selected, S splits only the recording under the playhead in the language and layer shown; with more than one there, nothing is split and Haoua says "Click the recording you want to split"; S types normally in text boxes, such as a cue point's or a layer's name (15 Dec: `e2e/editor/audio-import.spec.ts`)
 - [ ] More languages than English and Arabic: `docs/proposals/more-languages.md` and ADR 0053 (Proposed), waiting for the user's answers
 
 ## Optional, not needed for rollout

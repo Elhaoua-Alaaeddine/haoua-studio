@@ -1551,6 +1551,7 @@
   "audio.splitDone": "Split “{name}” into {count} parts. The file itself is unchanged.",
   "audio.splitHereDone": "Split “{name}” at {at} s. The file itself is unchanged.",
   "audio.noPlayhead": "Put the playhead inside the recording first, where you want to cut it.",
+  "audio.whichToSplit": "Click the recording you want to split",
   "audio.noRecordingToSplit": "Select a recording first, or put the playhead inside one, then press S or Ctrl+B to split it there.",
   "audio.joined": "Joined two parts of “{name}”.",
   "audio.movedTo": "This part of “{name}” now plays on “{layer}”, with its script parts.",

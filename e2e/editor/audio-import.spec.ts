@@ -422,3 +422,71 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
     'From 0.0 s to 4.2 s',
   );
 });
+
+test('S splits only the recording shown under the playhead, and types normally in text boxes (Session 3 on 0.8.7)', async ({
+  page,
+}) => {
+  await course(page);
+  await page.getByRole('option', { name: /Lock it/ }).click();
+  const add = async (name: string) => {
+    await addFiles(page, { [name]: testClip(2, 'tone') });
+    await answerDialogs(page, `${FOLDER}\\${name}`);
+    await timeline(page).getByRole('button', { name: 'Add audio…' }).click();
+    await expect(
+      timeline(page).getByRole('slider', { name: `Recording “${name.replace('.wav', '.m4a')}”` }),
+    ).toBeVisible();
+  };
+  const playheadAt = async (second: string) => {
+    const tick = await timeline(page)
+      .locator('span', { hasText: new RegExp(`^${second}$`) })
+      .first()
+      .boundingBox();
+    if (!tick) throw new Error('ruler not visible');
+    await page.mouse.click(tick.x + 1, tick.y + 2);
+  };
+  // One recording in English and one in Arabic, at the same time; nothing selected.
+  await add('english.wav');
+  await page.keyboard.press('F8');
+  await add('arabic.wav');
+  await page.keyboard.press('F8');
+  await playheadAt('1');
+  await page.keyboard.press('s');
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “english.m4a, part 1 of 2”' }),
+  ).toBeVisible();
+  await page.keyboard.press('F8');
+  await expect(
+    timeline(page).getByRole('slider', { name: 'Recording “arabic.m4a”' }),
+  ).toBeVisible();
+  await page.keyboard.press('F8');
+  await page.keyboard.press('Control+z');
+
+  // Two English recordings under the playhead: nothing is split, and Haoua asks which.
+  await playheadAt('0');
+  await add('second.wav');
+  await playheadAt('1');
+  await page.keyboard.press('s');
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Click the recording you want to split' }),
+  ).toBeVisible();
+  await expect(timeline(page).getByRole('slider', { name: /part 1 of/ })).toHaveCount(0);
+
+  // In a text box inside the timeline, S is a letter: a cue point named "sales".
+  await timeline(page).getByRole('button', { name: 'Cue point' }).click();
+  const cueName = timeline(page).getByLabel('Cue point’s name');
+  await cueName.fill('');
+  await cueName.pressSequentially('sales');
+  await cueName.press('Enter');
+  await expect(timeline(page).getByRole('slider', { name: /sales/ })).toBeVisible();
+  // And renaming a layer beside it.
+  await page.getByRole('button', { name: 'New layer' }).click();
+  await page.keyboard.press('F2');
+  const layerName = page.getByRole('textbox').last();
+  await layerName.fill('');
+  await layerName.pressSequentially('steps');
+  await layerName.press('Enter');
+  await expect(
+    page.getByRole('listbox', { name: 'Layers of this slide, top first' }),
+  ).toContainText('steps');
+  await expect(page.getByRole('slider', { name: /part 1 of/ })).toHaveCount(0);
+});
