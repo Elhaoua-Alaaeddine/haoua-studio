@@ -457,45 +457,51 @@ export function EditorScreen({
             )}
           </div>
         </header>
-        {failing && saveError && (
-          <div role="alert" className="border-b bg-destructive/10 px-4 py-2 text-sm">
-            {saveError}
-          </div>
-        )}
-        {notice && (
-          <div
-            role={notice.problem ? 'alert' : 'status'}
-            className={
-              notice.problem
-                ? 'flex items-center justify-between gap-3 border-b bg-destructive/10 px-4 py-2 text-sm'
-                : 'flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm'
-            }
-          >
-            <span dir="auto" className="me-auto">
-              {notice.text}
-            </span>
-            {notice.action && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  notice.action?.run();
-                  setNotice(null);
-                }}
-              >
-                {notice.action.label}
-              </Button>
-            )}
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t('common.dismiss')}
-              onClick={() => setNotice(null)}
+        {/* Always here, so a dialog opened over the editor leaves it to screen readers: Radix
+            hides the rest of the page but for elements with aria-live (before 0.8.8: "Translation
+            table saved" went unannounced behind Translations). "off": the status and alert
+            inside announce themselves, once. */}
+        <div aria-live="off" className="contents">
+          {failing && saveError && (
+            <div role="alert" className="border-b bg-destructive/10 px-4 py-2 text-sm">
+              {saveError}
+            </div>
+          )}
+          {notice && (
+            <div
+              role={notice.problem ? 'alert' : 'status'}
+              className={
+                notice.problem
+                  ? 'flex items-center justify-between gap-3 border-b bg-destructive/10 px-4 py-2 text-sm'
+                  : 'flex items-center justify-between gap-3 border-b bg-accent px-4 py-2 text-sm'
+              }
             >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </div>
-        )}
+              <span dir="auto" className="me-auto">
+                {notice.text}
+              </span>
+              {notice.action && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    notice.action?.run();
+                    setNotice(null);
+                  }}
+                >
+                  {notice.action.label}
+                </Button>
+              )}
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={t('common.dismiss')}
+                onClick={() => setNotice(null)}
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            </div>
+          )}
+        </div>
         <div className="flex min-h-0 flex-1">
           <SlideList />
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
