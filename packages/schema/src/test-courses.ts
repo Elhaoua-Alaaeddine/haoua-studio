@@ -1,4 +1,8 @@
+import type { RichText } from '@haoua/course-format';
+import * as Y from 'yjs';
 import { type AudioRow, placeAudio } from './audio-import';
+import { CourseDoc } from './course-doc';
+import { toCourseJson } from './export';
 import { splitClip } from './pauses';
 import { applyScriptPlan } from './script-import/apply';
 import { planScriptImport } from './script-import/plan';
@@ -55,4 +59,79 @@ export function courseBeforeDialects() {
   const arabic = course.clips(slideId as string).find((clip) => clip.language === 'ar');
   if (arabic) splitClip(course, arabic.id, [3500]);
   return { doc, course };
+}
+
+const para = (text: string): RichText => [{ type: 'paragraph', content: [{ type: 'text', text }] }];
+
+/**
+ * Before 0.8.8: a course with an Emirati dialect, its own names, words and recording, for the
+ * check that the last release (`pnpm test:older`) opens and saves it without losing them. The
+ * recordings are the project's own files, imported beforehand.
+ */
+export function courseWithDialect(arabicAsset: string, emiratiAsset: string) {
+  const doc = new Y.Doc();
+  const course = new CourseDoc(doc);
+  course.initialize({
+    title: { en: 'Clean desk', ar: 'مكتب نظيف' },
+    courseId: 'olderCourse1',
+    createdAt: '2026-12-18T00:00:00.000Z',
+  });
+  course.addVariant({ parent: 'ar', tag: 'ar-AE', name: 'Emirati', fileWord: 'EMI' });
+  course.setLanguageName('ar-ae', 'اللهجة الإماراتية');
+  course.setFileWord('ar', 'ARB');
+  course.setPublishLanguages(['en', 'ar-ae']);
+  course.setCourseTitle('ar-ae', 'مكتبك نظيف');
+  const slideId = course.addSlide({ title: { en: 'Lock it', ar: 'اقفلها' } });
+  course.setSlideTitle(slideId, 'ar-ae', 'سكّرها');
+  const layerId = course.baseLayerId(slideId);
+  const objectId = course.addObject(slideId, layerId, {
+    type: 'text',
+    name: 'Text 1',
+    rect: { x: 100, y: 100, width: 600, height: 120, rotation: 0 },
+    content: { en: para('Lock your screen.'), ar: para('اقفل شاشتك.') },
+  });
+  course.setRichText({ slideId, layerId, objectId }, 'ar-ae', para('سكّر شاشتك.'));
+  for (const [language, asset, name] of [
+    ['ar', arabicAsset, 'Slide 1 ARB.m4a'],
+    ['ar-ae', emiratiAsset, 'Slide 1 EMI.m4a'],
+  ] as const) {
+    course.addClip({
+      slideId,
+      layerId,
+      language,
+      asset,
+      name,
+      startMs: 0,
+      durationMs: 2000,
+      codes: [],
+      marks: null,
+    });
+  }
+  return { update: Y.encodeStateAsUpdate(doc), course: toCourseJson(doc), slideId };
+}
+
+/**
+ * A project's snapshots and updates, as the `read_project` command sends them: its course.json,
+ * or what its snapshots alone hold.
+ */
+export function courseFromProject(reply: Uint8Array, { snapshotsOnly = false } = {}) {
+  const view = new DataView(reply.buffer, reply.byteOffset, reply.byteLength);
+  let offset = 0;
+  const u32 = () => {
+    const value = view.getUint32(offset, true);
+    offset += 4;
+    return value;
+  };
+  const doc = new Y.Doc();
+  const counts: number[] = [];
+  for (let list = 0; list < 2; list++) {
+    const count = u32();
+    counts.push(count);
+    for (let left = count; left > 0; left--) {
+      const length = u32();
+      if (list === 0 || !snapshotsOnly) Y.applyUpdate(doc, reply.slice(offset, offset + length));
+      offset += length;
+    }
+  }
+  return { course: toCourseJson(doc), snapshots: counts[0] ?? 0, updates: counts[1] ?? 0 };
 }

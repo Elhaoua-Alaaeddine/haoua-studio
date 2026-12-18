@@ -25,6 +25,7 @@ One command runs everything CI runs that can run on this PC, and the checks CI c
 | Moodle 4.5 and 5.3 | `pnpm test:moodle all`: SCORM, and cmi5 with ADL's plugin, player and an LRS (in CI only for version tags, weekly and on demand) |
 
 - `pnpm verify` runs it in this checkout, as it is.
+- Not in it: `pnpm test:older`, a course made by this version opened and saved in the last release's kept exe (`out/builds/<version>`), run by hand before a release that changes the course file.
 - `pnpm verify --fresh` clones this repository's HEAD into `%TEMP%\haoua-verify\repo` and runs it there, so a file missing from git fails. Uncommitted changes aren't in the clone. The Rust build folder (`%TEMP%\haoua-verify\target`) is kept between runs, so later runs don't build every dependency again.
 - Before it starts, it checks that Docker Desktop is running, that the test ports are free, that cargo is on the PATH and that the GitHub CLI is signed in (it fetches Haoua's FFmpeg build).
 - Every step runs even when an earlier one fails. It ends with each step's result and time, and fails if any step failed.

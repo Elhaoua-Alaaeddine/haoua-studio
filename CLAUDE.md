@@ -64,6 +64,7 @@ Stop and wait for the user's answer. Don't work around these:
 | `pnpm test:rust` | `cargo test --workspace` |
 | `pnpm e2e` | Playwright |
 | `pnpm test:app` | Playwright against the real desktop app on a throwaway folder (not in CI or the hook) |
+| `pnpm test:older` | A course made by this version, opened and saved in the last release's kept exe (`out/builds/<version>`, `HAOUA_OLDER_VERSION`), on a throwaway folder (not in CI, the hook or `pnpm verify`) |
 | `pnpm verify` | Everything CI runs that can run here, plus the real app and both Moodle harnesses; `--fresh` runs it in a fresh clone in a temp folder (`docs/ci.md`) |
 | `pnpm build:app` | Release build with the player and fonts bundled for the preview |
 | `pnpm editor` | Runs the editor (`tauri dev`) |

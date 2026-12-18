@@ -511,7 +511,7 @@ Asked 15 Dec 2026 (ADR 0053, accepted for dialects; decision 79). Full new langu
 Asked 18 Dec 2026. Release 0.8.8 carries stages AM and AN.
 
 - [x] Any click on the timeline (the ruler, an empty track, a recording) gives it the keyboard straight away, so S and Ctrl+B work right after; the CLAUDE.md rule on failing tests (18 Dec: dragging had stopped the browser moving the focus, so a click on the ruler left it in the last text box. The cutting test clicks the ruler and presses S again, without focusing the recording first; a new test starts with the keyboard in the slide's title, clicks the ruler with nothing selected, an empty track and a recording, and checks the title gets no S. It failed without the fix, and passed 20 times out of 20; the other two cutting tests passed 20 times each. `e2e/editor/audio-import.spec.ts`)
-- [ ] A course with a dialect opened in 0.8.7, edited and saved: its dialect survives
+- [x] A course with a dialect opened in 0.8.7, edited and saved: its dialect survives (18 Dec: `pnpm test:older` runs the kept 0.8.7 exe on a throwaway profile and projects folder. The course, made by this version, opens from the home screen; 0.8.7 compacts it on opening, the title is edited and Ctrl+S saves it. Read back, everything but the edit is exactly as made, settings, names, words and both recordings, and 0.8.7's own snapshot alone holds the dialect. 0.8.7 shows Arabic in the dialect's place and keeps what it doesn't know. `e2e/older/dialect-in-older.spec.ts`)
 - [ ] The Translations Excel export and import with a column per dialect; an empty cell follows its language
 - [ ] Release notes; `pnpm verify --fresh`; release 0.8.8
 
