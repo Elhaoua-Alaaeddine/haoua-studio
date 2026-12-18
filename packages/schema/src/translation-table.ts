@@ -2,10 +2,15 @@ import {
   type Block,
   type Course,
   type CourseObject,
+  courseVariants,
   type Inline,
+  isEmptyValue,
   LANGUAGES,
   type Language,
+  type LanguageId,
+  type LanguageVariant,
   type LocalizedText,
+  ownValue,
   type Paragraph,
   plainText,
   type RichText,
@@ -409,31 +414,37 @@ function meaning(row: TranslationRow, cell: SheetCell, hrefs: readonly string[] 
   return JSON.stringify(segments(cell, row.style.color, hrefs));
 }
 
-/** A rich row's link addresses per language, in order (Phase 5). */
-function rowLinks(row: TranslationRow): Record<Language, string[]> {
-  return Object.fromEntries(
+/** Link addresses per language, in order; a dialect's under its id, where it has its own. */
+type Links = Record<Language, string[]> & Record<string, string[] | undefined>;
+
+/** A rich row's link addresses per language and dialect, in order (Phase 5). */
+function rowLinks(row: TranslationRow, variants: readonly LanguageVariant[] = []): Links {
+  const links = Object.fromEntries(
     LANGUAGES.map((language) => [
       language,
       row.rich ? textLinks(row.value[language]).map((link) => link.href) : [],
     ]),
-  ) as Record<Language, string[]>;
+  ) as Links;
+  for (const variant of variants) {
+    const own = row.rich && !row.cellId ? ownValue<RichText>(row.value, variant.id) : undefined;
+    const hrefs = own ? textLinks(own).map((link) => link.href) : [];
+    if (hrefs.length > 0) links[variant.id] = hrefs;
+  }
+  return links;
 }
 
 /** The Links column's text for a row: none without links, else the addresses as JSON. */
-function linksCell(links: Record<Language, string[]>): string {
-  return LANGUAGES.some((language) => links[language].length > 0) ? JSON.stringify(links) : '';
+function linksCell(links: Links): string {
+  return Object.values(links).some((list) => (list?.length ?? 0) > 0) ? JSON.stringify(links) : '';
 }
 
-/** A Links cell back as addresses per language; nothing for a cell that isn't one. */
-function readLinksCell(text: string): Record<Language, string[]> {
-  const empty = Object.fromEntries(LANGUAGES.map((l) => [l, []])) as unknown as Record<
-    Language,
-    string[]
-  >;
+/** A Links cell back as addresses per language and dialect; nothing for a cell that isn't one. */
+function readLinksCell(text: string): Links {
+  const empty = Object.fromEntries(LANGUAGES.map((l) => [l, []])) as unknown as Links;
   if (text.trim() === '') return empty;
   try {
     const parsed = JSON.parse(text) as Record<string, unknown>;
-    for (const language of LANGUAGES) {
+    for (const language of new Set([...LANGUAGES, ...Object.keys(parsed)])) {
       const list = parsed[language];
       empty[language] = Array.isArray(list)
         ? list.filter((href): href is string => typeof href === 'string')
@@ -474,6 +485,8 @@ export interface TableLabels {
   links: string;
   /** Where a row's text is, for people: "Slide 2 · Body". */
   describe(row: TranslationRow): string;
+  /** A dialect's column (ADR 0053): "Emirati (ar-AE)" when not given. */
+  dialect?(variant: LanguageVariant): string;
 }
 
 export interface TableContext {
@@ -481,6 +494,30 @@ export interface TableContext {
   /** The course's font per language. */
   fonts: Record<Language, string>;
   variableName(variableId: string): string;
+  /** The course's dialects, a column each after English and Arabic (before 0.8.8). */
+  variants?: readonly LanguageVariant[];
+}
+
+function dialectHeader(labels: TableLabels, variant: LanguageVariant): string {
+  return labels.dialect?.(variant) ?? `${variant.name} (${variant.tag})`;
+}
+
+/**
+ * A dialect's cell: its own words only. Empty, it follows its language, as in the table.
+ * Table cells have no words of their own in a dialect, so theirs is always empty.
+ */
+function dialectCell(
+  row: TranslationRow,
+  variant: LanguageVariant,
+  context: TableContext,
+  format: SheetFormat = SHEET_FORMAT,
+): SheetCell {
+  const own = row.cellId ? undefined : ownValue<RichText | string>(row.value, variant.id);
+  if (own === undefined || isEmptyValue(own)) return [];
+  const cell = { font: context.fonts[variant.parent], variableName: context.variableName };
+  return row.rich
+    ? richTextCell(own as RichText, row.style, cell, format)
+    : plainCell(own as string, cell);
 }
 
 function cellOf(
@@ -506,6 +543,7 @@ export function translationTable(
   format: SheetFormat = SHEET_FORMAT,
 ): SheetTable {
   const { labels } = context;
+  const variants = context.variants ?? [];
   return {
     sheet: labels.sheet,
     columns: [
@@ -515,20 +553,32 @@ export function translationTable(
         width: 60,
         rightToLeft: language === 'ar',
       })),
+      ...variants.map((variant) => ({
+        header: dialectHeader(labels, variant),
+        width: 60,
+        rightToLeft: variant.parent === 'ar',
+      })),
       { header: labels.key, hidden: true },
       { header: labels.exported, hidden: true },
       { header: labels.links, hidden: true },
     ],
     rows: rows.map((row) => {
-      const links = rowLinks(row);
+      const links = rowLinks(row, variants);
       const cells = LANGUAGES.map((language) => cellOf(row, language, context, format));
       const prints = cells.map((cell, i) =>
         fingerprint(meaning(row, cell, links[LANGUAGES[i] as Language])),
       );
+      // A dialect's fingerprint is named, after the languages', so older Haoua reads the file.
+      const dialects = variants.map((variant) => dialectCell(row, variant, context, format));
+      dialects.forEach((cell, i) => {
+        const id = variants[i]?.id ?? '';
+        prints.push(`${id}=${fingerprint(meaning(row, cell, links[id]))}`);
+      });
       const linksText = linksCell(links);
       return [
         plainCell(labels.describe(row), { font: 'Calibri', variableName: context.variableName }),
         ...cells,
+        ...dialects,
         [{ text: row.key }],
         // The format comes first, so an import knows how this file lays out paragraphs.
         [{ text: format === 1 ? prints.join(' ') : `v${format} ${prints.join(' ')}` }],
@@ -542,7 +592,10 @@ export function translationTable(
 
 export interface TranslationChange {
   row: TranslationRow;
-  language: Language;
+  /** English, Arabic, or a dialect (before 0.8.8). */
+  language: LanguageId;
+  /** A dialect's change: its language, whose words it uses where it has none of its own. */
+  parent?: Language;
   /** The text now and after the import, without formatting, for the summary. */
   before: string;
   after: string;
@@ -640,7 +693,9 @@ export function formattingChanges(
 export interface ImportPlan {
   changes: TranslationChange[];
   /** Changed in the file and, since the export, in the course too: left alone. */
-  conflicts: Array<{ row: TranslationRow; language: Language }>;
+  conflicts: Array<{ row: TranslationRow; language: LanguageId }>;
+  /** Words typed in a dialect's column for a table cell, which takes its language's: left alone. */
+  dialectCells: Array<{ row: TranslationRow; language: LanguageId }>;
   /** Changed rows whose variables differ from the other language's: left alone. */
   variableMismatches: TranslationRow[];
   /** Keys of rows whose text no longer exists in the course. */
@@ -671,9 +726,23 @@ export function planTranslationImport(
   const exportedColumn = column(labels.exported);
   const linksColumn = column(labels.links);
   const languageColumns = LANGUAGES.map((language) => column(labels.language[language]));
+  // Each dialect's column, by its header, or by the dialect's name or code alone.
+  const variants = courseVariants(course);
+  const dialectColumns = variants.map((variant) => {
+    const names = [dialectHeader(labels, variant), variant.name, variant.tag].map((name) =>
+      name.trim().toLowerCase(),
+    );
+    return table.columns.findIndex((c) => names.includes(c.header.trim().toLowerCase()));
+  });
 
   const current = new Map(translationRows(course).map((row) => [row.key, row]));
-  const plan: ImportPlan = { changes: [], conflicts: [], variableMismatches: [], gone: [] };
+  const plan: ImportPlan = {
+    changes: [],
+    conflicts: [],
+    dialectCells: [],
+    variableMismatches: [],
+    gone: [],
+  };
   const seen = new Set<string>();
   for (const cells of table.rows) {
     const key = cellText(cells[keyColumn] ?? []).trim();
@@ -694,8 +763,14 @@ export function planTranslationImport(
     const version = /^v(\d+)$/.exec(tokens[0] ?? '')?.[1];
     const format: SheetFormat =
       version === '2' ? 2 : exportedColumn === -1 || tokens.length === 0 ? SHEET_FORMAT : 1;
-    const prints = version ? tokens.slice(1) : tokens;
-    const ourLinks = rowLinks(row);
+    const prints = (version ? tokens.slice(1) : tokens).filter((token) => !token.includes('='));
+    const dialectPrints = new Map(
+      tokens.flatMap((token) => {
+        const at = token.indexOf('=');
+        return at > 0 ? [[token.slice(0, at), token.slice(at + 1)] as const] : [];
+      }),
+    );
+    const ourLinks = rowLinks(row, variants);
     // A file from before links has no Links column: its addresses are ours.
     const theirLinks =
       linksColumn === -1 ? ourLinks : readLinksCell(cellText(cells[linksColumn] ?? []));
@@ -715,6 +790,39 @@ export function planTranslationImport(
       rowChanges.push(
         change(row, language, cells[at] ?? [], context, format, theirLinks[language]),
       );
+    });
+    // Dialects (before 0.8.8): the same rule, against their own words; an empty cell, or one
+    // that says what its language says, follows the language.
+    variants.forEach((variant, i) => {
+      const at = dialectColumns[i] ?? -1;
+      if (at === -1) return;
+      const cell = cells[at] ?? [];
+      const theirs = meaning(row, cell, theirLinks[variant.id]);
+      const ours = meaning(row, dialectCell(row, variant, context, format), ourLinks[variant.id]);
+      const base = exportedColumn === -1 ? undefined : dialectPrints.get(variant.id);
+      const changedInFile = base ? fingerprint(theirs) !== base : theirs !== ours;
+      if (!changedInFile || theirs === ours) return;
+      const parentMeaning = meaning(
+        row,
+        cellOf(row, variant.parent, context, format),
+        ourLinks[variant.parent],
+      );
+      const follows = cellText(cell).trim() === '' || theirs === parentMeaning;
+      if (row.cellId) {
+        if (!follows) plan.dialectCells.push({ row, language: variant.id });
+        return;
+      }
+      if (base && fingerprint(ours) !== base) {
+        plan.conflicts.push({ row, language: variant.id });
+        return;
+      }
+      const change = dialectChange(row, variant, follows ? [] : cell, context, format, {
+        hrefs: theirLinks[variant.id] ?? [],
+        follows,
+      });
+      // Already following its language, and still: nothing to change.
+      if (follows && ownValue(row.value, variant.id) === undefined) return;
+      rowChanges.push(change);
     });
     if (rowChanges.length === 0) continue;
     if (row.rich && !sameVariables(row, rowChanges)) {
@@ -761,7 +869,53 @@ function change(
   };
 }
 
-/** Both languages of a row show the same variables, as many times each, after the import. */
+/** A dialect's cell back as its own words, or none when it follows its language. */
+function dialectChange(
+  row: TranslationRow,
+  variant: LanguageVariant,
+  cell: SheetCell,
+  context: ImportContext,
+  format: SheetFormat,
+  { hrefs = [], follows }: { hrefs?: readonly string[]; follows: boolean },
+): TranslationChange {
+  const language = variant.id;
+  const parent = variant.parent;
+  if (!row.rich) {
+    const own = ownValue<string>(row.value, language) ?? '';
+    const value = follows ? '' : plainFromCell(cell);
+    return {
+      row,
+      language,
+      parent,
+      before: own,
+      after: value,
+      value,
+      loosesFontOrSize: false,
+      textChanged: true,
+      formatting: [],
+    };
+  }
+  const own = ownValue<RichText>(row.value, language);
+  const previous = own ?? row.value[parent];
+  const value = follows
+    ? []
+    : richFromCell(cell, row.style, previous, row.value[parent], context, format, hrefs);
+  return {
+    row,
+    language,
+    parent,
+    before: own ? plainText(own).trimEnd() : '',
+    after: follows ? '' : plainFromCell(cell),
+    value,
+    loosesFontOrSize: !follows && !!own && hasFontOrSize(own),
+    ...(follows || !own ? { textChanged: true, formatting: [] } : formattingChanges(own, value)),
+  };
+}
+
+/**
+ * Both languages of a row show the same variables, as many times each, after the import, and
+ * so does a dialect given words of its own.
+ */
 function sameVariables(row: RichRow, changes: TranslationChange[]): boolean {
   const after = (language: Language): RichText =>
     (changes.find((c) => c.language === language)?.value as RichText | undefined) ??
@@ -769,7 +923,14 @@ function sameVariables(row: RichRow, changes: TranslationChange[]): boolean {
   const [first, ...others] = LANGUAGES.map((language) =>
     variableIds(after(language)).sort().join(' '),
   );
-  return others.every((ids) => ids === first);
+  const dialects = changes
+    .filter((c) => c.parent && !isEmptyValue(c.value))
+    .map((c) =>
+      variableIds(c.value as RichText)
+        .sort()
+        .join(' '),
+    );
+  return [...others, ...dialects].every((ids) => ids === first);
 }
 
 function eachInline(blocks: RichText, visit: (inline: Inline) => void): void {

@@ -1,5 +1,6 @@
 import {
   baseOf,
+  type Course,
   courseVariants,
   findAll,
   type Inline,
@@ -45,6 +46,7 @@ import { useSlowBusy } from '../lib/progress';
 import { cn } from '../lib/utils';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
+import { languageName } from './LanguageToggle';
 import { isTarget, onOpenTranslationTable, type TranslationTarget } from './open-at';
 import { StageText } from './StageText';
 import { describeRow, tableContext } from './table';
@@ -318,7 +320,9 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                   key={`${change.row.key}-${change.language}`}
                   className="flex items-center gap-2 rounded-md border px-2 py-1.5 text-sm"
                 >
-                  <span className="min-w-0 flex-1">{whereIn(change.row, change.language)}</span>
+                  <span className="min-w-0 flex-1">
+                    {whereIn(change.row, change.language, current)}
+                  </span>
                   <Button
                     size="sm"
                     variant="outline"
@@ -564,6 +568,7 @@ function Review({
   onBack(): void;
   onApply(): void;
 }) {
+  const { current } = useEditor();
   return (
     <>
       <DialogHeader>
@@ -596,7 +601,7 @@ function Review({
                 {plan.changes.map((change) => (
                   <tr key={`${change.row.key}-${change.language}`} className="border-t align-top">
                     <th scope="row" className="p-1.5 text-start font-normal text-muted-foreground">
-                      {whereIn(change.row, change.language)}
+                      {whereIn(change.row, change.language, current)}
                     </th>
                     <td className="whitespace-pre-wrap p-1.5" dir="auto" lang={change.language}>
                       <ChangedText change={change} side="before" />
@@ -624,7 +629,14 @@ function Review({
           <LeftOut
             heading={t('translations.conflicts', { count: plan.conflicts.length })}
             help={t('translations.conflictsHelp')}
-            items={plan.conflicts.map((c) => whereIn(c.row, c.language))}
+            items={plan.conflicts.map((c) => whereIn(c.row, c.language, current))}
+          />
+        )}
+        {plan.dialectCells.length > 0 && (
+          <LeftOut
+            heading={t('translations.dialectCells', { count: plan.dialectCells.length })}
+            help={t('translations.dialectCellsHelp')}
+            items={plan.dialectCells.map((c) => whereIn(c.row, c.language, current))}
           />
         )}
         {plan.variableMismatches.length > 0 && (
@@ -674,20 +686,27 @@ function safeName(title: string): string {
 }
 
 /** "Slide 2 · Body · Arabic". */
-function whereIn(row: TranslationRow, language: Language): string {
+function whereIn(row: TranslationRow, language: LanguageId, course: Course): string {
   return t('translations.whereIn', {
     where: describeRow(row),
-    language: t(LANGUAGE_NAMES[language]),
+    language: languageName(course, language),
   });
 }
 
 /** One side of a change in the import summary: rich text as the stage draws it. */
 function ChangedText({ change, side }: { change: TranslationChange; side: 'before' | 'after' }) {
   const plain = side === 'before' ? change.before : change.after;
-  if (!change.row.rich) return <>{plain || t('translations.emptyText')}</>;
-  const rich = side === 'before' ? change.row.value[change.language] : (change.value as RichText);
-  if (!richTextHasContent(rich)) return <>{t('translations.emptyText')}</>;
-  return <StageText rich={rich} language={change.language} />;
+  // A dialect's side without words of its own uses its language's (before 0.8.8).
+  const empty = change.parent
+    ? t('translations.usesParent', { language: t(LANGUAGE_NAMES[change.parent]) })
+    : t('translations.emptyText');
+  if (!change.row.rich) return <>{plain || empty}</>;
+  const rich =
+    side === 'before'
+      ? (ownValue<RichText>(change.row.value, change.language) ?? [])
+      : (change.value as RichText);
+  if (!richTextHasContent(rich)) return <>{empty}</>;
+  return <StageText rich={rich} language={change.parent ?? baseOf(change.language)} />;
 }
 
 const FORMATTING_WORDS = {

@@ -50,7 +50,7 @@ Some courses need languages beyond English and Arabic, such as Urdu, Hindi, Fren
 - **The stage and Preview** show a dialect the way a package plays it.
 - **Typing a dialect's words on the stage** starts the dialect's own copy of that text box's words. Left unchanged, the copy goes again.
 - **Table cells** in a dialect show their language's words.
-- **The translation table's Excel export and import** keep English and Arabic only for now.
+- **The translation table's Excel file** (before 0.8.8, asked 18 Dec): a column for each dialect after Arabic, right to left for an Arabic dialect, with only its own words. An empty cell follows its language, as in the table, and so does a cell with its language's very words. Its fingerprint is named (`ar-ae=…`), after the languages', so 0.8.7 still reads the file and ignores the column. Words typed for a table cell in a dialect's column are listed and left out.
 
 ### Not built
 

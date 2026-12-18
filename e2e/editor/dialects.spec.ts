@@ -117,3 +117,82 @@ test('typing on the stage in a dialect gives it its own words, and unchanged it 
   await expect(drawn('كلام إماراتي')).toHaveCount(0);
   await expect(drawn('اكتشف')).toHaveCount(1);
 });
+
+interface Workbook {
+  columns: Array<{ header: string; rightToLeft?: boolean }>;
+  rows: Array<Array<Array<{ text: string; bold?: boolean }>>>;
+}
+type Workbooks = TestWindow & { haouaTest: { workbooks: Map<string, Workbook> } };
+
+test('the Excel file has a column for the dialect, and an empty cell follows its language (before 0.8.8)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await addEmirati(page);
+  await page.getByRole('button', { name: 'Translations' }).click();
+  const table = page.getByRole('dialog', { name: 'Translation table' });
+  const title = table
+    .locator('[data-translation-row="courseTitle"]')
+    .getByLabel('Course title, Emirati Arabic');
+  await title.fill('أساسيات التصيد بالإماراتي');
+  await title.press('Enter');
+
+  const file = `${PROJECTS}\\Phishing basics (Translations).xlsx`;
+  await answerDialogs(page, file);
+  await table.getByRole('button', { name: 'Export to Excel…' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
+  ).toBeVisible();
+  // The dialect's column after Arabic, right to left, with only its own words.
+  const sheet = await page.evaluate(
+    (file) => (window as unknown as Workbooks).haouaTest.workbooks.get(file),
+    file,
+  );
+  if (!sheet) throw new Error('not exported');
+  const headers = sheet.columns.map((column) => column.header);
+  expect(headers.slice(0, 4)).toEqual(['Where', 'English', 'Arabic', 'Emirati Arabic (ar-AE)']);
+  expect(sheet.columns[3]?.rightToLeft).toBe(true);
+  const row = (where: string) => sheet.rows.find((cells) => cells[0]?.[0]?.text === where);
+  expect(
+    row('Course title')?.[3]
+      ?.map((run) => run.text)
+      .join(''),
+  ).toBe('أساسيات التصيد بالإماراتي');
+  expect(row('Slide 2 · Body')?.[3]).toEqual([]);
+
+  // The translator gives the body its own words and empties the title's cell.
+  await page.evaluate(
+    ({ file }) => {
+      const book = (window as unknown as Workbooks).haouaTest.workbooks.get(file);
+      if (!book) throw new Error('not exported');
+      const column = book.columns.findIndex((c) => c.header === 'Emirati Arabic (ar-AE)');
+      const find = (where: string) => book.rows.find((cells) => cells[0]?.[0]?.text === where);
+      const body = find('Slide 2 · Body');
+      const courseTitle = find('Course title');
+      if (!body || !courseTitle) throw new Error('rows missing');
+      body[column] = [{ text: 'كلام ' }, { text: 'إماراتي', bold: true }];
+      courseTitle[column] = [];
+    },
+    { file },
+  );
+  await answerDialogs(page, file);
+  await table.getByRole('button', { name: 'Import from Excel…' }).click();
+  const review = page.getByRole('dialog', { name: 'Check before importing' });
+  const changes = review.getByRole('region', { name: 'Changes (2)' });
+  await expect(changes).toContainText('Course title · Emirati Arabic');
+  await expect(changes).toContainText('(uses the Arabic words)');
+  await expect(changes).toContainText('Slide 2 · Body · Emirati Arabic');
+  await expect(changes).toContainText('كلام إماراتي');
+  await review.getByRole('button', { name: 'Import 2 changes' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 2 changes' })).toBeVisible();
+
+  // The title follows Arabic again; the body has its own words, bold kept.
+  await page.getByRole('button', { name: 'Translations' }).click();
+  await expect(title).toHaveValue('');
+  const body = table
+    .locator('[data-translation-row^="text:"]')
+    .filter({ hasText: 'كلام إماراتي' })
+    .locator('[data-language="ar-ae"] button');
+  await expect(body).toHaveAttribute('data-own', 'true');
+  await expect(body.locator('span', { hasText: 'إماراتي' }).last()).toHaveCSS('font-weight', '700');
+});

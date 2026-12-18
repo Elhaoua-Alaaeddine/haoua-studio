@@ -1,4 +1,4 @@
-import { BUILT_IN_VARIABLES, type Course, LANGUAGES } from '@haoua/course-format';
+import { BUILT_IN_VARIABLES, type Course, courseVariants, LANGUAGES } from '@haoua/course-format';
 import type { Detail, ImportContext, TableLabels, TranslationRow } from '@haoua/schema';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
@@ -57,17 +57,20 @@ const LABELS: TableLabels = {
     return t('translations.linksColumn');
   },
   describe: describeRow,
+  // Dialects (before 0.8.8): "Emirati (ar-AE)", a column after Arabic.
+  dialect: (variant) => t('translations.dialectColumn', { name: variant.name, tag: variant.tag }),
 };
 
 /**
- * What the table needs from the course: its fonts, and variables and company details by ID and
- * by `{Name}`.
+ * What the table needs from the course: its fonts, its dialects, and variables and company
+ * details by ID and by `{Name}`.
  */
 export function tableContext(course: Course, details: readonly Detail[] = []): ImportContext {
   const builtIns = Object.values(BUILT_IN_VARIABLES);
   return {
     labels: LABELS,
     fonts: course.settings.fonts,
+    variants: courseVariants(course),
     variableName: (id) => variableLabel(course, id, details),
     variableId: (name) =>
       [...builtIns, ...course.variables.map((v) => v.id), ...details.map((d) => d.id)].find(

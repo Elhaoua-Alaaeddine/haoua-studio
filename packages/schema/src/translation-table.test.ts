@@ -280,6 +280,7 @@ describe('planTranslationImport', () => {
     expect(plan(json(), table)).toEqual({
       changes: [],
       conflicts: [],
+      dialectCells: [],
       variableMismatches: [],
       gone: [],
     });
@@ -562,5 +563,171 @@ describe('planTranslationImport', () => {
     for (const cells of table.rows) cells.pop();
     sheetRow(table, 'courseTitle')[ENGLISH] = [{ text: 'New title' }];
     expect(plan(json(), table).changes.map((c) => c.after)).toEqual(['New title']);
+  });
+});
+
+describe('dialects in the Excel file (before 0.8.8)', () => {
+  /** The sample with an Emirati dialect: its own title on slide 1 and words in one box. */
+  function withDialect() {
+    const made = sample();
+    made.course.addVariant({ parent: 'ar', tag: 'ar-AE', name: 'Emirati', fileWord: 'EMI' });
+    const slide = made.json().slides[0];
+    if (!slide) throw new Error('no slide');
+    made.course.setSlideTitle(slide.id, 'ar-ae', 'هلا والله');
+    const box = slide.base.objects.find((object) => object.type === 'text');
+    if (!box) throw new Error('no text box');
+    const address = { slideId: slide.id, layerId: slide.base.id, objectId: box.id };
+    made.course.setRichText(address, 'ar-ae', paragraph('كلام إماراتي'));
+    return { ...made, slide, box, address };
+  }
+  const dialectContext = (course: Course): ImportContext => ({
+    ...contextFor(course),
+    variants: course.settings.variants ?? [],
+  });
+  const exportWith = (course: Course) =>
+    translationTable(translationRows(course), dialectContext(course));
+  const planWith = (course: Course, table: SheetTable) => {
+    const result = planTranslationImport(course, table, dialectContext(course));
+    if (typeof result === 'string') throw new Error(result);
+    return result;
+  };
+  const at = (table: SheetTable, header: string) =>
+    table.columns.findIndex((column) => column.header === header);
+  const rowOf = (table: SheetTable, key: string) => {
+    const found = table.rows.find((cells) => cellText(cells[at(table, 'Key')] ?? []) === key);
+    if (!found) throw new Error(`no row ${key}`);
+    return found;
+  };
+
+  it('gives each dialect a column after Arabic, right to left, with only its own words', () => {
+    const { json, slide, box } = withDialect();
+    const table = exportWith(json());
+    expect(table.columns.map((column) => column.header)).toEqual([
+      'Where',
+      'English',
+      'Arabic',
+      'Emirati (ar-AE)',
+      'Key',
+      'Exported',
+      'Links',
+    ]);
+    expect(table.columns[3]).toMatchObject({ rightToLeft: true, width: 60 });
+    const emirati = at(table, 'Emirati (ar-AE)');
+    expect(cellText(rowOf(table, `slideTitle:${slide.id}`)[emirati] ?? [])).toBe('هلا والله');
+    expect(
+      cellText(rowOf(table, `text:${slide.id}:${slide.base.id}:${box.id}`)[emirati] ?? []),
+    ).toBe('كلام إماراتي');
+    // Where it has none, the cell is empty: it follows Arabic.
+    expect(rowOf(table, 'courseTitle')[emirati]).toEqual([]);
+    // Its fingerprint is named, after the two languages'.
+    const exported = cellText(rowOf(table, 'courseTitle')[at(table, 'Exported')] ?? []);
+    expect(exported).toMatch(/^v2 [0-9a-f]{8} [0-9a-f]{8} ar-ae=[0-9a-f]{8}$/);
+    // The file as exported changes nothing.
+    expect(planWith(json(), table).changes).toEqual([]);
+  });
+
+  it('a course without dialects exports exactly as before', () => {
+    const { json } = sample();
+    expect(exportWith(json())).toEqual(exported(json()));
+  });
+
+  it('imports a dialect’s own words; an emptied cell, or Arabic’s words, follow Arabic again', () => {
+    const { course, json, slide, box } = withDialect();
+    const table = exportWith(json());
+    const emirati = at(table, 'Emirati (ar-AE)');
+    const courseTitle = rowOf(table, 'courseTitle');
+    courseTitle[emirati] = [{ text: 'دورة إماراتية' }];
+    // Emptied: slide 1's title follows Arabic again.
+    rowOf(table, `slideTitle:${slide.id}`)[emirati] = [];
+    // The box: bold words of its own.
+    rowOf(table, `text:${slide.id}:${slide.base.id}:${box.id}`)[emirati] = [
+      { text: 'كلام ', bold: true },
+      { text: 'جديد' },
+    ];
+    // Slide 2's title: Arabic's words copied in, so it still follows Arabic.
+    const second = json().slides[1];
+    if (!second) throw new Error('no second slide');
+    rowOf(table, `slideTitle:${second.id}`)[emirati] = [{ text: second.title.ar }];
+
+    const result = planWith(json(), table);
+    expect(result.changes.map((change) => [change.row.key, change.language])).toEqual([
+      ['courseTitle', 'ar-ae'],
+      [`slideTitle:${slide.id}`, 'ar-ae'],
+      [`text:${slide.id}:${slide.base.id}:${box.id}`, 'ar-ae'],
+    ]);
+    expect(result.changes.every((change) => change.parent === 'ar')).toBe(true);
+    applyTranslationImport(course, result.changes);
+    const after = json();
+    const own = (values: object) => (values as Record<string, unknown>)['ar-ae'];
+    expect(own(after.title)).toBe('دورة إماراتية');
+    expect(own(after.slides[0]?.title ?? {})).toBeUndefined();
+    expect(own(after.slides[1]?.title ?? {})).toBeUndefined();
+    const content = after.slides[0]?.base.objects.find((object) => object.id === box.id);
+    expect(content && 'content' in content && own(content.content)).toEqual([
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'كلام ', marks: { bold: true } },
+          { type: 'text', text: 'جديد' },
+        ],
+      },
+    ]);
+    // English and Arabic are as they were.
+    expect(after.title.ar).toBe(json().title.ar);
+  });
+
+  it('leaves a dialect’s words changed in the course since the export, and a table cell’s', () => {
+    const { course, json, slide } = withDialect();
+    // A table whose cell has words: in a dialect it takes Arabic's (ADR 0053).
+    const tableId = course.addObject(slide.id, slide.base.id, {
+      type: 'table',
+      name: 'Contacts',
+      rect: { x: 100, y: 400, width: 600, height: 200 },
+      rows: 1,
+      columns: 1,
+    });
+    const address = { slideId: slide.id, layerId: slide.base.id, objectId: tableId };
+    const cellOf = () => {
+      const object = json().slides[0]?.base.objects.find((o) => o.id === tableId);
+      return object?.type === 'table' ? (object.rows[0]?.cells[0]?.id ?? '') : '';
+    };
+    course.setCellText(address, cellOf(), 'en', paragraph('Helpdesk'));
+    course.setCellText(address, cellOf(), 'ar', paragraph('الدعم'));
+    const table = exportWith(json());
+    const emirati = at(table, 'Emirati (ar-AE)');
+    const cellKey = `cell:${slide.id}:${slide.base.id}:${tableId}:${cellOf()}`;
+    expect(rowOf(table, cellKey)[emirati]).toEqual([]);
+    rowOf(table, cellKey)[emirati] = [{ text: 'الدعم الفني' }];
+    // Changed in the file, and in the course since the export.
+    rowOf(table, `slideTitle:${slide.id}`)[emirati] = [{ text: 'من الملف' }];
+    course.setSlideTitle(slide.id, 'ar-ae', 'من الدورة');
+    const result = planWith(json(), table);
+    expect(result.changes).toEqual([]);
+    expect(result.conflicts.map((c) => [c.row.key, c.language])).toEqual([
+      [`slideTitle:${slide.id}`, 'ar-ae'],
+    ]);
+    expect(result.dialectCells.map((c) => [c.row.key, c.language])).toEqual([[cellKey, 'ar-ae']]);
+  });
+
+  it('reads a file without the dialect’s column, as from before dialects, as before', () => {
+    const { json } = withDialect();
+    const before = exported(json());
+    const emirati = 'Emirati (ar-AE)';
+    expect(before.columns.some((column) => column.header === emirati)).toBe(false);
+    rowOf(before, 'courseTitle')[ARABIC] = [{ text: 'عنوان جديد' }];
+    const result = planWith(json(), before);
+    expect(result.changes.map((change) => [change.row.key, change.language])).toEqual([
+      ['courseTitle', 'ar'],
+    ]);
+  });
+
+  it('finds the column by the dialect’s name or code too, in a sheet made by hand', () => {
+    const { json } = withDialect();
+    const table = exportWith(json());
+    const emirati = at(table, 'Emirati (ar-AE)');
+    const renamed = table.columns[emirati];
+    if (renamed) renamed.header = 'ar-AE';
+    rowOf(table, 'courseTitle')[emirati] = [{ text: 'دورة إماراتية' }];
+    expect(planWith(json(), table).changes.map((change) => change.language)).toEqual(['ar-ae']);
   });
 });

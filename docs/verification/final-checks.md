@@ -75,6 +75,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 **Dialects**
 - [ ] In Course settings, add Emirati Arabic (code ar-AE, file word EMI). Import audio… with files named "Slide 4 - EMI": they go to Emirati Arabic, and Arabic's files stay Arabic.
 - [ ] Press F8 until the language menu says Emirati Arabic. In Translations, type its own words for one slide; everything else shows Arabic in grey. Compare shows Arabic beside it.
+- [ ] Export Translations to Excel. Emirati Arabic has its own column with only its own words. Type Emirati words in one empty cell, empty another, import: the first slide gets its words, the other shows Arabic again.
 - [ ] Publish twice: English with Emirati Arabic, then English with Arabic. In each, the course offers only those two, the names are right, and the Emirati one plays its own recordings and words. Publish lists any slide still without an Emirati recording.
 
 **Slides and movement**
