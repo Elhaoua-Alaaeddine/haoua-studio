@@ -398,6 +398,8 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   const tick = await timeline(page).locator('span', { hasText: /^1$/ }).first().boundingBox();
   if (!tick) throw new Error('ruler not visible');
   await page.mouse.click(tick.x + 1, tick.y + 2);
+  // The recording selected, with the keyboard focus in the timeline.
+  await part(1, 2).focus();
   await page.keyboard.press('s');
   await expect(part(1, 3)).toHaveAttribute('aria-valuetext', /^From 0\.0 s to 1\.\d s$/);
   await page.keyboard.press('Control+z');
