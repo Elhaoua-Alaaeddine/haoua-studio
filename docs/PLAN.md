@@ -875,3 +875,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Stage AM built and verified (`pnpm verify --fresh`, 18 Dec: unit 1067, Rust 194, Playwright 619, real app 12, cmi5 5, Moodle 32 in each version). Not released yet.
 - **18 Dec 2026:** before releasing stage AM, three fixes as stage AN: the timeline takes the keyboard on any click; a course with a dialect checked in 0.8.7 through a harness for kept release builds (`pnpm test:older`); dialect columns in the Translations Excel file. Then release 0.8.8.
   - Release 0.8.8 carries stages AM and AN. `final-checks.md` now names 0.8.8.
+  - Built and tagged v0.8.8 (from 5415ecf) once `pnpm verify --fresh` passed every step (unit 1073, Rust 194, Playwright 621, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.8 MB. It opens as quickly as 0.8.7, measured side by side.
