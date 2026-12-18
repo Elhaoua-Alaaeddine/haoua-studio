@@ -164,7 +164,7 @@ export function DialectSettings() {
         <DraftField
           label={t('dialect.fileWord')}
           value={draft.fileWord}
-          placeholder="EMI"
+          placeholder={t('dialect.fileWordPlaceholder')}
           onChange={(fileWord) => setDraft({ ...draft, fileWord })}
         />
         <DraftField

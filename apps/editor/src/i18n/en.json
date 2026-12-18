@@ -255,6 +255,7 @@
   "dialect.codeAndParent": "{tag}, a dialect of {language}",
   "dialect.learnerName": "Name learners see",
   "dialect.fileWord": "Word in audio file names",
+  "dialect.fileWordPlaceholder": "EMI",
   "dialect.remove": "Remove",
   "dialect.removeNamed": "Remove the dialect {name}, with its own words and recordings",
   "dialect.removed": "Removed {name}, with its own words and recordings. Undo brings it back.",
