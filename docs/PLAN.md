@@ -499,6 +499,12 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 6. The check before publishing; outlines and the AI guide.
 7. Decided rows amended, the user guide, "Dialects" in `final-checks.md`; `pnpm verify --fresh`.
 
+**AN. Before 0.8.8** (asked 18 Dec 2026). Release 0.8.8 carries stages AM and AN:
+1. Any click on the timeline (the ruler, an empty track, a recording) gives it the keyboard straight away, so S and Ctrl+B work right after; a test clicks the ruler and presses S with nothing selected, run 20 times. CLAUDE.md: when a test fails, fix the app or how the test waits, never what it checks, unless reported.
+2. A course with a dialect opened in 0.8.7 through the test harness, then edited and saved: if the dialect's words and recordings survive, carry on; if not, stop before releasing. Courses without a dialect stay exactly as they are.
+3. The Translations Excel export and import with a column per dialect; an empty cell follows its language, as in the table.
+4. Release notes in plain words; `pnpm verify --fresh`; release 0.8.8.
+
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -867,3 +873,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **15 Dec 2026:** S and Ctrl+B split the selected recording on the timeline. More languages proposed (`docs/proposals/more-languages.md`, ADR 0053, Proposed): not built until the user answers.
 - **15 Dec 2026 (later):** the user's answers: dialects only for now, built as stage AM before the rest of Session 3, for the next 0.8.x patch. Full new languages stay proposed.
   - Stage AM built and verified (`pnpm verify --fresh`, 18 Dec: unit 1067, Rust 194, Playwright 619, real app 12, cmi5 5, Moodle 32 in each version). Not released yet.
+- **18 Dec 2026:** before releasing stage AM, three fixes as stage AN: the timeline takes the keyboard on any click; a course with a dialect checked in 0.8.7 through a harness for kept release builds (`pnpm test:older`); dialect columns in the Translations Excel file. Then release 0.8.8.

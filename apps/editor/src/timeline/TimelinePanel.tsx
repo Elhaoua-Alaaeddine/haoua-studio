@@ -155,6 +155,7 @@ export function TimelinePanel() {
   const [renaming, setRenaming] = useState<string | null>(null);
   const frame = useRef<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
+  const region = useRef<HTMLElement>(null);
 
   const stored = slide ? layerOf(slide, layerId) : null;
   const isBase = !!slide && stored?.id === slide.base.id;
@@ -531,11 +532,27 @@ export function TimelinePanel() {
     else notify(t(under.length ? 'audio.whichToSplit' : 'audio.noRecordingToSplit'), 'problem');
   };
 
+  // Any click on the timeline (the ruler, an empty track, a recording) gives it the keyboard
+  // straight away, so S and Ctrl+B work right after it (before 0.8.8). Dragging stops the
+  // browser moving the focus itself, and the ruler and tracks can't take it, so it is moved
+  // here, before the drag starts: to what was clicked if it takes the keyboard, else to the
+  // timeline as a whole.
+  const takeKeyboard = (event: ReactPointerEvent) => {
+    const own = (event.target as HTMLElement).closest<HTMLElement>(
+      'input, textarea, select, button, [contenteditable], [tabindex]',
+    );
+    const into = own && region.current?.contains(own) ? own : region.current;
+    if (into && document.activeElement !== into) into.focus({ preventScroll: true });
+  };
+
   return (
     <section
+      ref={region}
+      tabIndex={-1}
       aria-label={t('timeline.region')}
       data-timeline-drop=""
-      className="flex min-w-0 flex-1 flex-col bg-background"
+      className="flex min-w-0 flex-1 flex-col bg-background outline-none"
+      onPointerDownCapture={takeKeyboard}
       onKeyDown={onTimelineKey}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

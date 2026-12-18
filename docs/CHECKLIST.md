@@ -506,6 +506,15 @@ Asked 15 Dec 2026 (ADR 0053, accepted for dialects; decision 79). Full new langu
 - [x] Decided rows amended; ADR 0053 accepted for dialects; the user guide; "Dialects" in `final-checks.md` (15 Dec: rows 7, 24, 25, 27, 31, 38, 41, 42, 59, 65 and 72; decision 79 decided for dialects)
 - [x] Verified: `pnpm verify --fresh` (18 Dec: every step passed in 24.1 minutes: unit 1067, Rust 194, Playwright 619 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. Two runs before it stopped on the verify's own temp folder (a damaged Rust build cache, then an incompletely installed package in its clone; both deleted), and one lost a cutting test whose S key went nowhere after the ruler click, now pressed with the recording focused)
 
+## Stage AN: before 0.8.8
+
+Asked 18 Dec 2026. Release 0.8.8 carries stages AM and AN.
+
+- [x] Any click on the timeline (the ruler, an empty track, a recording) gives it the keyboard straight away, so S and Ctrl+B work right after; the CLAUDE.md rule on failing tests (18 Dec: dragging had stopped the browser moving the focus, so a click on the ruler left it in the last text box. The cutting test clicks the ruler and presses S again, without focusing the recording first; a new test starts with the keyboard in the slide's title, clicks the ruler with nothing selected, an empty track and a recording, and checks the title gets no S. It failed without the fix, and passed 20 times out of 20; the other two cutting tests passed 20 times each. `e2e/editor/audio-import.spec.ts`)
+- [ ] A course with a dialect opened in 0.8.7, edited and saved: its dialect survives
+- [ ] The Translations Excel export and import with a column per dialect; an empty cell follows its language
+- [ ] Release notes; `pnpm verify --fresh`; release 0.8.8
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

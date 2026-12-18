@@ -27,6 +27,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Small, reviewable commits: one checklist item, or a few tiny ones, per commit. Push after each commit.
 - Tick a checklist item in the same commit that completes it. Never tick it while tests fail, and never tick an item you haven't verified.
 - Write tests alongside the code.
+- When a test fails, fix the app or how the test waits, never what the test checks, unless you report why.
 - A new design decision not covered by `docs/DECISIONS.md` gets a short ADR in `docs/adr/NNNN-title.md` (context, decision, consequences) and a one-line row in DECISIONS.md. Tell the user about it.
 - When a UX choice is unclear, describe two options and ask. Don't guess.
 - Dependency licences:

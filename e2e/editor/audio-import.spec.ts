@@ -398,8 +398,6 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   const tick = await timeline(page).locator('span', { hasText: /^1$/ }).first().boundingBox();
   if (!tick) throw new Error('ruler not visible');
   await page.mouse.click(tick.x + 1, tick.y + 2);
-  // The recording selected, with the keyboard focus in the timeline.
-  await part(1, 2).focus();
   await page.keyboard.press('s');
   await expect(part(1, 3)).toHaveAttribute('aria-valuetext', /^From 0\.0 s to 1\.\d s$/);
   await page.keyboard.press('Control+z');
@@ -491,4 +489,55 @@ test('S splits only the recording shown under the playhead, and types normally i
     page.getByRole('listbox', { name: 'Layers of this slide, top first' }),
   ).toContainText('steps');
   await expect(page.getByRole('slider', { name: /part 1 of/ })).toHaveCount(0);
+});
+
+test('a click on the ruler, an empty track or a recording gives the timeline the keys, so S splits straight after (before 0.8.8)', async ({
+  page,
+}) => {
+  await course(page);
+  await page.getByRole('option', { name: /Lock it/ }).click();
+  await addFiles(page, { 'english.wav': testClip(2, 'tone') });
+  await answerDialogs(page, `${FOLDER}\\english.wav`);
+  await timeline(page).getByRole('button', { name: 'Add audio…' }).click();
+  const whole = timeline(page).getByRole('slider', { name: 'Recording “english.m4a”' });
+  const cut = timeline(page).getByRole('slider', { name: 'Recording “english.m4a, part 1 of 2”' });
+  await expect(whole).toBeVisible();
+  // The keyboard starts in a text box outside the timeline, which must not get the S.
+  const title = page
+    .getByRole('complementary', { name: 'Properties' })
+    .getByLabel('Title in English');
+  const before = await title.inputValue();
+  const typeInTitle = async () => {
+    await title.click();
+    await expect(title).toBeFocused();
+  };
+
+  // The ruler, with nothing selected: the recording under the playhead is split.
+  await typeInTitle();
+  const tick = await timeline(page).locator('span', { hasText: /^1$/ }).first().boundingBox();
+  if (!tick) throw new Error('ruler not visible');
+  await page.mouse.click(tick.x + 1, tick.y + 2);
+  await page.keyboard.press('s');
+  await expect(cut).toHaveAttribute('aria-valuetext', /^From 0\.0 s to 1\.\d s$/);
+  await expect(title).toHaveValue(before);
+  await page.keyboard.press('Control+z');
+  await expect(whole).toBeVisible();
+
+  // An empty part of the recordings' track, then Ctrl+B.
+  await typeInTitle();
+  const bar = await whole.boundingBox();
+  if (!bar) throw new Error('recording not visible');
+  await page.mouse.click(bar.x + bar.width + 3, bar.y + bar.height / 2);
+  await page.keyboard.press('Control+b');
+  await expect(cut).toBeVisible();
+  await expect(title).toHaveValue(before);
+  await page.keyboard.press('Control+z');
+  await expect(whole).toBeVisible();
+
+  // The recording itself.
+  await typeInTitle();
+  await whole.click();
+  await page.keyboard.press('s');
+  await expect(cut).toBeVisible();
+  await expect(title).toHaveValue(before);
 });
