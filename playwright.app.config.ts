@@ -23,7 +23,9 @@ export default defineConfig({
   testDir: 'e2e/app',
   workers: 1,
   timeout: 120_000,
-  reporter: 'list',
+  // A failed test's log is kept for 14 days (scripts/keep-failures.mjs). The window is driven
+  // over CDP, not Playwright's own page, so there is no trace or screenshot to keep.
+  reporter: [['list'], ['./scripts/keep-failures.mjs']],
   webServer: {
     command: 'pnpm editor',
     env: {

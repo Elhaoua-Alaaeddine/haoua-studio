@@ -10,7 +10,12 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: 'list',
+  reporter: [['list'], ['./scripts/keep-failures.mjs']],
   outputDir: 'test-results/moodle',
-  use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 900 } },
+  use: {
+    ...devices['Desktop Chrome'],
+    viewport: { width: 1366, height: 900 },
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
 });

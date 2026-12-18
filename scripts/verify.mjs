@@ -34,6 +34,9 @@ const env = {
   CI: 'true',
   // Haoua's FFmpeg must be there, so the media tests run rather than skip.
   HAOUA_REQUIRE_FFMPEG: '1',
+  // Failed tests' details are kept in this checkout, not the clone the next run replaces
+  // (scripts/keep-failures.mjs).
+  HAOUA_FAILURES_DIR: join(HERE, 'e2e', '.output', 'failures'),
   ...(fresh ? { CARGO_TARGET_DIR: join(VERIFY, 'target') } : {}),
 };
 

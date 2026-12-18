@@ -15,12 +15,19 @@ export default defineConfig({
   retries: 0,
   // Three browsers at once need memory; more workers made Firefox time out on a 16 GB laptop.
   workers: 2,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  // Every failed test's trace, screenshot and log are kept for 14 days in
+  // e2e/.output/failures/<day>/, so the next run doesn't clear them (scripts/keep-failures.mjs).
+  reporter: [
+    ['list'],
+    ...(process.env.CI ? [['html', { open: 'never' }] as const] : []),
+    ['./scripts/keep-failures.mjs'],
+  ],
   // Builds the player bundle and packages the sample course for the LMS tests.
   globalSetup: './scripts/e2e-global-setup.mjs',
-  // In CI, a failing test keeps its trace, so a failure that doesn't happen here can still be
-  // explained (a blank editor page, once, 4 Nov).
-  use: { baseURL: PLAYER_DEV, ...(process.env.CI ? { trace: 'retain-on-failure' as const } : {}) },
+  // A failing test keeps its trace and a screenshot, here as in CI, so a failure that doesn't
+  // happen again can still be explained (a blank editor page in CI, 4 Nov; a groups test in a
+  // full run here, 18 Dec).
+  use: { baseURL: PLAYER_DEV, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   // Both pages are built first and served as files, not from Vite's dev server (12 Nov). The
   // dev server sends one request per source module: on the CI runner one failed with
   // ERR_NO_BUFFER_SPACE and the player never loaded. And the editor's development build is

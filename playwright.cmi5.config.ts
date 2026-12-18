@@ -10,9 +10,9 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: 'list',
+  reporter: [['list'], ['./scripts/keep-failures.mjs']],
   outputDir: 'test-results/cmi5',
   // Builds the player and packages the sample as cmi5 (e2e/.output/sample-cmi5.zip).
   globalSetup: './scripts/e2e-global-setup.mjs',
-  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure' },
+  use: { ...devices['Desktop Chrome'], trace: 'retain-on-failure', screenshot: 'only-on-failure' },
 });
