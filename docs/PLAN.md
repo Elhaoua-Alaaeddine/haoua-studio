@@ -866,3 +866,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Built and tagged v0.8.7 (from 8da2e7b) once `pnpm verify --fresh` passed every step (unit 1048, Rust 193, Playwright 616, real app 12, cmi5 5, Moodle 32 in each version). FFmpeg build 3 adds silencedetect. The installer is 7.8 MB. It opens as quickly as 0.8.6, measured side by side.
 - **15 Dec 2026:** S and Ctrl+B split the selected recording on the timeline. More languages proposed (`docs/proposals/more-languages.md`, ADR 0053, Proposed): not built until the user answers.
 - **15 Dec 2026 (later):** the user's answers: dialects only for now, built as stage AM before the rest of Session 3, for the next 0.8.x patch. Full new languages stay proposed.
+  - Stage AM built and verified (`pnpm verify --fresh`, 18 Dec: unit 1067, Rust 194, Playwright 619, real app 12, cmi5 5, Moodle 32 in each version). Not released yet.

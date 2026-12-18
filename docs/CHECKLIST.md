@@ -504,7 +504,7 @@ Asked 15 Dec 2026 (ADR 0053, accepted for dialects; decision 79). Full new langu
 - [x] The check before publishing: slides with a parent recording but no dialect recording; a dialect's recordings captioned with the parent's words noted (15 Dec: both warnings, for the dialects chosen for the package; the language's recording plays where the dialect has none. `dialects.test.ts`)
 - [x] Outlines and the AI guide: a dialect's text optional per item; the verbatim check per language against its own script (15 Dec: the export lists "dialects" and gives their script and words; words not in the dialect's script are listed for approval; built boxes get them whole or point by point; the AI guide's "Dialects", 23,191 bytes. `dialects.test.ts`)
 - [x] Decided rows amended; ADR 0053 accepted for dialects; the user guide; "Dialects" in `final-checks.md` (15 Dec: rows 7, 24, 25, 27, 31, 38, 41, 42, 59, 65 and 72; decision 79 decided for dialects)
-- [ ] Verified: `pnpm verify --fresh`
+- [x] Verified: `pnpm verify --fresh` (18 Dec: every step passed in 24.1 minutes: unit 1067, Rust 194, Playwright 619 in all browsers, real app 12, cmi5 conformance 5, Moodle 4.5 and 5.3 32 each. Two runs before it stopped on the verify's own temp folder (a damaged Rust build cache, then an incompletely installed package in its clone; both deleted), and one lost a cutting test whose S key went nowhere after the ruler click, now pressed with the recording focused)
 
 ## Optional, not needed for rollout
 
