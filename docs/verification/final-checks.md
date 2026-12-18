@@ -72,6 +72,11 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] New project with the name of a project already in that folder: Haoua offers to open it or to make yours as "… 2", and the course title stays as you typed it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 
+**Dialects**
+- [ ] In Course settings, add Emirati Arabic (code ar-AE, file word EMI). Import audio… with files named "Slide 4 - EMI": they go to Emirati Arabic, and Arabic's files stay Arabic.
+- [ ] Press F8 until the language menu says Emirati Arabic. In Translations, type its own words for one slide; everything else shows Arabic in grey. Compare shows Arabic beside it.
+- [ ] Publish twice: English with Emirati Arabic, then English with Arabic. In each, the course offers only those two, the names are right, and the Emirati one plays its own recordings and words. Publish lists any slide still without an Emirati recording.
+
 **Slides and movement**
 - [ ] Timeline: drag bars and cue points. The bar under the mouse is the one that moves.
 - [ ] Motion paths (a line and an arc) and entrance and exit effects. In Arabic, the paths mirror.

@@ -197,6 +197,12 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **Export recording list (optional)…** is for a studio that records after Haoua has the script: an Excel list with a file name for each part of the script. Once it is saved its codes are fixed: they can't be renamed, and pairing again keeps each with its own words. Files named that way go to their parts.
 - **Markers (optional).** **Help › Script markers (optional)…** gives writers who want them a Word template whose first page explains the markers. A marked script imports exactly as written.
 - **Captions** are made from the script's own words. Learners turn them on with CC.
+- **Dialects.** A course can have a dialect of English or Arabic, such as Emirati Arabic. Add it in **Course settings › General** under **Names and dialects**: its name, its code (such as ar-AE), the word that marks its audio files (such as EMI) and the name learners see. The same place sets each language's name for learners and file word.
+  - **Recordings.** A dialect always has its own. **Import audio…** knows them by its file word, and its text is timed by its own words where it has them, else by its language's, then snapped to pauses.
+  - **Words.** A dialect uses its language's words until you give it its own: in **Translations**, where each dialect has a column showing its language's words in grey, or on the stage while you edit in it. Words left unchanged go back to following its language.
+  - **Its script.** **Project › Import a dialect's script…** reads its column in your script (headed with its name, code or file word) or a script of its own, matched by slide numbers (Slide 4, Q2). Recording codes never change; what can't be matched is listed. A script with a dialect column also fills it in when you import it, if the course already has that dialect.
+  - **Editing.** The language menu at the end of the top bar lists each language and its dialects; F8 goes to the next, Shift+F8 back. **Compare** shows any other language or dialect beside the stage.
+  - **Publishing.** **Publish** asks which languages go into the package, one of each: for example English with Emirati Arabic for one client, English with Arabic for another. **Make a copy for a client** asks the same. Learners can choose only those; the dialect plays in its language's place, under its own code (ar-AE) for the LMS. The check before publishing lists slides where the dialect has no recording of its own, and notes captions that show its language's words.
 
 ## 8. Quizzes
 

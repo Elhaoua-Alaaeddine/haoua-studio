@@ -1,7 +1,7 @@
 # 0053. More languages than English and Arabic
 
 Date: 2026-12-15
-Status: Proposed (waiting for the user's answers to `docs/proposals/more-languages.md`)
+Status: Accepted for dialects (user, 15 Dec 2026). Full new languages stay Proposed.
 
 ## Context
 
@@ -13,7 +13,50 @@ Some courses need languages beyond English and Arabic, such as Urdu, Hindi, Fren
 - **The player:** labels, digits and fonts.
 - **Reporting:** SCORM, cmi5 and LRS language tags.
 
-## Decision (proposed)
+## The user's answers (15 Dec 2026)
+
+- **Dialects only for now.** Full new languages (Urdu, Hindi…) stay in the proposal for later. The course file stays general enough for them, but only what dialects need is built. No new fonts.
+- **One kind of dialect.** A dialect is a variant of an existing course language, such as Emirati Arabic under Arabic. It always has its own recordings. Each text can be left empty, to use its language's text, or given its own. There is no separate voice-only kind.
+- **Fallback** is only from the dialect to its language, never a chain.
+- **The player** gives a dialect its language's labels, fonts, direction and digits. Nothing in the player is translated.
+- **Per package.** The author picks which languages go into each export and client copy, for example English with Emirati for client A, and English with Arabic for client B. The player's language choice lists only those, under names the author can edit.
+- **Word scripts:** a dialect column in the course's own table, or a separate script for one language, matched to the slides by slide number. Codes never change, and anything unmatched is listed.
+- **Audio:** each language has an editable file word (ENG, ARB, and the dialect's, such as EMI). A dialect's timing uses its own words where it has them, otherwise its language's, then snaps to pauses.
+- **Editing:** EN \| ع becomes a language menu. F8 cycles through the languages, and Compare works with any two.
+- **The translation table** gets a column per dialect, showing its language's words in grey until the author types its own.
+- **The check before publishing** lists slides that have their language's recording but no dialect recording. It notes, without stopping, a dialect's recordings captioned with its language's words.
+- **SCORM, cmi5 and the player page** use the dialect's code (ar-AE).
+- **Outlines:** a dialect's words are optional per item, and the verbatim check uses each language's own script.
+- **Existing courses** open and export exactly as before.
+
+## Decision for dialects, as built
+
+### The course file
+
+- **Its own words, under its code.** A dialect's own words sit beside English and Arabic, under its code (`ar-ae`), in the same per-language maps. They are there only where the author gave them; emptied, they go.
+- **Its own recordings** are clips in its code.
+- **Course settings** list the dialects (code, tag, name, file word), the names learners see, the file words and the languages last chosen to publish. Each is written only when it is used, so a course without dialects is unchanged. A test holds it against a course.json written by 0.8.7's code.
+
+### Publishing
+
+- **One flavour of each language.** A package offers one flavour of each language. `forLanguages` puts the chosen dialect's words and recordings in its language's place:
+  - the language's recording stays on a layer where the dialect has none;
+  - `languageTags` gives the dialect's tag;
+  - the name learners see goes on the language switch and the language choice slide.
+- **The player still plays English and Arabic,** so it needs no other change.
+
+### Editing
+
+- **The stage and Preview** show a dialect the way a package plays it.
+- **Typing a dialect's words on the stage** starts the dialect's own copy of that text box's words. Left unchanged, the copy goes again.
+- **Table cells** in a dialect show their language's words.
+- **The translation table's Excel export and import** keep English and Arabic only for now.
+
+### Not built
+
+Full new languages, as proposed below.
+
+## Decision (proposed, for full languages)
 
 ### Course languages
 
