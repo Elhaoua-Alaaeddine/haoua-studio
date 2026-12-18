@@ -151,9 +151,9 @@ describe('the reporter', () => {
   });
 
   it('keeps them under the test output by default', () => {
-    expect(failuresFolder({}, 'D:\\Work\\haoua-studio')).toBe(
-      join('D:\\Work\\haoua-studio', 'e2e', '.output', 'failures'),
-    );
+    // A folder that is absolute on Windows and Linux alike (CI runs this on Linux).
+    const checkout = join(tmpdir(), 'haoua-studio');
+    expect(failuresFolder({}, checkout)).toBe(join(checkout, 'e2e', '.output', 'failures'));
     expect(slug('S splits; Ctrl+B — too')).toBe('S-splits-Ctrl-B-too');
   });
 });
