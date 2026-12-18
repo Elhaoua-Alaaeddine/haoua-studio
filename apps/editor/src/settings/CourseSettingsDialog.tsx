@@ -33,6 +33,7 @@ import { convertWithProgress } from '../media/media-jobs';
 import { MediaCancelled } from '../platform/platform';
 import { SelectField } from '../quiz/quiz-fields';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { DialectSettings } from './DialectSettings';
 import { ExpiryField } from './ExpiryField';
 import { FONTS } from './fonts';
 
@@ -175,6 +176,7 @@ function GeneralSettings() {
         </NativeSelect>
         <p className="text-muted-foreground text-xs">{t('settings.languagesHelp')}</p>
       </div>
+      <DialectSettings />
       {languages.map((language) => (
         <TextField
           key={language}

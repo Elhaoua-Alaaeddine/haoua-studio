@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { testClip } from '../test-clips';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, editIn, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // Voiceovers (stage N, ADR 0020): the recording list for the studio, a folder of recordings
 // matched to the script by name with what didn't match, text timed to the recordings, and
@@ -169,7 +169,7 @@ test('a folder of recordings: what matched, what didn’t, then the text follows
   await expect(second).toHaveAttribute('aria-valuetext', 'From 3.0 s to 4.5 s');
 
   // Arabic: its own recording, its own length; the second segment's start is a mark to move.
-  await page.getByRole('button', { name: 'Edit in Arabic' }).click();
+  await editIn(page, 'Arabic');
   await expect(timeline(page)).toContainText('Voiceover (Arabic)');
   await expect(
     timeline(page).getByRole('slider', { name: 'Recording “S01_ar.m4a”' }),

@@ -1,3 +1,4 @@
+import { courseVariants } from '@haoua/course-format';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -12,6 +13,7 @@ import { Input, Label } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { parentFolder } from '../platform/paths';
+import { PublishLanguages, publishLanguages } from '../publish/PublishLanguages';
 import { type ListedProfile, useProfiles } from './profiles';
 
 /**
@@ -24,10 +26,18 @@ export function CopyForClientDialog({
   onClose,
 }: {
   /** Makes and opens the copy; returns a problem to show, or null. */
-  onCopy(request: { profile: ListedProfile; parent: string; name: string }): Promise<string | null>;
+  onCopy(request: {
+    profile: ListedProfile;
+    parent: string;
+    name: string;
+    languages?: string[];
+  }): Promise<string | null>;
   onClose(): void;
 }) {
-  const { platform, project } = useEditor();
+  const { platform, project, current } = useEditor();
+  // Dialects (ADR 0053): the languages the client's packages offer.
+  const [languages, setLanguages] = useState(() => publishLanguages(current));
+  const hasDialects = courseVariants(current).length > 0;
   const { profiles } = useProfiles(platform);
   const [chosen, setChosen] = useState<ListedProfile | null>(null);
   const [name, setName] = useState('');
@@ -48,7 +58,12 @@ export function CopyForClientDialog({
     event.preventDefault();
     if (!chosen || !name.trim() || working) return;
     setWorking(true);
-    const failed = await onCopy({ profile: chosen, parent: folder, name });
+    const failed = await onCopy({
+      profile: chosen,
+      parent: folder,
+      name,
+      ...(hasDialects ? { languages } : {}),
+    });
     setWorking(false);
     if (failed) setProblem(failed);
   };
@@ -79,6 +94,9 @@ export function CopyForClientDialog({
               </label>
             ))}
           </fieldset>
+          {hasDialects && (
+            <PublishLanguages course={current} chosen={languages} onChange={setLanguages} />
+          )}
           <div className="grid gap-2">
             <Label htmlFor={ids.name}>{t('copyForClient.name')}</Label>
             <Input

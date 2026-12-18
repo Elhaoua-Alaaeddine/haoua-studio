@@ -101,7 +101,14 @@ export type IssueCode =
    * Session 3 on 0.8.6 (ADR 0052): no-break spaces between words, which stop lines wrapping
    * (detail: how many, then the slides' IDs: `12|id1,id2`).
    */
-  | 'noBreakSpaces';
+  | 'noBreakSpaces'
+  /**
+   * Dialects (ADR 0053): a slide with its parent language's recording and none in the dialect
+   * (detail: the dialect's name); the parent's plays there.
+   */
+  | 'dialectRecordingMissing'
+  /** Dialects: a dialect's recordings captioned with its parent's words (detail: its name). */
+  | 'dialectCaptionsFromParent';
 
 export interface Issue {
   severity: IssueSeverity;

@@ -1,4 +1,4 @@
-import type { Language } from '@haoua/course-format';
+import { courseVariants, type Language } from '@haoua/course-format';
 import {
   type AudioRow,
   oneLanguageSlides,
@@ -140,6 +140,12 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
       <option value="">{t('audio.noLanguage')}</option>
       <option value="en">{t('script.english')}</option>
       <option value="ar">{t('script.arabic')}</option>
+      {/* Dialects (ADR 0053): their own recordings. */}
+      {courseVariants(current).map((variant) => (
+        <option key={variant.id} value={variant.id}>
+          {variant.name}
+        </option>
+      ))}
     </>
   );
 
@@ -186,9 +192,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
         aria-label={t('audio.languageOf', { name: row.name })}
         className="h-8 text-xs"
         value={row.language ?? ''}
-        onChange={(event) =>
-          change(row.path, { language: (event.target.value || null) as Language | null })
-        }
+        onChange={(event) => change(row.path, { language: event.target.value || null })}
       >
         {languageOptions}
       </NativeSelect>

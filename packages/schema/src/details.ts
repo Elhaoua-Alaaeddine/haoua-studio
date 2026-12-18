@@ -1,5 +1,6 @@
 import {
   type Block,
+  baseOf,
   type Course,
   type CourseObject,
   type Inline,
@@ -137,11 +138,26 @@ export function resolveRich(
   );
 }
 
+/** Every language's text with the details written out; a dialect's in its language's (ADR 0053). */
 function localized(text: LocalizedText, details: readonly Detail[]): LocalizedText {
-  return {
-    en: resolvePlaceholders(text.en, details, 'en'),
-    ar: resolvePlaceholders(text.ar, details, 'ar'),
-  };
+  return Object.fromEntries(
+    Object.entries(text).map(([language, value]) => [
+      language,
+      resolvePlaceholders(value, details, baseOf(language)),
+    ]),
+  ) as LocalizedText;
+}
+
+function localizedRich(
+  content: Record<Language, RichText>,
+  details: readonly Detail[],
+): Record<Language, RichText> {
+  return Object.fromEntries(
+    Object.entries(content).map(([language, rich]) => [
+      language,
+      resolveRich(rich as RichText, details, baseOf(language)),
+    ]),
+  ) as Record<Language, RichText>;
 }
 
 /** The course with every company detail written out, as learners see it. */
@@ -152,10 +168,7 @@ export function resolveDetails(course: Course, details: readonly Detail[]): Cour
       content?: Record<Language, RichText>;
     };
     if (resolved.content) {
-      const content = resolved.content;
-      resolved.content = Object.fromEntries(
-        LANGUAGES.map((language) => [language, resolveRich(content[language], details, language)]),
-      ) as Record<Language, RichText>;
+      resolved.content = localizedRich(resolved.content, details);
     }
     // Phase 5: company details in table cells.
     if (resolved.type === 'table') {
@@ -163,12 +176,7 @@ export function resolveDetails(course: Course, details: readonly Detail[]): Cour
         ...row,
         cells: row.cells.map((cell) => ({
           ...cell,
-          content: Object.fromEntries(
-            LANGUAGES.map((language) => [
-              language,
-              resolveRich(cell.content[language], details, language),
-            ]),
-          ) as Record<Language, RichText>,
+          content: localizedRich(cell.content, details),
         })),
       }));
     }

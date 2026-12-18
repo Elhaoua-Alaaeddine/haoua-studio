@@ -1,11 +1,19 @@
-import { LANGUAGES } from '@haoua/course-format';
+import {
+  allLanguageIds,
+  baseOf,
+  courseLanguages,
+  forLanguages,
+  isBaseLanguage,
+  type LanguageId,
+} from '@haoua/course-format';
 import { renderSlide } from '@haoua/player/render';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { NativeSelect } from '../components/ui/native-select';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
 import { t } from '../i18n';
-import { LANGUAGE_NAMES } from './gaps';
+import { languageName } from './LanguageToggle';
 
 const WIDTH = 320;
 
@@ -15,8 +23,26 @@ const WIDTH = 320;
  * the base layer and the layer being edited, as the stage does.
  */
 export function ComparePanel() {
-  const { current, slideId, language, assetUrl, layerId } = useEditor();
-  const other = LANGUAGES.find((l) => l !== language) ?? language;
+  const { current: course, slideId, editingLanguage, assetUrl, layerId } = useEditor();
+  // Dialects (ADR 0053): any language beside the one being edited; a dialect's parent by
+  // default, else the other language.
+  const options = allLanguageIds(course).filter((id) => id !== editingLanguage);
+  const fallback = isBaseLanguage(editingLanguage)
+    ? (options.find((id) => isBaseLanguage(id)) ?? options[0])
+    : baseOf(editingLanguage);
+  const [chosen, setChosen] = useState<LanguageId | null>(null);
+  const compared = chosen && options.includes(chosen) ? chosen : (fallback ?? editingLanguage);
+  const other = baseOf(compared);
+  const current = useMemo(
+    () =>
+      isBaseLanguage(compared)
+        ? course
+        : forLanguages(course, [
+            compared,
+            ...courseLanguages(course).filter((each) => each !== other),
+          ]),
+    [course, compared, other],
+  );
   const slide = editedSlide(current, slideId);
   const host = useRef<HTMLDivElement>(null);
   const { stage } = current.settings;
@@ -40,13 +66,27 @@ export function ComparePanel() {
     host.current.replaceChildren(view.element);
   }, [drawing, assetUrl]);
 
-  const name = t(LANGUAGE_NAMES[other]);
+  const name = languageName(course, compared);
   return (
     <aside
       aria-label={t('compare.region', { language: name })}
       className="flex w-[354px] shrink-0 flex-col gap-2 overflow-x-hidden overflow-y-auto border-s bg-muted/40 p-4"
     >
       <h2 className="font-medium text-sm">{t('compare.title', { language: name })}</h2>
+      {options.length > 1 && (
+        <NativeSelect
+          aria-label={t('compare.with')}
+          className="h-8 text-xs"
+          value={compared}
+          onChange={(event) => setChosen(event.target.value)}
+        >
+          {options.map((id) => (
+            <option key={id} value={id}>
+              {languageName(course, id)}
+            </option>
+          ))}
+        </NativeSelect>
+      )}
       <p className="text-muted-foreground text-xs">{t('compare.help')}</p>
       {slide && (
         <div

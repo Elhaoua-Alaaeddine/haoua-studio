@@ -1,6 +1,7 @@
 import {
   type Action,
   type AnimationSpec,
+  baseOf,
   type Condition,
   type IconGlyph,
   type IllustrationObject,
@@ -159,8 +160,69 @@ export function applyOutline(
     plan.order?.forEach((slideId, index) => {
       course.moveSlide(slideId, index);
     });
-    return plan.slides.flatMap((slide) => buildSlide(course, slide, assets));
+    const built = plan.slides.flatMap((slide) => buildSlide(course, slide, assets));
+    applyDialectWords(course, built);
+    return built;
   });
+}
+
+/**
+ * Dialects (ADR 0053): the outline's own words for a dialect, put on the boxes they were built
+ * into: a box of one text gets them whole; a box of points gets them point by point, the
+ * points without any keeping their language's words.
+ */
+function applyDialectWords(course: CourseDoc, built: readonly BuiltText[]): void {
+  const byObject = new Map<string, BuiltText[]>();
+  for (const item of built) {
+    if (!item.objectId) continue;
+    const key = `${item.slideId}|${item.layerId}|${item.objectId}`;
+    byObject.set(key, [...(byObject.get(key) ?? []), item]);
+  }
+  for (const all of byObject.values()) {
+    const [first] = all;
+    if (!first?.objectId || !all.some((item) => item.text.variants)) continue;
+    const address = { slideId: first.slideId, layerId: first.layerId, objectId: first.objectId };
+    // The box's texts in the order they were built: its points by their place.
+    const ordered = [...all].sort((a, b) => a.text.index - b.text.index);
+    const ids = new Set(all.flatMap((item) => Object.keys(item.text.variants ?? {})));
+    for (const id of ids) {
+      const parent = readContent(course.objectAt(address))[baseOf(id)];
+      const words = (index: number) => ordered[index]?.text.variants?.[id];
+      // Its words in place of a paragraph's, keeping the first words' formatting.
+      const reworded = (block: RichText[number], text: string): RichText[number] => {
+        if (block.type !== 'paragraph') return block;
+        const lead = block.content.find((inline) => inline.type === 'text');
+        const marks = lead?.type === 'text' ? lead.marks : undefined;
+        return { ...block, content: [{ type: 'text', text, ...(marks ? { marks } : {}) }] };
+      };
+      let rich: RichText | null = null;
+      const list = parent.length === 1 && parent[0]?.type !== 'paragraph' ? parent[0] : null;
+      if (list) {
+        rich = [
+          {
+            ...list,
+            items: list.items.map((item, index) => {
+              const text = words(index);
+              const [lead] = item;
+              return text && lead ? [reworded(lead, text)] : item;
+            }),
+          },
+        ];
+      } else if (parent.every((block) => block.type === 'paragraph')) {
+        if (ordered.length === 1) {
+          const text = words(0);
+          const [lead] = parent;
+          if (text && lead) rich = [reworded(lead, text)];
+        } else if (parent.length === ordered.length) {
+          rich = parent.map((block, index) => {
+            const text = words(index);
+            return text ? reworded(block, text) : block;
+          });
+        }
+      }
+      if (rich) course.setRichText(address, id, rich);
+    }
+  }
 }
 
 /** Session 3: a result slide's pass mark, attempts, time limit and Review quiz button. */

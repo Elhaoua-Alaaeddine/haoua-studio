@@ -30,6 +30,8 @@ interface ProjectMenuProps {
   notify(text: string, kind?: 'info' | 'problem'): void;
   /** Opens the script import (stage K). */
   onImportScript(): void;
+  /** Dialects (ADR 0053): a dialect's script, when the course has dialects. */
+  onImportDialectScript?: (() => void) | undefined;
   /** Saves the recording list, or opens the recordings import (stage N). */
   onRecordings(which: 'list' | 'import'): void;
   /** Course outlines for AI assistants (stage O): export, import, or the authoring guide. */
@@ -50,6 +52,7 @@ export function ProjectMenu({
   name,
   notify,
   onImportScript,
+  onImportDialectScript,
   onRecordings,
   onOutline,
   onProfiles,
@@ -97,6 +100,17 @@ export function ProjectMenu({
           <FileTextIcon aria-hidden="true" />
           {t('import.menu')}
         </DropdownMenuItem>
+        {onImportDialectScript && (
+          <DropdownMenuItem
+            onSelect={() => {
+              keepFocus.current = true;
+              onImportDialectScript();
+            }}
+          >
+            <FileTextIcon aria-hidden="true" />
+            {t('dialectScript.menu')}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => onRecordings('list')}>
           <FileSpreadsheetIcon aria-hidden="true" />

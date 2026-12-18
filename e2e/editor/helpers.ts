@@ -107,3 +107,17 @@ export async function insert(page: Page, item: string): Promise<void> {
     await page.getByRole('menuitem', { name: item, exact: true }).click({ timeout: 2000 });
   }).toPass({ timeout: 15_000 });
 }
+
+/** The language menu at the end of the top bar (EN | ع became a menu with dialects, ADR 0053). */
+export const languageMenu = (page: Page) => page.getByRole('button', { name: /: editing / });
+
+/** Edits in a language or dialect, by its name: "English", "Arabic", "Emirati Arabic". */
+export async function editIn(page: Page, name: string): Promise<void> {
+  await languageMenu(page).click();
+  await page.getByRole('menuitem', { name: new RegExp(`^${name}`) }).click();
+}
+
+/** The language or dialect being edited, by its name. */
+export async function expectEditing(page: Page, name: string): Promise<void> {
+  await expect(languageMenu(page)).toHaveAccessibleName(new RegExp(`editing ${name}$`));
+}

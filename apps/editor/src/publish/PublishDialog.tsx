@@ -1,4 +1,4 @@
-import { type Course, courseLanguages } from '@haoua/course-format';
+import { type Course, courseLanguages, courseVariants, forLanguages } from '@haoua/course-format';
 import { resumeBudget } from '@haoua/player';
 import {
   ACCESSIBILITY_CONTACT_DETAIL,
@@ -6,6 +6,8 @@ import {
   courseLrs,
   courseTracking,
   DEFAULT_PUBLISH,
+  dialectCaptionIssues,
+  dialectIssues,
   fixedColourIssues,
   hasAccessibilityContact,
   type Issue,
@@ -38,6 +40,7 @@ import { measureOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
 import { describeIssue, type FixTarget } from './issues';
 import { LrsFields } from './LrsFields';
+import { PublishLanguages, publishLanguages } from './PublishLanguages';
 import { IDENTITY, LEVEL_HELP, LEVEL_NAMES, LRS_SENDS, NEVER_SENT, SENDS } from './reporting';
 import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 
@@ -49,7 +52,15 @@ import { STANDARD_HELP, STANDARD_NAMES, STANDARD_SUFFIX } from './standards';
 export function PublishDialog() {
   const editor = useEditor();
   // What learners get: company details written out.
-  const { course, publishable: current, platform, notify } = editor;
+  const { course, publishable, platform, notify } = editor;
+  // Dialects (ADR 0053): the package offers the languages chosen, a dialect in its parent's
+  // place. A course without dialects is published as before.
+  const chosenLanguages = useMemo(() => publishLanguages(publishable), [publishable]);
+  const current = useMemo(
+    () => forLanguages(publishable, chosenLanguages),
+    [publishable, chosenLanguages],
+  );
+  const hasDialects = courseVariants(publishable).length > 0;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,6 +88,8 @@ export function PublishDialog() {
       open
         ? [
             ...checkCourse(current, course.details()),
+            ...dialectIssues(publishable, chosenLanguages),
+            ...dialectCaptionIssues(course, chosenLanguages),
             ...fixedColourIssues(course.doc),
             ...scriptIssues(course.doc),
             // Stage AC: text that doesn't fit its box, measured as the player draws it.
@@ -95,7 +108,7 @@ export function PublishDialog() {
             ),
           ]
         : [],
-    [open, current, course, editor.assetUrl, standard],
+    [open, current, course, editor.assetUrl, standard, publishable, chosenLanguages],
   );
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');
@@ -218,6 +231,14 @@ export function PublishDialog() {
               />
             )}
           </div>
+        )}
+
+        {hasDialects && (
+          <PublishLanguages
+            course={publishable}
+            chosen={chosenLanguages}
+            onChange={(chosen) => editor.commit(() => course.setPublishLanguages(chosen))}
+          />
         )}
 
         <details className="rounded-md border p-3">

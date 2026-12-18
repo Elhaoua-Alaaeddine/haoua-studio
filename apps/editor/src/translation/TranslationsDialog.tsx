@@ -1,8 +1,13 @@
 import {
+  baseOf,
+  courseVariants,
   findAll,
   type Inline,
   LANGUAGES,
   type Language,
+  type LanguageId,
+  type LanguageVariant,
+  ownValue,
   plainText,
   type RichText,
 } from '@haoua/course-format';
@@ -37,6 +42,7 @@ import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
 import { t, tCount } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
+import { cn } from '../lib/utils';
 import { fileName, joinPath } from '../platform/paths';
 import { LANGUAGE_NAMES } from './gaps';
 import { isTarget, onOpenTranslationTable, type TranslationTarget } from './open-at';
@@ -109,7 +115,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
     }
   };
 
-  const show = (row: TranslationRow, language: Language) => {
+  const show = (row: TranslationRow, language: LanguageId) => {
     onOpenChange(false);
     if (!row.slideId) return;
     editor.selectSlide(row.slideId);
@@ -266,6 +272,12 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                           {t(LANGUAGE_NAMES[language])}
                         </th>
                       ))}
+                      {/* Dialects (ADR 0053): a column each. */}
+                      {courseVariants(current).map((variant) => (
+                        <th key={variant.id} scope="col" className="p-2 text-start font-medium">
+                          {variant.name}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -273,6 +285,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                       <TableRow
                         key={row.key}
                         row={row}
+                        variants={courseVariants(current)}
                         onShow={show}
                         focused={row.key === targetKey}
                       />
@@ -336,11 +349,13 @@ function missing(row: TranslationRow): Language[] {
 
 function TableRow({
   row,
+  variants,
   onShow,
   focused = false,
 }: {
   row: TranslationRow;
-  onShow(row: TranslationRow, language: Language): void;
+  variants: readonly LanguageVariant[];
+  onShow(row: TranslationRow, language: LanguageId): void;
   focused?: boolean;
 }) {
   const where = describeRow(row);
@@ -381,6 +396,42 @@ function TableRow({
           )}
         </td>
       ))}
+      {/* Dialects (ADR 0053): its own words, or its language's in grey until it has some. */}
+      {variants.map((variant) => {
+        const own = ownValue<RichText | string>(row.value, variant.id);
+        return (
+          <td key={variant.id} data-language={variant.id} className="p-1.5">
+            {row.rich ? (
+              <button
+                type="button"
+                data-own={own !== undefined || undefined}
+                className={cn(
+                  'w-full rounded-md px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
+                  own === undefined && 'text-muted-foreground',
+                )}
+                onClick={() => onShow(row, variant.id)}
+              >
+                <RichPreview
+                  rich={(own as RichText | undefined) ?? row.value[variant.parent]}
+                  language={variant.parent}
+                  grey={own === undefined}
+                />
+                <span className="sr-only">
+                  {`: ${t('translations.editOnSlide', { language: variant.name })}: ${where}`}
+                </span>
+              </button>
+            ) : (
+              <PlainCell
+                row={row}
+                language={variant.id}
+                parent={variant.parent}
+                name={variant.name}
+                label={where}
+              />
+            )}
+          </td>
+        );
+      })}
     </tr>
   );
 }
@@ -389,14 +440,22 @@ function TableRow({
 function PlainCell({
   row,
   language,
+  parent,
+  name,
   label,
 }: {
   row: TranslationRow & { rich: false };
-  language: Language;
+  language: LanguageId;
+  /** For a dialect's column: its language, whose words show in grey while it has none. */
+  parent?: Language;
+  name?: string;
   label: string;
 }) {
   const { course } = useEditor();
-  const value = row.value[language];
+  const value = parent
+    ? (ownValue<string>(row.value, language) ?? '')
+    : row.value[language as Language];
+  const direction = baseOf(language);
   const [draft, setDraft] = useState(value);
   const [last, setLast] = useState(value);
   if (value !== last) {
@@ -416,12 +475,13 @@ function PlainCell({
   };
   return (
     <Input
-      dir={language === 'ar' ? 'rtl' : 'ltr'}
-      lang={language}
+      dir={direction === 'ar' ? 'rtl' : 'ltr'}
+      lang={direction}
       className="h-8"
+      placeholder={parent ? row.value[parent] : undefined}
       aria-label={t('translations.fieldIn', {
         where: label,
-        language: t(LANGUAGE_NAMES[language]),
+        language: name ?? t(LANGUAGE_NAMES[direction]),
       })}
       value={draft}
       onChange={(event) => setDraft(event.target.value)}
@@ -435,7 +495,16 @@ function PlainCell({
 }
 
 /** Rich text as it reads, with its bold, italic, underline and colour; variables by name. */
-function RichPreview({ rich, language }: { rich: RichText; language: Language }) {
+function RichPreview({
+  rich,
+  language,
+  grey = false,
+}: {
+  rich: RichText;
+  language: Language;
+  /** A dialect's cell showing its language's words, in grey. */
+  grey?: boolean;
+}) {
   const { current, details } = useEditor();
   const lines: Inline[][] = [];
   const walk = (blocks: RichText) => {
@@ -446,7 +515,11 @@ function RichPreview({ rich, language }: { rich: RichText; language: Language })
   };
   walk(rich);
   return (
-    <span lang={language} dir={language === 'ar' ? 'rtl' : 'ltr'} className="grid">
+    <span
+      lang={language}
+      dir={language === 'ar' ? 'rtl' : 'ltr'}
+      className={grey ? 'grid opacity-60' : 'grid'}
+    >
       {lines.map((inlines, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: lines have no identity of their own
         <span key={index} className="min-h-5">

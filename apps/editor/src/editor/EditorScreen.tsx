@@ -1,4 +1,14 @@
-import { courseLanguages, drawSize, LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  allLanguageIds,
+  baseOf,
+  courseLanguages,
+  courseVariants,
+  drawSize,
+  forLanguages,
+  isBaseLanguage,
+  type Language,
+  type LanguageId,
+} from '@haoua/course-format';
 import {
   type ApplyReport,
   BACKGROUND_ID,
@@ -38,6 +48,7 @@ import { applyProfileFrom, type ListedProfile } from '../profiles/profiles';
 import { PublishDialog } from '../publish/PublishDialog';
 import { RecordingsDialog } from '../recordings/RecordingsDialog';
 import { exportRecordingList } from '../recordings/recordings';
+import { DialectScriptDialog } from '../script/DialectScriptDialog';
 import { ScriptImportDialog } from '../script/ScriptImportDialog';
 import { CourseSettingsDialog } from '../settings/CourseSettingsDialog';
 import { SlideList } from '../slides/SlideList';
@@ -45,7 +56,7 @@ import { addSlideAfter } from '../slides/slide-commands';
 import { Stage } from '../stage/Stage';
 import { TimelinePanel } from '../timeline/TimelinePanel';
 import { ComparePanel } from '../translation/ComparePanel';
-import { LanguageToggle } from '../translation/LanguageToggle';
+import { LanguageMenu } from '../translation/LanguageToggle';
 import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { CourseView, useCourse } from './course-view';
@@ -122,13 +133,22 @@ export function EditorScreen({
     setSelection([]);
     setPlayhead(null);
   }, []);
-  const [chosenLanguage, setLanguage] = useState<Language>(current.settings.defaultLanguage);
-  // A one-language course (decision 59) is edited in its language only.
+  const [chosenLanguage, setLanguage] = useState<LanguageId>(current.settings.defaultLanguage);
+  // A one-language course (decision 59) is edited in its language only, and its dialects.
   const courseLanguageList = courseLanguages(current);
   const bilingual = courseLanguageList.length > 1;
-  const language = bilingual ? chosenLanguage : (courseLanguageList[0] as Language);
+  // Dialects (ADR 0053): F8 and the language menu go through the languages and their dialects.
+  const editable = allLanguageIds(current);
+  const editingLanguage: LanguageId = editable.includes(chosenLanguage)
+    ? chosenLanguage
+    : editable.includes(baseOf(chosenLanguage))
+      ? baseOf(chosenLanguage)
+      : (courseLanguageList[0] as Language);
+  const language: Language = baseOf(editingLanguage);
+  const severalToEdit = editable.length > 1;
   const [compareOn, setCompare] = useState(false);
-  const compare = compareOn && bilingual;
+  const editableCount = allLanguageIds(current).length;
+  const compare = compareOn && editableCount > 1;
   const [sideTab, setSideTab] = useState<SideTab>('properties');
   // The timeline and layers below the stage, resizable from their top edge (finding 7).
   const [chosenBottom, setBottomHeight, resetBottomHeight] = usePanelSize('bottom');
@@ -197,6 +217,7 @@ export function EditorScreen({
       );
   }, [platform, course, undo, notify]);
   // A new project started from a Word script opens with that script's import.
+  const [dialectScript, setDialectScript] = useState(false);
   const [importing, setImporting] = useState<{ path: string | null } | null>(() =>
     project.script ? { path: project.script } : null,
   );
@@ -204,6 +225,17 @@ export function EditorScreen({
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
   const details = useMemo(() => course.details(), [course, current]);
   const publishable = useMemo(() => resolveDetails(current, details), [current, details]);
+  // Dialects (ADR 0053): the stage shows a dialect as a package offering it plays it.
+  const shown = useMemo(
+    () =>
+      isBaseLanguage(editingLanguage)
+        ? current
+        : forLanguages(current, [
+            editingLanguage,
+            ...courseLanguages(current).filter((each) => each !== baseOf(editingLanguage)),
+          ]),
+    [current, editingLanguage],
+  );
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
@@ -245,10 +277,13 @@ export function EditorScreen({
       // The preview handles its own keys; edits behind it would go unseen.
       if (preview) return;
       const command = commandFor(event);
-      if (event.key === 'F8' && !event.ctrlKey && !event.altKey && !event.shiftKey && bilingual) {
-        // F8 switches the language being edited (decided 16 Oct), even while typing.
+      if (event.key === 'F8' && !event.ctrlKey && !event.altKey && severalToEdit) {
+        // F8 switches the language being edited (decided 16 Oct), even while typing; with
+        // dialects it goes through each in turn, Shift+F8 back (ADR 0053).
         event.preventDefault();
-        setLanguage((now) => LANGUAGES.find((l) => l !== now) ?? now);
+        const at = editable.indexOf(editingLanguage);
+        const step = event.shiftKey ? editable.length - 1 : 1;
+        setLanguage(editable[(at + step) % editable.length] ?? editingLanguage);
       } else if (command === 'save') {
         event.preventDefault();
         flush();
@@ -279,7 +314,18 @@ export function EditorScreen({
       window.removeEventListener('blur', flush);
       window.removeEventListener('keydown', onKey);
     };
-  }, [session, course, undo, slideForCommands, selectSlide, preview, language, bilingual]);
+  }, [
+    session,
+    course,
+    undo,
+    slideForCommands,
+    selectSlide,
+    preview,
+    language,
+    editingLanguage,
+    severalToEdit,
+    editable,
+  ]);
 
   const editor: Editor = {
     project,
@@ -302,7 +348,9 @@ export function EditorScreen({
     selection,
     select: setSelection,
     language,
+    editingLanguage,
     setLanguage,
+    shown,
     gaps,
     assetUrl,
     notify,
@@ -334,6 +382,9 @@ export function EditorScreen({
               name={info.manifest.name}
               notify={notify}
               onImportScript={() => setImporting({ path: null })}
+              onImportDialectScript={
+                courseVariants(current).length ? () => setDialectScript(true) : undefined
+              }
               onOutline={setOutlineDialog}
               onRecordings={(which) =>
                 which === 'import'
@@ -389,9 +440,9 @@ export function EditorScreen({
               {t('preview.open')}
             </Button>
             <PublishDialog />
-            {bilingual && (
+            {severalToEdit && (
               <>
-                <LanguageToggle language={language} onChange={setLanguage} />
+                <LanguageMenu course={current} language={editingLanguage} onChange={setLanguage} />
                 <Button
                   size="sm"
                   variant={compare ? 'secondary' : 'ghost'}
@@ -518,6 +569,7 @@ export function EditorScreen({
         </Dialog>
       )}
       {importing && <ScriptImportDialog path={importing.path} onClose={() => setImporting(null)} />}
+      {dialectScript && <DialectScriptDialog onClose={() => setDialectScript(false)} />}
       {recordings && <RecordingsDialog onClose={() => setRecordings(false)} />}
       {outlineDialog === 'import' && <OutlineImportDialog onClose={() => setOutlineDialog(null)} />}
       {appReview && <OutlineImportDialog fromApp={appReview} onClose={() => setAppReview(null)} />}

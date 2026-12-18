@@ -114,7 +114,7 @@ export interface NewProjectExtras {
 export async function copyForClient(
   platform: Platform,
   from: OpenedProject,
-  request: { profile: ListedProfile; parent: string; name: string },
+  request: { profile: ListedProfile; parent: string; name: string; languages?: string[] },
   onError: ErrorListener,
 ): Promise<OpenedProject> {
   await from.session.flush();
@@ -136,10 +136,14 @@ export async function copyForClient(
   }
   const session = await ProjectSession.open(platform.backend, { onError });
   session.doc.transact(() => session.doc.getMap('meta').set('courseId', newId()), MIGRATION_ORIGIN);
+  const course = new CourseDoc(session.doc);
+  // Dialects (ADR 0053): the languages this client's packages offer, such as English and
+  // Emirati Arabic.
+  if (request.languages?.length) course.setPublishLanguages(request.languages);
   return {
     info,
     session,
-    course: new CourseDoc(session.doc),
+    course,
     notice: null,
     profile: request.profile,
   };

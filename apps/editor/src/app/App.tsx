@@ -89,7 +89,12 @@ export function App({ platform, storage }: AppProps) {
 
   /** "Make a copy for a client": the copy replaces this project in the window. */
   const copy = useCallback(
-    async (request: { profile: ListedProfile; parent: string; name: string }) => {
+    async (request: {
+      profile: ListedProfile;
+      parent: string;
+      name: string;
+      languages?: string[];
+    }) => {
       const from = projectRef.current;
       if (!from) return null;
       setBusy(true);

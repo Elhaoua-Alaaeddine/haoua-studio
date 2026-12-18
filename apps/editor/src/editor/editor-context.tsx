@@ -1,4 +1,4 @@
-import type { Course, Language, ObjectStateName } from '@haoua/course-format';
+import type { Course, Language, LanguageId, ObjectStateName } from '@haoua/course-format';
 import type { CourseDoc, Detail, ObjectAddress, TranslationGap } from '@haoua/schema';
 import { createContext, useContext } from 'react';
 import type * as Y from 'yjs';
@@ -28,9 +28,19 @@ export interface Editor {
   /** Selected objects on the stage, in the order they were picked. */
   selection: string[];
   select(objectIds: string[]): void;
-  /** The language being edited and previewed (F8 or the EN | ع toggle switches it). */
+  /**
+   * The course language shown on the stage: English or Arabic, or a dialect's parent while the
+   * dialect is edited. F8 and the language menu switch it.
+   */
   language: Language;
-  setLanguage(language: Language): void;
+  /** Dialects (ADR 0053): the language or dialect being edited, such as `ar-ae`. */
+  editingLanguage: LanguageId;
+  setLanguage(language: LanguageId): void;
+  /**
+   * The course as the stage shows it: in a dialect, its own words in its parent's place, as a
+   * package offering it plays it. Otherwise the course itself.
+   */
+  shown: Course;
   /** What one language has and the other doesn't yet, for the missing-translation markers. */
   gaps: TranslationGap[];
   /** URL of an asset of the open project; the same function for the whole session. */

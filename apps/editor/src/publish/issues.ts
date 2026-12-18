@@ -197,6 +197,16 @@ export function describeIssue(
       };
     case 'missingCaptions':
       return { text: t('check.missingCaptions', values), fix: at() };
+    case 'dialectRecordingMissing':
+      return {
+        text: t('check.dialectRecordingMissing', { slide: number, dialect: issue.detail ?? '' }),
+        fix: at(),
+      };
+    case 'dialectCaptionsFromParent':
+      return {
+        text: t('check.dialectCaptionsFromParent', { slide: number, dialect: issue.detail ?? '' }),
+        fix: at(),
+      };
     case 'noBreakSpaces': {
       const [count = '0', ids = ''] = (issue.detail ?? '').split('|');
       const numbers = ids

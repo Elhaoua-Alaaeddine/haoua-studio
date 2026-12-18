@@ -96,6 +96,8 @@ interface TextFieldProps {
   multiline?: boolean | undefined;
   disabled?: boolean | undefined;
   describedBy?: string | undefined;
+  /** What the field means when empty, such as a built-in name. */
+  placeholder?: string | undefined;
 }
 
 /** Text the author types, saved on leaving the field (or Enter for a single line). */
@@ -113,6 +115,7 @@ export function TextField(props: TextFieldProps) {
     lang: props.lang,
     value: draft,
     disabled: props.disabled,
+    placeholder: props.placeholder,
     'aria-describedby': props.describedBy,
     onChange: (event: { target: { value: string } }) => setDraft(event.target.value),
     onBlur: commit,

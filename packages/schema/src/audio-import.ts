@@ -12,6 +12,7 @@ import type { CourseDoc } from './course-doc';
 import { type Pause, replaceCutRecording, snapMarks } from './pauses';
 import { RECORDING_NAMING, readRecordingName, recordingCodes } from './recordings';
 import { codePrefix, type Segment } from './script';
+import { readVariantSettings } from './variants';
 
 /**
  * Importing the audio we already have (stage AF, ADR 0046). Our recordings are made from the
@@ -274,12 +275,13 @@ export interface AudioRow extends AudioFile {
  */
 export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]): AudioRow[] {
   const keys = audioSlideKeys(course);
+  const fileWords = courseFileWords(course);
   const memory = readAudioMemory(course);
   const slides = course.slideIds();
   const rows = [...files]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((file): AudioRow => {
-      const name = readAudioName(file.name);
+      const name = withCourseWords(readAudioName(file.name), fileWords);
       const remembered = memory.slides[slideKey(file.name)];
       let slideId = remembered && slides.includes(remembered) ? remembered : null;
       let how: AudioRow['how'] = slideId ? 'remembered' : 'none';
@@ -372,6 +374,47 @@ function olderVersions(rows: AudioRow[], memory: AudioMemory): AudioRow[] {
     }
   }
   return rows.map((row) => changes.get(row) ?? row);
+}
+
+/**
+ * Dialects (ADR 0053): the words in file names the author set for each language: English's and
+ * Arabic's, and each dialect's (EMI, UAE), by word as `audioWords` writes it.
+ */
+export function courseFileWords(course: CourseDoc): Map<string, LanguageId> {
+  const words = new Map<string, LanguageId>();
+  const add = (word: string, id: LanguageId) => {
+    for (const each of audioWords(word)) words.set(each, id);
+  };
+  const settings = readVariantSettings(course.roots.settings);
+  for (const [language, word] of Object.entries(settings.fileWords ?? {})) {
+    if (word) add(word, language);
+  }
+  for (const variant of settings.variants ?? [])
+    if (variant.fileWord) add(variant.fileWord, variant.id);
+  return words;
+}
+
+/**
+ * A name read again with the course's own file words: one of them sets the language, a
+ * dialect's over its parent's ("Slide 5 - ARB - EMI" is Emirati), and isn't part of the label.
+ */
+export function withCourseWords(
+  name: AudioName,
+  words: ReadonlyMap<string, LanguageId>,
+): AudioName {
+  if (words.size === 0) return name;
+  const label = name.label.split(' ').filter(Boolean);
+  const found = label.map((word) => words.get(word)).filter((id): id is LanguageId => !!id);
+  if (found.length === 0) return name;
+  const variant = found.find((id) => id.includes('-'));
+  const rest = label.filter((word) => !words.has(word));
+  const number = rest.find((word) => /^\d+$/.test(word));
+  return {
+    ...name,
+    language: variant ?? (name.language && found.length === 0 ? name.language : (found[0] ?? null)),
+    label: rest.join(' '),
+    order: number === undefined ? null : Number(number),
+  };
 }
 
 /**

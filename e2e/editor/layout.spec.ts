@@ -38,7 +38,9 @@ for (const scale of SCALES) {
   test.describe(`at ${scale.name} scaling`, () => {
     test.use({ viewport: scale.viewport, deviceScaleFactor: scale.deviceScaleFactor });
 
-    test('menus first in the top bar, Preview, Publish and EN | ع at its end', async ({ page }) => {
+    test('menus first in the top bar, Preview, Publish and the language menu at its end', async ({
+      page,
+    }) => {
       await openEditor(page, { firstLaunch: true });
       const header = page.getByRole('banner');
       const x = async (locator: Locator) => (await box(locator)).x;
@@ -51,7 +53,7 @@ for (const scale of SCALES) {
         await x(header.getByRole('heading', { level: 1 })),
         await x(header.getByRole('button', { name: 'Preview', exact: true })),
         await x(header.getByRole('button', { name: 'Publish', exact: true })),
-        await x(header.getByRole('group', { name: 'Language being edited' })),
+        await x(header.getByRole('button', { name: /: editing / })),
       ];
       expect(order).toEqual([...order].sort((a, b) => a - b));
       // The Project menu opens under it, from its start.

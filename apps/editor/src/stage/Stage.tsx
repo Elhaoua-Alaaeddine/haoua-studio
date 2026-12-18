@@ -2,6 +2,7 @@ import {
   COLOUR_ROLES,
   type CourseObject,
   type ImageObject,
+  isBaseLanguage,
   type Palette,
   type Rect,
   resolveGeometry,
@@ -157,7 +158,9 @@ export function Stage() {
     };
   }, []);
   const {
-    current,
+    // Dialects (ADR 0053): in a dialect the stage shows its words in its parent's place.
+    shown: current,
+    editingLanguage,
     slideId,
     language,
     assetUrl,
@@ -540,19 +543,37 @@ export function Stage() {
 
   // The box being edited and its slide. Leaving a new question's text box with English in it
   // gives the question's reporting ID its label, once (decision 33).
-  const editedBox = useRef<{ slideId: string; objectId: string } | null>(null);
+  const editedBox = useRef<{ slideId: string; layerId: string; objectId: string } | null>(null);
   const leaveBox = useCallback(() => {
     const box = editedBox.current;
     editedBox.current = null;
-    if (box) course.labelQuestionReportingId(box.slideId, box.objectId);
-  }, [course]);
+    if (!box) return;
+    course.labelQuestionReportingId(box.slideId, box.objectId);
+    // A dialect's copy left as its parent's words goes, so it follows the parent again.
+    if (!isBaseLanguage(editingLanguage)) {
+      try {
+        course.dropUnchangedVariantText(
+          { slideId: box.slideId, layerId: box.layerId, objectId: box.objectId },
+          editingLanguage,
+        );
+      } catch {
+        // The box is gone (deleted or undone): nothing to tidy.
+      }
+    }
+  }, [course, editingLanguage]);
   useEffect(() => {
     if (editing === null) leaveBox();
   }, [editing, leaveBox]);
 
   const startEditing = (id: string) => {
     leaveBox();
-    if (slide) editedBox.current = { slideId: slide.id, objectId: id };
+    if (slide) {
+      editedBox.current = { slideId: slide.id, layerId, objectId: id };
+      // Dialects (ADR 0053): typing in a dialect starts its own copy of the words.
+      if (!isBaseLanguage(editingLanguage)) {
+        course.startVariantText({ slideId: slide.id, layerId, objectId: id }, editingLanguage);
+      }
+    }
     select([id]);
     setEditing(id);
   };
@@ -567,7 +588,7 @@ export function Stage() {
     const content = course.object(slide.id, layerId, objectId).get('content') as
       | Y.Map<Y.XmlFragment>
       | undefined;
-    return content?.get(language) ?? null;
+    return content?.get(editingLanguage) ?? null;
   };
 
   // While dragging, move the drawn objects directly; the course changes once, on release.
@@ -633,6 +654,11 @@ export function Stage() {
         );
       });
       const frame = host.current?.getBoundingClientRect();
+      if (cell?.dataset.cellId && frame && !isBaseLanguage(editingLanguage)) {
+        // A dialect's table words are typed in the translation table (ADR 0053).
+        notify(t('dialect.cellsInTable'));
+        return;
+      }
       if (cell?.dataset.cellId && frame) {
         const rect = cell.getBoundingClientRect();
         setEditing(null);
@@ -1225,7 +1251,7 @@ export function Stage() {
                   return fragment ? (
                     text ? (
                       <text.TextEditor
-                        key={`${object.id}-${language}`}
+                        key={`${object.id}-${editingLanguage}`}
                         fragment={fragment}
                         box={editingItem.rect}
                         scale={scale}

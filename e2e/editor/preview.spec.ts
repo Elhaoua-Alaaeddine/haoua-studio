@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { expectEditing, openEditor } from './helpers';
 
 // Preview (stage F16): the published player in a frame, from any slide and in either
 // language, with the LMS log beside it. On the sample course.
@@ -88,10 +88,7 @@ test('preview in Arabic, switch the start language, F5 from the first slide, Esc
   await expect(preview(page)).toBeHidden();
   // Nothing changed in the editor: still on slide 2, editing Arabic.
   await expect(slides(page).nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('button', { name: 'Edit in Arabic' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expectEditing(page, 'Arabic');
 });
 
 test('an answer reaches the log by its reporting IDs, with the score and status', async ({

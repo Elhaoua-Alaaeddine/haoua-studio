@@ -9,8 +9,10 @@ import {
   reportedResultId,
   resultQuestionIds,
   type Slide,
+  VARIANT_TAG,
 } from '@haoua/course-format';
 import { withoutChoiceLabel } from '../choice-label';
+import { segmentText } from '../clips';
 import type { CourseDoc } from '../course-doc';
 import { toCourseJson } from '../export';
 import { newId } from '../ids';
@@ -118,6 +120,11 @@ export interface PlannedOutlineText {
   cell?: [number, number];
   /** Session 3 (ADR 0049): words the author asked to change, not looked for in the script. */
   edited?: true;
+  /**
+   * Dialects (ADR 0053): a dialect's own words, optional, by its code; after planning, the
+   * dialect's script's exact words where they were found there.
+   */
+  variants?: Record<string, string>;
   /**
    * Session 3: the outline's own words, by language, where they differ from the script's
    * exact words: set before building when the author chooses them; else the script's go on.
@@ -1783,11 +1790,19 @@ function slideTexts(
   ) => {
     if (!isText(text)) return;
     const source = (text as { source?: unknown }).source;
+    // Dialects (ADR 0053): a dialect's own words, by its code, where the outline gives them.
+    const variants = Object.fromEntries(
+      Object.entries(text).filter(
+        ([key, value]) =>
+          key.includes('-') && VARIANT_TAG.test(key) && typeof value === 'string' && value.trim(),
+      ),
+    ) as Record<string, string>;
     items.push({
       role,
       index,
       label,
       typed: { en: text.en, ar: text.ar },
+      ...(Object.keys(variants).length ? { variants } : {}),
       ...(typeof source === 'string' ? { source } : {}),
       ...((text as { edited?: unknown }).edited === true ? { edited: true as const } : {}),
       ...extra,
@@ -1931,6 +1946,34 @@ export function findText(
         text: planned,
       });
     }
+  }
+  // Dialects (ADR 0053): a dialect's words are checked against its own script (its parent's
+  // where it has none of its own); found, the script's exact words go on.
+  if (planned.variants) {
+    const exactWords: Record<string, string> = {};
+    for (const [id, typed] of Object.entries(planned.variants)) {
+      let words: string | null = null;
+      for (const segment of order) {
+        const context = plainText(segmentText(segment, id));
+        const span = (item.edited ? exactSpan : findSpan)(typed, context);
+        if (span) {
+          words = context.slice(span.start, span.end);
+          break;
+        }
+      }
+      if (words === null) {
+        plan.changes.push({
+          key: `words:${place}:${item.label}:${id}`,
+          slide: place,
+          title: 'Words not from the script',
+          words: planned,
+          text: `${where} (${id}): "${typed}". The slide's ${id} script has nothing like it.`,
+        });
+        words = typed.trim();
+      }
+      exactWords[id] = words;
+    }
+    planned.variants = exactWords;
   }
   const moved = LANGUAGES.map((language) =>
     found[language]?.movedFrom ? found[language] : null,

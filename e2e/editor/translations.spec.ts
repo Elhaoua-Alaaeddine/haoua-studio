@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, expectEditing, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // The translation table (stage I1, ADR 0013): every text in both languages, edited in place
 // or on the slide, exported for a translator and imported back after a review.
@@ -72,10 +72,7 @@ test('every text in both languages; titles are edited here, slide text on the sl
     'aria-selected',
     'true',
   );
-  await expect(page.getByRole('button', { name: 'Edit in Arabic' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expectEditing(page, 'Arabic');
 });
 
 test('export for a translator, review their changes, import them in one undo step', async ({

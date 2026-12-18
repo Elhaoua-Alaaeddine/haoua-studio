@@ -1,12 +1,17 @@
 import {
+  type Course,
   type CourseSettings,
+  courseVariants,
   isBaseLanguage,
   LANGUAGES,
   type Language,
   type LanguageVariant,
+  ownValue,
   VARIANT_TAG,
   variantIdOf,
 } from '@haoua/course-format';
+import type { Issue } from './check';
+import type { CourseDoc } from './course-doc';
 import type { YEntity } from './roots';
 
 /**
@@ -92,4 +97,62 @@ export function variantProblem(
 export function defaultPublishLanguages(settings: CourseSettings): string[] {
   const set = settings.languages;
   return set === 'en' || set === 'ar' ? [set] : [...LANGUAGES];
+}
+
+/**
+ * Dialects (ADR 0053), before publishing: for each dialect chosen, the slides where its parent
+ * language has a recording and it has none (the parent's plays there), and the slides whose
+ * dialect recordings show its parent's words as captions, which may not match what is said.
+ * Neither stops Publish.
+ */
+export function dialectIssues(course: Course, chosen: readonly string[]): Issue[] {
+  const issues: Issue[] = [];
+  for (const variant of courseVariants(course)) {
+    if (!chosen.includes(variant.id)) continue;
+    for (const slide of course.slides) {
+      const clips = [slide.base, ...slide.layers].flatMap((layer) => layer.audio ?? []);
+      const mine = clips.filter((clip) => clip.language === variant.id);
+      if (mine.length === 0 && clips.some((clip) => clip.language === variant.parent)) {
+        issues.push({
+          severity: 'warning',
+          code: 'dialectRecordingMissing',
+          slideId: slide.id,
+          detail: variant.name,
+        });
+      }
+    }
+  }
+  return issues;
+}
+
+/**
+ * The slides where a dialect's recordings show its parent's words as captions: a part they
+ * cover has no words of its own in the dialect, and the captions weren't edited.
+ */
+export function dialectCaptionIssues(course: CourseDoc, chosen: readonly string[]): Issue[] {
+  const issues: Issue[] = [];
+  for (const variant of course.variants()) {
+    if (!chosen.includes(variant.id)) continue;
+    for (const slideId of course.slideIds()) {
+      const segments = course.segments(slideId);
+      const fromParent = course
+        .clips(slideId)
+        .filter((clip) => clip.language === variant.id && !clip.captions)
+        .some((clip) =>
+          clip.codes.some((code) => {
+            const segment = segments.find((each) => each.code === code);
+            return segment !== undefined && ownValue(segment.text, variant.id) === undefined;
+          }),
+        );
+      if (fromParent) {
+        issues.push({
+          severity: 'warning',
+          code: 'dialectCaptionsFromParent',
+          slideId,
+          detail: variant.name,
+        });
+      }
+    }
+  }
+  return issues;
 }

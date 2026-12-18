@@ -1,9 +1,17 @@
-import { flowSlides, LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  baseOf,
+  courseLanguages,
+  flowSlides,
+  forLanguages,
+  isBaseLanguage,
+  LANGUAGES,
+  type Language,
+} from '@haoua/course-format';
 import type { Score } from '@haoua/lms';
 import { PREVIEW_RESUME_LIMIT, type PreviewMessage, type PreviewStart } from '@haoua/player';
 import { HistoryIcon, PencilIcon, RotateCcwIcon, SkipBackIcon, XIcon } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -49,7 +57,19 @@ interface PreviewDialogProps {
  */
 export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
   // What learners get: company details written out.
-  const { publishable: current, platform } = useEditor();
+  const { publishable, platform, editingLanguage } = useEditor();
+  // Dialects (ADR 0053): editing a dialect, the preview plays it in its parent's place, as a
+  // package offering it does.
+  const current = useMemo(
+    () =>
+      isBaseLanguage(editingLanguage)
+        ? publishable
+        : forLanguages(publishable, [
+            editingLanguage,
+            ...courseLanguages(publishable).filter((each) => each !== baseOf(editingLanguage)),
+          ]),
+    [publishable, editingLanguage],
+  );
   const frame = useRef<HTMLIFrameElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const logHeading = useId();

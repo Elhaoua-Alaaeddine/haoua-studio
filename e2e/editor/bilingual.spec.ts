@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { insert, openEditor } from './helpers';
+import { editIn, expectEditing, insert, openEditor } from './helpers';
 
 // Editing both languages (stage F9, decision 31): F8 and the EN | ع toggle, Compare, and
 // missing-translation markers, on the sample course.
@@ -17,11 +17,8 @@ const editor = (page: Page) => page.locator('[data-text-editor] .ProseMirror');
 
 test('the toggle and F8 switch the language on the stage, layout included', async ({ page }) => {
   await openSlide2(page);
-  await expect(page.getByRole('button', { name: 'Edit in English' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await page.getByRole('button', { name: 'Edit in Arabic' }).click();
+  await expectEditing(page, 'English');
+  await editIn(page, 'Arabic');
   const arabic = body(page, 'تحاول رسائل التصيّد');
   await expect(arabic).toHaveCount(1);
   // The Body box has its own Arabic position: mirrored across the stage.

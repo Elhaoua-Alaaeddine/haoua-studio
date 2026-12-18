@@ -241,8 +241,12 @@ function resolveSlideColours(slide: Slide, palette: Palette): Slide {
     }
     if (resolved.content) {
       const content = resolved.content;
+      // Every language's words, a dialect's too (ADR 0053), with their colour roles resolved.
       resolved.content = Object.fromEntries(
-        LANGUAGES.map((language) => [language, resolveMarks(content[language], palette)]),
+        Object.entries(content).map(([language, rich]) => [
+          language,
+          resolveMarks(rich as RichText, palette),
+        ]),
       ) as Record<Language, RichText>;
     }
     // Phase 5: a table's header fill and its cells' text colours.
@@ -253,7 +257,10 @@ function resolveSlideColours(slide: Slide, palette: Palette): Slide {
         cells: row.cells.map((cell) => ({
           ...cell,
           content: Object.fromEntries(
-            LANGUAGES.map((language) => [language, resolveMarks(cell.content[language], palette)]),
+            Object.entries(cell.content).map(([language, rich]) => [
+              language,
+              resolveMarks(rich as RichText, palette),
+            ]),
           ) as Record<Language, RichText>,
         })),
       }));

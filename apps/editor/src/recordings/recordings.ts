@@ -1,4 +1,4 @@
-import type { Course, Language } from '@haoua/course-format';
+import { baseOf, type Course, type Language, type LanguageId } from '@haoua/course-format';
 import {
   type AudioPlacement,
   type AudioRow,
@@ -394,7 +394,14 @@ export const isSoundFile = (path: string) => /\.(wav|mp3|m4a|aac)$/i.test(path);
 export async function addRecordings(
   platform: Platform,
   course: CourseDoc,
-  where: { slideId: string; layerId: string; language: Language; startMs: number },
+  where: {
+    slideId: string;
+    layerId: string;
+    language: LanguageId;
+    startMs: number;
+    /** A dialect's name, for the message (ADR 0053). */
+    languageName?: string;
+  },
   paths: readonly string[],
   commit: <T>(change: () => T) => T,
 ): Promise<{ text: string; problem: boolean; added: string[] }> {
@@ -440,7 +447,7 @@ export async function addRecordings(
       )
     : [];
   const seconds = (Math.max(0, where.startMs) / 1000).toFixed(1);
-  const language = t(LANGUAGE_WORD[where.language]);
+  const language = where.languageName ?? t(LANGUAGE_WORD[baseOf(where.language)]);
   const done =
     ready.length === 1
       ? t('audio.addedOne', { name: ready[0]?.name ?? '', at: seconds, language })

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openEditor } from './helpers';
+import { expectEditing, openEditor } from './helpers';
 
 // Find and replace (Phase 5, ADR 0041) on the sample course: both languages, Arabic matched
 // leniently, results that go to their place, Replace all as one undo step, the script found but
@@ -26,10 +26,7 @@ test('Ctrl+F finds in both languages, a result goes to its slide, and Replace al
   await expect(results(page).first()).toContainText('Arabic');
   await results(page).first().getByRole('button').first().click();
   // The editor shows the Arabic side.
-  await expect(page.getByRole('button', { name: /edit in Arabic/ })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expectEditing(page, 'Arabic');
 
   // Replace all: every English "phishing" goes, in one undo step.
   await page.keyboard.press('Control+h');

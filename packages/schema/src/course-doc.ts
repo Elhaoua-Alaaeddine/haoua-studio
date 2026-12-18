@@ -3,6 +3,7 @@ import {
   type AnimationSpec,
   type Asset,
   type BoxStyle,
+  baseOf,
   type Caption,
   type ChoicePicture,
   type ColourRole,
@@ -17,6 +18,8 @@ import {
   type IconGlyph,
   type IllustrationObject,
   type IllustrationPart,
+  isBaseLanguage,
+  isEmptyValue,
   LANGUAGES,
   type Language,
   type LanguageId,
@@ -2333,6 +2336,38 @@ export class CourseDoc {
         `The course file is missing the ${language} text of this object.`,
       ),
     );
+  }
+
+  /**
+   * Dialects (ADR 0053): a dialect's own copy of an object's text, to type in on the stage,
+   * starting from its parent's words. Returns false when it had one already.
+   */
+  startVariantText(address: ObjectAddress, variant: LanguageId): boolean {
+    const content = requireEntity(this.objectAt(address), 'content', 'text content');
+    if (isBaseLanguage(variant) || content.get(variant) instanceof Y.XmlFragment) return false;
+    this.transact(() => {
+      const parent = content.get(baseOf(variant));
+      const fragment = new Y.XmlFragment();
+      content.set(variant, fragment);
+      writeRichText(fragment, readRichText(parent instanceof Y.XmlFragment ? parent : undefined));
+    });
+    return true;
+  }
+
+  /** A dialect's copy left with its parent's words, or none, goes: it uses its parent's again. */
+  dropUnchangedVariantText(address: ObjectAddress, variant: LanguageId): void {
+    if (isBaseLanguage(variant)) return;
+    const content = getEntity(this.objectAt(address), 'content');
+    const own = content?.get(variant);
+    if (!(own instanceof Y.XmlFragment)) return;
+    const parent = content?.get(baseOf(variant));
+    const mine = JSON.stringify(readRichText(own));
+    const theirs = JSON.stringify(
+      readRichText(parent instanceof Y.XmlFragment ? parent : undefined),
+    );
+    if (mine === theirs || isEmptyValue(readRichText(own))) {
+      this.transact(() => content?.delete(variant));
+    }
   }
 
   /**

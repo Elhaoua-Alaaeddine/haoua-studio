@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, insert, openEditor, PROJECTS, type TestWindow } from './helpers';
+import {
+  answerDialogs,
+  insert,
+  languageMenu,
+  openEditor,
+  PROJECTS,
+  type TestWindow,
+} from './helpers';
 
 // Publish for LMS (stage H7): the pre-publish check with Fix links, the standard under
 // Advanced, and the package request the desktop app turns into a zip.
@@ -124,7 +131,7 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
   await page.getByRole('button', { name: 'Course settings' }).click();
   await page.getByLabel('Languages').selectOption({ label: 'English only' });
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: /edit in Arabic/ })).toHaveCount(0);
+  await expect(languageMenu(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Compare' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(dialog(page)).not.toContainText('has no Arabic');

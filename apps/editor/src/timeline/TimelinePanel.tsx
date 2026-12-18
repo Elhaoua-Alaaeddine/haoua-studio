@@ -42,6 +42,7 @@ import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { CaptionsDialog } from '../properties/CaptionsDialog';
 import { addRecordings, isSoundFile, replaceRecording } from '../recordings/recordings';
+import { languageName } from '../translation/LanguageToggle';
 import { MoveToLayerDialog, type OfferedCut, SplitDialog } from './CutDialogs';
 
 /** Pixels per second of timeline. */
@@ -131,7 +132,7 @@ export function TimelinePanel() {
     commit,
     playhead,
     setPlayhead,
-    language,
+    editingLanguage,
     assetUrl,
     platform,
     notify,
@@ -160,10 +161,11 @@ export function TimelinePanel() {
   // As it plays in the language being edited: tied objects follow that language's audio.
   const layer =
     slide && stored
-      ? resolveLayerTiming(stored, language, isBase ? slide.durationMs : undefined)
+      ? resolveLayerTiming(stored, editingLanguage, isBase ? slide.durationMs : undefined)
       : null;
   const clips: AudioClip[] = (layer?.audio ?? [])
-    .filter((clip) => clip.language === language)
+    // In a dialect, its own recordings (ADR 0053).
+    .filter((clip) => clip.language === editingLanguage)
     .map((clip) => (live?.clipId === clip.id ? liveClip(clip, live) : clip));
   const durationMs = Math.max(
     live?.durationMs ?? layer?.durationMs ?? 5000,
@@ -241,7 +243,13 @@ export function TimelinePanel() {
     const result = await addRecordings(
       platform,
       course,
-      { slideId: slide.id, layerId: stored.id, language, startMs: playhead ?? 0 },
+      {
+        slideId: slide.id,
+        layerId: stored.id,
+        language: editingLanguage,
+        startMs: playhead ?? 0,
+        languageName: languageName(current, editingLanguage),
+      },
       paths,
       commit,
     );
@@ -330,7 +338,7 @@ export function TimelinePanel() {
   const commitTiming = (object: CourseObject, range: CourseObject['timeline']) => {
     course.setTiming(address(object.id), range);
     const tied = object.startsWith;
-    const heard = tied ? segmentStartMs(layer, tied.segment, language) : null;
+    const heard = tied ? segmentStartMs(layer, tied.segment, editingLanguage) : null;
     if (tied && heard !== null) {
       course.setStartsWith(address(object.id), {
         segment: tied.segment,
@@ -644,7 +652,7 @@ export function TimelinePanel() {
             <div className="contents">
               <div className="truncate border-b px-2 py-1 font-medium text-xs">
                 {t('timeline.audio', {
-                  language: t(language === 'ar' ? 'script.arabic' : 'script.english'),
+                  language: languageName(current, editingLanguage),
                 })}
               </div>
               <div className="relative h-7 border-b" style={{ width }}>

@@ -1,4 +1,5 @@
-import type { CourseObject, Language, Layer, Slide } from './types';
+import type { CourseObject, Layer, Slide } from './types';
+import { baseOf, type LanguageId } from './variants';
 
 /**
  * Timing tied to recordings (stage N, ADR 0020), worked out for one language. The player and
@@ -6,7 +7,7 @@ import type { CourseObject, Language, Layer, Slide } from './types';
  */
 
 /** When a segment is heard on the layer's timeline in `language`, or null without a clip. */
-export function segmentStartMs(layer: Layer, code: string, language: Language): number | null {
+export function segmentStartMs(layer: Layer, code: string, language: LanguageId): number | null {
   for (const clip of layer.audio ?? []) {
     if (clip.language !== language) continue;
     const segment = clip.segments.find((candidate) => candidate.code === code);
@@ -16,7 +17,7 @@ export function segmentStartMs(layer: Layer, code: string, language: Language): 
 }
 
 /** The segment being heard at `atMs` in `language`: the last one started by then. */
-export function segmentAt(layer: Layer, atMs: number, language: Language): string | null {
+export function segmentAt(layer: Layer, atMs: number, language: LanguageId): string | null {
   let found: { code: string; at: number } | null = null;
   for (const clip of layer.audio ?? []) {
     if (clip.language !== language) continue;
@@ -35,7 +36,7 @@ export function segmentAt(layer: Layer, atMs: number, language: Language): strin
 export function resolveObjectTiming(
   object: CourseObject,
   layer: Layer,
-  language: Language,
+  language: LanguageId,
 ): CourseObject {
   let timeline = object.timeline;
   const tied = object.startsWith;
@@ -51,7 +52,8 @@ export function resolveObjectTiming(
   const animations = object.animations.map((spec) => {
     const parts = spec.byParagraph;
     if (spec.kind !== 'entrance' || !parts?.bySegment) return spec;
-    const codes = parts.segments?.[language] ?? [];
+    // A dialect's points enter with its parent's parts (ADR 0053).
+    const codes = parts.segments?.[baseOf(language)] ?? [];
     const delaysMs: number[] = [];
     codes.forEach((code, index) => {
       const at = code ? segmentStartMs(layer, code, language) : null;
@@ -70,7 +72,7 @@ export function resolveObjectTiming(
 }
 
 /** How long a layer's timeline runs in `language`: long enough for its audio and objects. */
-export function timelineDurationMs(layer: Layer, storedMs: number, language: Language): number {
+export function timelineDurationMs(layer: Layer, storedMs: number, language: LanguageId): number {
   let end = storedMs;
   for (const clip of layer.audio ?? []) {
     if (clip.language === language) end = Math.max(end, clip.startMs + clip.durationMs);
@@ -83,7 +85,7 @@ export function timelineDurationMs(layer: Layer, storedMs: number, language: Lan
 }
 
 /** The layer with every object's timing, and its own length, for `language`. */
-export function resolveLayerTiming(layer: Layer, language: Language, storedMs?: number): Layer {
+export function resolveLayerTiming(layer: Layer, language: LanguageId, storedMs?: number): Layer {
   const durationMs = timelineDurationMs(layer, storedMs ?? layer.durationMs ?? 5000, language);
   return {
     ...layer,
@@ -93,7 +95,7 @@ export function resolveLayerTiming(layer: Layer, language: Language, storedMs?: 
 }
 
 /** The slide as it plays in `language`: its base layer and every layer resolved. */
-export function resolveSlideTiming(slide: Slide, language: Language): Slide {
+export function resolveSlideTiming(slide: Slide, language: LanguageId): Slide {
   const base = resolveLayerTiming(slide.base, language, slide.durationMs);
   return {
     ...slide,

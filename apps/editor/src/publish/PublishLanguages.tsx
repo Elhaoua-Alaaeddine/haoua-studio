@@ -1,0 +1,95 @@
+import {
+  baseOf,
+  type Course,
+  courseLanguages,
+  courseVariants,
+  type Language,
+  type LanguageId,
+} from '@haoua/course-format';
+import { defaultPublishLanguages } from '@haoua/schema';
+import { useId } from 'react';
+import { NativeSelect } from '../components/ui/native-select';
+import { t } from '../i18n';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+
+/**
+ * The languages a package offers (ADR 0053): the ones last chosen, else the course's own.
+ * A chosen language the course no longer has is left out.
+ */
+export function publishLanguages(course: Course): LanguageId[] {
+  const own = courseLanguages(course);
+  const ids = new Set([...own, ...courseVariants(course).map((variant) => variant.id)]);
+  const chosen = (course.settings.publishLanguages ?? []).filter(
+    (id) => ids.has(id) && own.includes(baseOf(id)),
+  );
+  return chosen.length ? chosen : defaultPublishLanguages(course.settings);
+}
+
+/**
+ * Dialects (ADR 0053): which languages go into this package, one flavour of each: English or a
+ * dialect of it, Arabic or a dialect of it. The player's language choice lists only these. The
+ * choice is remembered with the course.
+ */
+export function PublishLanguages({
+  course,
+  chosen,
+  onChange,
+}: {
+  course: Course;
+  chosen: readonly LanguageId[];
+  onChange(chosen: LanguageId[]): void;
+}) {
+  const id = useId();
+  const variants = courseVariants(course);
+  const flavour = (language: Language) => chosen.find((each) => baseOf(each) === language);
+  const set = (language: Language, value: LanguageId | null) => {
+    const others = chosen.filter((each) => baseOf(each) !== language);
+    const next = courseLanguages(course).flatMap((each) =>
+      each === language ? (value ? [value] : []) : others.filter((other) => baseOf(other) === each),
+    );
+    if (next.length) onChange(next);
+  };
+  return (
+    <fieldset className="grid gap-2 rounded-md border p-3" aria-describedby={`${id}-help`}>
+      <legend className="px-1 font-medium text-sm">{t('publish.languages')}</legend>
+      {courseLanguages(course).map((language) => {
+        const own = variants.filter((variant) => variant.parent === language);
+        const current = flavour(language);
+        const name = t(LANGUAGE_NAMES[language]);
+        return (
+          <div key={language} className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={current !== undefined}
+                // At least one language goes into a package.
+                disabled={current !== undefined && chosen.length === 1}
+                onChange={(event) => set(language, event.target.checked ? language : null)}
+              />
+              {name}
+            </label>
+            {own.length > 0 && current !== undefined && (
+              <NativeSelect
+                aria-label={t('publish.languageFlavour', { language: name })}
+                className="h-8 w-auto text-xs"
+                value={current}
+                onChange={(event) => set(language, event.target.value)}
+              >
+                <option value={language}>{name}</option>
+                {own.map((variant) => (
+                  <option key={variant.id} value={variant.id}>
+                    {variant.name}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </div>
+        );
+      })}
+      <p id={`${id}-help`} className="text-muted-foreground text-xs">
+        {t('publish.languagesHelp')}
+      </p>
+    </fieldset>
+  );
+}

@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
-import { answerDialogs, openEditor, type TestWindow } from './helpers';
+import { answerDialogs, editIn, openEditor, type TestWindow } from './helpers';
 
 // Every dialog fits its box (stage AC: in the dry run six dialogs spilled past their right
 // edge, the width each asked for losing to the default). Checked at Windows display scaling of
@@ -108,7 +108,7 @@ for (const scale of SCALES) {
         // It opens a dozen dialogs one after another.
         test.setTimeout(120_000);
         await openEditor(page, { firstLaunch: true });
-        if (language === 'ar') await page.getByRole('button', { name: /edit in Arabic/ }).click();
+        if (language === 'ar') await editIn(page, 'Arabic');
         const open = async (button: string, dialog: string | RegExp) => {
           await page.getByRole('button', { name: button, exact: true }).click();
           await fits(page, dialog);

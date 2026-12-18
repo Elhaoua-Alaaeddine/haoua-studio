@@ -62,6 +62,14 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
       : {}),
     ...(videos.length ? { videos: videos.map((video) => video.name) } : {}),
+    // Dialects (ADR 0053), only in a course that has them.
+    ...(course.variants().length
+      ? {
+          dialects: course
+            .variants()
+            .map((variant) => ({ code: variant.id, language: variant.parent, name: variant.name })),
+        }
+      : {}),
     ...(current.banks?.length
       ? {
           banks: current.banks.map((bank) => ({
@@ -84,6 +92,8 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
         code: segment.code,
         en: outlineText(segment.text.en),
         ar: outlineText(segment.text.ar),
+        // Dialects (ADR 0053): a dialect's own script, where it has one.
+        ...dialectTexts(segment.text),
       }));
       // A slide an outline graded (stage V) is still a content slide to the outline.
       const gradedByOutline = course.slide(slide.id).get('outlineGraded') === true;
@@ -540,7 +550,18 @@ function rulesOf(
 }
 
 function texts(content: Record<'en' | 'ar', RichText>): OutlineText {
-  return { en: outlineText(content.en), ar: outlineText(content.ar) };
+  return { en: outlineText(content.en), ar: outlineText(content.ar), ...dialectTexts(content) };
+}
+
+/** Dialects (ADR 0053): a dialect's own words, by its code, where it has some. */
+function dialectTexts(content: object): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(content).flatMap(([key, value]) =>
+      key.includes('-') && Array.isArray(value) && outlineText(value as RichText).trim()
+        ? [[key, outlineText(value as RichText)]]
+        : [],
+    ),
+  );
 }
 
 /** The segment the English text is in. */
@@ -570,8 +591,18 @@ function pointsOf(
   if (box && 'content' in box) {
     const en = textPartsOf(box.content.en);
     const ar = textPartsOf(box.content.ar);
+    // Dialects (ADR 0053): their own words point by point, where they split the same way.
+    const dialects = Object.entries(box.content).flatMap(([key, value]) => {
+      if (!key.includes('-') || !Array.isArray(value)) return [];
+      const parts = textPartsOf(value as RichText);
+      return parts.length === en.length ? [[key, parts] as const] : [];
+    });
     return en.map((part, i) => {
-      const content = { en: part, ar: ar[i] ?? [] };
+      const content = {
+        en: part,
+        ar: ar[i] ?? [],
+        ...Object.fromEntries(dialects.map(([key, parts]) => [key, parts[i] ?? []])),
+      };
       return { ...texts(content), ...sourceOf(content, segments) };
     });
   }

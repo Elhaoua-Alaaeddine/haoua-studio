@@ -1,10 +1,14 @@
-import type { LocalizedText } from '@haoua/course-format';
+import { courseVariants, type LocalizedText } from '@haoua/course-format';
 import {
+  applyDialectScript,
   applyScriptPlan,
   NoScriptTableError,
+  planDialectScript,
   planScriptImport,
   type ScriptIssue,
   type ScriptPlan,
+  type WordDocument,
+  withoutDialectColumns,
 } from '@haoua/schema';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -104,6 +108,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
   const { platform, course, current, slideId, selectSlide, setSideTab, commit, notify } =
     useEditor();
   const [step, setStep] = useState<Step>({ kind: 'reading' });
+  const dialectSource = useRef<WordDocument | null>(null);
 
   const read = useCallback(
     async (chosen: string | null) => {
@@ -120,7 +125,16 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         const variables = new Map(
           current.variables.map((variable) => [variable.name, variable.id]),
         );
-        const plan = planScriptImport(document, { variableId: (name) => variables.get(name) });
+        // Dialects (ADR 0053): a dialect's column is read after, into the slides made.
+        const split = withoutDialectColumns(
+          document,
+          courseVariants(current),
+          current.settings.languageNames,
+        );
+        const plan = planScriptImport(split.document, {
+          variableId: (name) => variables.get(name),
+        });
+        dialectSource.current = split.dialects.length ? document : null;
         setStep({ kind: 'plan', path: file, plan });
       } catch (error) {
         const message =
@@ -130,7 +144,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         setStep({ kind: 'problem', message });
       }
     },
-    [platform, notify, current.variables, onClose],
+    [platform, notify, current, onClose],
   );
 
   // Once per opening, also where effects run twice (React's development checks): the file
@@ -144,7 +158,25 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
   }, []);
 
   const importPlan = (plan: ScriptPlan) => {
-    const slideIds = commit(() => applyScriptPlan(course, plan, slideId));
+    const slideIds = commit(() =>
+      course.transact(() => {
+        const made = applyScriptPlan(course, plan, slideId);
+        // Dialects (ADR 0053): their columns' words, for the slides just made.
+        const source = dialectSource.current;
+        if (source) {
+          for (const variant of courseVariants(current)) {
+            const words = planDialectScript(
+              course,
+              source,
+              variant,
+              current.settings.languageNames?.[variant.id],
+            );
+            if (words.column !== null) applyDialectScript(course, words, variant.id);
+          }
+        }
+        return made;
+      }),
+    );
     if (slideIds[0]) selectSlide(slideIds[0]);
     notify(tCount('import.done', slideIds.length));
     setStep({ kind: 'report', plan, slideIds });
