@@ -1,113 +1,21 @@
-import { type Browser, chromium, expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { testClip } from '../test-clips';
+import {
+  call,
+  callWithBytes,
+  connect,
+  courses,
+  disconnect,
+  editorWindow,
+  type Invoke,
+} from './older';
 
 // Before 0.8.8: a course with a dialect, made by this version, opened in the last release
 // (0.8.7, which knows nothing of dialects), edited there and saved. The dialect's settings,
 // words and recordings must come back exactly as they were; only the edit changes.
 
-/** Set in playwright.older.config.ts. */
-const OLDER_DEBUG_PORT = 9224;
-
-/** What the spec reads of a course.json. */
-interface Saved {
-  slides: Array<{ id: string; title: Record<string, string> }>;
-  settings: { variants?: Array<{ tag: string }> };
-}
-
-/** `packages/schema/src/test-courses.ts`, loaded by Vite (tsc keeps to this folder). */
-interface Courses {
-  courseWithDialect(
-    arabicAsset: string,
-    emiratiAsset: string,
-  ): { update: Uint8Array; course: Saved; slideId: string };
-  courseFromProject(
-    reply: Uint8Array,
-    options?: { snapshotsOnly?: boolean },
-  ): { course: Saved; snapshots: number; updates: number };
-}
-
-let browser: Browser;
-/** Vite as Vitest runs it, typed here so tsc keeps Node's own types out of the e2e folder. */
-interface Vite {
-  ssrLoadModule(url: string): Promise<unknown>;
-  close(): Promise<void>;
-}
-let vite: Vite;
-let courses: Courses;
-
-test.beforeAll(async () => {
-  browser = await chromium.connectOverCDP(`http://127.0.0.1:${OLDER_DEBUG_PORT}`);
-  // This version's course code, loaded as Vitest loads it (its JSON imports need Vite).
-  const vitest = 'vitest/node';
-  const { createViteServer } = (await import(vitest)) as {
-    createViteServer(config: object): Promise<Vite>;
-  };
-  vite = await createViteServer({
-    configFile: false,
-    appType: 'custom',
-    logLevel: 'error',
-    server: { middlewareMode: true, hmr: false },
-  });
-  courses = (await vite.ssrLoadModule('/packages/schema/src/test-courses.ts')) as Courses;
-});
-
-test.afterAll(async () => {
-  await browser?.close();
-  await vite?.close();
-});
-
-/** The release's editor window, once start-up has settled. */
-async function editorWindow(): Promise<Page> {
-  const find = () =>
-    browser
-      .contexts()[0]
-      ?.pages()
-      .find((page) => /^(https?:\/\/tauri\.localhost|tauri:)/.test(page.url()));
-  await expect.poll(() => find()?.url() ?? '', { timeout: 60_000 }).toMatch(/tauri/);
-  const page = find();
-  if (!page) throw new Error('The editor window was not found.');
-  await settled(page);
-  return page;
-}
-
-async function settled(page: Page) {
-  await page.waitForFunction(
-    () =>
-      document.querySelector(
-        '[role="listbox"][aria-label="Slides in course order"] [role="option"]',
-      ) ||
-      [...document.querySelectorAll('button')].some(
-        (button) => button.textContent?.trim() === 'New project…' && !button.disabled,
-      ),
-    undefined,
-    { timeout: 60_000 },
-  );
-}
-
-type Invoke = (command: string, args?: unknown, options?: unknown) => Promise<unknown>;
-
-function call(page: Page, name: string, args: Record<string, unknown> = {}) {
-  return page.evaluate(
-    ({ name, args }) =>
-      (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke } }).__TAURI_INTERNALS__.invoke(
-        name,
-        args,
-      ),
-    { name, args },
-  );
-}
-
-function callWithBytes(page: Page, name: string, bytes: Uint8Array, fileName?: string) {
-  return page.evaluate(
-    ({ name, bytes, fileName }) =>
-      (window as unknown as { __TAURI_INTERNALS__: { invoke: Invoke } }).__TAURI_INTERNALS__.invoke(
-        name,
-        new Uint8Array(bytes),
-        fileName ? { headers: { 'x-file-name': encodeURIComponent(fileName) } } : undefined,
-      ),
-    { name, bytes: [...bytes], fileName },
-  );
-}
+test.beforeAll(connect);
+test.afterAll(disconnect);
 
 test('a course with a dialect opens, is edited and saved in the last release, and keeps its dialect', async () => {
   const page = await editorWindow();

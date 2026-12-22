@@ -12,6 +12,7 @@ import { toCourseJson } from './export';
 import { addLanguage, choiceButtons, removeLanguage } from './language-buttons';
 import type { Segment } from './script';
 import { addLanguageChoiceSlide } from './templates';
+import { courseWithAddedLanguage } from './test-courses';
 import { newTestCourse } from './test-utils';
 import { createUndoManager } from './undo';
 
@@ -338,5 +339,20 @@ describe('packages with added languages', () => {
     expect(segmentText(segment, 'hi')).toEqual([]);
     // A dialect of Arabic still reads Arabic's words until it has its own.
     expect(JSON.stringify(segmentText(segment, 'ar-ae'))).toContain('مرحبا');
+  });
+});
+
+describe('the course the older-version test gives the last release', () => {
+  it('has Urdu, Chinese and a dialect of Urdu, with words, a recording, a font file and a size', () => {
+    const made = courseWithAddedLanguage('a.m4a', 'u.m4a', 'f.ttf');
+    const settings = made.course.settings;
+    expect(settings.addedLanguages?.map((each) => each.id)).toEqual(['ur', 'zh-hans']);
+    expect(settings.variants?.map((each) => [each.id, each.parent])).toEqual([['ur-in', 'ur']]);
+    expect(settings.fontFiles?.ur?.asset).toBe('f.ttf');
+    expect((made.course.title as unknown as Record<string, string>).ur).toBe('صاف میز');
+    const slide = made.course.slides.find((each) => each.id === made.slideId);
+    expect(slide?.base.audio?.map((clip) => clip.language).sort()).toEqual(['ar', 'ur']);
+    const box = slide?.base.objects[0] as TextObject | undefined;
+    expect(box?.style.text.sizes).toEqual({ ur: 30 });
   });
 });

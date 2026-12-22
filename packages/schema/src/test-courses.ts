@@ -3,6 +3,7 @@ import * as Y from 'yjs';
 import { type AudioRow, placeAudio } from './audio-import';
 import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
 import { splitClip } from './pauses';
 import { applyScriptPlan } from './script-import/apply';
 import { planScriptImport } from './script-import/plan';
@@ -94,6 +95,75 @@ export function courseWithDialect(arabicAsset: string, emiratiAsset: string) {
   for (const [language, asset, name] of [
     ['ar', arabicAsset, 'Slide 1 ARB.m4a'],
     ['ar-ae', emiratiAsset, 'Slide 1 EMI.m4a'],
+  ] as const) {
+    course.addClip({
+      slideId,
+      layerId,
+      language,
+      asset,
+      name,
+      startMs: 0,
+      durationMs: 2000,
+      codes: [],
+      marks: null,
+    });
+  }
+  return { update: Y.encodeStateAsUpdate(doc), course: toCourseJson(doc), slideId };
+}
+
+/**
+ * Added languages (ADR 0053): a course as 0.8.9 makes them, for the last release to open: Urdu
+ * with its own words, recording, font file and text size, Simplified Chinese (a code with a
+ * hyphen, as a dialect's has), a dialect of Urdu, and the languages chosen to publish.
+ */
+export function courseWithAddedLanguage(arabicAsset: string, urduAsset: string, fontAsset: string) {
+  const doc = new Y.Doc();
+  const course = new CourseDoc(doc);
+  course.initialize({
+    title: { en: 'Clean desk', ar: 'مكتب نظيف' },
+    courseId: 'olderCourse2',
+    createdAt: '2026-12-23T00:00:00.000Z',
+  });
+  const base = { digits: 'latn', labels: 'en' as const };
+  addLanguage(course, {
+    ...base,
+    tag: 'ur',
+    name: 'Urdu',
+    direction: 'rtl',
+    digits: 'arabext',
+    fileWord: 'URD',
+    learnerName: 'اردو',
+  });
+  addLanguage(course, {
+    ...base,
+    tag: 'zh-Hans',
+    name: 'Chinese (Simplified)',
+    direction: 'ltr',
+    fileWord: 'CHI',
+    learnerName: '简体中文',
+  });
+  course.addVariant({ parent: 'ur', tag: 'ur-IN', name: 'Indian Urdu', fileWord: 'URI' });
+  course.setFontFile('ur', fontAsset);
+  course.setPublishLanguages(['en', 'ar', 'ur', 'zh-hans']);
+  course.setCourseTitle('ur', 'صاف میز');
+  course.setCourseTitle('zh-hans', '整洁的办公桌');
+  const slideId = course.addSlide({ title: { en: 'Lock it', ar: 'اقفلها' } });
+  course.setSlideTitle(slideId, 'ur', 'لاک کریں');
+  course.setSlideTitle(slideId, 'zh-hans', '锁定');
+  const layerId = course.baseLayerId(slideId);
+  const objectId = course.addObject(slideId, layerId, {
+    type: 'text',
+    name: 'Text 1',
+    rect: { x: 100, y: 100, width: 600, height: 120, rotation: 0 },
+    content: { en: para('Lock your screen.'), ar: para('اقفل شاشتك.') },
+  });
+  const address = { slideId, layerId, objectId };
+  course.setRichText(address, 'ur', para('اپنی اسکرین لاک کریں۔'));
+  course.setRichText(address, 'zh-hans', para('锁定你的屏幕。'));
+  course.setTextSizeIn(address, 'ur', 30);
+  for (const [language, asset, name] of [
+    ['ar', arabicAsset, 'Slide 1 ARB.m4a'],
+    ['ur', urduAsset, 'Slide 1 URD.m4a'],
   ] as const) {
     course.addClip({
       slideId,
