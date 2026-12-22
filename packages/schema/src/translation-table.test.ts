@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
 import { buildSampleCourse } from './sample';
 import {
   applyTranslationImport,
@@ -15,6 +16,7 @@ import {
   type SheetCell,
   type SheetTable,
   type TranslationRow,
+  tableLanguages,
   translationRows,
   translationTable,
   VARIABLE_COLOUR,
@@ -582,7 +584,7 @@ describe('dialects in the Excel file (before 0.8.8)', () => {
   }
   const dialectContext = (course: Course): ImportContext => ({
     ...contextFor(course),
-    variants: course.settings.variants ?? [],
+    variants: tableLanguages(course),
   });
   const exportWith = (course: Course) =>
     translationTable(translationRows(course), dialectContext(course));
@@ -729,5 +731,104 @@ describe('dialects in the Excel file (before 0.8.8)', () => {
     if (renamed) renamed.header = 'ar-AE';
     rowOf(table, 'courseTitle')[emirati] = [{ text: 'دورة إماراتية' }];
     expect(planWith(json(), table).changes.map((change) => change.language)).toEqual(['ar-ae']);
+  });
+});
+
+describe('added languages in the Excel file (ADR 0053)', () => {
+  /** The sample with Urdu: its own title on slide 1, and a table with a cell in each language. */
+  function withUrdu() {
+    const made = sample();
+    addLanguage(made.course, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    const slide = made.json().slides[0];
+    if (!slide) throw new Error('no slide');
+    made.course.setSlideTitle(slide.id, 'ur', 'پاس ورڈ');
+    const tableId = made.course.addObject(slide.id, slide.base.id, {
+      type: 'table',
+      name: 'Contacts',
+      rect: { x: 100, y: 400, width: 600, height: 200 },
+      rows: 1,
+      columns: 1,
+    });
+    const address = { slideId: slide.id, layerId: slide.base.id, objectId: tableId };
+    const object = made.json().slides[0]?.base.objects.find((o) => o.id === tableId);
+    const cellId = object?.type === 'table' ? (object.rows[0]?.cells[0]?.id ?? '') : '';
+    made.course.setCellText(address, cellId, 'en', paragraph('Helpdesk'));
+    made.course.setCellText(address, cellId, 'ar', paragraph('الدعم'));
+    const cellKey = `cell:${slide.id}:${slide.base.id}:${tableId}:${cellId}`;
+    return { ...made, slide, address, cellId, cellKey };
+  }
+  const context = (course: Course): ImportContext => ({
+    ...contextFor(course),
+    variants: tableLanguages(course),
+  });
+  const exportWith = (course: Course) => translationTable(translationRows(course), context(course));
+  const planWith = (course: Course, table: SheetTable) => {
+    const result = planTranslationImport(course, table, context(course));
+    if (typeof result === 'string') throw new Error(result);
+    return result;
+  };
+  const at = (table: SheetTable, header: string) =>
+    table.columns.findIndex((column) => column.header === header);
+  const rowOf = (table: SheetTable, key: string) => {
+    const found = table.rows.find((cells) => cellText(cells[at(table, 'Key')] ?? []) === key);
+    if (!found) throw new Error(`no row ${key}`);
+    return found;
+  };
+
+  it('gives an added language a column after Arabic, in its direction, with only its words', () => {
+    const { json, slide, cellKey } = withUrdu();
+    const table = exportWith(json());
+    expect(table.columns.map((column) => column.header).slice(0, 5)).toEqual([
+      'Where',
+      'English',
+      'Arabic',
+      'Urdu (ur)',
+      'Key',
+    ]);
+    expect(table.columns[3]).toMatchObject({ rightToLeft: true });
+    const urdu = at(table, 'Urdu (ur)');
+    expect(cellText(rowOf(table, `slideTitle:${slide.id}`)[urdu] ?? [])).toBe('پاس ورڈ');
+    // None of its own: empty, never Arabic's words.
+    expect(rowOf(table, 'courseTitle')[urdu]).toEqual([]);
+    expect(rowOf(table, cellKey)[urdu]).toEqual([]);
+    expect(planWith(json(), table).changes).toEqual([]);
+  });
+
+  it('imports an added language’s words, table cells too; an emptied cell takes them away', () => {
+    const { course, json, slide, cellKey, address, cellId } = withUrdu();
+    const table = exportWith(json());
+    const urdu = at(table, 'Urdu (ur)');
+    rowOf(table, cellKey)[urdu] = [{ text: 'ہیلپ ڈیسک' }];
+    rowOf(table, 'courseTitle')[urdu] = [{ text: 'پاس ورڈ کی بنیادی باتیں' }];
+    // Arabic's words typed in Urdu's column are Urdu's own: they don't "follow" anything.
+    rowOf(table, `slideTitle:${slide.id}`)[urdu] = [];
+    const result = planWith(json(), table);
+    expect(result.dialectCells).toEqual([]);
+    expect(result.changes.map((change) => [change.row.key, change.language])).toEqual([
+      ['courseTitle', 'ur'],
+      [`slideTitle:${slide.id}`, 'ur'],
+      [cellKey, 'ur'],
+    ]);
+    applyTranslationImport(course, result.changes);
+    const after = json();
+    expect((after.title as unknown as Record<string, string>).ur).toBe('پاس ورڈ کی بنیادی باتیں');
+    const slideTitle = (after.slides[0]?.title ?? {}) as unknown as Record<
+      string,
+      string | undefined
+    >;
+    expect(slideTitle.ur ?? '').toBe('');
+    const table2 = after.slides[0]?.base.objects.find((o) => o.id === address.objectId);
+    const cell = table2?.type === 'table' ? table2.rows[0]?.cells[0] : undefined;
+    expect(cell?.id).toBe(cellId);
+    expect(
+      JSON.stringify((cell?.content as unknown as Record<string, RichText> | undefined)?.ur),
+    ).toContain('ہیلپ ڈیسک');
   });
 });

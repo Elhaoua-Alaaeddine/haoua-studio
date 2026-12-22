@@ -296,7 +296,6 @@
   "dialect.code": "Code (such as ar-AE)",
   "dialect.addButton": "Add the dialect",
   "dialect.added": "Added {name}. You are editing it now: F8 goes back to the other languages.",
-  "addedLanguage.cellsInTable": "Type a table’s words in {language} in Translations.",
   "dialect.cellsInTable": "In a dialect, a table shows its language’s words. Edit them in that language.",
   "language.menu": "{short}: editing {language}",
   "language.menuHint": "Edit and preview the course in another language or dialect (F8 goes to the next, Shift+F8 back)",

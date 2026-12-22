@@ -1,5 +1,11 @@
-import { BUILT_IN_VARIABLES, type Course, courseVariants, LANGUAGES } from '@haoua/course-format';
-import type { Detail, ImportContext, TableLabels, TranslationRow } from '@haoua/schema';
+import { BUILT_IN_VARIABLES, type Course, LANGUAGES } from '@haoua/course-format';
+import {
+  type Detail,
+  type ImportContext,
+  type TableLabels,
+  type TranslationRow,
+  tableLanguages,
+} from '@haoua/schema';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from './gaps';
@@ -57,7 +63,8 @@ const LABELS: TableLabels = {
     return t('translations.linksColumn');
   },
   describe: describeRow,
-  // Dialects (before 0.8.8): "Emirati (ar-AE)", a column after Arabic.
+  // Dialects (before 0.8.8) and added languages (ADR 0053): "Emirati (ar-AE)", "Urdu (ur)", a
+  // column each after Arabic.
   dialect: (variant) => t('translations.dialectColumn', { name: variant.name, tag: variant.tag }),
 };
 
@@ -70,7 +77,7 @@ export function tableContext(course: Course, details: readonly Detail[] = []): I
   return {
     labels: LABELS,
     fonts: course.settings.fonts,
-    variants: courseVariants(course),
+    variants: tableLanguages(course),
     variableName: (id) => variableLabel(course, id, details),
     variableId: (name) =>
       [...builtIns, ...course.variables.map((v) => v.id), ...details.map((d) => d.id)].find(

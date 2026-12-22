@@ -63,7 +63,6 @@ import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { overflowOf } from '../text/overflow';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
-import { languageName } from '../translation/LanguageToggle';
 import { CropOverlay } from './CropOverlay';
 import {
   type Box,
@@ -655,17 +654,20 @@ export function Stage() {
         );
       });
       const frame = host.current?.getBoundingClientRect();
-      if (cell?.dataset.cellId && frame && !isBaseLanguage(editingLanguage)) {
-        // A dialect's or an added language's table words are typed in the translation table
-        // (ADR 0053).
-        notify(
-          editor.textLanguage === editingLanguage
-            ? t('addedLanguage.cellsInTable', {
-                language: languageName(editor.current, editingLanguage),
-              })
-            : t('dialect.cellsInTable'),
-        );
+      // A dialect's table words are typed in the translation table (ADR 0053); an added
+      // language types its own, starting from none.
+      const addedLanguage =
+        editor.textLanguage === editingLanguage && !isBaseLanguage(editingLanguage);
+      if (cell?.dataset.cellId && frame && !isBaseLanguage(editingLanguage) && !addedLanguage) {
+        notify(t('dialect.cellsInTable'));
         return;
+      }
+      if (cell?.dataset.cellId && frame && addedLanguage && slide) {
+        course.startCellText(
+          { slideId: slide.id, layerId, objectId: table.object.id },
+          cell.dataset.cellId,
+          editingLanguage,
+        );
       }
       if (cell?.dataset.cellId && frame) {
         const rect = cell.getBoundingClientRect();
@@ -1223,10 +1225,11 @@ export function Stage() {
                   if (table?.type !== 'table') return null;
                   let fragment: Y.XmlFragment;
                   try {
+                    // An added language's own words; English's or Arabic's otherwise.
                     fragment = course.cellFragment(
                       { slideId: slide.id, layerId, objectId: table.id },
                       editingCell.cellId,
-                      language,
+                      editor.textLanguage === editingLanguage ? editingLanguage : language,
                     );
                   } catch {
                     return null;

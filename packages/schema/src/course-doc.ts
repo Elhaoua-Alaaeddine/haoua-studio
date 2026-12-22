@@ -2409,6 +2409,19 @@ export class CourseDoc {
     return fragment;
   }
 
+  /**
+   * Added languages (ADR 0053): an added language's own copy of a table cell's words, empty, to
+   * type into. A dialect has no words of its own in a table; English and Arabic always have theirs.
+   */
+  startCellText(address: ObjectAddress, cellId: string, language: LanguageId): void {
+    if (isBaseLanguage(language)) return;
+    const cell = requireEntity(this.objectAt(address), 'cells', 'table cells').get(cellId);
+    if (!(cell instanceof Y.Map)) throw new Error('That table cell no longer exists.');
+    const content = cell.get('content') as Y.Map<unknown>;
+    if (content.get(language) instanceof Y.XmlFragment) return;
+    this.transact(() => content.set(language, new Y.XmlFragment()));
+  }
+
   setCellText(address: ObjectAddress, cellId: string, language: LanguageId, rich: RichText): void {
     this.transact(() => {
       const cell = requireEntity(this.objectAt(address), 'cells', 'table cells').get(cellId);

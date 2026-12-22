@@ -1,14 +1,12 @@
 import {
-  baseOf,
   type Course,
-  courseVariants,
   findAll,
   type Inline,
   LANGUAGES,
   type Language,
   type LanguageId,
-  type LanguageVariant,
   ownValue,
+  parentLanguage,
   plainText,
   type RichText,
 } from '@haoua/course-format';
@@ -21,8 +19,10 @@ import {
   planTranslationImport,
   replaceMatches,
   richTextHasContent,
+  type TableLanguage,
   type TranslationChange,
   type TranslationRow,
+  tableLanguages,
   translationRows,
   translationTable,
 } from '@haoua/schema';
@@ -274,8 +274,8 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                           {t(LANGUAGE_NAMES[language])}
                         </th>
                       ))}
-                      {/* Dialects (ADR 0053): a column each. */}
-                      {courseVariants(current).map((variant) => (
+                      {/* Dialects and added languages (ADR 0053): a column each. */}
+                      {tableLanguages(current).map((variant) => (
                         <th key={variant.id} scope="col" className="p-2 text-start font-medium">
                           {variant.name}
                         </th>
@@ -287,7 +287,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
                       <TableRow
                         key={row.key}
                         row={row}
-                        variants={courseVariants(current)}
+                        variants={tableLanguages(current)}
                         onShow={show}
                         focused={row.key === targetKey}
                       />
@@ -358,7 +358,7 @@ function TableRow({
   focused = false,
 }: {
   row: TranslationRow;
-  variants: readonly LanguageVariant[];
+  variants: readonly TableLanguage[];
   onShow(row: TranslationRow, language: LanguageId): void;
   focused?: boolean;
 }) {
@@ -400,11 +400,24 @@ function TableRow({
           )}
         </td>
       ))}
-      {/* Dialects (ADR 0053): its own words, or its language's in grey until it has some. */}
+      {/* Dialects (ADR 0053): its own words, or its language's in grey until it has some. An
+          added language: its own words only, marked missing until it has them. */}
       {variants.map((variant) => {
         const own = ownValue<RichText | string>(row.value, variant.id);
+        const followed =
+          variant.follows === null
+            ? undefined
+            : (ownValue<RichText | string>(row.value, variant.follows) ?? undefined);
+        const lacks =
+          variant.follows === null &&
+          (own === undefined || (row.rich ? !richTextHasContent(own as RichText) : own === ''));
         return (
-          <td key={variant.id} data-language={variant.id} className="p-1.5">
+          <td
+            key={variant.id}
+            data-language={variant.id}
+            className={lacks ? 'bg-warning/10 p-1.5' : 'p-1.5'}
+            data-missing={lacks || undefined}
+          >
             {row.rich ? (
               <button
                 type="button"
@@ -416,8 +429,8 @@ function TableRow({
                 onClick={() => onShow(row, variant.id)}
               >
                 <RichPreview
-                  rich={(own as RichText | undefined) ?? row.value[variant.parent as Language]}
-                  language={variant.parent as Language}
+                  rich={(own as RichText | undefined) ?? (followed as RichText | undefined) ?? []}
+                  language={variant.slot}
                   grey={own === undefined}
                 />
                 <span className="sr-only">
@@ -428,10 +441,15 @@ function TableRow({
               <PlainCell
                 row={row}
                 language={variant.id}
-                parent={variant.parent as Language}
+                own
+                {...(followed === undefined ? {} : { followed: followed as string })}
+                direction={variant.slot}
                 name={variant.name}
                 label={where}
               />
+            )}
+            {lacks && (
+              <span className="ms-1.5 text-warning text-xs">{t('translations.missing')}</span>
             )}
           </td>
         );
@@ -444,22 +462,27 @@ function TableRow({
 function PlainCell({
   row,
   language,
-  parent,
+  own = false,
+  followed,
+  direction = language === 'ar' ? 'ar' : 'en',
   name,
   label,
 }: {
   row: TranslationRow & { rich: false };
   language: LanguageId;
-  /** For a dialect's column: its language, whose words show in grey while it has none. */
-  parent?: Language;
+  /** A dialect's or an added language's column: only its own words. */
+  own?: boolean;
+  /** For a dialect's column: its language's words, in grey while it has none. */
+  followed?: string;
+  /** The layout it reads in. */
+  direction?: Language;
   name?: string;
   label: string;
 }) {
   const { course } = useEditor();
-  const value = parent
+  const value = own
     ? (ownValue<string>(row.value, language) ?? '')
     : row.value[language as Language];
-  const direction = baseOf(language);
   const [draft, setDraft] = useState(value);
   const [last, setLast] = useState(value);
   if (value !== last) {
@@ -480,9 +503,9 @@ function PlainCell({
   return (
     <Input
       dir={direction === 'ar' ? 'rtl' : 'ltr'}
-      lang={direction}
+      lang={own ? language : direction}
       className="h-8"
-      placeholder={parent ? row.value[parent] : undefined}
+      placeholder={followed}
       aria-label={t('translations.fieldIn', {
         where: label,
         language: name ?? t(LANGUAGE_NAMES[direction]),
@@ -695,10 +718,11 @@ function whereIn(row: TranslationRow, language: LanguageId, course: Course): str
 
 /** One side of a change in the import summary: rich text as the stage draws it. */
 function ChangedText({ change, side }: { change: TranslationChange; side: 'before' | 'after' }) {
+  const { current } = useEditor();
   const plain = side === 'before' ? change.before : change.after;
   // A dialect's side without words of its own uses its language's (before 0.8.8).
   const empty = change.parent
-    ? t('translations.usesParent', { language: t(LANGUAGE_NAMES[change.parent]) })
+    ? t('translations.usesParent', { language: languageName(current, change.parent) })
     : t('translations.emptyText');
   if (!change.row.rich) return <>{plain || empty}</>;
   const rich =
@@ -706,7 +730,7 @@ function ChangedText({ change, side }: { change: TranslationChange; side: 'befor
       ? (ownValue<RichText>(change.row.value, change.language) ?? [])
       : (change.value as RichText);
   if (!richTextHasContent(rich)) return <>{empty}</>;
-  return <StageText rich={rich} language={change.parent ?? baseOf(change.language)} />;
+  return <StageText rich={rich} language={parentLanguage(current, change.language)} />;
 }
 
 const FORMATTING_WORDS = {

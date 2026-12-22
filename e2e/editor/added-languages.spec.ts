@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, insert, openEditor, PROJECTS, type TestWindow } from './helpers';
 
 // Added languages (ADR 0053, stage AO, 22 Dec 2026): Urdu added from the list of common
 // languages in Course settings › Languages and dialects, edited in the Arabic layout with its
@@ -143,4 +143,52 @@ test('a language gets a font file, which the stage uses', async ({ page }) => {
   await urdu.getByRole('button', { name: 'Remove Urdu’s font file' }).click();
   await expect(urdu.locator('[data-font-file]')).toHaveText('None: the course font for its layout');
   await expect(page.locator('style[data-haoua-fonts]')).toHaveCount(0);
+});
+
+test('an added language has its own column in Translations, and its own table words', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await addUrdu(page);
+
+  // Its own column: empty and marked missing, never Arabic's words in grey.
+  await page.getByRole('button', { name: 'Translations' }).click();
+  const table = page.getByRole('dialog', { name: 'Translation table' });
+  await expect(table.getByRole('columnheader', { name: 'Urdu' })).toBeVisible();
+  const row = table.locator('[data-translation-row="courseTitle"]');
+  const title = row.getByLabel('Course title, Urdu');
+  await expect(title).toHaveValue('');
+  await expect(title).not.toHaveAttribute('placeholder', /.+/);
+  await expect(row.locator('[data-language="ur"]')).toHaveAttribute('data-missing', 'true');
+  await title.fill('پاس ورڈ کی بنیادی باتیں');
+  await title.press('Enter');
+  await expect(title).toHaveValue('پاس ورڈ کی بنیادی باتیں');
+  await expect(row.locator('[data-language="ur"]')).not.toHaveAttribute('data-missing', 'true');
+  await page.keyboard.press('Escape');
+
+  // A table cell, typed on the stage in Urdu, starts empty and leaves Arabic's alone.
+  await page.getByRole('option', { name: /^Slide 2:/ }).click();
+  await editIn(page, /^Arabic/);
+  await insert(page, 'Table');
+  const drawnTable = page
+    .locator('[role="application"]')
+    .locator('..')
+    .locator('.haoua-object.haoua-table');
+  const type = async (text: string) => {
+    const box = await drawnTable.locator('th').first().boundingBox();
+    if (!box) throw new Error('no cell');
+    await page.mouse.dblclick(box.x + box.width / 2, box.y + box.height / 2);
+    const editor = page.locator('[data-text-editor] .ProseMirror');
+    await expect(editor).toBeFocused();
+    await expect(editor).toHaveText('');
+    await page.keyboard.insertText(text);
+    await page.keyboard.press('Escape');
+  };
+  await type('رقم');
+  await editIn(page, /^Urdu/);
+  await expect(drawnTable.locator('th').first()).toHaveText('');
+  await type('نمبر');
+  await expect(drawnTable.locator('th').first()).toHaveText('نمبر');
+  await editIn(page, /^Arabic/);
+  await expect(drawnTable.locator('th').first()).toHaveText('رقم');
 });
