@@ -44,6 +44,10 @@ const MIME: Record<string, string> = {
   wav: 'audio/wav',
   mp4: 'video/mp4',
   m4v: 'video/mp4',
+  ttf: 'font/ttf',
+  otf: 'font/otf',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
 };
 
 /**
@@ -273,6 +277,10 @@ export class MemoryPlatform implements Platform {
   }
 
   async pickVideoFile(): Promise<string | null> {
+    return this.dialogAnswers.shift() ?? null;
+  }
+
+  async pickFontFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
   }
 

@@ -197,6 +197,8 @@ export interface Platform {
   pickAudioFile(): Promise<string | null>;
   /** Asks for one video (MP4, MOV, AVI, WMV, MKV), stages Y and Z. Null when the author cancels. */
   pickVideoFile(): Promise<string | null>;
+  /** Asks for one font file (TTF, OTF, WOFF, WOFF2) for an added language. Null when cancelled. */
+  pickFontFile(): Promise<string | null>;
   /**
    * Converts a file into the open project (stage Z): a video to MP4 unless it already is one
    * browsers play, a sound to M4A (AAC) at the course's bitrate with loudness evened out. `onProgress`

@@ -713,7 +713,7 @@ export class CourseDoc {
 
   /**
    * Removes an added language with all its own words, recordings, dialects, names, file word
-   * and font file, in one step. `removeLanguage` in `languages.ts` also takes its button off
+   * and font file, in one step. `removeLanguage` in `language-buttons.ts` also takes its button off
    * the language choice slide; use that from the editor.
    */
   removeLanguageSettings(id: string): void {

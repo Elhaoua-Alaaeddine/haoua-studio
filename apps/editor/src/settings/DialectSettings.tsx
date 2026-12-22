@@ -1,4 +1,11 @@
-import { courseLanguages, courseVariants, type Language } from '@haoua/course-format';
+import {
+  addedLanguages,
+  allLanguageIds,
+  courseLanguages,
+  courseVariants,
+  type Language,
+  type LanguageId,
+} from '@haoua/course-format';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -6,16 +13,19 @@ import { TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
-import { LANGUAGE_NAMES, languageNameOf } from '../translation/gaps';
+import { LANGUAGE_NAMES } from '../translation/gaps';
+import { languageName } from '../translation/LanguageToggle';
+import { AddedLanguages } from './AddedLanguages';
 
 /** The names learners see and the audio file words a language has unless the author sets one. */
 const BUILT_IN_NAME: Record<Language, string> = { en: 'English', ar: 'العربية' };
 const BUILT_IN_WORD: Record<Language, string> = { en: 'ENG', ar: 'ARB' };
 
 /**
- * Dialects (ADR 0053), in Course settings › General: each language's name for learners and its
- * word in audio file names, and the course's dialects, each a variant of English or Arabic with
- * its own code, name, name for learners and file word.
+ * Languages and dialects (ADR 0053), in Course settings › General: each language's name for
+ * learners and its word in audio file names; the added languages, each with its own words and
+ * recordings (stage AO); and the course's dialects, each a variant of a course language with its
+ * own code, name, name for learners and file word.
  */
 export function DialectSettings() {
   const { current, course, commit, notify, setLanguage } = useEditor();
@@ -23,8 +33,19 @@ export function DialectSettings() {
   const words = current.settings.fileWords ?? {};
   const variants = courseVariants(current);
   const languages = courseLanguages(current);
+  // A dialect can be of any course language, an added one too.
+  const parents: LanguageId[] = [
+    ...languages,
+    ...addedLanguages(current).map((language) => language.id),
+  ];
   const headingId = useId();
-  const [draft, setDraft] = useState({
+  const [draft, setDraft] = useState<{
+    parent: LanguageId;
+    name: string;
+    tag: string;
+    learnerName: string;
+    fileWord: string;
+  }>({
     parent: (languages.includes('ar') ? 'ar' : languages[0]) as Language,
     name: '',
     tag: '',
@@ -68,6 +89,7 @@ export function DialectSettings() {
           />
         </div>
       ))}
+      <AddedLanguages taken={allLanguageIds(current)} />
       {variants.length > 0 && (
         <ul aria-label={t('dialect.list')} className="grid gap-3">
           {variants.map((variant) => (
@@ -92,7 +114,7 @@ export function DialectSettings() {
                 <span className="text-sm" dir="ltr">
                   {t('dialect.codeAndParent', {
                     tag: variant.tag,
-                    language: languageNameOf(variant.parent),
+                    language: languageName(current, variant.parent),
                   })}
                 </span>
               </div>
@@ -140,11 +162,11 @@ export function DialectSettings() {
           <NativeSelect
             id={`${headingId}-parent`}
             value={draft.parent}
-            onChange={(event) => setDraft({ ...draft, parent: event.target.value as Language })}
+            onChange={(event) => setDraft({ ...draft, parent: event.target.value })}
           >
-            {languages.map((language) => (
+            {parents.map((language) => (
               <option key={language} value={language}>
-                {t(LANGUAGE_NAMES[language])}
+                {languageName(current, language)}
               </option>
             ))}
           </NativeSelect>
