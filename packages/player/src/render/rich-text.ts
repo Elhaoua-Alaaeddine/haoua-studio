@@ -14,6 +14,10 @@ import { formatVariable, numberingFor } from './format';
 export interface TextContext {
   language: Language;
   numerals: Numerals;
+  /** Added languages (ADR 0053): the digits of the language played in `language`'s place. */
+  digits?: string;
+  /** Added languages: the language of the player's words for it, English or Arabic. */
+  labelLanguage?: Language;
   variable(id: string): { type: VariableType; value: VariableValue } | undefined;
   /**
    * Phase 5: words read out after a link, "(opens in a new window)" in the learner's language.
@@ -175,6 +179,10 @@ function variableText(isolate: HTMLElement, context: TextContext): string {
     format,
     context.language,
     context.numerals,
+    {
+      ...(context.digits ? { digits: context.digits } : {}),
+      ...(context.labelLanguage ? { words: context.labelLanguage } : {}),
+    },
   );
 }
 

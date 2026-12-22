@@ -10,6 +10,7 @@ import {
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 import { type Draws, keptDraws, playedCourse } from './draw';
 import { changedQuizzes, fingerprints } from './fingerprint';
+import { inLanguage } from './languages';
 import { EMPTY_QUIZ, type QuizAnswer, type QuizResult, type QuizState } from './quiz';
 import type { PlayerState } from './state';
 
@@ -18,7 +19,8 @@ const PREFIX = 'H1';
 
 /** What the LMS keeps between sessions. Short keys: SCORM 1.2 allows only 4096 characters. */
 interface Saved {
-  l: Language;
+  /** English, Arabic or an added language's id (ADR 0053). */
+  l: string;
   s: string;
   v: string[];
   ly: string[];
@@ -125,7 +127,7 @@ export function encodeResume(
 ): string {
   const course = playedCourse(authored, state.quiz.draws);
   const saved: Saved = {
-    l: state.language,
+    l: state.languageId ?? state.language,
     s: course.slides[state.slideIndex]?.id ?? '',
     v: state.visited,
     ly: state.visibleLayers,
@@ -252,7 +254,7 @@ export function decodeResume(authored: Course, text: string | null): PlayerState
       variables[variable.id] = value as VariableValue;
   }
 
-  return {
+  const restored: PlayerState = {
     language: LANGUAGES.includes(saved.l as Language)
       ? (saved.l as Language)
       : course.settings.defaultLanguage,
@@ -273,6 +275,8 @@ export function decodeResume(authored: Course, text: string | null): PlayerState
     review: null,
     slideMemory: {},
   };
+  // An added language (ADR 0053) comes back in its layout's place, if the package offers it.
+  return typeof saved.l === 'string' ? inLanguage(authored, restored, saved.l) : restored;
 }
 
 /** Phase 5: typed words kept for resume, as many as the LMS keeps of them. */

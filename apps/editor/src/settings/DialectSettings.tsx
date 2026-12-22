@@ -6,7 +6,7 @@ import { TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
-import { LANGUAGE_NAMES } from '../translation/gaps';
+import { LANGUAGE_NAMES, languageNameOf } from '../translation/gaps';
 
 /** The names learners see and the audio file words a language has unless the author sets one. */
 const BUILT_IN_NAME: Record<Language, string> = { en: 'English', ar: 'العربية' };
@@ -92,7 +92,7 @@ export function DialectSettings() {
                 <span className="text-sm" dir="ltr">
                   {t('dialect.codeAndParent', {
                     tag: variant.tag,
-                    language: t(LANGUAGE_NAMES[variant.parent]),
+                    language: languageNameOf(variant.parent),
                   })}
                 </span>
               </div>

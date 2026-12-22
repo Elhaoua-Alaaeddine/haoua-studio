@@ -270,7 +270,7 @@ export interface Outline {
   /** Read only (stage Y): the videos in the project, by file name, for a slide's "video". */
   videos?: string[];
   /** Read only (ADR 0053): the course's dialects, by code, with their language and name. */
-  dialects?: Array<{ code: string; language: 'en' | 'ar'; name: string }>;
+  dialects?: Array<{ code: string; language: string; name: string }>;
   slides: OutlineSlide[];
 }
 

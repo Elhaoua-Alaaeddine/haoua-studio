@@ -1,13 +1,8 @@
-import {
-  courseLanguages,
-  LANGUAGES,
-  type Language,
-  languageTag,
-  resolveMedia,
-} from '@haoua/course-format';
+import { languageTag, type PackageLanguage, resolveMedia } from '@haoua/course-format';
 import type { Player } from '../player';
 import { numberingFor } from '../render/format';
 import { fontStack } from '../render/objects';
+import { offeredLanguages } from '../runtime/languages';
 import { chevron, icon } from './icons';
 import { chromeNumber, label, minutesInWords } from './labels';
 
@@ -22,6 +17,12 @@ export class Chrome {
   readonly menu: HTMLDialogElement;
   private readonly menuButton = button('haoua-menu-button');
   private readonly languageButton = button('haoua-language');
+  /**
+   * ADR 0053: with three or more languages the language button opens this list of them, each
+   * in its own name and script (user, 22 Dec 2026).
+   */
+  private readonly languageList = document.createElement('ul');
+  private readonly languageBox = document.createElement('span');
   private readonly progress = document.createElement('div');
   private readonly progressFill = document.createElement('div');
   private readonly counter = document.createElement('span');
@@ -78,9 +79,14 @@ export class Chrome {
     const navigation = document.createElement('div');
     navigation.className = 'haoua-nav';
     navigation.append(this.previous, this.submit, this.next);
+    this.languageBox.className = 'haoua-language-box';
+    this.languageList.className = 'haoua-language-list';
+    this.languageList.setAttribute('role', 'menu');
+    this.languageList.hidden = true;
+    this.languageBox.append(this.languageButton, this.languageList);
     this.bar.append(
       this.menuButton,
-      this.languageButton,
+      this.languageBox,
       this.progress,
       this.counter,
       this.clockBox,
@@ -113,9 +119,21 @@ export class Chrome {
     this.menu.addEventListener('click', (event) => {
       if (event.target === this.menu) this.menu.close();
     });
-    this.languageButton.addEventListener('click', () =>
-      this.player.setLanguage(this.otherLanguage()),
-    );
+    this.languageButton.addEventListener('click', () => {
+      const offered = offeredLanguages(this.player.course);
+      if (offered.length > 2) {
+        this.showLanguageList(this.languageList.hidden === true);
+        return;
+      }
+      const other = this.otherLanguage(offered);
+      if (other) this.player.setLanguage(other.id);
+    });
+    this.languageList.addEventListener('keydown', (event) => this.onLanguageListKey(event));
+    this.languageBox.addEventListener('focusout', (event) => {
+      if (!this.languageBox.contains(event.relatedTarget as Node | null)) {
+        this.showLanguageList(false);
+      }
+    });
     this.previous.addEventListener('click', () => this.player.press('previous'));
     this.submit.addEventListener('click', () => this.player.press('submit'));
     this.next.addEventListener('click', () => this.player.press('next'));
@@ -298,7 +316,7 @@ export class Chrome {
     dialog.setAttribute('aria-labelledby', title.id);
     const lines: string[] = [t('statementAim'), t('statementKeyboard')];
     if (this.player.hasCaptions) lines.push(t('statementCaptions'));
-    if (courseLanguages(course).length > 1) lines.push(t('statementLanguage'));
+    if (offeredLanguages(course).length > 1) lines.push(t('statementLanguage'));
     lines.push(t('statementZoom'));
     for (const slide of course.slides) {
       const limit = slide.result?.timeLimit;
@@ -349,9 +367,89 @@ export class Chrome {
     close.focus();
   }
 
-  private otherLanguage(): Language {
-    const current = this.player.currentLanguage;
-    return LANGUAGES.find((language) => language !== current) ?? current;
+  /** With two languages: the one the learner isn't in. */
+  private otherLanguage(offered: readonly PackageLanguage[]): PackageLanguage | undefined {
+    const current = this.player.currentLanguageId;
+    return offered.find((language) => language.id !== current);
+  }
+
+  /** Opens or closes the list of languages, focus on the learner's language when it opens. */
+  private showLanguageList(open: boolean): void {
+    this.languageList.hidden = !open;
+    this.languageButton.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const items = [...this.languageList.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+      (items.find((item) => item.getAttribute('aria-checked') === 'true') ?? items[0])?.focus();
+    }
+  }
+
+  /** Arrows move through the list, Home and End go to its ends, Escape closes it. */
+  private onLanguageListKey(event: KeyboardEvent): void {
+    const items = [...this.languageList.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const move = (to: number) => {
+      event.preventDefault();
+      items[(to + items.length) % items.length]?.focus();
+    };
+    if (event.key === 'ArrowDown') move(at + 1);
+    else if (event.key === 'ArrowUp') move(at - 1);
+    else if (event.key === 'Home') move(0);
+    else if (event.key === 'End') move(items.length - 1);
+    else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.showLanguageList(false);
+      this.languageButton.focus();
+    } else if (event.key === 'Tab') this.showLanguageList(false);
+  }
+
+  /** The language button: the other language with two, the learner's and a list with more. */
+  private updateLanguageSwitch(offered: readonly PackageLanguage[]): void {
+    const button = this.languageButton;
+    // A package with one language has no switch (decision 59, ADR 0053).
+    button.hidden = offered.length <= 1;
+    if (offered.length <= 2) {
+      const other = this.otherLanguage(offered);
+      this.languageList.hidden = true;
+      this.languageList.replaceChildren();
+      button.removeAttribute('aria-haspopup');
+      button.removeAttribute('aria-expanded');
+      if (!other) return;
+      button.lang = other.tag;
+      button.dir = other.direction;
+      button.textContent = other.name;
+      return;
+    }
+    const current =
+      offered.find((language) => language.id === this.player.currentLanguageId) ?? offered[0];
+    if (!current) return;
+    button.lang = current.tag;
+    button.dir = current.direction;
+    button.replaceChildren(text(current.name), icon('chevronUp'));
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', String(this.languageList.hidden !== true));
+    const focused = this.languageList.contains(document.activeElement);
+    const items = offered.map((language) => {
+      const item = document.createElement('li');
+      item.setAttribute('role', 'none');
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.setAttribute('role', 'menuitemradio');
+      choice.setAttribute('aria-checked', String(language.id === current.id));
+      choice.tabIndex = -1;
+      choice.lang = language.tag;
+      choice.dir = language.direction;
+      choice.textContent = language.name;
+      choice.addEventListener('click', () => {
+        this.showLanguageList(false);
+        this.languageButton.focus();
+        this.player.setLanguage(language.id);
+      });
+      item.append(choice);
+      return item;
+    });
+    this.languageList.replaceChildren(...items);
+    if (focused) this.showLanguageList(true);
   }
 
   private openMenu(): void {
@@ -387,12 +485,7 @@ export class Chrome {
     this.menuButton.replaceChildren(icon('menu'), text(t('menu')));
     this.menuButton.setAttribute('aria-expanded', String(this.menu.open));
 
-    const other = this.otherLanguage();
-    // A one-language course has no switch (decision 59).
-    this.languageButton.hidden = courseLanguages(course).length === 1;
-    this.languageButton.lang = languageTag(course, other);
-    this.languageButton.dir = course.settings.textDirection[other];
-    this.languageButton.textContent = label(course, other, 'languageName');
+    this.updateLanguageSwitch(offeredLanguages(course));
 
     const total = course.slides.length;
     const current = state.slideIndex + 1;
@@ -405,7 +498,12 @@ export class Chrome {
     this.progressFill.style.inlineSize = `${total > 0 ? (current / total) * 100 : 0}%`;
     this.counter.textContent = `${number(current)} / ${number(total)}`;
     // Like number variables: Western digits read 2 / 5 left to right, Arabic-Indic ٢ / ٥ right to left.
-    this.counter.dir = numberingFor(language, course.settings.numerals) === 'arab' ? 'rtl' : 'ltr';
+    const digits = numberingFor(
+      language,
+      course.settings.numerals,
+      course.settings.digits?.[language],
+    );
+    this.counter.dir = digits === 'arab' || digits === 'arabext' ? 'rtl' : 'ltr';
 
     this.previous.replaceChildren(chevron('start', dir), text(t('previous')));
     this.next.replaceChildren(text(t('next')), chevron('end', dir));

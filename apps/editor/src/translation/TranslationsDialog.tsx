@@ -416,8 +416,8 @@ function TableRow({
                 onClick={() => onShow(row, variant.id)}
               >
                 <RichPreview
-                  rich={(own as RichText | undefined) ?? row.value[variant.parent]}
-                  language={variant.parent}
+                  rich={(own as RichText | undefined) ?? row.value[variant.parent as Language]}
+                  language={variant.parent as Language}
                   grey={own === undefined}
                 />
                 <span className="sr-only">
@@ -428,7 +428,7 @@ function TableRow({
               <PlainCell
                 row={row}
                 language={variant.id}
-                parent={variant.parent}
+                parent={variant.parent as Language}
                 name={variant.name}
                 label={where}
               />

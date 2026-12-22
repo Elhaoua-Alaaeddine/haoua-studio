@@ -9,6 +9,7 @@ export * from './colours';
 export * from './digits';
 export * from './fold';
 export * from './labels';
+export * from './languages';
 export * from './quiz';
 export * from './rich-text';
 export * from './timing';

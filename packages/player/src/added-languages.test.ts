@@ -1,0 +1,239 @@
+import type { Course, PackageLanguage, Slide } from '@haoua/course-format';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Player } from './player';
+import { encodeResume } from './runtime/resume';
+import { testCourse, textObject } from './test-course';
+
+// Added languages (ADR 0053, 22 Dec 2026): a package offers any number of languages, each played
+// in the layout of its direction with its own words only, its labels English or Arabic, its
+// digits and font; the bar's language button is a menu with three or more.
+
+const mounted: Player[] = [];
+afterEach(() => {
+  for (const player of mounted.splice(0)) player.destroy();
+  document.body.replaceChildren();
+});
+
+const URDU: PackageLanguage = {
+  id: 'ur',
+  tag: 'ur',
+  name: 'اردو',
+  slot: 'ar',
+  direction: 'rtl',
+  digits: 'arabext',
+  labels: 'en',
+  font: 'Noto Nastaliq Urdu',
+};
+const FRENCH: PackageLanguage = {
+  id: 'fr',
+  tag: 'fr',
+  name: 'Français',
+  slot: 'en',
+  direction: 'ltr',
+  digits: 'latn',
+  labels: 'en',
+  font: 'Raleway',
+};
+const ENGLISH: PackageLanguage = {
+  id: 'en',
+  tag: 'en',
+  name: 'English',
+  slot: 'en',
+  direction: 'ltr',
+  digits: 'latn',
+  labels: 'en',
+  font: 'Raleway',
+};
+const ARABIC: PackageLanguage = {
+  id: 'ar',
+  tag: 'ar',
+  name: 'العربية',
+  slot: 'ar',
+  direction: 'rtl',
+  digits: 'latn',
+  labels: 'ar',
+  font: 'Tajawal',
+};
+
+/** A package in English, Arabic, Urdu and French; French has no words for "missing". */
+function course(languages: PackageLanguage[] = [ENGLISH, ARABIC, URDU, FRENCH]): Course {
+  const value = testCourse([
+    textObject('hello', 'Hello', 'مرحبا'),
+    textObject('missing', 'Only English', 'عربي فقط'),
+  ]);
+  const first = value.slides[0] as Slide;
+  const [hello, missing] = first.base.objects;
+  if (hello?.type === 'text') {
+    Object.assign(hello.content, {
+      ur: [{ type: 'paragraph', content: [{ type: 'text', text: 'سلام' }] }],
+      fr: [{ type: 'paragraph', content: [{ type: 'text', text: 'Bonjour' }] }],
+    });
+  }
+  if (missing?.type === 'text') {
+    Object.assign(missing.content, {
+      ur: [{ type: 'paragraph', content: [{ type: 'text', text: 'صرف اردو' }] }],
+    });
+  }
+  Object.assign(first.title, { ur: 'ایک', fr: 'Un' });
+  value.settings.packageLanguages = languages;
+  return value;
+}
+
+function mount(value: Course, options: { language?: string } = {}) {
+  const root = document.createElement('div');
+  document.body.append(root);
+  const player = new Player(root, value, { ...options, chrome: true });
+  mounted.push(player);
+  return { root, player };
+}
+
+const words = (root: HTMLElement, id: string) =>
+  root.querySelector(`[data-object-id="${id}"]`)?.textContent ?? null;
+
+describe('a package with added languages', () => {
+  it('plays an added right-to-left language in the Arabic layout with its own words', () => {
+    const { root, player } = mount(course(), { language: 'ur' });
+    expect(player.snapshot.language).toBe('ar');
+    expect(player.currentLanguageId).toBe('ur');
+    expect(words(root, 'hello')).toBe('سلام');
+    expect(root.lang).toBe('ur');
+    expect(root.dir).toBe('rtl');
+  });
+
+  it("never shows another language's words where an added language has none", () => {
+    const { root, player } = mount(course(), { language: 'fr' });
+    expect(player.snapshot.language).toBe('en');
+    expect(words(root, 'hello')).toBe('Bonjour');
+    expect(words(root, 'missing')).toBe('');
+  });
+
+  it("uses the labels the author chose: Urdu with English labels in Arabic's place", () => {
+    const { root } = mount(course(), { language: 'ur' });
+    const next = root.querySelector('.haoua-next') as HTMLElement;
+    expect(next.textContent).toBe('Next');
+  });
+
+  it('switches between two right-to-left languages, redrawing the slide', () => {
+    const { root, player } = mount(course(), { language: 'ar' });
+    expect(words(root, 'hello')).toBe('مرحبا');
+    player.setLanguage('ur');
+    expect(player.snapshot.language).toBe('ar');
+    expect(words(root, 'hello')).toBe('سلام');
+    player.setLanguage('ar');
+    expect(words(root, 'hello')).toBe('مرحبا');
+    expect(player.currentLanguageId).toBe('ar');
+  });
+
+  it('a menu in the bar lists every language in its own name, with three or more', () => {
+    const { root, player } = mount(course(), { language: 'en' });
+    const button = root.querySelector('.haoua-language') as HTMLButtonElement;
+    expect(button.getAttribute('aria-haspopup')).toBe('menu');
+    expect(button.textContent).toBe('English');
+    button.click();
+    const items = [...root.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+    expect(items.map((item) => item.textContent)).toEqual([
+      'English',
+      'العربية',
+      'اردو',
+      'Français',
+    ]);
+    expect(items.map((item) => item.lang)).toEqual(['en', 'ar', 'ur', 'fr']);
+    expect(items[0]?.getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(items[0]);
+    items[2]?.click();
+    expect(player.currentLanguageId).toBe('ur');
+    expect(button.textContent).toBe('اردو');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('with two languages the button still switches in one click', () => {
+    const { root, player } = mount(course([ENGLISH, URDU]), { language: 'en' });
+    const button = root.querySelector('.haoua-language') as HTMLButtonElement;
+    expect(button.getAttribute('aria-haspopup')).toBeNull();
+    expect(button.textContent).toBe('اردو');
+    button.click();
+    expect(player.currentLanguageId).toBe('ur');
+    expect(button.textContent).toBe('English');
+  });
+
+  it('a package with only an added language starts in it, with no switch', () => {
+    const { root, player } = mount(course([URDU]), { language: 'en' });
+    expect(player.currentLanguageId).toBe('ur');
+    expect((root.querySelector('.haoua-language') as HTMLElement).hidden).toBe(true);
+  });
+
+  it('a language choice button switches to an added language', () => {
+    const value = course();
+    const first = value.slides[0] as Slide;
+    first.base.triggers = [
+      {
+        id: 'pickur',
+        enabled: true,
+        event: { type: 'click', target: { kind: 'object', objectId: 'hello' } },
+        conditions: [],
+        actions: [{ type: 'changeLanguage', language: 'ur' }],
+      },
+    ];
+    const { root, player } = mount(value, { language: 'en' });
+    (root.querySelector('[data-object-id="hello"]') as HTMLElement).click();
+    expect(player.currentLanguageId).toBe('ur');
+  });
+
+  it('resumes in the added language the learner left in', () => {
+    const value = course();
+    const { player } = mount(value, { language: 'ur' });
+    const saved = encodeResume(value, player.snapshot);
+    player.destroy();
+    const root = document.createElement('div');
+    document.body.append(root);
+    const lms = fakeLms(saved);
+    const again = new Player(root, value, { lms, chrome: false });
+    mounted.push(again);
+    expect(again.currentLanguageId).toBe('ur');
+  });
+
+  it("starts in the LMS's preference, matched by tag", () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const player = new Player(root, course(), { lms: fakeLms(null, 'ur-PK'), chrome: false });
+    mounted.push(player);
+    expect(player.currentLanguageId).toBe('ur');
+  });
+
+  it("writes numbers in the language's digits", () => {
+    const { root } = mount(course(), { language: 'ur' });
+    expect((root.querySelector('.haoua-counter') as HTMLElement).textContent).toBe('۱ / ۲');
+  });
+});
+
+function fakeLms(resume: string | null, learnerLanguage: string | null = null) {
+  return {
+    initialize: () => ({
+      connected: true,
+      entry: resume ? ('resume' as const) : ('ab-initio' as const),
+      learnerLanguage,
+      held: { completed: false, passed: null, score: null },
+    }),
+    getResume: () => resume,
+    setResume: () => undefined,
+    setCompletion: () => undefined,
+    setScore: () => undefined,
+    setSuccess: () => undefined,
+    setLocation: () => undefined,
+    recordInteraction: () => undefined,
+    commit: () => undefined,
+    terminate: () => undefined,
+  } as never;
+}
+
+describe("a language's own font file", () => {
+  it('is loaded under its family from the package, and removed with the player', () => {
+    const value = course();
+    value.settings.fontFiles = { ur: { asset: 'abc.woff2', family: 'Haoua ur' } };
+    const { player } = mount(value, { language: 'ur' });
+    const style = document.head.querySelector('style[data-haoua-fonts]');
+    expect(style?.textContent).toContain('font-family: "Haoua ur"; src: url("assets/abc.woff2")');
+    player.destroy();
+    expect(document.head.querySelector('style[data-haoua-fonts]')).toBeNull();
+  });
+});

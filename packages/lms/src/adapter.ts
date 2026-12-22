@@ -61,11 +61,12 @@ export interface Interaction {
   responsePairs?: Array<[number, number]>;
   correctPairs?: Array<[number, number]>;
   /** Phase 5, fill-in: the language of the right answer reported, for its `{lang=}` tag. */
-  patternLanguage?: Language;
+  patternLanguage?: string;
   result: 'correct' | 'incorrect';
   /** The question text in the language the learner answered in. */
   description: string;
-  language: Language;
+  /** English, Arabic or an added language (ADR 0053). */
+  language: string;
   timestamp: Date;
   latencyMs: number;
   weighting: number;

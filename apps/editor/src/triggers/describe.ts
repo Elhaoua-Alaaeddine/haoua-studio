@@ -11,7 +11,7 @@ import type {
 } from '@haoua/course-format';
 import { variableLabel } from '../editor/variables';
 import { t } from '../i18n';
-import { LANGUAGE_NAMES } from '../translation/gaps';
+import { languageNameOf } from '../translation/gaps';
 
 /** Names for what triggers point at, on one slide, in the language being edited. */
 export interface TriggerNames {
@@ -26,6 +26,8 @@ export interface TriggerNames {
   /** True when describing a layer's triggers rather than the base layer's. */
   onLayer: boolean;
   language: Language;
+  /** Dialects' and added languages' names, by id (ADR 0053). */
+  languageNames?: Readonly<Record<string, string>>;
 }
 
 /** Name lookups for a slide's triggers; anything deleted reads as such, never as an ID. */
@@ -170,7 +172,9 @@ export function describeAction(action: Action, names: TriggerNames): string {
         url: action.url[names.language] || action.url.en || action.url.ar || t('triggers.noUrl'),
       });
     case 'changeLanguage':
-      return t('triggers.changeLanguage', { language: t(LANGUAGE_NAMES[action.language]) });
+      return t('triggers.changeLanguage', {
+        language: languageNameOf(action.language, names.languageNames),
+      });
   }
 }
 

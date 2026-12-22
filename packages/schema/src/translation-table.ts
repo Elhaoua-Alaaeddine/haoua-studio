@@ -514,7 +514,10 @@ function dialectCell(
 ): SheetCell {
   const own = row.cellId ? undefined : ownValue<RichText | string>(row.value, variant.id);
   if (own === undefined || isEmptyValue(own)) return [];
-  const cell = { font: context.fonts[variant.parent], variableName: context.variableName };
+  const cell = {
+    font: context.fonts[variant.parent as Language],
+    variableName: context.variableName,
+  };
   return row.rich
     ? richTextCell(own as RichText, row.style, cell, format)
     : plainCell(own as string, cell);
@@ -804,8 +807,8 @@ export function planTranslationImport(
       if (!changedInFile || theirs === ours) return;
       const parentMeaning = meaning(
         row,
-        cellOf(row, variant.parent, context, format),
-        ourLinks[variant.parent],
+        cellOf(row, variant.parent as Language, context, format),
+        ourLinks[variant.parent as Language],
       );
       const follows = cellText(cell).trim() === '' || theirs === parentMeaning;
       if (row.cellId) {
@@ -879,7 +882,7 @@ function dialectChange(
   { hrefs = [], follows }: { hrefs?: readonly string[]; follows: boolean },
 ): TranslationChange {
   const language = variant.id;
-  const parent = variant.parent;
+  const parent = variant.parent as Language;
   if (!row.rich) {
     const own = ownValue<string>(row.value, language) ?? '';
     const value = follows ? '' : plainFromCell(cell);

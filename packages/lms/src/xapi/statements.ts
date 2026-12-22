@@ -1,4 +1,4 @@
-import type { Language, LocalizedText } from '@haoua/course-format';
+import type { LocalizedText } from '@haoua/course-format';
 import { scorm2004Pattern, scorm2004Response } from '../scorm2004';
 import { isoDuration } from '../time';
 import type { NamedChoice, TrackingEvent } from '../tracking';
@@ -63,16 +63,18 @@ const VIDEO = {
 
 /**
  * A language map with the course's languages; an empty text is left out. A language a dialect
- * plays in is keyed by the dialect's tag, such as ar-AE (ADR 0053).
+ * plays in is keyed by the dialect's tag, such as ar-AE, and a package's added languages are
+ * keyed by theirs (ADR 0053).
  */
 export function languageMap(
   text: LocalizedText,
   fallback = '',
-  tags: Partial<Record<Language, string>> = {},
+  tags: Partial<Record<string, string>> = {},
 ): Record<string, string> {
   const map: Record<string, string> = {};
-  for (const language of ['en', 'ar'] as const) {
-    const value = text[language]?.trim();
+  const ids = ['en', 'ar', ...Object.keys(tags).filter((id) => id !== 'en' && id !== 'ar')];
+  for (const language of ids) {
+    const value = (text as Record<string, string | undefined>)[language]?.trim();
     if (value) map[tags[language] ?? language] = value;
   }
   if (Object.keys(map).length === 0 && fallback) map.en = fallback;
@@ -91,15 +93,18 @@ export interface StatementContext {
   template?: Record<string, unknown>;
   /** The masteryScore the LMS gave, for passed and failed. */
   masteryScore?: number | null;
-  /** Dialects (ADR 0053): the tag a language plays under, such as ar-AE. */
-  languageTags?: Partial<Record<Language, string>>;
+  /**
+   * Dialects and added languages (ADR 0053): the tag each language plays under, such as ar-AE,
+   * by its id.
+   */
+  languageTags?: Partial<Record<string, string>>;
 }
 
 type Extra = {
   /** cmi5 defined statements carry the cmi5 category; ones with success or completion, moveOn. */
   cmi5?: 'defined' | 'moveOn';
   masteryScore?: boolean;
-  language?: Language;
+  language?: string;
   parent?: boolean;
 };
 

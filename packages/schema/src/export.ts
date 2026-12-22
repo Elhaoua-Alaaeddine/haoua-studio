@@ -45,6 +45,7 @@ import { plain } from './course-doc';
 import { DEFAULT_SETTINGS, DEFAULT_SLIDE_DURATION_MS, DEFAULT_STYLES } from './defaults';
 import { readDetails, resolveDetails } from './details';
 import { readEmphasis } from './emphasis';
+import { readLanguageSettings } from './language-settings';
 import { readLocalized } from './localized';
 import { readDate, readMusic } from './media';
 import { readNavigation } from './navigation';
@@ -324,6 +325,8 @@ function readSettings(settings: YEntity): CourseSettings {
     labels: { en: readLabels('en'), ar: readLabels('ar') },
     // Dialects (ADR 0053): only in a course that has them, so older courses export as before.
     ...readVariantSettings(settings),
+    // Added languages (ADR 0053): only in a course that has them, as dialects.
+    ...readLanguageSettings(settings),
     ...readLogo(settings),
     // Stage U: the course's music and last day.
     ...(readMusic(settings.get('music'))

@@ -7,6 +7,7 @@ import {
   LANGUAGES,
   type Language,
   languageTag,
+  languageView,
   type PlayerLabel,
   resolveSlideTiming,
   type Slide,
@@ -18,7 +19,7 @@ import {
   type VideoObject,
   videoDurationMs,
 } from '@haoua/course-format';
-import { type LmsAdapter, matchLanguage, type TrackingSink } from '@haoua/lms';
+import type { LmsAdapter, TrackingSink } from '@haoua/lms';
 import { Chrome } from './chrome/chrome';
 import { icon } from './chrome/icons';
 import { chromeNumber, label } from './chrome/labels';
@@ -66,7 +67,13 @@ import {
   type PlayerEvent,
   playerButtonReady,
 } from './runtime/interpreter';
-import { forCourseLanguages, playableLanguage } from './runtime/languages';
+import {
+  forCourseLanguages,
+  inLanguage,
+  languageIdOf,
+  matchOffered,
+  offeredLanguages,
+} from './runtime/languages';
 import {
   answerReady,
   arrange,
@@ -83,8 +90,11 @@ import { initialState, type PlayerState, variableValue } from './runtime/state';
 import { Tracker } from './runtime/tracker';
 
 export interface PlayerOptions {
-  /** Starting language. Defaults to the LMS learner preference, then the course default. */
-  language?: Language;
+  /**
+   * Starting language: English, Arabic or an added language's id. Defaults to the LMS learner
+   * preference, then the course default.
+   */
+  language?: string;
   /** Starting slide, for previewing from any slide. Defaults to the first. */
   slideId?: string;
   /** URL of an asset file from its key. Defaults to `assets/<key>` next to the page. */
@@ -257,7 +267,50 @@ export class Player {
    * with no bank slides, and its draw slides replaced by what this attempt drew (Phase 5).
    */
   get course(): Course {
+    return playedCourse(this.viewed(), this.state.quiz.draws);
+  }
+
+  /** The course in the learner's language: an added one in its layout's place (ADR 0053). */
+  private viewed(): Course {
+    const id = languageIdOf(this.state);
+    if (this.view_?.id !== id) this.view_ = { id, course: languageView(this.authored, id) };
+    return this.view_.course;
+  }
+  private view_: { id: string; course: Course } | undefined;
+
+  /**
+   * The font files the author chose for languages (ADR 0053), each loaded under its family
+   * name from the package's assets, before anything is drawn in it.
+   */
+  private loadFontFiles(course: Course): void {
+    const files = Object.values(course.settings.fontFiles ?? {});
+    if (!files.length) return;
+    const style = document.createElement('style');
+    style.dataset.haouaFonts = '';
+    const quote = (value: string) => value.replace(/["\\\n]/g, '');
+    style.textContent = files
+      .map(
+        (file) =>
+          `@font-face { font-family: "${quote(file.family)}"; src: url("${quote(this.assetUrl(file.asset))}"); font-display: block; }`,
+      )
+      .join('\n');
+    document.head.append(style);
+    this.fontStyle = style;
+  }
+  private fontStyle: HTMLStyleElement | undefined;
+
+  /** The course as published, for reporting: every language's words (ADR 0053). */
+  private get reported(): Course {
     return playedCourse(this.authored, this.state.quiz.draws);
+  }
+
+  private reportedObject(objectId: string): CourseObject | undefined {
+    const slide = this.reported.slides[this.state.slideIndex];
+    for (const layer of slide ? [slide.base, ...slide.layers] : []) {
+      const found = layer.objects.find((object) => object.id === objectId);
+      if (found) return found;
+    }
+    return undefined;
   }
 
   constructor(
@@ -276,22 +329,25 @@ export class Player {
     const launch = this.lms?.start();
     // A returning learner is asked, and continues, in the language they last used. Otherwise:
     // the LMS's learner preference, then the hosting page's language, then the course default.
+    // A package with one language always plays in it (decision 59, ADR 0053).
+    const offered = offeredLanguages(course);
     const language =
+      (offered.length === 1 ? offered[0]?.id : undefined) ??
       options.language ??
-      launch?.saved?.language ??
+      (launch?.saved ? languageIdOf(launch.saved) : undefined) ??
       launch?.language ??
-      matchLanguage(hostPageLanguage(window), LANGUAGES) ??
+      matchOffered(course, hostPageLanguage(window)) ??
       undefined;
-    const playable = playableLanguage(course, language);
     // Phase 5: draws are made first, since the slides played depend on them.
     const draws = makeDraws(course, {}, options.random ?? Math.random);
     const first = initialState(playedCourse(course, draws), {
-      ...(playable ? { language: playable } : {}),
       ...(options.slideId ? { slideId: startingSlide(course, draws, options.slideId) } : {}),
     });
-    this.state = this.withOrder({ ...first, quiz: { ...first.quiz, draws } });
+    const started = language ? inLanguage(course, first, language) : first;
+    this.state = this.withOrder({ ...started, quiz: { ...started.quiz, draws } });
 
     root.classList.add('haoua-player');
+    this.loadFontFiles(course);
     // The course's accent (a client's brand colour, stage J2); the stylesheet's otherwise.
     const accent = course.settings.player.accent;
     if (accent && /^#[0-9a-f]{6}$/i.test(accent)) {
@@ -379,11 +435,12 @@ export class Player {
   dispatch(event: PlayerEvent): void {
     // A scenario's option chosen (ADR 0039): reported before the click opens its layer.
     if (event.type === 'click' && event.target.kind === 'object' && this.lms) {
-      const slide = this.course.slides[this.state.slideIndex];
+      // Named in every language the package has, an added one's included (ADR 0053).
+      const slide = this.reported.slides[this.state.slideIndex];
       const options = scenarioOptions(slide);
       const objectId = event.target.objectId;
       const choice = options.find((option) => option.id === objectId);
-      if (slide && choice) this.lms.scenarioChoice(slide, choice, options, this.state.language);
+      if (slide && choice) this.lms.scenarioChoice(slide, choice, options, this.currentLanguageId);
     }
     const result = dispatch(this.course, this.state, event);
     this.update(result.state);
@@ -447,9 +504,17 @@ export class Player {
     if (slide) this.goTo(jump(this.course, this.state, { kind: 'slide', slideId: slide.id }));
   }
 
-  setLanguage(language: Language): void {
-    // A one-language course stays in its language (decision 59).
-    this.update({ ...this.state, language: playableLanguage(this.course, language) ?? language });
+  /** The language the learner is in: an added language's id, or English or Arabic. */
+  get currentLanguageId(): string {
+    return languageIdOf(this.state);
+  }
+
+  /**
+   * Switches to one of the package's languages; a package with one language stays in it
+   * (decision 59, ADR 0053).
+   */
+  setLanguage(language: string): void {
+    this.update(inLanguage(this.authored, this.state, language));
   }
 
   /**
@@ -517,6 +582,7 @@ export class Player {
     window.removeEventListener('resize', this.onResize);
     this.listeners.clear();
     this.root.replaceChildren();
+    this.fontStyle?.remove();
     this.root.classList.remove('haoua-player');
     this.root.style.removeProperty('--haoua-accent');
     this.root.style.removeProperty('--haoua-accent-soft');
@@ -569,6 +635,7 @@ export class Player {
 
   private update(proposed: PlayerState): void {
     const previous = this.state;
+    const before = this.course;
     const next = this.withOrder(proposed);
     if (next === previous) return;
     // A clock that started again (Try again) can offer more time again (Phase 5).
@@ -595,9 +662,9 @@ export class Player {
       const slide = this.course.slides[next.slideIndex];
       const from = slide?.revisit === 'resume' ? this.timelineMemory.get(slide.id) : undefined;
       this.render(from ?? new Map(), true);
-    } else if (next.language !== previous.language) {
+    } else if (next.language !== previous.language || next.languageId !== previous.languageId) {
       // The same slide in the other language carries on from the segment being heard.
-      const from = this.positionsInFor(previous, next.language);
+      const from = this.positionsInFor(previous, next.language, before);
       const playing = this.triggeredVideosPlaying();
       this.render(from);
       for (const [objectId, atMs] of playing) this.playVideo(objectId, atMs);
@@ -696,6 +763,12 @@ export class Player {
     return {
       language: this.state.language,
       numerals: settings.numerals,
+      ...(settings.digits?.[this.state.language]
+        ? { digits: settings.digits[this.state.language] }
+        : {}),
+      ...(settings.labelLanguage?.[this.state.language]
+        ? { labelLanguage: settings.labelLanguage[this.state.language] }
+        : {}),
       textDirection: settings.textDirection[this.state.language],
       font: settings.fonts[this.state.language],
       assetUrl: (key) => this.assetUrl(key),
@@ -1539,11 +1612,16 @@ export class Player {
    * Where each running timeline is in the language being left, as the time of the segment
    * being heard in `next`: a language switch carries on from the current segment.
    */
-  private positionsInFor(previous: PlayerState, next: Language): Map<string, number> {
+  private positionsInFor(
+    previous: PlayerState,
+    next: Language,
+    before: Course,
+  ): Map<string, number> {
     const positions = new Map<string, number>();
     const raw = this.course.slides[previous.slideIndex];
-    if (!raw) return positions;
-    const now = resolveSlideTiming(raw, previous.language);
+    const old = before.slides[previous.slideIndex];
+    if (!raw || !old) return positions;
+    const now = resolveSlideTiming(old, previous.language);
     const then = resolveSlideTiming(raw, next);
     const running = [...this.startedAt].map(([id, began]) => [id, Date.now() - began] as const);
     for (const [layerId, position] of [...running, ...this.held]) {
@@ -1785,10 +1863,9 @@ export class Player {
         };
         element.addEventListener('playing', () => sounding(true));
         // Video progress for Detailed reporting (ADR 0039).
-        const name =
-          object.altText.en || object.altText.ar
-            ? object.altText
-            : { en: object.name, ar: object.name };
+        // Named in every language the package has, an added one's included (ADR 0053).
+        const altText = this.reportedObject(object.id)?.altText ?? object.altText;
+        const name = altText.en || altText.ar ? altText : { en: object.name, ar: object.name };
         const report = (action: 'played' | 'paused' | 'seeked' | 'completed' | 'time') => {
           if (!this.started) return;
           const length = Number.isFinite(element.duration) ? element.duration * 1000 : 0;
@@ -1797,7 +1874,7 @@ export class Player {
             action,
             element.currentTime * 1000,
             length,
-            this.state.language,
+            this.currentLanguageId,
           );
         };
         element.addEventListener('playing', () => report('played'));

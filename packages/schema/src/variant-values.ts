@@ -1,6 +1,7 @@
 import {
   isBaseLanguage,
   isEmptyValue,
+  LANGUAGE_TAG,
   LANGUAGES,
   type LanguageId,
   type RichText,
@@ -66,10 +67,27 @@ export function variantRich(map: Y.Map<unknown> | undefined): Record<string, Ric
   return out;
 }
 
-/** Removes a variant's own values everywhere under `entity`, and recordings in it. */
+/**
+ * A per-language map: its keys are all language ids (or `base`, for geometry and pictures).
+ * An entity's own fields never are, so a language whose code is a field's name (Indonesian is
+ * `id`) leaves them alone (ADR 0053).
+ */
+function isPerLanguage(map: Y.Map<unknown>): boolean {
+  let any = false;
+  for (const key of map.keys()) {
+    if (key !== 'base' && !LANGUAGE_TAG.test(key)) return false;
+    any = true;
+  }
+  return any;
+}
+
+/**
+ * Removes a variant's or added language's own values everywhere under `entity`, in the
+ * per-language maps only.
+ */
 export function removeVariantValues(entity: Y.AbstractType<unknown>, id: string): void {
   if (entity instanceof Y.Map) {
-    if (entity.has(id) && isVariantKey(id)) entity.delete(id);
+    if (entity.has(id) && isVariantKey(id) && isPerLanguage(entity)) entity.delete(id);
     for (const value of entity.values()) {
       if (value instanceof Y.AbstractType) removeVariantValues(value, id);
     }

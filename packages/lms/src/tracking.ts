@@ -1,4 +1,4 @@
-import type { Language, LocalizedText, ReportingLevel } from '@haoua/course-format';
+import type { LocalizedText, ReportingLevel } from '@haoua/course-format';
 import type { Interaction } from './adapter';
 
 /**
@@ -49,7 +49,8 @@ export type TrackingEvent =
       timedOut?: boolean;
       /** The course's title, which names the course in the copy. */
       title: LocalizedText;
-      language: Language;
+      /** English, Arabic or an added language (ADR 0053). */
+      language: string;
       at: Date;
     }
   /** The learner left a slide (another slide, or the course): how long they were on it. */
@@ -58,7 +59,8 @@ export type TrackingEvent =
       slideId: string;
       title: LocalizedText;
       durationMs: number;
-      language: Language;
+      /** English, Arabic or an added language (ADR 0053). */
+      language: string;
       at: Date;
     }
   /** On a scenario slide, the learner chose one of its options (a button that opens a layer). */
@@ -68,7 +70,8 @@ export type TrackingEvent =
       title: LocalizedText;
       choice: NamedChoice;
       choices: NamedChoice[];
-      language: Language;
+      /** English, Arabic or an added language (ADR 0053). */
+      language: string;
       at: Date;
     }
   /** A video played, paused, was moved or finished. Positions in milliseconds. */
@@ -83,7 +86,8 @@ export type TrackingEvent =
       lengthMs: number;
       /** The parts watched so far in this session, as [from, to] pairs. */
       watched: Array<[number, number]>;
-      language: Language;
+      /** English, Arabic or an added language (ADR 0053). */
+      language: string;
       at: Date;
     };
 

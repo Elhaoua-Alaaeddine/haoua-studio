@@ -4,7 +4,8 @@ import { Player } from './player';
 import { testCourse, textObject } from './test-course';
 
 // A one-language course (decision 59, ADR 0034): the learner is always in its language, the bar
-// has no language switch, and a button that switches to the other language isn't there.
+// has no language switch, and a package with one language skips the language choice slide (user,
+// 22 Dec 2026; before, the slide stayed with only its own language's button).
 
 const mounted: Player[] = [];
 afterEach(() => {
@@ -55,15 +56,23 @@ describe('a one-language course', () => {
     const { root, player } = mount(course('en'), 'ar');
     expect(player.snapshot.language).toBe('en');
     expect((root.querySelector('.haoua-language') as HTMLElement).hidden).toBe(true);
-    expect(root.querySelector('[data-object-id="arabic"]')).toBeNull();
-    expect(root.querySelector('[data-object-id="english"]')).not.toBeNull();
+    // The language choice slide is skipped: the course starts on the slide after it.
+    expect(player.course.slides.map((slide) => slide.id)).toEqual(['slide0000002']);
+    expect(root.querySelector('[data-object-id="english"]')).toBeNull();
     player.setLanguage('ar');
     expect(player.snapshot.language).toBe('en');
   });
 
-  it('an Arabic-only course starts in Arabic', () => {
-    const { root, player } = mount(course('ar'));
+  it('an Arabic-only course starts in Arabic, after the language choice slide', () => {
+    const { player } = mount(course('ar'));
     expect(player.snapshot.language).toBe('ar');
-    expect(root.querySelector('[data-object-id="english"]')).toBeNull();
+    expect(player.course.slides.map((slide) => slide.id)).toEqual(['slide0000002']);
+  });
+
+  it('a one-language course without a language choice slide keeps every slide', () => {
+    const value = testCourse([textObject('words', 'Hello', 'مرحبا')]);
+    value.settings.languages = 'en';
+    const { player } = mount(value);
+    expect(player.course.slides).toHaveLength(2);
   });
 });

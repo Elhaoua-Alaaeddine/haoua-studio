@@ -7,6 +7,21 @@ export const LANGUAGE_NAMES: Record<Language, Parameters<typeof t>[0]> = {
   ar: 'language.ar',
 };
 
+/**
+ * A language's name for authors: English and Arabic in the editor's words; a dialect or added
+ * language by the name the course gives it (ADR 0053), else the browser's own English name for
+ * its code, else the code.
+ */
+export function languageNameOf(id: string, names: Readonly<Record<string, string>> = {}): string {
+  if (id === 'en' || id === 'ar') return t(LANGUAGE_NAMES[id]);
+  if (names[id]) return names[id];
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(id) ?? id;
+  } catch {
+    return id;
+  }
+}
+
 /** Short tags for the slide list: EN, AR. */
 export const SHORT_NAMES: Record<Language, Parameters<typeof t>[0]> = {
   en: 'language.shortEn',

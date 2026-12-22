@@ -1,7 +1,5 @@
 import {
   type Course,
-  LANGUAGES,
-  type Language,
   type LocalizedText,
   parseNumber,
   type Question,
@@ -12,13 +10,13 @@ import {
   type HeldResult,
   type Interaction,
   type LmsAdapter,
-  matchLanguage,
   NOTHING_HELD,
   type TrackingEvent,
   type TrackingSink,
 } from '@haoua/lms';
 import { playedCourse } from './draw';
 import type { Effect } from './interpreter';
+import { languageIdOf, matchOffered } from './languages';
 import { decodeResume, encodeResume } from './resume';
 import type { ScenarioOption } from './scenario';
 import type { PlayerState } from './state';
@@ -106,16 +104,17 @@ export class Tracker {
       slideId: slide.id,
       title: slide.title,
       durationMs: Date.now() - current.since,
-      language: state.language,
+      language: languageIdOf(state),
       at: new Date(),
     });
   }
 
   /** Starts the LMS session. Returns the learner's language and any state to resume. */
-  start(): { language: Language | undefined; saved: PlayerState | null } {
+  start(): { language: string | undefined; saved: PlayerState | null } {
     const init = this.lms.initialize();
     this.best = init.held;
-    const language = matchLanguage(init.learnerLanguage, LANGUAGES) ?? undefined;
+    // The learner's preference, matched by tag among the package's languages (ADR 0053).
+    const language = matchOffered(this.course, init.learnerLanguage) ?? undefined;
     const saved =
       init.entry === 'ab-initio' ? null : decodeResume(this.course, this.lms.getResume());
     // A new attempt starts incomplete; one the LMS already holds as completed stays completed.
@@ -212,7 +211,7 @@ export class Tracker {
       score,
       ...(timedOut ? { timedOut } : {}),
       title: this.course.title,
-      language: state.language,
+      language: languageIdOf(state),
       at: new Date(),
     });
   }
@@ -222,7 +221,7 @@ export class Tracker {
     slide: Slide,
     choice: ScenarioOption,
     options: ScenarioOption[],
-    language: Language,
+    language: string,
   ): void {
     if (this.ended) return;
     this.track({
@@ -248,7 +247,7 @@ export class Tracker {
     action: 'played' | 'paused' | 'seeked' | 'completed' | 'time',
     positionMs: number,
     lengthMs: number,
-    language: Language,
+    language: string,
   ): void {
     if (this.ended) return;
     const video = this.videos.get(object.id) ?? { from: null, watched: [], last: 0 };
@@ -308,15 +307,18 @@ export class Tracker {
       (slide) => slide.id === effect.slideId,
     )?.question;
     if (!question) return null;
-    const answer = interactionAnswer(question, effect, state.language);
+    const language = languageIdOf(state);
+    const answer = interactionAnswer(question, effect, language);
     if (!answer) return null;
+    // An added language's own words (ADR 0053); English and Arabic as before.
+    const prompt = question.prompt as Record<string, string | undefined>;
     return {
       id: question.reportingId,
       type: INTERACTION_TYPES[question.type],
       ...answer,
       result: effect.correct ? 'correct' : 'incorrect',
-      description: question.prompt[state.language] || question.prompt.en,
-      language: state.language,
+      description: prompt[language] || question.prompt.en,
+      language,
       timestamp: new Date(),
       latencyMs: Date.now() - this.slideStartedAt,
       weighting: question.points,
@@ -345,7 +347,7 @@ const INTERACTION_TYPES: Record<Question['type'], Interaction['type']> = {
 function interactionAnswer(
   question: Question,
   effect: Extract<Effect, { type: 'answered' }>,
-  language: Language,
+  language: string,
 ): Pick<
   Interaction,
   | 'learnerResponse'
@@ -395,7 +397,7 @@ function interactionAnswer(
 function newKindAnswer(
   question: Question,
   effect: Extract<Effect, { type: 'answered' }>,
-  language: Language,
+  language: string,
 ): ReturnType<typeof interactionAnswer> | undefined {
   const items = question.choices;
   const targets = question.targets ?? [];
@@ -438,12 +440,12 @@ function newKindAnswer(
     case 'textEntry': {
       const text = (effect.text ?? '').trim();
       if (!text) return null;
-      const other = language === 'en' ? 'ar' : 'en';
+      // The learner's language's right answer, else English's, else Arabic's (ADR 0053).
+      const answers = (question.answers ?? {}) as Record<string, string[] | undefined>;
       const first =
-        question.answers?.[language]?.find((answer) => answer.trim()) !== undefined
-          ? language
-          : other;
-      const answer = question.answers?.[first]?.find((candidate) => candidate.trim());
+        [language, 'en', 'ar'].find((each) => answers[each]?.some((answer) => answer.trim())) ??
+        language;
+      const answer = answers[first]?.find((candidate) => candidate.trim());
       return {
         learnerResponse: [text],
         responseIndexes: [],

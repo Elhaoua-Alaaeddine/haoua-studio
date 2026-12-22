@@ -130,7 +130,7 @@ export function planDialectScript(
 ): DialectScriptPlan {
   const { document: prepared, column } = asTwoColumns(document, variant, learnerName);
   const plan = planScriptImport(prepared);
-  const parent: Language = variant.parent;
+  const parent = variant.parent as Language;
   // The course's slides by their parts' code prefix: S04, Q02.
   const byPrefix = new Map<string, string>();
   for (const slideId of course.slideIds()) {

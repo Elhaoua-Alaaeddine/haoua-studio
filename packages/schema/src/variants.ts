@@ -3,6 +3,7 @@ import {
   type CourseSettings,
   courseVariants,
   isBaseLanguage,
+  isLanguageId,
   LANGUAGES,
   type Language,
   type LanguageVariant,
@@ -23,9 +24,10 @@ import type { YEntity } from './roots';
 function readVariant(value: unknown): LanguageVariant | null {
   if (!value || typeof value !== 'object') return null;
   const { id, parent, tag, name, fileWord } = value as Record<string, unknown>;
+  // A dialect of English, Arabic or an added language (ADR 0053).
   if (
     typeof id !== 'string' ||
-    !isBaseLanguage(String(parent)) ||
+    !isLanguageId(parent) ||
     typeof tag !== 'string' ||
     typeof name !== 'string'
   ) {
@@ -33,7 +35,7 @@ function readVariant(value: unknown): LanguageVariant | null {
   }
   return {
     id,
-    parent: parent as Language,
+    parent,
     tag,
     name,
     fileWord: typeof fileWord === 'string' ? fileWord : '',
@@ -76,15 +78,19 @@ export function readVariantSettings(
 /** Why a new variant can't be made as asked, in words; null when it can. */
 export function variantProblem(
   existing: readonly LanguageVariant[],
-  variant: { parent: Language; tag: string; name: string },
+  variant: { parent: string; tag: string; name: string },
+  /** The name of the language it varies, for an added language (ADR 0053). */
+  parentName?: string,
 ): string | null {
   const tag = variant.tag.trim();
   if (!variant.name.trim()) return 'Give the dialect a name, such as "Emirati Arabic".';
   if (!VARIANT_TAG.test(tag)) {
     return `Give a language code such as ${variant.parent}-AE: the language, a hyphen, then the region or dialect.`;
   }
-  if (variantIdOf(tag).split('-')[0] !== variant.parent) {
-    const name = variant.parent === 'ar' ? 'Arabic' : 'English';
+  if (!variantIdOf(tag).startsWith(`${variant.parent}-`)) {
+    const name =
+      parentName ??
+      (variant.parent === 'ar' ? 'Arabic' : variant.parent === 'en' ? 'English' : variant.parent);
     return `A dialect of ${name} has a code starting with "${variant.parent}-", such as ${variant.parent}-AE.`;
   }
   if (existing.some((other) => other.id === variantIdOf(tag))) {

@@ -10,7 +10,13 @@ import type { Review } from './review';
 
 /** Everything that changes while a learner plays a course. Plain data, so it can be saved for resume. */
 export interface PlayerState {
+  /** The layout the learner's language plays in: English, or Arabic for right to left. */
   language: Language;
+  /**
+   * Added languages (ADR 0053): the language the learner is in when it is an added one, played
+   * in `language`'s place. Absent in English and Arabic.
+   */
+  languageId?: string;
   slideIndex: number;
   /** Named layers shown on the current slide, in the order they were shown. */
   visibleLayers: string[];
@@ -87,7 +93,7 @@ export function variableValue(
 ): VariableValue | undefined {
   switch (id) {
     case BUILT_IN_VARIABLES.language:
-      return state.language;
+      return state.languageId ?? state.language;
     case BUILT_IN_VARIABLES.score:
       return shownScore(course, state.quiz, course.slides[state.slideIndex]);
     case BUILT_IN_VARIABLES.progress:

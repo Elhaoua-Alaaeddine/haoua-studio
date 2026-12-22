@@ -1,5 +1,6 @@
 import {
   type Action,
+  type AddedLanguage,
   type AnimationSpec,
   type Asset,
   type BoxStyle,
@@ -25,6 +26,7 @@ import {
   type LanguageId,
   type LanguageVariant,
   type LocalizedText,
+  languageIdOf,
   type MediaRef,
   type Motion,
   type MotionPath,
@@ -70,6 +72,12 @@ import {
 import { type Detail, isDetailName, readDetails } from './details';
 import { readEmphasis } from './emphasis';
 import { type IdGenerator, newId } from './ids';
+import {
+  type AddedLanguageInit,
+  fontFamilyFor,
+  languageProblem,
+  readLanguageSettings,
+} from './language-settings';
 import { localizedMap } from './localized';
 import { type AudioImport, readAudioImport, readDate, readMusic } from './media';
 import { type SlideNavigation, writeNavigation } from './navigation';
@@ -538,16 +546,24 @@ export class CourseDoc {
     return readVariantSettings(this.roots.settings).variants ?? [];
   }
 
-  /** Adds a dialect of English or Arabic; refuses one that can't be, in words. Returns its id. */
+  /**
+   * Adds a dialect of English, Arabic or an added language; refuses one that can't be, in words.
+   * Returns its id.
+   */
   addVariant(init: {
-    parent: Language;
+    /** English, Arabic or an added language (ADR 0053). */
+    parent: LanguageId;
     tag: string;
     name: string;
     fileWord: string;
     learnerName?: string;
   }): string {
     const existing = this.variants();
-    const problem = variantProblem(existing, init);
+    const added = this.addedLanguages().find((language) => language.id === init.parent);
+    if (!isBaseLanguage(init.parent) && !added) {
+      throw new Error('That language is no longer in the course.');
+    }
+    const problem = variantProblem(existing, init, added?.name);
     if (problem) throw new Error(problem);
     const id = variantIdOf(init.tag);
     this.transact(() => {
@@ -581,7 +597,8 @@ export class CourseDoc {
       ...(patch.fileWord !== undefined ? { fileWord: patch.fileWord.trim() } : {}),
     };
     const others = existing.filter((each) => each.id !== id);
-    const problem = variantProblem(others, next);
+    const parentName = this.addedLanguages().find((each) => each.id === next.parent)?.name;
+    const problem = variantProblem(others, next, parentName);
     if (problem) throw new Error(problem);
     if (variantIdOf(next.tag) !== id) {
       throw new Error(`Keep the code's language and region as they are: ${variant.tag}.`);
@@ -609,6 +626,165 @@ export class CourseDoc {
       if (publish?.includes(id)) {
         this.setPublishLanguages(publish.filter((each) => each !== id));
       }
+    });
+  }
+
+  // Added languages (ADR 0053, 22 Dec 2026) -----------------------------------------------------
+
+  /** The course's languages beyond English and Arabic, such as Urdu. */
+  addedLanguages(): AddedLanguage[] {
+    return readLanguageSettings(this.roots.settings).addedLanguages ?? [];
+  }
+
+  /** Every id a language or dialect already has, so a new one can't take it. */
+  private takenLanguageIds(except?: string): string[] {
+    return [
+      ...LANGUAGES,
+      ...this.addedLanguages().map((language) => language.id),
+      ...this.variants().map((variant) => variant.id),
+    ].filter((id) => id !== except);
+  }
+
+  /**
+   * Adds a language, with no words or recordings yet; refuses one that can't be, in words.
+   * Returns its id. `addLanguage` in `languages.ts` also gives the language choice slide its
+   * button; use that from the editor.
+   */
+  addLanguageSettings(init: AddedLanguageInit): string {
+    const problem = languageProblem(this.takenLanguageIds(), init);
+    if (problem) throw new Error(problem);
+    const id = languageIdOf(init.tag);
+    this.transact(() => {
+      this.roots.settings.set(
+        'addedLanguages',
+        plain([
+          ...this.addedLanguages(),
+          {
+            id,
+            tag: init.tag.trim(),
+            name: init.name.trim(),
+            direction: init.direction,
+            digits: init.digits,
+            fileWord: init.fileWord.trim(),
+            labels: init.labels,
+          },
+        ]),
+      );
+      if (init.learnerName?.trim()) this.setLanguageName(id, init.learnerName);
+    });
+    return id;
+  }
+
+  /**
+   * Changes an added language: its name for authors, its tag (keeping its id's language), its
+   * direction, digits, file word or player labels.
+   */
+  updateLanguage(
+    id: string,
+    patch: Partial<
+      Pick<AddedLanguage, 'name' | 'tag' | 'direction' | 'digits' | 'fileWord' | 'labels'>
+    >,
+  ): void {
+    const existing = this.addedLanguages();
+    const language = existing.find((each) => each.id === id);
+    if (!language) throw new Error('That language is no longer in the course.');
+    const next: AddedLanguage = {
+      ...language,
+      ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
+      ...(patch.tag !== undefined ? { tag: patch.tag.trim() } : {}),
+      ...(patch.direction !== undefined ? { direction: patch.direction } : {}),
+      ...(patch.digits !== undefined ? { digits: patch.digits } : {}),
+      ...(patch.fileWord !== undefined ? { fileWord: patch.fileWord.trim() } : {}),
+      ...(patch.labels !== undefined ? { labels: patch.labels } : {}),
+    };
+    const problem = languageProblem(this.takenLanguageIds(id), next);
+    if (problem) throw new Error(problem);
+    if (languageIdOf(next.tag) !== id) {
+      throw new Error(
+        `Keep the code as it is: ${language.tag}. Remove the language and add it again to change it.`,
+      );
+    }
+    this.transact(() =>
+      this.roots.settings.set(
+        'addedLanguages',
+        plain(existing.map((each) => (each.id === id ? next : each))),
+      ),
+    );
+  }
+
+  /**
+   * Removes an added language with all its own words, recordings, dialects, names, file word
+   * and font file, in one step. `removeLanguage` in `languages.ts` also takes its button off
+   * the language choice slide; use that from the editor.
+   */
+  removeLanguageSettings(id: string): void {
+    this.transact(() => {
+      for (const variant of this.variants().filter((each) => each.parent === id)) {
+        this.removeVariant(variant.id);
+      }
+      for (const root of Object.values(this.roots)) {
+        if (root instanceof Y.AbstractType) removeVariantValues(root, id);
+      }
+      for (const [clipId, clip] of [...this.roots.clips.entries()]) {
+        if (getString(clip, 'language') === id) this.roots.clips.delete(clipId);
+      }
+      const rest = this.addedLanguages().filter((each) => each.id !== id);
+      if (rest.length) this.roots.settings.set('addedLanguages', plain(rest));
+      else this.roots.settings.delete('addedLanguages');
+      this.setLanguageName(id, null);
+      this.setFontFile(id, null);
+      const publish = readVariantSettings(this.roots.settings).publishLanguages;
+      if (publish?.includes(id)) this.setPublishLanguages(publish.filter((each) => each !== id));
+    });
+  }
+
+  /** The font file a language's text is drawn in, by asset key; null goes back to the font. */
+  setFontFile(id: string, asset: string | null): void {
+    this.transact(() => {
+      const files = { ...(readLanguageSettings(this.roots.settings).fontFiles ?? {}) };
+      if (asset) files[id] = { asset, family: fontFamilyFor(id) };
+      else delete files[id];
+      if (Object.keys(files).length) this.roots.settings.set('fontFiles', plain(files));
+      else this.roots.settings.delete('fontFiles');
+    });
+  }
+
+  /**
+   * An added language's own text size in a box, where its script needs less room than the
+   * shared size; null goes back to the shared size (ADR 0053).
+   */
+  setTextSizeIn(address: ObjectAddress, id: string, size: number | null): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      const current = object.get('style');
+      if (!current || typeof current !== 'object') return;
+      const style = plain(current as BoxStyle);
+      const sizes = { ...(style.text.sizes ?? {}) };
+      if (size === null || size === style.text.size) delete sizes[id];
+      else sizes[id] = size;
+      const { sizes: _old, ...text } = style.text;
+      object.set(
+        'style',
+        plain({ ...style, text: Object.keys(sizes).length ? { ...text, sizes } : text }),
+      );
+    });
+  }
+
+  /** Puts an object entity (a copy, already with its own IDs) on a layer, after `afterId`. */
+  insertObjectEntity(
+    slideId: string,
+    layerId: string,
+    id: string,
+    object: YEntity,
+    afterId?: string,
+  ): void {
+    this.transact(() => {
+      const layer = this.layer(slideId, layerId);
+      requireEntity(layer, 'objects', 'objects').set(id, object);
+      const order = requireArray<string>(layer, 'objectOrder', 'object order');
+      const after = afterId ? order.toArray().indexOf(afterId) : -1;
+      if (after >= 0) order.insert(after + 1, [id]);
+      else order.push([id]);
     });
   }
 

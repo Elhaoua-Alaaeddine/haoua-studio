@@ -15,6 +15,8 @@ export * from './emphasis';
 export * from './export';
 export * from './find';
 export * from './ids';
+export * from './language-buttons';
+export * from './language-settings';
 export * from './layouts';
 export * from './localized';
 export * from './media';

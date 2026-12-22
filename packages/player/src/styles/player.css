@@ -1014,3 +1014,49 @@ img.haoua-pick-art {
   max-block-size: 72px;
   object-fit: contain;
 }
+
+/* ADR 0053: with three or more languages the language button opens a list of them above the
+   bar, each in its own name and script; it starts at the button's inline start and mirrors. */
+.haoua-language-box {
+  position: relative;
+  display: inline-flex;
+}
+
+.haoua-language-list {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+
+.haoua-bar .haoua-language-list button {
+  inline-size: 100%;
+  justify-content: flex-start;
+  white-space: nowrap;
+  border-color: transparent;
+}
+
+.haoua-bar .haoua-language-list button[aria-checked="true"] {
+  border-color: var(--haoua-accent, #1d4ed8);
+  background: var(--haoua-accent-soft, #eff6ff);
+}
+
+.haoua-bar .haoua-language-list button:focus-visible {
+  outline: 2px solid var(--haoua-accent, #1d4ed8);
+  outline-offset: 1px;
+}
+
+.haoua-language-list[hidden] {
+  display: none;
+}

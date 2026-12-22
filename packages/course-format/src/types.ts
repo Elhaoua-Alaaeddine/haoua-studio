@@ -1,6 +1,7 @@
 import type { AudioClip, Caption } from './audio';
+import type { AddedLanguage, FontFile, PackageLanguage } from './languages';
 import type { RichText } from './rich-text';
-import type { LanguageVariant } from './variants';
+import type { LanguageId, LanguageVariant } from './variants';
 import type { VectorDrawing } from './vector';
 
 /** Every course holds both languages; the learner can switch at any time. */
@@ -184,6 +185,11 @@ export interface TimelineRange {
 export interface TextStyle {
   size: number;
   color: string;
+  /**
+   * Added languages (ADR 0053): a text size of an added language's own, where its script needs
+   * less than `size` to fit, by its id. Absent: `size`.
+   */
+  sizes?: Record<string, number>;
 }
 
 export interface BoxStyle {
@@ -500,7 +506,8 @@ export type Action =
   /** Stage V: goes through the result slide's questions, showing the learner's answers. */
   | { type: 'reviewQuiz' }
   | { type: 'openUrl'; url: LocalizedText }
-  | { type: 'changeLanguage'; language: Language }
+  /** English, Arabic or an added language (ADR 0053). */
+  | { type: 'changeLanguage'; language: LanguageId }
   /** Stage Q: normal, selected, visited or disabled. */
   | { type: 'changeState'; objectId: string; state: LastingState }
   /** Stage R: moves the object along one of its motion paths. */
@@ -848,6 +855,23 @@ export interface CourseSettings {
   languageTags?: Partial<Record<Language, string>>;
   /** Course logo at the top of the player menu, with per-language variants. */
   logo?: MediaRef;
+  /**
+   * Added languages (ADR 0053, 22 Dec 2026): languages beyond English and Arabic, with their own
+   * words and recordings. Absent in a course without any, and in published packages, which list
+   * theirs in `packageLanguages`.
+   */
+  addedLanguages?: AddedLanguage[];
+  /** A font file the author chose for a language's text, by language id. */
+  fontFiles?: Record<string, FontFile>;
+  /**
+   * In a published package with an added language: every language it offers, in order, as the
+   * player plays it. Absent: English and Arabic (or the one in `languages`), as before.
+   */
+  packageLanguages?: PackageLanguage[];
+  /** As the player plays an added language: the labels' language in a layout's place. */
+  labelLanguage?: Partial<Record<Language, Language>>;
+  /** As the player plays an added language: the numbering system in a layout's place. */
+  digits?: Partial<Record<Language, string>>;
 }
 
 export type SeekbarMode = 'free' | 'afterPlayed';
@@ -894,8 +918,11 @@ export type ReportingLevel = 'standard' | 'detailed';
 
 /** What Publish writes into a package's course.json for cmi5 or an LRS (ADR 0039). */
 export interface CourseTracking {
-  /** Dialects (ADR 0053): the tag a language plays under in this package, such as ar-AE. */
-  languageTags?: Partial<Record<Language, string>>;
+  /**
+   * Dialects and added languages (ADR 0053): the tag each language plays under in this package,
+   * such as ar-AE, by its id.
+   */
+  languageTags?: Partial<Record<string, string>>;
   /**
    * The course's activity ID: `https://<TrackingDomain>/xapi/courses/<course ID>`. Slides,
    * questions and videos are below it, by their internal IDs, never their titles.
