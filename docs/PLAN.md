@@ -505,6 +505,20 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 3. The Translations Excel export and import with a column per dialect; an empty cell follows its language, as in the table.
 4. Release notes in plain words; `pnpm verify --fresh`; release 0.8.8.
 
+**AO. Languages, not just dialects** (asked 22 Dec 2026; ADR 0053 accepted for full languages, decision 79 and the rows it touches amended). For the next 0.8.x patch, 0.8.9, built and checked but not released until the user says:
+1. The course file: an added language (code, tag, name for authors and learners, direction, digits, file word, English or Arabic player labels, a font) with its own words and recordings only, never another language's; dialects of any course language; a text size of its own where its script needs one; a package carrying any number of languages, one version of each; courses and packages without added languages exactly as before.
+2. The player: any number of languages, each played in the layout of its direction with its own words, recordings, labels, digits and font; the bar's language button a menu with three or more (user, 22 Dec); a package with one language skips the language choice slide and hides the button (user, 22 Dec); the LMS's preference and the page matched by tag; resume, SCORM, cmi5, the LRS and the player page with its tag.
+3. Course settings › Languages and dialects: a searchable list of common languages named by the browser (`Intl.DisplayNames`), filling in code, direction, digits, file word and learner name, all editable, or Other; dialects of any language; a font file per language; adding a language adds a button to the language choice slide in the author's style, wrapping onto a new row (user, 22 Dec).
+4. Editing: the language menu, F8, Compare, the stage and timeline in an added language.
+5. The translation table and its Excel file with a column per added language.
+6. Word scripts: a column in the same table or a separate script; Project › Import a language's script….
+7. Import audio file words and the recording list for added languages.
+8. The check before publishing: an added language's missing text and recordings, as for Arabic; letters the chosen fonts can't show, per language.
+9. Publish and client copies with any number of languages.
+10. Outlines, the AI guide and the MCP check with added languages.
+11. A course with an added language opened, edited and saved in 0.8.8 (`pnpm test:older`).
+12. ADR 0053 and the decided rows; the user guide; `final-checks.md`; the fonts to consider, in the report; version 0.8.9 and its release notes; `pnpm verify --fresh`. Stop before releasing.
+
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -877,3 +891,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
   - Release 0.8.8 carries stages AM and AN. `final-checks.md` now names 0.8.8.
   - Built and tagged v0.8.8 (from 5415ecf) once `pnpm verify --fresh` passed every step (unit 1073, Rust 194, Playwright 621, real app 12, cmi5 5, Moodle 32 in each version). The installer is 7.8 MB. It opens as quickly as 0.8.7, measured side by side.
 - **18 Dec 2026 (after 0.8.8):** failed tests' details kept for 14 days in `e2e/.output/failures/<day>/`, so a flaky failure can be diagnosed after the next run; no release.
+- **22 Dec 2026:** full languages asked (ADR 0053 accepted for them): any language with its own words and recordings, never falling back to another language's; English or Arabic player labels; layout by direction, text sized per language; any number of languages per package; fonts checked for every letter, a font file per language, no new fonts until the user decides. The user's answers: the bar's language button is a menu with three or more languages; adding a language adds a button to the language choice slide, in the author's style, wrapping onto a new row; a one-language package skips the language choice slide and hides the button. Stage AO, for 0.8.9, not released until the user says.

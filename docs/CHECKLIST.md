@@ -521,6 +521,23 @@ Asked 18 Dec 2026.
 
 - [x] Every failed Playwright test keeps its trace, screenshot and log in a dated folder under the test output for 14 days, not committed; the groups test's cause found if it fails again (18 Dec: `scripts/keep-failures.mjs`, a reporter of our own in every test config; `e2e/.output/failures/<day>/<time>-<project>-<test>/` with the trace, screenshot, error context and log.txt; day folders 14 days old go when a run starts; `pnpm verify` keeps the clone's in this checkout. Traces and screenshots of failures are now recorded here too, not only in CI: the whole suite took 11.3 minutes, as before. Checked with a failing test made for it, then removed. The groups test passed in the whole suite again and 30 times more, so there was nothing new to diagnose. `keep-failures.test.mjs`)
 
+## Stage AO: languages, not just dialects
+
+Asked 22 Dec 2026 (ADR 0053 accepted for full languages). For 0.8.9, not released until the user says.
+
+- [ ] The course file: added languages with their own words and recordings, never another language's; dialects of any language; a text size per added language; packages with any number of languages; courses without added languages exactly as before
+- [ ] The player: any number of languages in the layout of their direction, with their own labels (English or Arabic), digits and font; a language menu in the bar with three or more; a one-language package skips the language choice slide and hides the button; the LMS's preference and the page matched by tag; resume, SCORM, cmi5, the LRS and the player page with the language's tag
+- [ ] Course settings › Languages and dialects: a searchable list named by the browser, or Other; dialects of any language; a font file per language; a button added to the language choice slide in the author's style, wrapping onto a new row
+- [ ] Editing: the language menu, F8, Compare, the stage and timeline in an added language
+- [ ] The translation table and its Excel file with a column per added language
+- [ ] Word scripts: a column in the same table, or Project › Import a language's script…
+- [ ] Import audio and the recording list with added languages' file words
+- [ ] The check before publishing: an added language's missing text and recordings; letters the fonts can't show
+- [ ] Publish and client copies with any number of languages
+- [ ] Outlines, the AI guide and the MCP check with added languages
+- [ ] A course with an added language opened, edited and saved in 0.8.8 (`pnpm test:older`)
+- [ ] ADR 0053 and the decided rows; the user guide; `final-checks.md`; version 0.8.9 and its release notes; `pnpm verify --fresh` (not released)
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
