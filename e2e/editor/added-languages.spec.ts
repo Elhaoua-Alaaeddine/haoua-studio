@@ -304,3 +304,77 @@ test('an added language’s words come from its column in the script, or a scrip
   await expect(audio.getByLabel('Language of Slide 1 - URD.wav')).toHaveValue('ur');
   await page.keyboard.press('Escape');
 });
+
+test('Publish offers the added language, checks its words and letters, and packages it', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await openEditor(page, { firstLaunch: true });
+  await addUrdu(page);
+  const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const languages = publish.getByRole('group', { name: 'Languages in this package' });
+  await expect(languages.getByLabel('Urdu')).toBeChecked();
+  // Its words are missing, never borrowed from Arabic.
+  await expect(publish).toContainText('The course title has no Urdu version yet.');
+  await page.keyboard.press('Escape');
+
+  // A translator fills its column in the Excel file: Arabic's words, and a title of its own
+  // with a letter the Arabic layout's font, Tajawal, doesn't have.
+  type Book = {
+    columns: Array<{ header: string }>;
+    rows: Array<Array<Array<{ text: string }>>>;
+  };
+  type Books = TestWindow & { haouaTest: { workbooks: Map<string, Book> } };
+  await page.getByRole('button', { name: 'Translations' }).click();
+  const table = page.getByRole('dialog', { name: 'Translation table' });
+  const file = `${PROJECTS}\\Phishing basics (Translations).xlsx`;
+  await answerDialogs(page, file);
+  await table.getByRole('button', { name: 'Export to Excel…' }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
+  ).toBeVisible();
+  await page.evaluate((file) => {
+    const book = (window as unknown as Books).haouaTest.workbooks.get(file);
+    if (!book) throw new Error('not exported');
+    const arabic = book.columns.findIndex((column) => column.header === 'Arabic');
+    const urdu = book.columns.findIndex((column) => column.header === 'Urdu (ur)');
+    for (const row of book.rows) {
+      row[urdu] =
+        row[0]?.[0]?.text === 'Course title'
+          ? [{ text: 'ٹیسٹ کورس' }]
+          : (row[arabic] ?? []).map((run) => ({ ...run }));
+    }
+  }, file);
+  await answerDialogs(page, file);
+  await table.getByRole('button', { name: 'Import from Excel…' }).click();
+  const review = page.getByRole('dialog', { name: 'Check before importing' });
+  await review.getByRole('button', { name: /^Import \d+ changes$/ }).click();
+  await page.keyboard.press('Escape');
+
+  // Nothing missing now; the letter Tajawal can't show is named.
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(publish).not.toContainText('no Urdu');
+  await expect(publish).toContainText(
+    'These letters can’t be shown in the Urdu text with the font Tajawal: ٹ',
+  );
+  // Warnings don't stop Publish: the package offers all three, Urdu under its own code.
+  await answerDialogs(page, `${PROJECTS}\\Urdu.zip`);
+  await publish.getByRole('button', { name: 'Publish…' }).click();
+  await expect(publish).toBeHidden();
+  const sent = await page.evaluate(
+    () =>
+      (
+        window as unknown as TestWindow & {
+          haouaTest: { published: Array<{ courseJson: string }> };
+        }
+      ).haouaTest.published,
+  );
+  const course = JSON.parse(sent[0]?.courseJson ?? '{}');
+  expect(course.settings.packageLanguages.map((language: { id: string }) => language.id)).toEqual([
+    'en',
+    'ar',
+    'ur',
+  ]);
+  expect(course.title.ur).toBe('ٹیسٹ کورس');
+});

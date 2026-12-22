@@ -1,4 +1,4 @@
-import { courseVariants } from '@haoua/course-format';
+import { addedLanguages, courseVariants } from '@haoua/course-format';
 import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -37,7 +37,8 @@ export function CopyForClientDialog({
   const { platform, project, current } = useEditor();
   // Dialects (ADR 0053): the languages the client's packages offer.
   const [languages, setLanguages] = useState(() => publishLanguages(current));
-  const hasDialects = courseVariants(current).length > 0;
+  // Dialects and added languages (ADR 0053): the copy's languages are chosen.
+  const hasDialects = courseVariants(current).length > 0 || addedLanguages(current).length > 0;
   const { profiles } = useProfiles(platform);
   const [chosen, setChosen] = useState<ListedProfile | null>(null);
   const [name, setName] = useState('');

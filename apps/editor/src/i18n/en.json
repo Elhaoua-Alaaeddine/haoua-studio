@@ -231,7 +231,7 @@
   "language.editing": "Language being edited",
   "publish.languages": "Languages in this package",
   "publish.languageFlavour": "Which {language}",
-  "publish.languagesHelp": "Learners can choose only these. A dialect plays its own recordings, and its own words where you typed them, else its language’s.",
+  "publish.languagesHelp": "Learners can choose only these. A dialect plays its own recordings, and its own words where you typed them, else its language’s. An added language plays only its own words and recordings.",
   "check.dialectRecordingMissing": "Slide {slide} has no {dialect} recording, so learners hear its language’s recording there. Add the {dialect} recording on the timeline, or import it with Import audio….",
   "check.dialectCaptionsFromParent": "Slide {slide}: the {dialect} recordings show their language’s words as captions, which may not match what is said. Type the {dialect} words in Translations or the Script tab, or edit the captions.",
   "dialectScript.menu": "Import a language’s script…",

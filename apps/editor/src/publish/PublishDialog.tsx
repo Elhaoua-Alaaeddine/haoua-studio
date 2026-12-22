@@ -1,4 +1,4 @@
-import { type Course, courseVariants, forLanguages } from '@haoua/course-format';
+import { addedLanguages, type Course, courseVariants, forLanguages } from '@haoua/course-format';
 import { resumeBudget } from '@haoua/player';
 import {
   ACCESSIBILITY_CONTACT_DETAIL,
@@ -63,7 +63,9 @@ export function PublishDialog() {
     () => forLanguages(publishable, chosenLanguages),
     [publishable, chosenLanguages],
   );
-  const hasDialects = courseVariants(publishable).length > 0;
+  // Dialects and added languages (ADR 0053): the package's languages are chosen.
+  const hasDialects =
+    courseVariants(publishable).length > 0 || addedLanguages(publishable).length > 0;
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
