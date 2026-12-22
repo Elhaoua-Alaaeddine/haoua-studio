@@ -1,10 +1,15 @@
 import {
-  baseOf,
+  addedLanguages,
+  type Course,
+  courseVariants,
+  isBaseLanguage,
   isEmptyValue,
   type Language,
-  type LanguageVariant,
+  type LanguageId,
+  parentLanguage,
   plainText,
   type RichText,
+  slotFor,
 } from '@haoua/course-format';
 import { partSegments, textPartsOf } from './clips';
 import type { CourseDoc } from './course-doc';
@@ -15,11 +20,55 @@ import type { WordBlock, WordDocument, WordTable } from './script-import/word';
 import { cellParagraphs, runsText } from './script-import/word';
 
 /**
- * A dialect's script (ADR 0053): its words for slides the course already has, from a column of
- * the course's own script ("English | Arabic | Emirati") or from a separate script for that
- * language alone. Slides are matched by the script's own numbers ("Slide 4", "Q2"), parts in
- * order; recording codes never change. What can't be matched is listed, never guessed.
+ * A dialect's or an added language's script (ADR 0053): its words for slides the course already
+ * has, from a column of the course's own script ("English | Arabic | Emirati", "English | Arabic
+ * | Urdu") or from a separate script for that language alone. Slides are matched by the script's
+ * own numbers ("Slide 4", "Q2"), parts in order; recording codes never change. What can't be
+ * matched is listed, never guessed.
  */
+
+/** A language a script can be imported for: a dialect, or an added language or its dialect. */
+export interface ScriptLanguage {
+  id: LanguageId;
+  /** Its name for authors, its tag and its file word: any of them can head its column. */
+  name: string;
+  tag: string;
+  fileWord: string;
+  /**
+   * Which of the importer's two readings holds its words: a dialect of English or Arabic, its
+   * language's; any other language, the column that isn't English, read as the second.
+   */
+  reading: Language;
+  /** The layout it is shown in, whose text boxes it matches parts in. */
+  slot: Language;
+}
+
+/** The languages a script can be imported for: dialects first, then added languages and theirs. */
+export function scriptLanguages(course: Course): ScriptLanguage[] {
+  const variants = courseVariants(course);
+  const dialect = (variant: (typeof variants)[number]): ScriptLanguage => ({
+    id: variant.id,
+    name: variant.name,
+    tag: variant.tag,
+    fileWord: variant.fileWord,
+    reading: isBaseLanguage(variant.parent) ? variant.parent : 'ar',
+    slot: parentLanguage(course, variant.parent),
+  });
+  return [
+    ...variants.filter((variant) => isBaseLanguage(variant.parent)).map(dialect),
+    ...addedLanguages(course).flatMap((language) => [
+      {
+        id: language.id,
+        name: language.name,
+        tag: language.tag,
+        fileWord: language.fileWord,
+        reading: 'ar' as const,
+        slot: slotFor(language.direction),
+      },
+      ...variants.filter((variant) => variant.parent === language.id).map(dialect),
+    ]),
+  ];
+}
 
 export interface DialectScriptPlan {
   /** The parts that get the dialect's words, by slide. */
@@ -30,8 +79,10 @@ export interface DialectScriptPlan {
   }>;
   /** What wasn't imported, and why, in words. */
   unmatched: string[];
-  /** The dialect's column in a table of several languages, when it was found by its header. */
+  /** The language's column in a table of several languages, when it was found by its header. */
   column: number | null;
+  /** The layout whose text boxes take its words. */
+  slot: Language;
 }
 
 const normal = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -51,10 +102,10 @@ const cellText = (blocks: readonly WordBlock[]) =>
     .map((paragraph) => runsText(paragraph.runs))
     .join(' ');
 
-/** The column whose header names the dialect: its name, code, file word or name for learners. */
+/** The column whose header names the language: its name, code, file word or name for learners. */
 export function dialectColumn(
   table: WordTable,
-  variant: LanguageVariant,
+  variant: ScriptLanguage,
   learnerName?: string,
 ): number | null {
   const names = [variant.name, variant.tag, variant.fileWord, learnerName ?? '']
@@ -74,7 +125,7 @@ export function dialectColumn(
  */
 function asTwoColumns(
   document: WordDocument,
-  variant: LanguageVariant,
+  variant: ScriptLanguage,
   learnerName?: string,
 ): { document: WordDocument; column: number | null } {
   const table = biggestTable(document);
@@ -85,7 +136,7 @@ function asTwoColumns(
   const other = column === 0 ? 1 : 0;
   const rows = table.rows.map((row) => {
     const pair = [row[other] ?? [], row[column] ?? []];
-    return variant.parent === 'ar' ? pair : [pair[1] ?? [], pair[0] ?? []];
+    return variant.reading === 'ar' ? pair : [pair[1] ?? [], pair[0] ?? []];
   });
   return {
     document: {
@@ -96,14 +147,14 @@ function asTwoColumns(
 }
 
 /**
- * The course's script without its dialects' columns, so the main import reads English and
- * Arabic as always; and the dialects whose columns it had.
+ * The course's script without its dialects' and added languages' columns, so the main import
+ * reads English and Arabic as always; and the languages whose columns it had.
  */
 export function withoutDialectColumns(
   document: WordDocument,
-  variants: readonly LanguageVariant[],
+  variants: readonly ScriptLanguage[],
   names: Readonly<Record<string, string>> = {},
-): { document: WordDocument; dialects: LanguageVariant[] } {
+): { document: WordDocument; dialects: ScriptLanguage[] } {
   const table = biggestTable(document);
   if (!table) return { document, dialects: [] };
   const found = variants.flatMap((variant) => {
@@ -125,12 +176,12 @@ export function withoutDialectColumns(
 export function planDialectScript(
   course: CourseDoc,
   document: WordDocument,
-  variant: LanguageVariant,
+  variant: ScriptLanguage,
   learnerName?: string,
 ): DialectScriptPlan {
   const { document: prepared, column } = asTwoColumns(document, variant, learnerName);
   const plan = planScriptImport(prepared);
-  const parent = variant.parent as Language;
+  const parent = variant.reading;
   // The course's slides by their parts' code prefix: S04, Q02.
   const byPrefix = new Map<string, string>();
   for (const slideId of course.slideIds()) {
@@ -140,7 +191,7 @@ export function planDialectScript(
       .find(Boolean);
     if (prefix && !byPrefix.has(prefix)) byPrefix.set(prefix, slideId);
   }
-  const result: DialectScriptPlan = { slides: [], unmatched: [], column };
+  const result: DialectScriptPlan = { slides: [], unmatched: [], column, slot: variant.slot };
   for (const planned of plan.slides) {
     const heading = planned.heading?.text || planned.title[parent] || `${planned.number}`;
     const slideId = planned.heading ? byPrefix.get(planned.heading.prefix) : undefined;
@@ -169,7 +220,7 @@ export function planDialectScript(
 }
 
 /**
- * Puts a dialect's script in, in one step: each matched part gets the dialect's words, and each
+ * Puts a language's script in, in one step: each matched part gets the language's words, and each
  * text box made from the script on those slides too, where a box holds one part's words or a
  * list of whole parts. Returns how many parts and boxes changed.
  */
@@ -186,15 +237,19 @@ export function applyDialectScript(
         course.setSegmentText(part.segmentId, variantId, part.rich);
         parts++;
       }
-      boxes += dialectBoxes(course, slide.slideId, variantId);
+      boxes += dialectBoxes(course, slide.slideId, variantId, plan.slot);
     }
     return { parts, boxes };
   });
 }
 
-/** The slide's text boxes made from its script take the dialect's words of those parts. */
-function dialectBoxes(course: CourseDoc, slideId: string, variantId: string): number {
-  const parent = baseOf(variantId);
+/** The slide's text boxes made from its script take the language's words of those parts. */
+function dialectBoxes(
+  course: CourseDoc,
+  slideId: string,
+  variantId: string,
+  parent: Language,
+): number {
   const segments = course.segments(slideId);
   const own = (code: string) => {
     const segment = segments.find((each) => each.code === code);

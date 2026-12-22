@@ -1,5 +1,5 @@
 import type { RichText } from '@haoua/course-format';
-import { CourseDoc, readContent, readGeometry, sequentialIds } from '@haoua/schema';
+import { addLanguage, CourseDoc, readContent, readGeometry, sequentialIds } from '@haoua/schema';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
 import { putSegmentOnSlide, withPoint } from './put-on-slide';
@@ -61,6 +61,35 @@ describe('putting a segment on the slide', () => {
   it('starts a list in an empty box', () => {
     expect(withPoint([{ type: 'paragraph', content: [] }], para('One.'))).toEqual([
       { type: 'bulletList', items: [para('One.')] },
+    ]);
+  });
+});
+
+describe('putting a segment on the slide in more languages (ADR 0053)', () => {
+  it('copies an added language’s own words into the box, and appends them as points', () => {
+    const { course, place, first, second } = slideWithScript();
+    if (!first || !second) throw new Error('no segments');
+    addLanguage(course, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    course.setSegmentText(first.id, 'ur', para('اسکرین لاک کریں۔'));
+    course.setSegmentText(second.id, 'ur', para('عجیب ای میل کی اطلاع دیں۔'));
+    const [one, two] = course.segments(place.slideId);
+    if (!one || !two) throw new Error('no segments');
+    const box = putSegmentOnSlide(course, place, one);
+    putSegmentOnSlide(course, place, two, { into: box });
+    const content = readContent(course.objectAt({ ...place, objectId: box })) as Record<
+      string,
+      RichText
+    >;
+    expect(content.ur).toEqual([
+      ...para('اسکرین لاک کریں۔'),
+      { type: 'bulletList', items: [para('عجیب ای میل کی اطلاع دیں۔')] },
     ]);
   });
 });

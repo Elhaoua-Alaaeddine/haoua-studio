@@ -30,7 +30,7 @@ interface ProjectMenuProps {
   notify(text: string, kind?: 'info' | 'problem'): void;
   /** Opens the script import (stage K). */
   onImportScript(): void;
-  /** Dialects (ADR 0053): a dialect's script, when the course has dialects. */
+  /** Dialects and added languages (ADR 0053): a language's script, when the course has one. */
   onImportDialectScript?: (() => void) | undefined;
   /** Saves the recording list, or opens the recordings import (stage N). */
   onRecordings(which: 'list' | 'import'): void;

@@ -1,8 +1,14 @@
 import { forLanguages, ownValue, plainText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { placeAudio, planAudioImport } from './audio-import';
-import { applyDialectScript, planDialectScript, withoutDialectColumns } from './dialect-script';
+import {
+  applyDialectScript,
+  planDialectScript,
+  scriptLanguages,
+  withoutDialectColumns,
+} from './dialect-script';
 import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
 import { applyOutline } from './outline/build';
 import { exportOutline } from './outline/export';
 import { planOutline } from './outline/plan';
@@ -34,14 +40,15 @@ function threeColumns(): WordDocument {
 function course() {
   const made = newTestCourse();
   made.course.addVariant({ parent: 'ar', tag: 'ar-AE', name: 'Emirati', fileWord: 'EMI' });
-  return { ...made, variant: made.course.variants()[0] ?? (null as never) };
+  const languages = () => scriptLanguages(toCourseJson(made.doc));
+  return { ...made, languages, variant: languages()[0] ?? (null as never) };
 }
 
 describe('a dialect’s script', () => {
   it('reads English and Arabic as always, and the dialect’s column into the same parts', () => {
-    const { course: doc, variant } = course();
+    const { course: doc, variant, languages } = course();
     const source = threeColumns();
-    const split = withoutDialectColumns(source, doc.variants());
+    const split = withoutDialectColumns(source, languages());
     expect(split.dialects.map((each) => each.id)).toEqual(['ar-ae']);
     const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
     const segments = doc.segments(slideId as string);
@@ -71,8 +78,8 @@ describe('a dialect’s script', () => {
   });
 
   it('matches a separate script by slide number, and lists what doesn’t match', () => {
-    const { course: doc, variant } = course();
-    const split = withoutDialectColumns(threeColumns(), doc.variants());
+    const { course: doc, variant, languages } = course();
+    const split = withoutDialectColumns(threeColumns(), languages());
     applyScriptPlan(doc, planScriptImport(split.document));
     // The dialect's own script: English and the dialect, a slide the course doesn't have.
     const own: WordDocument = {
@@ -99,8 +106,8 @@ describe('a dialect’s script', () => {
 
 describe('a dialect’s audio', () => {
   it('is matched by its file word, and timed by its own words', () => {
-    const { course: doc, variant } = course();
-    const split = withoutDialectColumns(threeColumns(), doc.variants());
+    const { course: doc, variant, languages } = course();
+    const split = withoutDialectColumns(threeColumns(), languages());
     const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
     const rows = planAudioImport(doc, [
       { path: 'C:\\A\\Slide 1 - EMI.wav', name: 'Slide 1 - EMI.wav', size: 1, modified: 1 },
@@ -133,8 +140,8 @@ describe('a dialect’s audio', () => {
 
 describe('the check before publishing', () => {
   it('lists slides with their language’s recording and none in the dialect, and parent captions', () => {
-    const { course: doc, doc: ydoc, variant } = course();
-    const split = withoutDialectColumns(threeColumns(), doc.variants());
+    const { course: doc, doc: ydoc, variant, languages } = course();
+    const split = withoutDialectColumns(threeColumns(), languages());
     const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
     const row = (language: string) => ({
       path: `C:\\A\\${language}.wav`,
@@ -171,8 +178,8 @@ describe('the check before publishing', () => {
 
 describe('outlines with a dialect', () => {
   it('list the dialects, export a dialect’s script and words, and build its own words', async () => {
-    const { course: doc, doc: ydoc, variant } = course();
-    const split = withoutDialectColumns(threeColumns(), doc.variants());
+    const { course: doc, doc: ydoc, variant, languages } = course();
+    const split = withoutDialectColumns(threeColumns(), languages());
     const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
     applyDialectScript(doc, planDialectScript(doc, threeColumns(), variant), variant.id);
     const exported = exportOutline(doc, toCourseJson(ydoc));
@@ -208,5 +215,110 @@ describe('outlines with a dialect', () => {
       'كلام من عندي';
     const again = planOutline(second, context);
     expect(again.changes.some((change) => change.text.includes('(ar-ae)'))).toBe(true);
+  });
+});
+
+describe('an added language’s script', () => {
+  function withLanguage(tag: string, name: string, direction: 'rtl' | 'ltr', fileWord: string) {
+    const made = newTestCourse();
+    addLanguage(made.course, {
+      tag,
+      name,
+      direction,
+      digits: 'latn',
+      fileWord,
+      labels: 'en',
+    });
+    const languages = () => scriptLanguages(toCourseJson(made.doc));
+    const language = languages().find((each) => each.id === tag.toLowerCase());
+    if (!language) throw new Error('no language');
+    return { ...made, languages, language };
+  }
+
+  it('reads an added language’s column, headed with its name, into the same parts and boxes', () => {
+    const { course: doc, languages, language } = withLanguage('ur', 'Urdu', 'rtl', 'URD');
+    const source = threeColumns();
+    const header = (source.blocks[0] as { rows: WordBlock[][][] }).rows;
+    header[0] = [[p('English')], [p('Arabic')], [p('Urdu')]];
+    header[1] = [
+      [p('Slide 1: Passwords')],
+      [p('الشريحة 1: كلمات المرور')],
+      [p('سلائیڈ 1: پاس ورڈ')],
+    ];
+    header[2] = [
+      [p('Long\nUse a long password.'), p('Private\nNever share it.')],
+      [bold('طويلة'), p('استخدم كلمة مرور طويلة.'), bold('خاصة'), p('لا تشاركها أبداً.')],
+      [bold('لمبا'), p('لمبا پاس ورڈ استعمال کریں۔'), bold('نجی'), p('اسے کبھی شیئر نہ کریں۔')],
+    ];
+    const split = withoutDialectColumns(source, languages());
+    expect(split.dialects.map((each) => each.id)).toEqual(['ur']);
+    const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
+    const segments = doc.segments(slideId as string);
+    // Arabic is read as always, without Urdu's words.
+    expect(plainText(segments[0]?.text.ar ?? [])).toContain('كلمة مرور');
+    expect(plainText(segments[0]?.text.ar ?? [])).not.toContain('پاس');
+    const first = segments[0];
+    if (!first) throw new Error('no parts');
+    const layerId = doc.baseLayerId(slideId as string);
+    const box = doc.addObject(slideId as string, layerId, {
+      type: 'text',
+      name: `Text ${first.code}`,
+      rect: { x: 0, y: 0, width: 400, height: 100, rotation: 0 },
+      content: { en: first.text.en, ar: first.text.ar },
+    });
+    const plan = planDialectScript(doc, source, language);
+    expect(plan.column).toBe(2);
+    expect(plan.unmatched).toEqual([]);
+    expect(applyDialectScript(doc, plan, 'ur')).toEqual({ parts: 2, boxes: 1 });
+    const after = doc.segments(slideId as string);
+    expect(plainText(ownValue(after[0]?.text, 'ur') ?? [])).toContain('پاس ورڈ');
+    const content = doc.object(slideId as string, layerId, box).get('content') as {
+      get(key: string): unknown;
+    };
+    expect(content.get('ur')).toBeTruthy();
+  });
+
+  it('matches a left-to-right language’s separate script, its boxes in the English layout', () => {
+    const { course: doc, languages, language } = withLanguage('fr', 'French', 'ltr', 'FRA');
+    expect(language).toMatchObject({ reading: 'ar', slot: 'en' });
+    const split = withoutDialectColumns(threeColumns(), languages());
+    expect(split.dialects).toEqual([]);
+    const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
+    const first = doc.segments(slideId as string)[0];
+    if (!first) throw new Error('no parts');
+    const layerId = doc.baseLayerId(slideId as string);
+    const box = doc.addObject(slideId as string, layerId, {
+      type: 'text',
+      name: `Text ${first.code}`,
+      rect: { x: 0, y: 0, width: 400, height: 100, rotation: 0 },
+      content: { en: first.text.en, ar: first.text.ar },
+    });
+    // French's own script: English headings beside its words, a slide the course doesn't have.
+    const own: WordDocument = {
+      blocks: [
+        {
+          type: 'table',
+          rows: [
+            [[p('Slide 1: Passwords')], [p('Diapositive 1 : Mots de passe')]],
+            [
+              [p('Long\nUse a long password.'), p('Private\nNever share it.')],
+              [p('Long\nUtilisez un mot de passe long.'), p('Privé\nNe le partagez jamais.')],
+            ],
+            [[p('Slide 7: Wi-Fi')], [p('Diapositive 7 : Wi-Fi')]],
+            [[p('Use a VPN.')], [p('Utilisez un VPN.')]],
+          ],
+        },
+      ],
+    };
+    const plan = planDialectScript(doc, own, language);
+    expect(plan.unmatched).toEqual(['Slide 7: no slide in the course has this number.']);
+    expect(applyDialectScript(doc, plan, 'fr')).toEqual({ parts: 2, boxes: 1 });
+    const after = doc.segments(slideId as string);
+    expect(plainText(ownValue(after[0]?.text, 'fr') ?? [])).toContain('mot de passe long');
+    expect(plainText(after[0]?.text.en ?? [])).toContain('long password');
+    const content = doc.object(slideId as string, layerId, box).get('content') as {
+      get(key: string): unknown;
+    };
+    expect(content.get('fr')).toBeTruthy();
   });
 });

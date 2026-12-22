@@ -1,4 +1,4 @@
-import { courseVariants, type LocalizedText } from '@haoua/course-format';
+import type { LocalizedText } from '@haoua/course-format';
 import {
   applyDialectScript,
   applyScriptPlan,
@@ -7,6 +7,7 @@ import {
   planScriptImport,
   type ScriptIssue,
   type ScriptPlan,
+  scriptLanguages,
   type WordDocument,
   withoutDialectColumns,
 } from '@haoua/schema';
@@ -125,10 +126,11 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         const variables = new Map(
           current.variables.map((variable) => [variable.name, variable.id]),
         );
-        // Dialects (ADR 0053): a dialect's column is read after, into the slides made.
+        // Dialects and added languages (ADR 0053): their columns are read after, into the
+        // slides made.
         const split = withoutDialectColumns(
           document,
-          courseVariants(current),
+          scriptLanguages(current),
           current.settings.languageNames,
         );
         const plan = planScriptImport(split.document, {
@@ -161,10 +163,10 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
     const slideIds = commit(() =>
       course.transact(() => {
         const made = applyScriptPlan(course, plan, slideId);
-        // Dialects (ADR 0053): their columns' words, for the slides just made.
+        // Dialects and added languages (ADR 0053): their columns' words, for the slides made.
         const source = dialectSource.current;
         if (source) {
-          for (const variant of courseVariants(current)) {
+          for (const variant of scriptLanguages(current)) {
             const words = planDialectScript(
               course,
               source,

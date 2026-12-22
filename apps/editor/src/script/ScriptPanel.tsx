@@ -1,7 +1,10 @@
 import {
   type Block,
   courseLanguages,
+  isBaseLanguage,
   LANGUAGES,
+  ownValue,
+  parentLanguage,
   plainText,
   type RichText,
 } from '@haoua/course-format';
@@ -24,6 +27,7 @@ import { useEditor } from '../editor/editor-context';
 import { t, tCount } from '../i18n';
 import { outlineAssets, outlineContext } from '../outline/outline';
 import { fitButtons } from '../text/fit';
+import { languageName } from '../translation/LanguageToggle';
 import { MakeQuestionDialog } from './MakeQuestionDialog';
 import { PairingDialog } from './PairingDialog';
 import { putSegmentOnSlide } from './put-on-slide';
@@ -56,7 +60,10 @@ export function ScriptPanel() {
     notify,
     setSideTab,
     assetUrl,
+    editingLanguage,
   } = useEditor();
+  // A dialect or an added language being edited (ADR 0053): its own words under each part.
+  const other = isBaseLanguage(editingLanguage) ? null : editingLanguage;
   const [editing, setEditing] = useState<Segment | 'new' | null>(null);
   const [pairing, setPairing] = useState(false);
   const [making, setMaking] = useState(false);
@@ -253,6 +260,14 @@ export function ScriptPanel() {
                   </p>
                 );
               })}
+              {other && (
+                <OwnWords
+                  words={plainText(ownValue<RichText>(segment.text, other) ?? [])}
+                  language={other}
+                  name={languageName(current, other)}
+                  rtl={parentLanguage(current, other) === 'ar'}
+                />
+              )}
               {slide.layers.length > 0 && (
                 <div className="flex items-center gap-2 text-xs">
                   <span aria-hidden="true" className="text-muted-foreground">
@@ -363,5 +378,33 @@ export function ScriptPanel() {
         />
       )}
     </section>
+  );
+}
+
+/** A part's words in the dialect or added language being edited, or a note that it has none. */
+function OwnWords({
+  words,
+  language,
+  name,
+  rtl,
+}: {
+  words: string;
+  language: string;
+  name: string;
+  rtl: boolean;
+}) {
+  return (
+    <p
+      lang={language}
+      dir={rtl ? 'rtl' : 'ltr'}
+      data-script-language={language}
+      className={
+        words
+          ? 'line-clamp-6 whitespace-pre-line border-s-2 ps-2 text-sm'
+          : 'border-s-2 ps-2 text-muted-foreground text-sm italic'
+      }
+    >
+      {words || t('script.noWordsIn', { language: name })}
+    </p>
   );
 }

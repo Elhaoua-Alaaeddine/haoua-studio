@@ -1,5 +1,9 @@
-import { courseVariants } from '@haoua/course-format';
-import { applyDialectScript, type DialectScriptPlan, planDialectScript } from '@haoua/schema';
+import {
+  applyDialectScript,
+  type DialectScriptPlan,
+  planDialectScript,
+  scriptLanguages,
+} from '@haoua/schema';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import {
@@ -21,14 +25,14 @@ type Step =
   | { kind: 'done'; parts: number; boxes: number; unmatched: string[] };
 
 /**
- * Project › Import a dialect's script… (ADR 0053): a dialect's words for the slides the course
- * has, from its column in the course's script ("English | Arabic | Emirati") or a script of its
- * own, matched by the script's slide numbers. Codes never change; what can't be matched is
- * listed. One undo step.
+ * Project › Import a language's script… (ADR 0053): a dialect's or an added language's words for
+ * the slides the course has, from its column in the course's script ("English | Arabic |
+ * Emirati") or a script of its own, matched by the script's slide numbers. Codes never change;
+ * what can't be matched is listed. One undo step.
  */
 export function DialectScriptDialog({ onClose }: { onClose(): void }) {
   const { platform, course, current, commit, notify } = useEditor();
-  const variants = courseVariants(current);
+  const variants = scriptLanguages(current);
   const [variantId, setVariantId] = useState(variants[0]?.id ?? '');
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const variant = variants.find((each) => each.id === variantId);

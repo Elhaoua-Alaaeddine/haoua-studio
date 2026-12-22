@@ -1,4 +1,11 @@
-import { type Block, LANGUAGES, type Rect, type RichText } from '@haoua/course-format';
+import {
+  type Block,
+  isBaseLanguage,
+  LANGUAGES,
+  type LanguageId,
+  type Rect,
+  type RichText,
+} from '@haoua/course-format';
 import { type CourseDoc, readContent, type Segment } from '@haoua/schema';
 import { t } from '../i18n';
 
@@ -13,10 +20,22 @@ function isEmpty(rich: RichText): boolean {
 }
 
 /**
+ * A segment's own words in its dialects and added languages (ADR 0053), where it has any.
+ */
+function otherLanguages(segment: Segment): Array<[LanguageId, RichText]> {
+  return Object.entries(segment.text as Record<string, RichText | undefined>).flatMap(
+    ([language, rich]) =>
+      !isBaseLanguage(language) && rich && !isEmpty(rich) ? [[language, rich]] : [],
+  );
+}
+
+/**
  * "Put on slide" (user, 26 Oct): a segment's English and Arabic become a new text box, centred
  * on `at` or in the middle of the stage. With a text box given as `into`, the segment becomes a
  * new point at the end of that box instead, so a bullet list can be built segment by segment.
- * Returns the text box's ID.
+ * A dialect's or an added language's own words go in too (ADR 0053): a dialect's into a box
+ * that has its own copy, an added language's always, as it has no other words. Returns the
+ * text box's ID.
  */
 export function putSegmentOnSlide(
   course: CourseDoc,
@@ -34,6 +53,12 @@ export function putSegmentOnSlide(
         const point = segment.text[language];
         if (isEmpty(point)) continue;
         course.setRichText(address, language, withPoint(content[language], point));
+      }
+      const added = new Set(course.addedLanguages().map((language) => language.id));
+      const own = content as Record<string, RichText | undefined>;
+      for (const [language, point] of otherLanguages(segment)) {
+        if (!own[language] && !added.has(language)) continue;
+        course.setRichText(address, language, withPoint(own[language] ?? [], point));
       }
       return options.into;
     }
@@ -55,12 +80,20 @@ export function putSegmentOnSlide(
             ar: isEmpty(segment.text.ar) ? segment.text.ar : withPoint([], segment.text.ar),
           }
         : segment.text;
-    return course.addObject(place.slideId, place.layerId, {
+    const objectId = course.addObject(place.slideId, place.layerId, {
       type: 'text',
       name: t('script.boxName', { code: segment.code }),
       rect,
-      content,
+      content: { en: content.en, ar: content.ar },
     });
+    for (const [language, rich] of otherLanguages(segment)) {
+      course.setRichText(
+        { ...place, objectId },
+        language,
+        segment.kind === 'point' ? withPoint([], rich) : rich,
+      );
+    }
+    return objectId;
   });
 }
 

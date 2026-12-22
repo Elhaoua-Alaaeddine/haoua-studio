@@ -121,7 +121,7 @@ function bestGrouping(
 
 /** A heading's shape: short, and not a sentence or a clause. */
 const LEAD_MAX = 70;
-const NOT_A_HEADING_END = /[.!?؟:،,;…]["”»']?$/;
+const NOT_A_HEADING_END = /[.!?؟:،,;…۔।॥。！？，]["”»']?$/;
 
 function inlineText(inlines: readonly Inline[]): string {
   return inlines.map((inline) => (inline.type === 'text' ? inline.text : '')).join('');

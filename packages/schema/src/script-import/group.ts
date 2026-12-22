@@ -16,8 +16,11 @@ export interface ScriptNode {
   children: ScriptNode[];
 }
 
-/** Lines that end a sentence are not headings, however short. */
-const SENTENCE_END = /[.!]["”»']?$/;
+/**
+ * Lines that end a sentence are not headings, however short. Added languages (ADR 0053): Urdu's
+ * full stop, the Devanagari and Bengali danda, and the Chinese and Japanese full stop end one too.
+ */
+const SENTENCE_END = /[.!۔।॥。！]["”»']?$/;
 const STRONG_HEADING_MAX = 90;
 const WEAK_HEADING_MAX = 60;
 /** An Arabic point's explanation, written as a list item under a bold one. */

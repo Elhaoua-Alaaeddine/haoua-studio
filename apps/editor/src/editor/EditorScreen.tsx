@@ -2,7 +2,6 @@ import {
   allLanguageIds,
   type Course,
   courseLanguages,
-  courseVariants,
   drawSize,
   type Language,
   type LanguageId,
@@ -16,6 +15,7 @@ import {
   createUndoManager,
   exportOutline,
   resolveDetails,
+  scriptLanguages,
   translationGaps,
 } from '@haoua/schema';
 import { Columns2Icon, PlayIcon, Redo2Icon, Undo2Icon, XIcon } from 'lucide-react';
@@ -385,7 +385,7 @@ export function EditorScreen({
               notify={notify}
               onImportScript={() => setImporting({ path: null })}
               onImportDialectScript={
-                courseVariants(current).length ? () => setDialectScript(true) : undefined
+                scriptLanguages(current).length ? () => setDialectScript(true) : undefined
               }
               onOutline={setOutlineDialog}
               onRecordings={(which) =>

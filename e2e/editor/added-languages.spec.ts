@@ -1,5 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, insert, openEditor, PROJECTS, type TestWindow } from './helpers';
+import {
+  answerDialogs,
+  insert,
+  openEditor,
+  PROJECTS,
+  projectMenu,
+  type TestWindow,
+} from './helpers';
 
 // Added languages (ADR 0053, stage AO, 22 Dec 2026): Urdu added from the list of common
 // languages in Course settings › Languages and dialects, edited in the Arabic layout with its
@@ -191,4 +198,73 @@ test('an added language has its own column in Translations, and its own table wo
   await expect(drawnTable.locator('th').first()).toHaveText('نمبر');
   await editIn(page, /^Arabic/);
   await expect(drawnTable.locator('th').first()).toHaveText('رقم');
+});
+
+test('an added language’s words come from its column in the script, or a script of its own', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await addUrdu(page);
+  type Scripts = TestWindow & { haouaTest: { scripts: Map<string, { blocks: unknown[] }> } };
+  const p = (text: string) => ({ type: 'paragraph', runs: [{ text }] });
+  const script = async (file: string, rows: unknown[]) =>
+    page.evaluate(
+      ({ file, rows }) =>
+        (window as unknown as Scripts).haouaTest.scripts.set(file, {
+          blocks: [{ type: 'table', rows }],
+        }),
+      { file, rows },
+    );
+  // The course's script, with a column headed "Urdu".
+  const main = `${PROJECTS}\\Desk script.docx`;
+  await script(main, [
+    [[p('English')], [p('Arabic')], [p('Urdu')]],
+    [[p('Slide 1: Lock it')], [p('الشريحة 1: اقفلها')], [p('سلائیڈ 1: لاک کریں')]],
+    [
+      [p('Lock your screen when you leave.')],
+      [p('اقفل شاشتك عند المغادرة.')],
+      [p('جاتے وقت اسکرین لاک کریں۔')],
+    ],
+    [[p('Slide 2: Clear desk')], [p('الشريحة 2: مكتب نظيف')], [p('سلائیڈ 2: صاف میز')]],
+    [[p('Put papers away at night.')], [p('ضع الأوراق جانباً ليلاً.')], [p('')]],
+  ]);
+  await answerDialogs(page, main);
+  await projectMenu(page, 'Import script…');
+  await page
+    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('button', { name: /^Import 2 slides/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Script imported' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+  // In Urdu, the Script tab shows each part's Urdu words; slide 3's part has none yet.
+  await page.getByRole('tab', { name: 'Script' }).click();
+  const words = page.locator('[data-script-language="ur"]');
+  await page.getByRole('option', { name: /^Slide 2:/ }).click();
+  await expect(words).toHaveText('جاتے وقت اسکرین لاک کریں۔');
+  await page.getByRole('option', { name: /^Slide 3:/ }).click();
+  await expect(words).toHaveText('No Urdu words yet');
+
+  // Slide 2's words from a script of its own, matched by its number.
+  const own = `${PROJECTS}\\Desk script (Urdu).docx`;
+  await script(own, [
+    [[p('Slide 2: Clear desk')], [p('سلائیڈ 2: صاف میز')]],
+    [[p('Put papers away at night.')], [p('رات کو کاغذات رکھ دیں۔')]],
+  ]);
+  await projectMenu(page, 'Import a language’s script…');
+  const dialog = page.getByRole('dialog', { name: 'Import a language’s script' });
+  await dialog.getByLabel('Language or dialect').selectOption({ label: 'Urdu' });
+  await answerDialogs(page, own);
+  await dialog.getByRole('button', { name: 'Choose the script…' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('1 slides matched: 1 parts get its words.');
+  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(dialog.getByRole('status')).toContainText('1 parts');
+  await dialog.getByRole('button', { name: 'Close' }).first().click();
+  await expect(words).toHaveText('رات کو کاغذات رکھ دیں۔');
+  // Put on the slide, the part's box has its Urdu words.
+  await page.getByRole('button', { name: /^Put S0\d_01 on the slide/ }).click();
+  const drawn = page.locator('[role="application"]').locator('..').locator('.haoua-object');
+  await expect(drawn.filter({ hasText: 'رات کو کاغذات' })).toHaveCount(1);
 });
