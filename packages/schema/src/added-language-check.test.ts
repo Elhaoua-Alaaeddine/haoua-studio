@@ -1,0 +1,123 @@
+import { type Course, forLanguages, type RichText } from '@haoua/course-format';
+import { describe, expect, it } from 'vitest';
+import { checkCourse } from './check';
+import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
+import { letterIssues, shippedFontCoverage } from './letters';
+import { newTestCourse } from './test-utils';
+import { translationGaps } from './translation';
+import { dialectIssues } from './variants';
+
+// Added languages (ADR 0053) in the check before publishing: their missing words and
+// recordings, and letters the fonts can't show. Synthetic words only.
+
+const words = (text: string): RichText => [
+  { type: 'paragraph', content: [{ type: 'text', text }] },
+];
+
+function course() {
+  const made = newTestCourse();
+  addLanguage(made.course, {
+    tag: 'ur',
+    name: 'Urdu',
+    direction: 'rtl',
+    digits: 'arabext',
+    fileWord: 'URD',
+    labels: 'en',
+  });
+  const slideId = made.course.addSlide({ title: { en: 'Passwords', ar: 'كلمات المرور' } });
+  const layerId = made.course.baseLayerId(slideId);
+  const objectId = made.course.addObject(slideId, layerId, {
+    type: 'text',
+    name: 'Text 1',
+    rect: { x: 100, y: 100, width: 600, height: 120, rotation: 0 },
+    content: { en: words('Use a long password.'), ar: words('استخدم كلمة مرور طويلة.') },
+  });
+  const json = () => toCourseJson(made.doc);
+  return { ...made, slideId, layerId, objectId, json };
+}
+
+describe('the check before publishing, with an added language', () => {
+  it('lists an added language’s missing words in a package that offers it, never borrowed', () => {
+    const { course: doc, json, slideId, layerId, objectId } = course();
+    doc.setSlideTitle(slideId, 'ur', 'پاس ورڈ');
+    const urdu = forLanguages(json(), ['en', 'ur']);
+    const gaps = translationGaps(urdu).map((gap) => [gap.field, gap.missing, gap.objectId ?? null]);
+    expect(gaps).toContainEqual(['text', 'ur', objectId]);
+    expect(gaps).toContainEqual(['courseTitle', 'ur', null]);
+    expect(gaps.some(([field]) => field === 'slideTitle')).toBe(false);
+    // Arabic isn't offered, so nothing is asked of it.
+    expect(gaps.some(([, language]) => language === 'ar')).toBe(false);
+    expect(
+      checkCourse(urdu).filter(
+        (issue) => issue.code === 'missingInOneLanguage' && issue.language === 'ur',
+      ).length,
+    ).toBeGreaterThan(0);
+    // Its words typed, the box is no longer missing.
+    doc.setRichText({ slideId, layerId, objectId }, 'ur', words('لمبا پاس ورڈ استعمال کریں۔'));
+    expect(
+      translationGaps(forLanguages(json(), ['en', 'ur'])).some((gap) => gap.objectId === objectId),
+    ).toBe(false);
+  });
+
+  it('checks a package without the added language exactly as before', () => {
+    const { json } = course();
+    const plain = forLanguages(json(), ['en', 'ar']);
+    expect(
+      translationGaps(plain).every((gap) => gap.missing === 'en' || gap.missing === 'ar'),
+    ).toBe(true);
+  });
+
+  it('notes a slide with another language’s recording and none in the added language', () => {
+    const { course: doc, json, slideId, layerId } = course();
+    doc.addClip({
+      slideId,
+      layerId,
+      language: 'en',
+      asset: 'en.m4a',
+      name: 'en',
+      startMs: 0,
+      durationMs: 1000,
+      codes: [],
+      marks: null,
+    });
+    const issues = dialectIssues(json(), ['en', 'ur']);
+    expect(issues.map((issue) => [issue.code, issue.slideId, issue.detail])).toEqual([
+      ['languageRecordingMissing', slideId, 'Urdu'],
+    ]);
+    expect(dialectIssues(json(), ['en', 'ar'])).toEqual([]);
+  });
+
+  it('lists the letters a language’s font can’t show', () => {
+    const { course: doc, json, slideId, layerId, objectId } = course();
+    // Urdu's ٹ and ڈ aren't in Tajawal; Cairo has them.
+    doc.setRichText({ slideId, layerId, objectId }, 'ur', words('ٹیسٹ ڈیٹا'));
+    const package_ = forLanguages(json(), ['en', 'ur']);
+    const withFont = (font: string): Course => {
+      const copy = JSON.parse(JSON.stringify(package_)) as Course;
+      for (const language of copy.settings.packageLanguages ?? []) {
+        if (language.id === 'ur') language.font = font;
+      }
+      return copy;
+    };
+    const tajawal = letterIssues(withFont('Tajawal'));
+    expect(tajawal).toEqual([
+      expect.objectContaining({ code: 'lettersNotShown', language: 'ur', severity: 'warning' }),
+    ]);
+    expect(tajawal[0]?.detail?.split('|')[0]).toBe('Tajawal');
+    expect(tajawal[0]?.detail?.split('|')[1]?.split(' ')).toContain('ٹ');
+    expect(letterIssues(withFont('Cairo'))).toEqual([]);
+    // A font Haoua doesn't know isn't checked; a known one given by the editor is.
+    expect(letterIssues(withFont('Haoua ur'))).toEqual([]);
+    expect(
+      letterIssues(withFont('Haoua ur'), (family) =>
+        family === 'Haoua ur' ? [[32, 126]] : shippedFontCoverage(family),
+      ).map((issue) => issue.language),
+    ).toEqual(['ur']);
+  });
+
+  it('a course in English and Arabic in its own fonts has no letters missing', () => {
+    const { json } = course();
+    expect(letterIssues(forLanguages(json(), ['en', 'ar']))).toEqual([]);
+  });
+});

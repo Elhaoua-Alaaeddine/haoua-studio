@@ -3,9 +3,11 @@ import {
   type CourseObject,
   courseLanguages,
   isAddedLanguage,
+  isBaseLanguage,
   LANGUAGES,
   type Language,
   MIN_CONTRAST,
+  parentLanguage,
   type Rect,
   resolveGeometry,
   type Slide,
@@ -24,11 +26,11 @@ import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
-import { textIn, textLanguages } from '../editor/edited-language';
+import { courseIn, textIn, textLanguages } from '../editor/edited-language';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
-import { moveRestToNewSlide, moveRestToReveal, shrinkToFit } from '../text/fit';
+import { fittingSize, moveRestToNewSlide, moveRestToReveal, shrinkToFit } from '../text/fit';
 import { measureOverflows } from '../text/overflow';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { languageName as nameOfLanguage } from '../translation/LanguageToggle';
@@ -583,23 +585,50 @@ function OverflowWarning({
   object: CourseObject;
   address: ObjectAddress;
 }) {
-  const { current, course, commit, notify, assetUrl, selectSlide } = useEditor();
+  const { current, course, commit, notify, assetUrl, selectSlide, editingLanguage, textLanguage } =
+    useEditor();
   const boxed = object.type === 'text' || object.type === 'shape' || object.type === 'button';
-  const languages = courseLanguages(current);
-  const drawing = boxed ? JSON.stringify([object, slide.id]) : '';
+  // Added languages (ADR 0053): the language edited is measured on its own, in its layout and
+  // font, and shrunk with a text size of its own.
+  const added = isBaseLanguage(textLanguage) ? null : textLanguage;
+  const languages = added ? [parentLanguage(current, added)] : courseLanguages(current);
+  const drawing = boxed ? JSON.stringify([object, slide.id, editingLanguage]) : '';
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `drawing` stands for the object
+  const measured = useMemo(() => {
+    const shown = added ? courseIn(current, editingLanguage) : current;
+    const inShown = added ? (shown.slides.find((each) => each.id === slide.id) ?? slide) : slide;
+    const drawn =
+      [inShown.base, ...inShown.layers]
+        .flatMap((layer) => layer.objects)
+        .find((each) => each.id === object.id) ?? object;
+    return { shown, slide: inShown, object: drawn };
+  }, [drawing, current, added]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: `drawing` stands for the object
   const lacking = useMemo(
     () =>
       boxed && address.slideId !== BACKGROUND_ID
-        ? measureOverflows(current, languages, assetUrl, [slide])
+        ? measureOverflows(measured.shown, languages, assetUrl, [measured.slide])
             .filter((found) => found.objectId === object.id)
-            .map((found) => found.language)
+            .map((found) => added ?? found.language)
         : [],
-    [drawing, current.settings, assetUrl],
+    [drawing, measured, assetUrl],
   );
   if (!boxed || lacking.length === 0) return null;
   const run = (fix: 'shrink' | 'reveal' | 'slide') => {
-    if (fix === 'shrink') {
+    if (fix === 'shrink' && added) {
+      const size = fittingSize(
+        measured.shown,
+        measured.slide,
+        measured.object as Parameters<typeof fittingSize>[2],
+        languages,
+        assetUrl,
+      );
+      if (size !== null) commit(() => course.setTextSizeIn(address, added, size));
+      notify(
+        size === null ? t('overflow.tooSmall') : t('overflow.shrunk', { size }),
+        size === null ? 'problem' : 'info',
+      );
+    } else if (fix === 'shrink') {
       const size = commit(() =>
         shrinkToFit(course, current, slide, address.layerId, object, languages, assetUrl),
       );
@@ -629,15 +658,16 @@ function OverflowWarning({
       <p className="flex gap-1.5">
         <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
         {t('overflow.notice', {
-          languages: lacking.map((language) => t(LANGUAGE_NAMES[language])).join(', '),
+          languages: lacking.map((language) => nameOfLanguage(current, language)).join(', '),
         })}
       </p>
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" variant="outline" onClick={() => run('shrink')}>
           {t('overflow.shrink')}
         </Button>
-        {/* A button's label can only be made to fit; there is no "rest" to move. */}
-        {object.type !== 'button' && (
+        {/* A button's label can only be made to fit; there is no "rest" to move. An added
+            language's words are only shrunk: moving them would split its layout's too. */}
+        {object.type !== 'button' && !added && (
           <>
             <Button size="sm" variant="outline" onClick={() => run('reveal')}>
               {t('overflow.reveal')}

@@ -1,7 +1,7 @@
-import { type Course, LANGUAGES } from '@haoua/course-format';
+import { type Course, isBaseLanguage, LANGUAGES, type LanguageId } from '@haoua/course-format';
 import { BACKGROUND_ID, backgroundAsSlide, type Issue } from '@haoua/schema';
 import { t, tCount } from '../i18n';
-import { LANGUAGE_NAMES } from '../translation/gaps';
+import { LANGUAGE_NAMES, languageNameOf } from '../translation/gaps';
 import type { TranslationTarget } from '../translation/open-at';
 
 /** Where a Fix link takes the author: a slide, its layer and object, a language, a tab. */
@@ -11,7 +11,7 @@ export interface FixTarget {
   slideId: string;
   layerId?: string;
   objectId?: string;
-  language?: (typeof LANGUAGES)[number];
+  language?: LanguageId;
   quizTab?: boolean;
   /** Stage AC: open the Triggers tab, for a trigger that needs fixing. */
   triggersTab?: boolean;
@@ -55,10 +55,15 @@ export function describeIssue(
     .find((candidate) => candidate.id === issue.objectId);
   const choiceIndex = slide?.question?.choices.findIndex((c) => c.id === issue.choiceId) ?? -1;
   const letter = String.fromCharCode(65 + Math.max(0, choiceIndex));
-  const language = issue.language ? t(LANGUAGE_NAMES[issue.language]) : '';
-  const other = issue.language
-    ? t(LANGUAGE_NAMES[LANGUAGES.find((l) => l !== issue.language) ?? issue.language])
-    : '';
+  // Added languages (ADR 0053): by the name the course gives them, else the browser's.
+  const names = Object.fromEntries(
+    (course.settings.addedLanguages ?? []).map((added) => [added.id, added.name]),
+  );
+  const language = issue.language ? languageNameOf(issue.language, names) : '';
+  const other =
+    issue.language && isBaseLanguage(issue.language)
+      ? t(LANGUAGE_NAMES[LANGUAGES.find((l) => l !== issue.language) ?? issue.language])
+      : '';
   const name = object?.name ?? '';
   const values = { slide: number, name, letter, language, other };
   const at = (extra: Partial<FixTarget> = {}): FixTarget | null =>
@@ -245,6 +250,20 @@ export function describeIssue(
       return {
         text: t('check.outcomeOnSlide', { ...values, code: issue.detail ?? '' }),
         fix: at(),
+      };
+    case 'languageRecordingMissing':
+      return {
+        text: t('check.languageRecordingMissing', { ...values, language: issue.detail ?? '' }),
+        fix: at(),
+      };
+    case 'lettersNotShown': {
+      const [font = '', letters = ''] = (issue.detail ?? '').split('|');
+      return { text: t('check.lettersNotShown', { language, font, letters }), fix: null };
+    }
+    case 'fontLettersUnknown':
+      return {
+        text: t('check.fontLettersUnknown', { language, file: issue.detail ?? '' }),
+        fix: null,
       };
     case 'textOverflow':
       return {

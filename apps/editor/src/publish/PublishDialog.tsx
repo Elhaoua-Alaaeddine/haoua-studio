@@ -1,4 +1,4 @@
-import { type Course, courseLanguages, courseVariants, forLanguages } from '@haoua/course-format';
+import { type Course, courseVariants, forLanguages } from '@haoua/course-format';
 import { resumeBudget } from '@haoua/player';
 import {
   ACCESSIBILITY_CONTACT_DETAIL,
@@ -11,6 +11,7 @@ import {
   fixedColourIssues,
   hasAccessibilityContact,
   type Issue,
+  letterIssues,
   lrsProblems,
   needsTrackingDomain,
   normaliseDomain,
@@ -18,6 +19,7 @@ import {
   type PublishStandard,
   readClientCopy,
   scriptIssues,
+  shippedFontCoverage,
   TRACKING_DOMAIN_DETAIL,
   trackingDomain,
 } from '@haoua/schema';
@@ -36,8 +38,9 @@ import {
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
-import { measureOverflows } from '../text/overflow';
+import { measurePackageOverflows } from '../text/overflow';
 import { openTranslationTable } from '../translation/open-at';
+import { useFontFileCoverage } from './font-letters';
 import { describeIssue, type FixTarget } from './issues';
 import { LrsFields } from './LrsFields';
 import { PublishLanguages, publishLanguages } from './PublishLanguages';
@@ -82,6 +85,32 @@ export function PublishDialog() {
   const client = open ? readClientCopy(course.roots.settings) : null;
   const lrs = courseLrs(settings, client?.lrs);
   const lrsMissing = settings.sendToLrs && lrsProblems(lrs).length > 0;
+  // Added languages (ADR 0053): letters the fonts can't show, the author's font files read first.
+  const fontFiles = useFontFileCoverage(current.settings.fontFiles, editor.assetUrl, open);
+  const letters = useMemo((): Issue[] => {
+    if (!open || !fontFiles) return [];
+    const unread = Object.entries(current.settings.fontFiles ?? {}).flatMap(
+      ([language, file]): Issue[] =>
+        fontFiles.get(file.family)
+          ? []
+          : [
+              {
+                severity: 'warning',
+                code: 'fontLettersUnknown',
+                language,
+                detail:
+                  current.assets.find((asset) => asset.key === file.asset)?.name ?? file.asset,
+              },
+            ],
+    );
+    return [
+      ...letterIssues(
+        current,
+        (family) => shippedFontCoverage(family) ?? fontFiles.get(family) ?? null,
+      ),
+      ...unread,
+    ];
+  }, [open, current, fontFiles]);
   // Fixed colours are read from the document: course.json has every role resolved already.
   const issues = useMemo(
     () =>
@@ -95,7 +124,8 @@ export function PublishDialog() {
             // Stage AC: text that doesn't fit its box, measured as the player draws it.
             // 30 Nov: resume data close to what the standard's LMS keeps.
             ...resumeIssues(current, standard),
-            ...measureOverflows(current, courseLanguages(current), editor.assetUrl).map(
+            ...letters,
+            ...measurePackageOverflows(current, editor.assetUrl).map(
               (found): Issue => ({
                 severity: 'warning',
                 code: 'textOverflow',
@@ -108,7 +138,7 @@ export function PublishDialog() {
             ),
           ]
         : [],
-    [open, current, course, editor.assetUrl, standard, publishable, chosenLanguages],
+    [open, current, course, editor.assetUrl, standard, publishable, chosenLanguages, letters],
   );
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');

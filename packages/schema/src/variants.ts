@@ -1,4 +1,5 @@
 import {
+  addedLanguages,
   type Course,
   type CourseSettings,
   courseVariants,
@@ -124,6 +125,25 @@ export function dialectIssues(course: Course, chosen: readonly string[]): Issue[
           code: 'dialectRecordingMissing',
           slideId: slide.id,
           detail: variant.name,
+        });
+      }
+    }
+  }
+  // Added languages: a slide where another language has a recording and it has none, so
+  // nothing plays there in it.
+  for (const language of addedLanguages(course)) {
+    if (!chosen.includes(language.id)) continue;
+    for (const slide of course.slides) {
+      const clips = [slide.base, ...slide.layers].flatMap((layer) => layer.audio ?? []);
+      if (
+        !clips.some((clip) => clip.language === language.id) &&
+        clips.some((clip) => clip.language !== language.id)
+      ) {
+        issues.push({
+          severity: 'warning',
+          code: 'languageRecordingMissing',
+          slideId: slide.id,
+          detail: language.name,
         });
       }
     }

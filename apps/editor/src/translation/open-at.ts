@@ -1,4 +1,4 @@
-import type { Language } from '@haoua/course-format';
+import type { LanguageId } from '@haoua/course-format';
 import type { TranslationField } from '@haoua/schema';
 
 /** A row of the translation table: what the check's Fix link for a missing language opens. */
@@ -10,7 +10,7 @@ export interface TranslationTarget {
   /** Phase 5: a table cell. */
   cellId?: string;
   /** The language still to write. */
-  language?: Language;
+  language?: LanguageId;
 }
 
 const listeners = new Set<(target: TranslationTarget) => void>();

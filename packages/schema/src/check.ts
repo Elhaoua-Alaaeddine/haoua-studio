@@ -9,6 +9,7 @@ import {
   hasRightAnswer,
   LANGUAGES,
   type Language,
+  type LanguageId,
   type Layer,
   linkProblem,
   MIN_CONTRAST,
@@ -108,14 +109,23 @@ export type IssueCode =
    */
   | 'dialectRecordingMissing'
   /** Dialects: a dialect's recordings captioned with its parent's words (detail: its name). */
-  | 'dialectCaptionsFromParent';
+  | 'dialectCaptionsFromParent'
+  /**
+   * Added languages (ADR 0053): a slide with recordings in another language and none in it, so
+   * learners hear nothing there (detail: its name).
+   */
+  | 'languageRecordingMissing'
+  /** Letters of a language's text its font can't show (detail: `font|letters`, spaced). */
+  | 'lettersNotShown'
+  /** A language's font file whose letters couldn't be read, so they weren't checked (detail: file). */
+  | 'fontLettersUnknown';
 
 export interface Issue {
   severity: IssueSeverity;
   code: IssueCode;
   /** For missingInOneLanguage: what is missing, and in which language; for placeholderText, where. */
   field?: GapField;
-  language?: Language;
+  language?: LanguageId;
   /** Where to fix it. */
   slideId?: string;
   layerId?: string;
@@ -251,8 +261,10 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
     }
   }
 
-  // A one-language course (decision 59) isn't asked for anything in the other language.
-  const languages = courseLanguages(course);
+  // A one-language course (decision 59) isn't asked for anything in the other language; a
+  // package with an added language (ADR 0053), for anything in a language it doesn't offer.
+  const languages: readonly LanguageId[] =
+    course.settings.packageLanguages?.map((language) => language.id) ?? courseLanguages(course);
   const relevant = issues.filter((issue) => !issue.language || languages.includes(issue.language));
   // Errors first; otherwise course order.
   return [

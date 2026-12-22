@@ -1,4 +1,12 @@
-import type { Course, CourseObject, Language, Slide } from '@haoua/course-format';
+import {
+  type Course,
+  type CourseObject,
+  courseLanguages,
+  type Language,
+  type LanguageId,
+  languageView,
+  type Slide,
+} from '@haoua/course-format';
 import { renderSlide } from '@haoua/player/render';
 import { editorRenderContext } from '../editor/render-context';
 
@@ -90,4 +98,23 @@ export function measureOverflows(
     host.remove();
   }
   return found;
+}
+
+/**
+ * Added languages (ADR 0053): a package's texts that don't fit, each language measured on its
+ * own, in its layout and font, since some scripts need more height. A package without added
+ * languages is measured in its languages as before.
+ */
+export function measurePackageOverflows(
+  course: Course,
+  assetUrl: (key: string) => string,
+): Array<Omit<Overflow, 'language'> & { language: LanguageId }> {
+  const languages = course.settings.packageLanguages;
+  if (!languages) return measureOverflows(course, courseLanguages(course), assetUrl);
+  return languages.flatMap((language) =>
+    measureOverflows(languageView(course, language.id), [language.slot], assetUrl).map((found) => ({
+      ...found,
+      language: language.id,
+    })),
+  );
 }
