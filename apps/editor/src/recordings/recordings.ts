@@ -1,8 +1,15 @@
-import { baseOf, type Course, type Language, type LanguageId } from '@haoua/course-format';
+import {
+  addedLanguages,
+  type Course,
+  isBaseLanguage,
+  type Language,
+  type LanguageId,
+} from '@haoua/course-format';
 import {
   type AudioPlacement,
   type AudioRow,
   type CourseDoc,
+  courseNaming,
   type MatchedRecording,
   type PlacedAudio,
   placeAudio,
@@ -77,15 +84,27 @@ export async function exportRecordingList(
     joinPath(folder, t('recordings.listFileName', { name: safe })),
   );
   if (!output) return;
-  const table = recordingListTable(slides, {
-    sheet: t('recordings.sheet'),
-    code: t('recordings.column.code'),
-    slide: t('recordings.column.slide'),
-    heading: t('recordings.column.heading'),
-    text: { en: t('recordings.column.english'), ar: t('recordings.column.arabic') },
-    file: { en: t('recordings.column.englishFile'), ar: t('recordings.column.arabicFile') },
-    noText: { en: t('recordings.noTextEnglish'), ar: t('recordings.noTextArabic') },
-  });
+  const table = recordingListTable(
+    slides,
+    {
+      sheet: t('recordings.sheet'),
+      code: t('recordings.column.code'),
+      slide: t('recordings.column.slide'),
+      heading: t('recordings.column.heading'),
+      text: { en: t('recordings.column.english'), ar: t('recordings.column.arabic') },
+      file: { en: t('recordings.column.englishFile'), ar: t('recordings.column.arabicFile') },
+      noText: { en: t('recordings.noTextEnglish'), ar: t('recordings.noTextArabic') },
+      // Added languages (ADR 0053): their own words, and names with their code.
+      others: addedLanguages(current).map((language) => ({
+        id: language.id,
+        text: t('recordings.column.textIn', { language: language.name }),
+        file: t('recordings.column.fileIn', { language: language.name }),
+        noText: t('recordings.noTextIn', { language: language.name }),
+        rightToLeft: language.direction === 'rtl',
+      })),
+    },
+    courseNaming(addedLanguages(current)),
+  );
   try {
     const path = await platform.exportRecordingList(table, output);
     // Stage AD: the studio names its files by these codes, so they are fixed from now on.
@@ -447,7 +466,9 @@ export async function addRecordings(
       )
     : [];
   const seconds = (Math.max(0, where.startMs) / 1000).toFixed(1);
-  const language = where.languageName ?? t(LANGUAGE_WORD[baseOf(where.language)]);
+  const language =
+    where.languageName ??
+    (isBaseLanguage(where.language) ? t(LANGUAGE_WORD[where.language]) : where.language);
   const done =
     ready.length === 1
       ? t('audio.addedOne', { name: ready[0]?.name ?? '', at: seconds, language })

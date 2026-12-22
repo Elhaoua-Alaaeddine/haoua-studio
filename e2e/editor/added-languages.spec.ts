@@ -267,4 +267,40 @@ test('an added language’s words come from its column in the script, or a scrip
   await page.getByRole('button', { name: /^Put S0\d_01 on the slide/ }).click();
   const drawn = page.locator('[role="application"]').locator('..').locator('.haoua-object');
   await expect(drawn.filter({ hasText: 'رات کو کاغذات' })).toHaveCount(1);
+
+  // The recording list has Urdu's words and file names; Import audio reads them back.
+  type Workbooks = TestWindow & {
+    haouaTest: { workbooks: Map<string, { rows: Array<Array<Array<{ text: string }>>> }> };
+  };
+  const list = `${PROJECTS}\\Desk - recording list.xlsx`;
+  await answerDialogs(page, list);
+  await projectMenu(page, 'Export recording list (optional)…');
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Saved the recording list' }),
+  ).toBeVisible();
+  const rows = await page.evaluate(
+    (path) =>
+      (window as unknown as Workbooks).haouaTest.workbooks
+        .get(path)
+        ?.rows.map((row) => row.map((cell) => cell.map((run) => run.text).join(''))),
+    list,
+  );
+  expect(rows?.[0]?.slice(3)).toEqual([
+    'Lock your screen when you leave.',
+    'اقفل شاشتك عند المغادرة.',
+    'جاتے وقت اسکرین لاک کریں۔',
+    'S01_01_en.mp3',
+    'S01_01_ar.mp3',
+    'S01_01_ur.mp3',
+  ]);
+  // Its file word or its code in a name means Urdu.
+  await page.evaluate(
+    (path) => (window as unknown as TestWindow).haouaTest.addFile(path, btoa('x')),
+    'C:\\Users\\Author\\Documents\\Desk audio\\Slide 1 - URD.wav',
+  );
+  await answerDialogs(page, 'C:\\Users\\Author\\Documents\\Desk audio');
+  await projectMenu(page, 'Import audio…');
+  const audio = page.getByRole('dialog', { name: 'Import audio' });
+  await expect(audio.getByLabel('Language of Slide 1 - URD.wav')).toHaveValue('ur');
+  await page.keyboard.press('Escape');
 });

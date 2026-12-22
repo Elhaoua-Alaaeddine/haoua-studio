@@ -1,7 +1,7 @@
 import {
-  baseOf,
   type Caption,
   clipCaptions,
+  isBaseLanguage,
   type Language,
   type LanguageId,
   plainText,
@@ -10,7 +10,7 @@ import {
 import { type ClipSource, type StoredClip, segmentText } from './clips';
 import type { CourseDoc } from './course-doc';
 import { type Pause, replaceCutRecording, snapMarks } from './pauses';
-import { RECORDING_NAMING, readRecordingName, recordingCodes } from './recordings';
+import { courseNaming, readRecordingName, recordingCodes } from './recordings';
 import { codePrefix, type Segment } from './script';
 import { readVariantSettings } from './variants';
 
@@ -276,6 +276,7 @@ export interface AudioRow extends AudioFile {
 export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]): AudioRow[] {
   const keys = audioSlideKeys(course);
   const fileWords = courseFileWords(course);
+  const naming = courseNaming(course.addedLanguages());
   const memory = readAudioMemory(course);
   const slides = course.slideIds();
   const rows = [...files]
@@ -288,7 +289,7 @@ export function planAudioImport(course: CourseDoc, files: readonly AudioFile[]):
       let codes: string[] | undefined;
       let language = memory.languages[languageKey(file.name)] ?? name.language;
       // A recording list's name (S04_03_en) goes to its parts, as before.
-      const coded = readRecordingName(file.name, RECORDING_NAMING);
+      const coded = readRecordingName(file.name, naming);
       if (!slideId && coded) {
         for (const candidate of slides) {
           const found = recordingCodes(coded, course.segments(candidate));
@@ -377,8 +378,9 @@ function olderVersions(rows: AudioRow[], memory: AudioMemory): AudioRow[] {
 }
 
 /**
- * Dialects (ADR 0053): the words in file names the author set for each language: English's and
- * Arabic's, and each dialect's (EMI, UAE), by word as `audioWords` writes it.
+ * Dialects and added languages (ADR 0053): the words in file names the author set for each
+ * language: English's and Arabic's, each added language's (URD) and each dialect's (EMI, UAE),
+ * by word as `audioWords` writes it.
  */
 export function courseFileWords(course: CourseDoc): Map<string, LanguageId> {
   const words = new Map<string, LanguageId>();
@@ -389,6 +391,8 @@ export function courseFileWords(course: CourseDoc): Map<string, LanguageId> {
   for (const [language, word] of Object.entries(settings.fileWords ?? {})) {
     if (word) add(word, language);
   }
+  for (const language of course.addedLanguages())
+    if (language.fileWord) add(language.fileWord, language.id);
   for (const variant of settings.variants ?? [])
     if (variant.fileWord) add(variant.fileWord, variant.id);
   return words;
@@ -396,7 +400,8 @@ export function courseFileWords(course: CourseDoc): Map<string, LanguageId> {
 
 /**
  * A name read again with the course's own file words: one of them sets the language, a
- * dialect's over its parent's ("Slide 5 - ARB - EMI" is Emirati), and isn't part of the label.
+ * dialect's over its parent's ("Slide 5 - ARB - EMI" is Emirati), an added language's over
+ * English's or Arabic's, and isn't part of the label.
  */
 export function withCourseWords(
   name: AudioName,
@@ -406,7 +411,7 @@ export function withCourseWords(
   const label = name.label.split(' ').filter(Boolean);
   const found = label.map((word) => words.get(word)).filter((id): id is LanguageId => !!id);
   if (found.length === 0) return name;
-  const variant = found.find((id) => id.includes('-'));
+  const variant = found.find((id) => id.includes('-')) ?? found.find((id) => !isBaseLanguage(id));
   const rest = label.filter((word) => !words.has(word));
   const number = rest.find((word) => /^\d+$/.test(word));
   return {
@@ -468,14 +473,21 @@ function markExisting(course: CourseDoc, rows: AudioRow[]): AudioRow[] {
   });
 }
 
-/** Slides with audio, placed or to be placed, in only one language. */
+/**
+ * Slides with audio, placed or to be placed, in only one language: a dialect's counts as its
+ * language's, an added language's as its own (ADR 0053).
+ */
 export function oneLanguageSlides(
   course: CourseDoc,
   rows: readonly AudioRow[],
-): Array<{ slideId: string; language: Language }> {
-  const languages = new Map<string, Set<Language>>();
+): Array<{ slideId: string; language: LanguageId }> {
+  const parents = new Map(course.variants().map((variant) => [variant.id, variant.parent]));
+  const languages = new Map<string, Set<LanguageId>>();
   const add = (slideId: string, language: LanguageId) =>
-    languages.set(slideId, new Set([...(languages.get(slideId) ?? []), baseOf(language)]));
+    languages.set(
+      slideId,
+      new Set([...(languages.get(slideId) ?? []), parents.get(language) ?? language]),
+    );
   for (const row of rows) {
     if (row.slideId && row.language && !row.forScenarioVideo && !row.removed) {
       add(row.slideId, row.language);
@@ -485,7 +497,7 @@ export function oneLanguageSlides(
     for (const clip of course.clips(slideId)) add(slideId, clip.language);
   }
   return [...languages].flatMap(([slideId, found]) =>
-    found.size === 1 ? [{ slideId, language: [...found][0] as Language }] : [],
+    found.size === 1 ? [{ slideId, language: [...found][0] as LanguageId }] : [],
   );
 }
 

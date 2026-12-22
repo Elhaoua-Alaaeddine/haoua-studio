@@ -1,4 +1,4 @@
-import { courseVariants, type Language } from '@haoua/course-format';
+import { allLanguageIds, isBaseLanguage, type LanguageId } from '@haoua/course-format';
 import {
   type AudioRow,
   oneLanguageSlides,
@@ -22,7 +22,8 @@ import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { MediaProgress } from '../media/MediaProgress';
-import { type AudioImportResult, importAudio, LANGUAGE_WORD, NAMING } from './recordings';
+import { languageName } from '../translation/LanguageToggle';
+import { type AudioImportResult, importAudio, NAMING } from './recordings';
 
 type Step =
   | { kind: 'choosing' }
@@ -140,12 +141,14 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
       <option value="">{t('audio.noLanguage')}</option>
       <option value="en">{t('script.english')}</option>
       <option value="ar">{t('script.arabic')}</option>
-      {/* Dialects (ADR 0053): their own recordings. */}
-      {courseVariants(current).map((variant) => (
-        <option key={variant.id} value={variant.id}>
-          {variant.name}
-        </option>
-      ))}
+      {/* Dialects and added languages (ADR 0053): their own recordings. */}
+      {allLanguageIds(current)
+        .filter((id) => !isBaseLanguage(id))
+        .map((id) => (
+          <option key={id} value={id}>
+            {languageName(current, id)}
+          </option>
+        ))}
     </>
   );
 
@@ -288,7 +291,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
                           {gap.code}
                         </span>
                         <span className="text-muted-foreground">
-                          {t(LANGUAGE_WORD[gap.language])}
+                          {languageName(current, gap.language)}
                         </span>
                         <Button
                           size="sm"
@@ -356,7 +359,7 @@ function Review({
   onTimeText,
 }: {
   rows: AudioRow[];
-  flags: Array<{ slideId: string; language: Language }>;
+  flags: Array<{ slideId: string; language: LanguageId }>;
   slideName(slideId: string): string;
   rowFields(row: AudioRow): ReactNode;
   onOrder(path: string, order: number): void;
@@ -366,6 +369,7 @@ function Review({
   timeText: boolean;
   onTimeText(on: boolean): void;
 }) {
+  const { current } = useEditor();
   const matched = rows.filter((row) => !['assign', 'removed'].includes(rowAction(row)));
   const unmatched = rows.filter((row) => rowAction(row) === 'assign');
   const removed = rows.filter((row) => row.removed);
@@ -475,7 +479,7 @@ function Review({
               <li key={flag.slideId}>
                 {t('audio.onlyIn', {
                   slide: slideName(flag.slideId),
-                  language: t(LANGUAGE_WORD[flag.language]),
+                  language: languageName(current, flag.language),
                 })}
               </li>
             ))}

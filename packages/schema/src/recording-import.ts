@@ -1,4 +1,10 @@
-import { LANGUAGES, type Language } from '@haoua/course-format';
+import {
+  isEmptyValue,
+  LANGUAGES,
+  type LanguageId,
+  ownValue,
+  type RichText,
+} from '@haoua/course-format';
 import { partSegments } from './clips';
 import type { CourseDoc } from './course-doc';
 import { readContent } from './read';
@@ -23,7 +29,7 @@ export interface RecordingFile {
 
 export interface MatchedRecording extends RecordingFile {
   slideId: string;
-  language: Language;
+  language: LanguageId;
   codes: string[];
 }
 
@@ -78,22 +84,28 @@ export function matchRecordings(
 
 /**
  * Segments with no recording in a language, by slide, after the import. A scenario video whose
- * voices the studio doesn't record has none to wait for (stage AE).
+ * voices the studio doesn't record has none to wait for (stage AE). An added language's
+ * (ADR 0053) counts where the segment has its words.
  */
 export function segmentsWithoutAudio(
   course: CourseDoc,
-): Array<{ slideId: string; code: string; language: Language }> {
+): Array<{ slideId: string; code: string; language: LanguageId }> {
+  const added = course.addedLanguages().map((language) => language.id);
   return course.slideIds().flatMap((slideId) => {
     if (!course.inRecordingList(slideId)) return [];
     const clips = course.clips(slideId);
-    return course
-      .segments(slideId)
-      .flatMap((segment) =>
-        LANGUAGES.filter(
+    return course.segments(slideId).flatMap((segment) => {
+      const languages: LanguageId[] = [
+        ...LANGUAGES,
+        ...added.filter((id) => !isEmptyValue(ownValue<RichText>(segment.text, id) ?? [])),
+      ];
+      return languages
+        .filter(
           (language) =>
             !clips.some((clip) => clip.language === language && clip.codes.includes(segment.code)),
-        ).map((language) => ({ slideId, code: segment.code, language })),
-      );
+        )
+        .map((language) => ({ slideId, code: segment.code, language }));
+    });
   });
 }
 
@@ -128,7 +140,8 @@ export function placeRecordings(
         const layerId = segments.find((segment) => segment.code === codes[0])?.layerId;
         return layerId && layers.has(layerId) ? layerId : base;
       };
-      for (const [language, layerId] of LANGUAGES.flatMap((l) =>
+      const languages = [...new Set<LanguageId>([...LANGUAGES, ...placed.map((r) => r.language)])];
+      for (const [language, layerId] of languages.flatMap((l) =>
         [...layers].map((id) => [l, id] as const),
       )) {
         const incoming = placed.filter(

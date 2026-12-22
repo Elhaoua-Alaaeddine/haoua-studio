@@ -2,6 +2,7 @@ import type { RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { partSegments } from './clips';
 import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
 import {
   matchRecordings,
   placeRecordings,
@@ -9,6 +10,7 @@ import {
   timeTextToRecordings,
 } from './recording-import';
 import {
+  courseNaming,
   RECORDING_NAMING,
   readRecordingName,
   recordingCodes,
@@ -390,5 +392,100 @@ describe('importing recordings', () => {
     ]);
     course.removeSlide(slideId);
     expect(course.clips(slideId)).toEqual([]);
+  });
+});
+
+describe('recordings in added languages (ADR 0053)', () => {
+  const naming = courseNaming([
+    { id: 'ur', fileWord: 'URD' },
+    { id: 'zh-hans', fileWord: 'CHI' },
+  ]);
+
+  it('reads a name with an added language’s code or file word, and English and Arabic as before', () => {
+    expect(readRecordingName('S04_03_ur.mp3', naming)?.language).toBe('ur');
+    expect(readRecordingName('S04_02-03_URD.wav', naming)).toEqual({
+      slide: 'S04',
+      from: 2,
+      to: 3,
+      language: 'ur',
+    });
+    expect(readRecordingName('S04_03_zh-hans.mp3', naming)?.language).toBe('zh-hans');
+    expect(readRecordingName('S04_03_en.mp3', naming)?.language).toBe('en');
+    expect(readRecordingName('S04_03_AR.mp3', naming)?.language).toBe('ar');
+    // Without the course's languages, an Urdu name isn't one Haoua knows.
+    expect(readRecordingName('S04_03_ur.mp3')).toBeNull();
+    expect(courseNaming([])).toBe(RECORDING_NAMING);
+  });
+
+  it('lists an added language’s words and file names after English’s and Arabic’s', () => {
+    const { course, slideId, codes } = courseWithScript();
+    const [first] = course.segments(slideId);
+    if (!first) throw new Error('no segment');
+    course.setSegmentText(first.id, 'ur', paragraph('بھیجنے والے کو چیک کریں۔'));
+    const table = recordingListTable(
+      [{ number: 2, title: 'Phishing', segments: course.segments(slideId) }],
+      {
+        sheet: 'Recordings',
+        code: 'Code',
+        slide: 'Slide',
+        text: { en: 'English', ar: 'Arabic' },
+        file: { en: 'English file', ar: 'Arabic file' },
+        others: [
+          { id: 'ur', text: 'Urdu', file: 'Urdu file', noText: 'No Urdu', rightToLeft: true },
+        ],
+      },
+      naming,
+    );
+    expect(table.columns.map((column) => column.header)).toEqual([
+      'Code',
+      'Slide',
+      'English',
+      'Arabic',
+      'Urdu',
+      'English file',
+      'Arabic file',
+      'Urdu file',
+    ]);
+    expect(table.columns[4]?.rightToLeft).toBe(true);
+    const texts = (row: number) => table.rows[row]?.map((cell) => cell[0]?.text);
+    expect(texts(0)?.slice(4)).toEqual([
+      'بھیجنے والے کو چیک کریں۔',
+      `${codes[0]}_en.mp3`,
+      `${codes[0]}_ar.mp3`,
+      `${codes[0]}_ur.mp3`,
+    ]);
+    expect(texts(1)?.slice(4)).toEqual(['', `${codes[1]}_en.mp3`, `${codes[1]}_ar.mp3`, 'No Urdu']);
+  });
+
+  it('a course without added languages lists exactly as before', () => {
+    const { course, slideId } = courseWithScript();
+    const labels = {
+      sheet: 'Recordings',
+      code: 'Code',
+      slide: 'Slide',
+      text: { en: 'English', ar: 'Arabic' },
+      file: { en: 'English file', ar: 'Arabic file' },
+    };
+    const slides = [{ number: 2, title: 'Phishing', segments: course.segments(slideId) }];
+    expect(recordingListTable(slides, { ...labels, others: [] }, courseNaming([]))).toEqual(
+      recordingListTable(slides, labels),
+    );
+  });
+
+  it('counts an added language’s missing recordings where its words are', () => {
+    const { course, slideId } = courseWithScript();
+    addLanguage(course, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    const [first] = course.segments(slideId);
+    if (!first) throw new Error('no segment');
+    course.setSegmentText(first.id, 'ur', paragraph('بھیجنے والے کو چیک کریں۔'));
+    const missing = segmentsWithoutAudio(course).filter((gap) => gap.language === 'ur');
+    expect(missing.map((gap) => gap.code)).toEqual([first.code]);
   });
 });

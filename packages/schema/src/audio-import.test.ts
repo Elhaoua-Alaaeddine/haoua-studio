@@ -10,6 +10,7 @@ import {
   spreadParts,
 } from './audio-import';
 import { toCourseJson } from './export';
+import { addLanguage } from './language-buttons';
 import { applyScriptPlan } from './script-import/apply';
 import { planScriptImport } from './script-import/plan';
 import type { WordBlock, WordDocument, WordParagraph } from './script-import/word';
@@ -450,5 +451,30 @@ describe('a reveal’s own recording', () => {
     rememberAudio(c, planned, reviewed);
     const again = planAudioImport(c, [file('Slide 2 - ARB - reveal.wav')]);
     expect(again[0]).toMatchObject({ slideId, layerId: layer, how: 'remembered' });
+  });
+});
+
+describe('added languages’ audio (ADR 0053)', () => {
+  it('is matched by its file word or its code, and counts as its own language', () => {
+    const { course: doc, ids } = course();
+    addLanguage(doc, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    const code = doc.segments(ids[1] as string)[0]?.code ?? '';
+    const rows = planAudioImport(doc, [
+      file('Slide 1 - URD.wav'),
+      file(`${code}_ur.mp3`),
+      file('Slide 1 - ENG.wav'),
+    ]);
+    const row = (name: string) => rows.find((each) => each.name === name);
+    expect(row('Slide 1 - URD.wav')).toMatchObject({ slideId: ids[0], language: 'ur' });
+    expect(row(`${code}_ur.mp3`)).toMatchObject({ slideId: ids[1], language: 'ur', how: 'code' });
+    // Slide 1 has English and Urdu: two languages. Slide 2 has Urdu only.
+    expect(oneLanguageSlides(doc, rows)).toEqual([{ slideId: ids[1], language: 'ur' }]);
   });
 });
