@@ -271,6 +271,8 @@ export interface Outline {
   videos?: string[];
   /** Read only (ADR 0053): the course's dialects, by code, with their language and name. */
   dialects?: Array<{ code: string; language: string; name: string }>;
+  /** Read only (ADR 0053): the course's added languages, by code, with name and direction. */
+  languages?: Array<{ code: string; name: string; direction: 'ltr' | 'rtl' }>;
   slides: OutlineSlide[];
 }
 

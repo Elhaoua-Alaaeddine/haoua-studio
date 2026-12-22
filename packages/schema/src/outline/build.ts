@@ -6,6 +6,7 @@ import {
   type IconGlyph,
   type IllustrationObject,
   type IllustrationPart,
+  isBaseLanguage,
   LANGUAGES,
   type Language,
   type LocalizedText,
@@ -14,6 +15,7 @@ import {
   type ResultSettings,
   type RichText,
   roleColour,
+  slotFor,
   type TriggerEvent,
 } from '@haoua/course-format';
 import type { CourseDoc } from '../course-doc';
@@ -166,9 +168,17 @@ export function applyOutline(
   });
 }
 
+/** The layout a dialect or an added language is shown in (ADR 0053). */
+function layoutOf(course: CourseDoc, id: string): Language {
+  const language = course.variants().find((variant) => variant.id === id)?.parent ?? id;
+  if (isBaseLanguage(language)) return language;
+  const added = course.addedLanguages().find((each) => each.id === language);
+  return added ? slotFor(added.direction) : baseOf(id);
+}
+
 /**
- * Dialects (ADR 0053): the outline's own words for a dialect, put on the boxes they were built
- * into: a box of one text gets them whole; a box of points gets them point by point, the
+ * Dialects and added languages (ADR 0053): the outline's own words for one, put on the boxes
+ * they were built into: a box of one text gets them whole; a box of points gets them point by point, the
  * points without any keeping their language's words.
  */
 function applyDialectWords(course: CourseDoc, built: readonly BuiltText[]): void {
@@ -186,7 +196,7 @@ function applyDialectWords(course: CourseDoc, built: readonly BuiltText[]): void
     const ordered = [...all].sort((a, b) => a.text.index - b.text.index);
     const ids = new Set(all.flatMap((item) => Object.keys(item.text.variants ?? {})));
     for (const id of ids) {
-      const parent = readContent(course.objectAt(address))[baseOf(id)];
+      const parent = readContent(course.objectAt(address))[layoutOf(course, id)];
       const words = (index: number) => ordered[index]?.text.variants?.[id];
       // Its words in place of a paragraph's, keeping the first words' formatting.
       const reworded = (block: RichText[number], text: string): RichText[number] => {

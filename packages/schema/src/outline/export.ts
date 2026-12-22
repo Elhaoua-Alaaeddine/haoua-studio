@@ -4,6 +4,7 @@ import {
   type Course,
   type CourseObject,
   flowSlides,
+  isBaseLanguage,
   type Layer,
   type LocalizedText,
   parseRole,
@@ -62,6 +63,16 @@ export function exportOutline(course: CourseDoc, current: Course): Outline {
       ? { variables: current.variables.map((v) => ({ name: v.name, type: v.type })) }
       : {}),
     ...(videos.length ? { videos: videos.map((video) => video.name) } : {}),
+    // Added languages (ADR 0053), only in a course that has them.
+    ...(course.addedLanguages().length
+      ? {
+          languages: course.addedLanguages().map((language) => ({
+            code: language.id,
+            name: language.name,
+            direction: language.direction,
+          })),
+        }
+      : {}),
     // Dialects (ADR 0053), only in a course that has them.
     ...(course.variants().length
       ? {
@@ -553,11 +564,14 @@ function texts(content: Record<'en' | 'ar', RichText>): OutlineText {
   return { en: outlineText(content.en), ar: outlineText(content.ar), ...dialectTexts(content) };
 }
 
-/** Dialects (ADR 0053): a dialect's own words, by its code, where it has some. */
+/**
+ * Dialects and added languages (ADR 0053): a dialect's or an added language's own words, by its
+ * code, where it has some.
+ */
 function dialectTexts(content: object): Record<string, string> {
   return Object.fromEntries(
     Object.entries(content).flatMap(([key, value]) =>
-      key.includes('-') && Array.isArray(value) && outlineText(value as RichText).trim()
+      !isBaseLanguage(key) && Array.isArray(value) && outlineText(value as RichText).trim()
         ? [[key, outlineText(value as RichText)]]
         : [],
     ),
@@ -593,7 +607,7 @@ function pointsOf(
     const ar = textPartsOf(box.content.ar);
     // Dialects (ADR 0053): their own words point by point, where they split the same way.
     const dialects = Object.entries(box.content).flatMap(([key, value]) => {
-      if (!key.includes('-') || !Array.isArray(value)) return [];
+      if (isBaseLanguage(key) || !Array.isArray(value)) return [];
       const parts = textPartsOf(value as RichText);
       return parts.length === en.length ? [[key, parts] as const] : [];
     });

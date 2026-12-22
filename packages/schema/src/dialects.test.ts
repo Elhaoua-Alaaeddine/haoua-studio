@@ -322,3 +322,65 @@ describe('an added language’s script', () => {
     expect(content.get('fr')).toBeTruthy();
   });
 });
+
+describe('outlines with an added language', () => {
+  it('list it, export its script and words, build its own words, and never borrow', () => {
+    const made = newTestCourse();
+    const { course: doc, doc: ydoc } = made;
+    addLanguage(doc, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    const source = threeColumns();
+    const rows = (source.blocks[0] as { rows: WordBlock[][][] }).rows;
+    rows[0] = [[p('English')], [p('Arabic')], [p('Urdu')]];
+    rows[2] = [
+      [p('Long\nUse a long password.'), p('Private\nNever share it.')],
+      [bold('طويلة'), p('استخدم كلمة مرور طويلة.'), bold('خاصة'), p('لا تشاركها أبداً.')],
+      [bold('لمبا'), p('لمبا پاس ورڈ استعمال کریں۔'), bold('نجی'), p('اسے کبھی شیئر نہ کریں۔')],
+    ];
+    const languages = scriptLanguages(toCourseJson(ydoc));
+    const split = withoutDialectColumns(source, languages);
+    const [slideId] = applyScriptPlan(doc, planScriptImport(split.document));
+    const urdu = languages.find((each) => each.id === 'ur');
+    if (!urdu) throw new Error('no Urdu');
+    applyDialectScript(doc, planDialectScript(doc, source, urdu), 'ur');
+    const exported = exportOutline(doc, toCourseJson(ydoc));
+    expect(exported.languages).toEqual([{ code: 'ur', name: 'Urdu', direction: 'rtl' }]);
+    const slide = exported.slides.find((each) => each.id === slideId);
+    expect(slide?.script?.[0]).toHaveProperty('ur');
+    const segments = doc.segments(slideId as string);
+    Object.assign(slide ?? {}, {
+      layout: 'titleAndBody',
+      points: segments.map((segment) => ({
+        en: plainText(segment.text.en).split('\n')[0],
+        ar: plainText(segment.text.ar).split('\n')[0],
+        ...(segment === segments[0] ? { ur: 'لمبا' } : {}),
+        source: segment.code,
+      })),
+    });
+    const context = { course: doc, icons: new Set<string>(), illustrations: new Set<string>() };
+    const plan = planOutline(JSON.parse(JSON.stringify(exported)), context);
+    expect(plan.problems).toEqual([]);
+    expect(plan.changes.some((change) => change.text.includes('(ur)'))).toBe(false);
+    applyOutline(doc, plan, { glyph: () => null, illustration: () => null } as never);
+    const box = toCourseJson(ydoc)
+      .slides.find((each) => each.id === slideId)
+      ?.base.objects.find(
+        (object) => 'content' in object && plainText(object.content.en).includes('Long'),
+      );
+    expect(plainText(box && 'content' in box ? (ownValue(box.content, 'ur') ?? []) : [])).toContain(
+      'لمبا',
+    );
+    // Arabic's words typed under Urdu's code aren't in Urdu's script: listed for the author.
+    const second = JSON.parse(JSON.stringify(exported));
+    second.slides.find((each: { id?: string }) => each.id === slideId).points[0].ur = 'طويلة';
+    expect(
+      planOutline(second, context).changes.some((change) => change.text.includes('(ur)')),
+    ).toBe(true);
+  });
+});

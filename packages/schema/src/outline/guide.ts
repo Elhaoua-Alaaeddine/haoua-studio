@@ -313,9 +313,11 @@ A content slide can have:
 - "navigation": how the slide behaves in the player. "revisit": "resume" brings it back as the learner left it (open layers and all), "reset" starts it afresh with its buttons back to normal; left out, its timeline starts again. "hide": a list of the bar's buttons it hides ("previous", "next", "submit"); hide "next" only on a slide whose own button goes on. "menu": false leaves it out of the menu, as for a language choice. Leave "navigation" out to keep what the slide has.
 - "graded": scores the slide as a question, with the same "match" and "when" as "next": the learner's answer is right when the conditions hold, and Next grades it before going on. Use it for a slide where learners show what they know by what they open or choose, such as "open the two layers about the real warning signs". The slide's first text box is the question the LMS sees. Leave out "graded" to stop grading a slide an outline graded.
 
-## Dialects
+## Dialects and added languages
 
 A course may have a dialect of a language, such as Emirati Arabic with the code "ar-ae"; the outline's "dialects" list says which. A dialect has its own recordings and uses its language's words unless it has its own. Give a dialect's words only where its script has them or the author asks: beside "en" and "ar", under its code ({ "en": …, "ar": …, "ar-ae": … }), copied from the dialect's script, which "script" lists under the same code. Leave the code out to keep its language's words.
+
+A course may also have an added language, such as Urdu with the code "ur"; the outline's "languages" list says which. An added language never uses another language's words. Give its words under its code wherever its script has them, copied from its script, which "script" lists under the same code, and leave the code out where its script has none yet.
 
 ## Quizzes
 

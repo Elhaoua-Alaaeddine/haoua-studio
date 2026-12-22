@@ -231,6 +231,9 @@ pub fn check(outline: &Value) -> Checked {
     let icons: HashSet<&str> = names.icons.iter().map(String::as_str).collect();
     let illustrations: HashSet<&str> = names.illustrations.iter().map(String::as_str).collect();
     let mut seen = HashSet::new();
+    // Dialects and added languages (ADR 0053): their words, under their code, come from their
+    // own script; a dialect's from its language's where its own has none.
+    let others = other_languages(outline);
     // A new slide's words may come from any slide's script, or any slide's title.
     let every_script: Vec<&Value> = slides
         .iter()
@@ -345,9 +348,59 @@ pub fn check(outline: &Value) -> Checked {
                     ));
                 }
             }
+            for (code, parent) in &others {
+                let Some(typed) = text_of(text, code).filter(|t| !t.trim().is_empty()) else {
+                    continue;
+                };
+                let sources: Vec<&str> = script
+                    .iter()
+                    .filter_map(|part| {
+                        text_of(part, code)
+                            .filter(|own| !own.trim().is_empty())
+                            .or_else(|| parent.as_deref().and_then(|p| text_of(part, p)))
+                    })
+                    .collect();
+                let edited = text.get("edited").and_then(Value::as_bool) == Some(true);
+                let found = if edited {
+                    let wanted = typed.trim();
+                    sources.iter().any(|source| source.contains(wanted))
+                } else {
+                    found_in(typed, &sources)
+                };
+                if !found {
+                    changes.push(format!(
+                        r#"Words not from the script: {at}, {label} ({code}): "{typed}"."#
+                    ));
+                }
+            }
         }
     }
     checked
+}
+
+/// The outline's dialects and added languages, by code, a dialect with its language (ADR 0053).
+fn other_languages(outline: &Value) -> Vec<(String, Option<String>)> {
+    let listed = |key: &str| {
+        outline
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|list| list.iter().collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    let mut out: Vec<(String, Option<String>)> = Vec::new();
+    for language in listed("languages") {
+        if let Some(code) = language.get("code").and_then(Value::as_str) {
+            out.push((code.to_string(), None));
+        }
+    }
+    for dialect in listed("dialects") {
+        if let Some(code) = dialect.get("code").and_then(Value::as_str) {
+            let parent = dialect.get("language").and_then(Value::as_str);
+            out.push((code.to_string(), parent.map(str::to_string)));
+        }
+    }
+    out.retain(|(code, _)| code != "en" && code != "ar");
+    out
 }
 
 /// Every on-screen text an outline slide holds, with where it is, as the window labels them.
@@ -454,6 +507,25 @@ mod tests {
         assert_eq!(changes.len(), 2, "{changes:?}");
         assert!(changes[0].contains("question, choice 2 (English): \"Share your password\""));
         assert!(changes[1].contains("question, choice 2 (Arabic)"));
+    }
+
+    #[test]
+    fn checks_an_added_language_against_its_own_script_and_a_dialect_against_its_language() {
+        let mut slide = script_slide(json!([
+            { "en": "Lock your screen when you leave your desk.", "ar": "اقفل شاشتك عند مغادرة مكتبك.", "ur": "جاتے وقت اسکرین لاک کریں۔", "ar-ae": "اقفل شاشتك عند مغادرة مكتبك." },
+            { "en": "Report odd emails", "ar": "أبلغ عن الرسائل الغريبة", "ur": "عجیب ای میل" }
+        ]));
+        slide["script"][0]["ur"] = json!("جاتے وقت اسکرین لاک کریں۔");
+        let mut whole = outline(json!([slide]));
+        whole["languages"] = json!([{ "code": "ur", "name": "Urdu", "direction": "rtl" }]);
+        whole["dialects"] = json!([{ "code": "ar-ae", "language": "ar", "name": "Emirati" }]);
+        let checked = check(&whole);
+        assert_eq!(checked.problems, Vec::<String>::new());
+        // Urdu's second point isn't in Urdu's script: it never borrows Arabic's or English's.
+        assert_eq!(
+            checked.changes,
+            vec![r#"Words not from the script: Slide 1, point 2 (ur): "عجیب ای میل"."#.to_string()]
+        );
     }
 
     #[test]

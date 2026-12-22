@@ -727,7 +727,7 @@ function planContent(
     !item.object ||
     !existing ||
     !unchanged(course, slideId, item.object, item.typed);
-  const texts = slideTexts(slide)
+  const texts = slideTexts(slide, new Set(course.addedLanguages().map((language) => language.id)))
     .filter(changed)
     .map((item) => findText(item, segments, ownTitles, `${at}, ${item.label}`, place, plan));
   const hideBackground =
@@ -1779,6 +1779,7 @@ function checkSlide(
 /** Every on-screen string of a slide, with how to refer to it. */
 function slideTexts(
   slide: OutlineSlide,
+  added: ReadonlySet<string> = new Set(),
 ): Array<Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string }> {
   const items: Array<Omit<PlannedOutlineText, 'found' | 'closest'> & { source?: string }> = [];
   const add = (
@@ -1790,11 +1791,14 @@ function slideTexts(
   ) => {
     if (!isText(text)) return;
     const source = (text as { source?: unknown }).source;
-    // Dialects (ADR 0053): a dialect's own words, by its code, where the outline gives them.
+    // Dialects and added languages (ADR 0053): their own words, by code, where the outline
+    // gives them.
     const variants = Object.fromEntries(
       Object.entries(text).filter(
         ([key, value]) =>
-          key.includes('-') && VARIANT_TAG.test(key) && typeof value === 'string' && value.trim(),
+          ((key.includes('-') && VARIANT_TAG.test(key)) || added.has(key)) &&
+          typeof value === 'string' &&
+          value.trim(),
       ),
     ) as Record<string, string>;
     items.push({
@@ -1947,8 +1951,9 @@ export function findText(
       });
     }
   }
-  // Dialects (ADR 0053): a dialect's words are checked against its own script (its parent's
-  // where it has none of its own); found, the script's exact words go on.
+  // Dialects and added languages (ADR 0053): their words are checked against their own script
+  // (a dialect's parent's where it has none of its own, never another language's for an added
+  // one); found, the script's exact words go on.
   if (planned.variants) {
     const exactWords: Record<string, string> = {};
     for (const [id, typed] of Object.entries(planned.variants)) {
