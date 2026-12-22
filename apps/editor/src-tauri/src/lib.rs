@@ -45,6 +45,7 @@ pub fn run() {
         .manage(media::MediaJobs::default())
         .manage(ai::Assistants::default())
         .setup(|app| {
+            launch::open_main_window(app)?;
             diagnostics::start(app.handle());
             // AI apps reach this window only while the author has the setting on (ADR 0037).
             ai::start_if_enabled(app.handle());

@@ -42,6 +42,41 @@ pub fn launch_path() -> Option<String> {
     project_file_argument(std::env::args_os())
 }
 
+/// The WebView2 arguments wry passes when an app gives none: no "mini menu" and no SmartScreen
+/// prompts (wry issue 535, tauri issue 1345), and sound that plays without a click.
+const DEFAULT_BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+--autoplay-policy=no-user-gesture-required";
+
+/// wry's arguments, then those in `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` when it is set.
+fn browser_args(extra: Option<&str>) -> String {
+    match extra.map(str::trim).filter(|extra| !extra.is_empty()) {
+        Some(extra) => format!("{DEFAULT_BROWSER_ARGS} {extra}"),
+        None => DEFAULT_BROWSER_ARGS.to_owned(),
+    }
+}
+
+/// Opens the main window, as its config describes it. It is made here, not by Tauri, so that
+/// `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` still reaches WebView2: newer runtimes (159) ignore
+/// the variable when the app passes arguments of its own, which wry always does, and the
+/// real-app tests open the DevTools port through it (`playwright.app.config.ts`).
+pub fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
+    let Some(config) = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .cloned()
+    else {
+        return Ok(());
+    };
+    let extra = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").ok();
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+        .additional_browser_args(&browser_args(extra.as_deref()))
+        .build()?;
+    Ok(())
+}
+
 /// Called when Haoua is launched again while running: the running window opens the file.
 pub fn forward_to_running_window(app: &AppHandle, argv: Vec<String>) {
     if let Some(window) = app.get_webview_window("main") {
@@ -73,6 +108,19 @@ fn is_project_file(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn keeps_wrys_browser_arguments_and_adds_the_test_harnesss() {
+        assert_eq!(browser_args(None), DEFAULT_BROWSER_ARGS);
+        assert_eq!(browser_args(Some("  ")), DEFAULT_BROWSER_ARGS);
+        let with_port = browser_args(Some("--remote-debugging-port=9223"));
+        assert!(
+            with_port
+                .starts_with("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection ")
+        );
+        assert!(with_port.contains(" --autoplay-policy=no-user-gesture-required "));
+        assert!(with_port.ends_with(" --remote-debugging-port=9223"));
+    }
 
     fn args(values: &[&str]) -> Vec<OsString> {
         values.iter().map(OsString::from).collect()
