@@ -351,7 +351,7 @@ function AddLanguage({ taken }: { taken: string[] }) {
           <DraftInput
             label={t('addedLanguage.code')}
             value={draft.tag}
-            placeholder="ur"
+            placeholder={t('addedLanguage.codePlaceholder')}
             dir="ltr"
             onChange={(tag) => setDraft({ ...draft, tag })}
           />
@@ -365,7 +365,7 @@ function AddLanguage({ taken }: { taken: string[] }) {
           <DraftInput
             label={t('dialect.fileWord')}
             value={draft.fileWord}
-            placeholder="URD"
+            placeholder={t('addedLanguage.fileWordPlaceholder')}
             onChange={(fileWord) => setDraft({ ...draft, fileWord })}
           />
           <LanguageChoices

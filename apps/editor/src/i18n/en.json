@@ -248,6 +248,8 @@
   "addedLanguage.name": "Language’s name",
   "addedLanguage.namePlaceholder": "Urdu",
   "addedLanguage.code": "Code (such as ur or zh-Hans)",
+  "addedLanguage.codePlaceholder": "ur",
+  "addedLanguage.fileWordPlaceholder": "URD",
   "addedLanguage.direction": "Direction",
   "addedLanguage.ltr": "Left to right (English layout)",
   "addedLanguage.rtl": "Right to left (Arabic layout)",
