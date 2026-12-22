@@ -4,7 +4,6 @@ import {
   type AnimationSpec,
   type Asset,
   type BoxStyle,
-  baseOf,
   type Caption,
   type ChoicePicture,
   type ColourRole,
@@ -2521,13 +2520,21 @@ export class CourseDoc {
   startVariantText(address: ObjectAddress, variant: LanguageId): boolean {
     const content = requireEntity(this.objectAt(address), 'content', 'text content');
     if (isBaseLanguage(variant) || content.get(variant) instanceof Y.XmlFragment) return false;
+    // An added language starts with no words: never another language's (ADR 0053).
+    const language = this.languageOfId(variant);
     this.transact(() => {
-      const parent = content.get(baseOf(variant));
+      const parent = language === variant ? undefined : content.get(language);
       const fragment = new Y.XmlFragment();
       content.set(variant, fragment);
       writeRichText(fragment, readRichText(parent instanceof Y.XmlFragment ? parent : undefined));
     });
     return true;
+  }
+
+  /** The language a dialect is of, its own id for any language (ADR 0053). */
+  private languageOfId(id: LanguageId): LanguageId {
+    const variant = this.variants().find((each) => each.id === id);
+    return variant && variant.parent !== id ? this.languageOfId(variant.parent) : id;
   }
 
   /** A dialect's copy left with its parent's words, or none, goes: it uses its parent's again. */
@@ -2536,12 +2543,13 @@ export class CourseDoc {
     const content = getEntity(this.objectAt(address), 'content');
     const own = content?.get(variant);
     if (!(own instanceof Y.XmlFragment)) return;
-    const parent = content?.get(baseOf(variant));
+    const language = this.languageOfId(variant);
+    const parent = language === variant ? undefined : content?.get(language);
     const mine = JSON.stringify(readRichText(own));
     const theirs = JSON.stringify(
       readRichText(parent instanceof Y.XmlFragment ? parent : undefined),
     );
-    if (mine === theirs || isEmptyValue(readRichText(own))) {
+    if ((language !== variant && mine === theirs) || isEmptyValue(readRichText(own))) {
       this.transact(() => content?.delete(variant));
     }
   }

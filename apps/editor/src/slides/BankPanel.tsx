@@ -1,4 +1,4 @@
-import type { QuestionBank, Slide } from '@haoua/course-format';
+import type { LanguageId, QuestionBank, Slide } from '@haoua/course-format';
 import { addQuestionSlide, type QuestionType } from '@haoua/schema';
 import {
   ArrowLeftToLineIcon,
@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { TextField } from '../components/ui/fields';
 import { copyBank, hasBankClip, hasClip, paste } from '../editor/commands';
+import { textIn } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
@@ -23,7 +24,8 @@ import { cn } from '../lib/utils';
  */
 export function BankPanel() {
   const editor = useEditor();
-  const { course, current, commit, selectSlide, setSideTab, language } = editor;
+  // Added languages (ADR 0053): a bank's title in the language being edited, its own.
+  const { course, current, commit, selectSlide, setSideTab, language, textLanguage } = editor;
   const banks = current.banks ?? [];
   // The clipboard isn't React state: a copy shows "Paste as a new bank" by drawing again.
   const [, setCopies] = useState(0);
@@ -60,9 +62,9 @@ export function BankPanel() {
               selectSlide(id);
               setSideTab('quiz');
             }}
-            language={language}
+            language={textLanguage}
             dir={current.settings.textDirection[language]}
-            onRename={(title) => commit(() => course.setBankTitle(bank.id, language, title))}
+            onRename={(title) => commit(() => course.setBankTitle(bank.id, textLanguage, title))}
             onAdd={(type) => {
               const id = commit(() => addQuestionSlide(course, editor.slideId, type, bank.id));
               selectSlide(id);
@@ -86,7 +88,7 @@ function BankSection(props: {
   bank: QuestionBank;
   questions: Slide[];
   selectedId: string | null;
-  language: 'en' | 'ar';
+  language: LanguageId;
   dir: 'ltr' | 'rtl';
   onSelect(id: string): void;
   onRename(title: string): void;
@@ -97,7 +99,7 @@ function BankSection(props: {
   onToSlides(id: string): void;
 }) {
   const { bank, questions, language } = props;
-  const title = bank.title[language] || bank.title.en || bank.title.ar;
+  const title = textIn(bank.title, language, '') || bank.title.en || bank.title.ar;
   return (
     <section
       aria-label={t('banks.bank', { title })}
@@ -109,7 +111,7 @@ function BankSection(props: {
         <div className="min-w-0 flex-1">
           <TextField
             label={t('banks.title')}
-            value={bank.title[language]}
+            value={textIn(bank.title, language, '')}
             dir={props.dir}
             onCommit={props.onRename}
           />
@@ -136,7 +138,7 @@ function BankSection(props: {
               >
                 {t('banks.question', {
                   number: index + 1,
-                  title: question.title[language] || question.title.en,
+                  title: textIn(question.title, language, '') || question.title.en,
                 })}
               </button>
               <Button

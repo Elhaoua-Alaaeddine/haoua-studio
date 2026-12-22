@@ -1,11 +1,10 @@
 import {
-  baseOf,
-  courseLanguages,
   flowSlides,
   forLanguages,
   isBaseLanguage,
   LANGUAGES,
-  type Language,
+  type LanguageId,
+  languageOf,
 } from '@haoua/course-format';
 import type { Score } from '@haoua/lms';
 import { PREVIEW_RESUME_LIMIT, type PreviewMessage, type PreviewStart } from '@haoua/player';
@@ -13,26 +12,25 @@ import { HistoryIcon, PencilIcon, RotateCcwIcon, SkipBackIcon, XIcon } from 'luc
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { courseLanguageIds, textIn } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
-import { LANGUAGE_NAMES } from '../translation/gaps';
+import { languageName, shortName } from '../translation/LanguageToggle';
 import { describeCall, elapsed } from './describe-call';
-
-/** How each language names itself, as on the editor's and the player's switches. */
-const OWN_NAME: Record<Language, string> = { en: 'EN', ar: 'ع' };
 
 export interface PreviewFrom {
   /** The slide to start on; null for the first. */
   slideId: string | null;
-  language: Language;
+  /** English, Arabic or an added language (ADR 0053): what the learner starts in. */
+  language: LanguageId;
 }
 
 interface Run {
   /** A new number makes a new frame: every run is a fresh page and a fresh LMS session. */
   id: number;
   slideId: string | null;
-  language: Language | null;
+  language: LanguageId | null;
   resume: string | null;
   startedAt: number;
 }
@@ -46,7 +44,7 @@ interface LogEntry {
 interface PreviewDialogProps {
   start: PreviewFrom;
   /** Closes the preview; with a slide, the author goes on to edit that slide. */
-  onClose(edit?: { slideId: string; language: Language }): void;
+  onClose(edit?: { slideId: string; language: LanguageId }): void;
 }
 
 /**
@@ -58,18 +56,19 @@ interface PreviewDialogProps {
 export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
   // What learners get: company details written out.
   const { publishable, platform, editingLanguage } = useEditor();
-  // Dialects (ADR 0053): editing a dialect, the preview plays it in its parent's place, as a
-  // package offering it does.
-  const current = useMemo(
-    () =>
-      isBaseLanguage(editingLanguage)
-        ? publishable
-        : forLanguages(publishable, [
-            editingLanguage,
-            ...courseLanguages(publishable).filter((each) => each !== baseOf(editingLanguage)),
-          ]),
-    [publishable, editingLanguage],
-  );
+  // Dialects and added languages (ADR 0053): the preview plays a package offering every
+  // language, the one being edited in its flavour: a dialect in its language's place.
+  const current = useMemo(() => {
+    const own = languageOf(publishable, editingLanguage);
+    return forLanguages(publishable, [
+      editingLanguage,
+      ...courseLanguageIds(publishable).filter((each) => each !== own),
+    ]);
+  }, [publishable, editingLanguage]);
+  // The languages a learner can start in: the package's, else English and Arabic.
+  const startLanguages: LanguageId[] = current.settings.packageLanguages?.map(
+    (language) => language.id,
+  ) ?? [...LANGUAGES];
   const frame = useRef<HTMLIFrameElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const logHeading = useId();
@@ -86,7 +85,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
   const [tooLong, setTooLong] = useState(false);
   const [status, setStatus] = useState<{ completion: string; success: string } | null>(null);
   const [score, setScore] = useState<Score | null>(null);
-  const [shown, setShown] = useState<{ slideId: string; language: Language } | null>(null);
+  const [shown, setShown] = useState<{ slideId: string; language: LanguageId } | null>(null);
 
   const restart = (from: 'here' | 'first' | 'resume', startLanguage = language) => {
     setLog([]);
@@ -104,7 +103,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
     }));
   };
 
-  const startIn = (next: Language) => {
+  const startIn = (next: LanguageId) => {
     setLanguage(next);
     restart('here', next);
   };
@@ -153,7 +152,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
           setStatus({ completion: String(call.args[0]), success: String(call.args[1]) });
         }
       } else if (message.type === 'slide') {
-        setShown({ slideId: message.slideId, language: message.language });
+        setShown({ slideId: message.slideId, language: message.languageId ?? message.language });
       } else if (message.type === 'openUrl') {
         setLog((entries) => [
           ...entries,
@@ -188,7 +187,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
     shownSlide && bank
       ? t('check.bankSlide', {
           n: current.slides.filter((s) => s.bankId === bank.id).indexOf(shownSlide) + 1,
-          bank: bank.title[shown?.language ?? 'en'] || bank.title.en || bank.title.ar,
+          bank: textIn(bank.title, shown?.language ?? 'en', '') || bank.title.en || bank.title.ar,
         })
       : shownSlide
         ? flowSlides(current).indexOf(shownSlide) + 1
@@ -211,7 +210,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                 {t('preview.showing', {
                   number: shownNumber,
                   title:
-                    shownSlide.title[shown.language] ||
+                    textIn(shownSlide.title, shown.language, '') ||
                     shownSlide.title.en ||
                     shownSlide.title.ar ||
                     t('slides.untitled'),
@@ -225,17 +224,19 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                   {t('preview.startIn')}
                 </span>
                 <span className="flex items-center rounded-md border p-0.5">
-                  {LANGUAGES.map((option) => (
+                  {startLanguages.map((option) => (
                     <button
                       key={option}
                       type="button"
-                      lang={option}
+                      lang={isBaseLanguage(option) ? option : undefined}
                       aria-pressed={language === option}
                       aria-label={t('preview.startInNamed', {
-                        short: OWN_NAME[option],
-                        language: t(LANGUAGE_NAMES[option]),
+                        short: shortName(option),
+                        language: languageName(publishable, option),
                       })}
-                      title={t('preview.startInLanguage', { language: t(LANGUAGE_NAMES[option]) })}
+                      title={t('preview.startInLanguage', {
+                        language: languageName(publishable, option),
+                      })}
                       onClick={() => startIn(option)}
                       className={cn(
                         'h-7 min-w-9 rounded-sm px-2 font-medium text-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -244,7 +245,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                           : 'hover:bg-accent',
                       )}
                     >
-                      {OWN_NAME[option]}
+                      {shortName(option)}
                     </button>
                   ))}
                 </span>

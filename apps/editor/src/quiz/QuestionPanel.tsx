@@ -1,11 +1,11 @@
-import { LANGUAGES, type Question, rightChoiceIds, type Slide } from '@haoua/course-format';
+import { type Question, rightChoiceIds, type Slide } from '@haoua/course-format';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useId } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
+import { textIn, textLanguages } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
-import { LANGUAGE_NAMES } from '../translation/gaps';
 import { GradedPanel } from './GradedPanel';
 import { isNewKind, KindPanel } from './KindPanel';
 import { ReportingIdField, SelectField } from './quiz-fields';
@@ -179,7 +179,7 @@ function ChoiceRow({
   index: number;
   fixed: boolean;
 }) {
-  const { course, commit } = useEditor();
+  const { course, current, commit } = useEditor();
   const choice = question.choices[index];
   if (!choice) return null;
   const name = t('quiz.choiceName', { letter: letter(index) });
@@ -255,13 +255,13 @@ function ChoiceRow({
         />
         {t('quiz.rightAnswer')}
       </label>
-      {LANGUAGES.map((language) => (
+      {textLanguages(current).map(({ id: language, name, dir }) => (
         <TextField
           key={language}
-          label={t('quiz.choiceText', { language: t(LANGUAGE_NAMES[language]) })}
-          value={choice.text[language]}
+          label={t('quiz.choiceText', { language: name })}
+          value={textIn(choice.text, language, '')}
           lang={language}
-          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          dir={dir}
           // Choices are often whole sentences; one line would hide most of them.
           multiline
           onCommit={(text) =>

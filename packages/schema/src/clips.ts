@@ -1,13 +1,14 @@
 import {
   type AudioClip,
   type Block,
-  baseOf,
   type Caption,
   type ClipSegment,
   clipCaptions,
+  fallbackLanguage,
   isLanguageId,
   type Language,
   type LanguageId,
+  ownValue,
   plainText,
   type RichText,
   shareByLength,
@@ -129,9 +130,14 @@ function optionalClipFields(
   };
 }
 
-/** A part's words in a language: a dialect's own, else its parent's (ADR 0053). */
+/**
+ * A part's words in a language: a dialect's own, else its parent's; an added language's own
+ * only (ADR 0053).
+ */
 export function segmentText(segment: Segment, language: LanguageId): RichText {
-  return valueIn(segment.text, language, baseOf(language));
+  const parent = fallbackLanguage(language);
+  if (parent) return valueIn(segment.text, language, parent);
+  return ownValue<RichText>(segment.text, language) ?? [];
 }
 
 /** Every clip of a slide, earliest first. */

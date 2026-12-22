@@ -1,9 +1,9 @@
 import {
   type AudioClip,
-  baseOf,
   type CourseObject,
   type CuePoint,
   type Layer,
+  parentLanguage,
   plainText,
   resolveLayerTiming,
   segmentStartMs,
@@ -917,7 +917,9 @@ export function TimelinePanel() {
         return clip ? (
           <CaptionsDialog
             title={t('audio.captionsTitle', { name: clip.name })}
-            language={baseOf(clip.language)}
+            language={parentLanguage(current, clip.language)}
+            languageId={clip.language}
+            languageNamed={languageName(current, clip.language)}
             captions={clip.captions}
             videoUrl={assetUrl(clip.asset)}
             durationMs={clip.durationMs}

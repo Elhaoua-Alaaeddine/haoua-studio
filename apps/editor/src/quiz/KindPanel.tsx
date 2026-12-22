@@ -1,7 +1,6 @@
 import {
   type Choice,
   type ChoicePicture,
-  LANGUAGES,
   parseNumber,
   type Question,
   type Slide,
@@ -17,12 +16,12 @@ import {
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
+import { textIn, textLanguages } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { IconPicker } from '../icons/IconPicker';
 import { iconTitle } from '../icons/icons';
 import { importPicture } from '../insert/insert-pictures';
-import { LANGUAGE_NAMES } from '../translation/gaps';
 import { ReportingIdField, SelectField } from './quiz-fields';
 
 /** Items and targets: as many as fit the slide. */
@@ -49,7 +48,7 @@ export function isNewKind(type: Question['type']): type is NewKind {
  * range). As other questions, all or nothing (answer 7).
  */
 export function KindPanel({ slide, question }: { slide: Slide; question: Question }) {
-  const { course, commit } = useEditor();
+  const { course, current, commit } = useEditor();
   const type = question.type as NewKind;
   const update = (patch: Parameters<typeof course.updateQuestion>[1]) =>
     commit(() => course.updateQuestion(slide.id, patch));
@@ -109,13 +108,13 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
                   <Trash2Icon aria-hidden="true" />
                 </Button>
               </div>
-              {LANGUAGES.map((language) => (
+              {textLanguages(current).map(({ id: language, name, dir }) => (
                 <TextField
                   key={language}
-                  label={t('quiz.choiceText', { language: t(LANGUAGE_NAMES[language]) })}
-                  value={target.text[language]}
+                  label={t('quiz.choiceText', { language: name })}
+                  value={textIn(target.text, language, '')}
                   lang={language}
-                  dir={language === 'ar' ? 'rtl' : 'ltr'}
+                  dir={dir}
                   onCommit={(text) =>
                     commit(() => course.setTargetText(slide.id, target.id, language, text))
                   }
@@ -193,13 +192,13 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
                     </Button>
                   </span>
                 </div>
-                {LANGUAGES.map((language) => (
+                {textLanguages(current).map(({ id: language, name, dir }) => (
                   <TextField
                     key={language}
-                    label={t('quiz.choiceText', { language: t(LANGUAGE_NAMES[language]) })}
-                    value={choice.text[language]}
+                    label={t('quiz.choiceText', { language: name })}
+                    value={textIn(choice.text, language, '')}
                     lang={language}
-                    dir={language === 'ar' ? 'rtl' : 'ltr'}
+                    dir={dir}
                     onCommit={(text) =>
                       commit(() => course.setChoiceText(slide.id, choice.id, language, text))
                     }
@@ -243,17 +242,18 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
 
       {type === 'textEntry' && (
         <FieldGroup title={t('kind.rightAnswers')}>
-          {LANGUAGES.map((language) => (
+          {textLanguages(current).map(({ id: language, name, dir }) => (
             <TextField
               key={language}
-              label={t('kind.answersIn', { language: t(LANGUAGE_NAMES[language]) })}
-              value={(question.answers?.[language] ?? []).join('\n')}
+              label={t('kind.answersIn', { language: name })}
+              value={textIn<string[]>(question.answers, language, []).join('\n')}
               lang={language}
-              dir={language === 'ar' ? 'rtl' : 'ltr'}
+              dir={dir}
               multiline
               onCommit={(text) =>
                 update({
                   answers: {
+                    ...question.answers,
                     en: question.answers?.en ?? [],
                     ar: question.answers?.ar ?? [],
                     [language]: text

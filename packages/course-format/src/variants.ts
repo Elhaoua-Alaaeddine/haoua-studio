@@ -112,6 +112,16 @@ export function ownValue<T>(values: object | undefined, id: LanguageId): T | und
 }
 
 /** A per-language value in a language: the variant's own, else its parent's. */
+/**
+ * The language a dialect of English or Arabic falls back to, read from its code; null for an
+ * added language, whose words are only its own (ADR 0053). A dialect of an added language needs
+ * the course to know its language: `languageOf`.
+ */
+export function fallbackLanguage(id: LanguageId): Language | null {
+  const first = id.split('-')[0] ?? id;
+  return isBaseLanguage(first) ? first : null;
+}
+
 export function valueIn<T>(values: Record<Language, T>, id: LanguageId, parent: Language): T {
   const own = ownValue<T>(values, id);
   return own === undefined || isEmptyValue(own) ? values[parent] : own;

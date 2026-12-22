@@ -1,14 +1,14 @@
 import {
   allLanguageIds,
-  baseOf,
-  courseLanguages,
-  forLanguages,
   isBaseLanguage,
   type LanguageId,
+  languageOf,
+  parentLanguage,
 } from '@haoua/course-format';
 import { renderSlide } from '@haoua/player/render';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { NativeSelect } from '../components/ui/native-select';
+import { courseIn } from '../editor/edited-language';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { editorRenderContext } from '../editor/render-context';
@@ -24,25 +24,19 @@ const WIDTH = 320;
  */
 export function ComparePanel() {
   const { current: course, slideId, editingLanguage, assetUrl, layerId } = useEditor();
-  // Dialects (ADR 0053): any language beside the one being edited; a dialect's parent by
-  // default, else the other language.
+  // Dialects and added languages (ADR 0053): any language beside the one being edited; a
+  // dialect's language by default, else English or Arabic, whichever isn't being edited.
   const options = allLanguageIds(course).filter((id) => id !== editingLanguage);
-  const fallback = isBaseLanguage(editingLanguage)
-    ? (options.find((id) => isBaseLanguage(id)) ?? options[0])
-    : baseOf(editingLanguage);
+  const own = languageOf(course, editingLanguage);
+  const fallback =
+    own !== editingLanguage && options.includes(own)
+      ? own
+      : (options.find((id) => isBaseLanguage(id)) ?? options[0]);
   const [chosen, setChosen] = useState<LanguageId | null>(null);
   const compared = chosen && options.includes(chosen) ? chosen : (fallback ?? editingLanguage);
-  const other = baseOf(compared);
-  const current = useMemo(
-    () =>
-      isBaseLanguage(compared)
-        ? course
-        : forLanguages(course, [
-            compared,
-            ...courseLanguages(course).filter((each) => each !== other),
-          ]),
-    [course, compared, other],
-  );
+  // The layout it is drawn in: an added language's is that of its direction.
+  const other = parentLanguage(course, compared);
+  const current = useMemo(() => courseIn(course, compared), [course, compared]);
   const slide = editedSlide(current, slideId);
   const host = useRef<HTMLDivElement>(null);
   const { stage } = current.settings;

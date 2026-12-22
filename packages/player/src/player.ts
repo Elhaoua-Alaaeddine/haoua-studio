@@ -26,6 +26,7 @@ import { chromeNumber, label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { playEmphasis } from './render/emphasis';
 import { fitStage } from './render/fit';
+import { fontFileRules } from './render/font-files';
 import { syncKind } from './render/kinds';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
@@ -287,13 +288,7 @@ export class Player {
     if (!files.length) return;
     const style = document.createElement('style');
     style.dataset.haouaFonts = '';
-    const quote = (value: string) => value.replace(/["\\\n]/g, '');
-    style.textContent = files
-      .map(
-        (file) =>
-          `@font-face { font-family: "${quote(file.family)}"; src: url("${quote(this.assetUrl(file.asset))}"); font-display: block; }`,
-      )
-      .join('\n');
+    style.textContent = fontFileRules(files, (key) => this.assetUrl(key));
     document.head.append(style);
     this.fontStyle = style;
   }

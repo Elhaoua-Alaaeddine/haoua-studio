@@ -1,5 +1,5 @@
 import type { CourseObject, Layer, Slide } from './types';
-import { baseOf, type LanguageId } from './variants';
+import { fallbackLanguage, type LanguageId } from './variants';
 
 /**
  * Timing tied to recordings (stage N, ADR 0020), worked out for one language. The player and
@@ -52,8 +52,12 @@ export function resolveObjectTiming(
   const animations = object.animations.map((spec) => {
     const parts = spec.byParagraph;
     if (spec.kind !== 'entrance' || !parts?.bySegment) return spec;
-    // A dialect's points enter with its parent's parts (ADR 0053).
-    const codes = parts.segments?.[baseOf(language)] ?? [];
+    // A dialect's points enter with its parent's parts, an added language's with its own
+    // (ADR 0053).
+    const segments = parts.segments as
+      | Partial<Record<LanguageId, Array<string | null>>>
+      | undefined;
+    const codes = segments?.[fallbackLanguage(language) ?? language] ?? [];
     const delaysMs: number[] = [];
     codes.forEach((code, index) => {
       const at = code ? segmentStartMs(layer, code, language) : null;

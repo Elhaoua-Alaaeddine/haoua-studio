@@ -2,6 +2,7 @@ import {
   type BoxStyle,
   type CourseObject,
   courseLanguages,
+  isAddedLanguage,
   LANGUAGES,
   type Language,
   MIN_CONTRAST,
@@ -23,12 +24,14 @@ import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
+import { textIn, textLanguages } from '../editor/edited-language';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { moveRestToNewSlide, moveRestToReveal, shrinkToFit } from '../text/fit';
 import { measureOverflows } from '../text/overflow';
 import { LANGUAGE_NAMES } from '../translation/gaps';
+import { languageName as nameOfLanguage } from '../translation/LanguageToggle';
 import { AlignFields } from './AlignFields';
 import { AnimationFields } from './AnimationFields';
 import { IconFields, IllustrationFields } from './DrawingFields';
@@ -113,13 +116,13 @@ function SlideProperties({ slideId }: { slideId: string }) {
   if (!slide) return null;
   return (
     <FieldGroup title={t('props.slide')}>
-      {LANGUAGES.map((language) => (
+      {textLanguages(current).map(({ id: language, name, dir }) => (
         <TextField
           key={language}
-          label={t('props.slideTitle', { language: t(LANGUAGE_NAMES[language]) })}
-          value={slide.title[language]}
+          label={t('props.slideTitle', { language: name })}
+          value={textIn(slide.title, language, '')}
           lang={language}
-          dir={language === 'ar' ? 'rtl' : 'ltr'}
+          dir={dir}
           onCommit={(title) => commit(() => course.setSlideTitle(slideId, language, title))}
         />
       ))}
@@ -269,7 +272,9 @@ interface ObjectPropertiesProps {
 }
 
 function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
-  const { course, language, commit } = useEditor();
+  const { course, current, language, textLanguage, commit } = useEditor();
+  // Added languages (ADR 0053): a text size of its own, as some scripts need more room.
+  const ownSize = isAddedLanguage(current, textLanguage);
   const decorativeHelp = useId();
   const tabHelp = useId();
   const logoId = useId();
@@ -421,12 +426,30 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
             {object.type !== 'panel' && (
               <>
                 <NumberField
-                  label={t('props.textSize')}
+                  label={
+                    ownSize
+                      ? t('props.textSizeIn', { language: nameOfLanguage(current, textLanguage) })
+                      : t('props.textSize')
+                  }
                   unit="px"
                   min={8}
                   max={200}
-                  value={style.text.size}
-                  onCommit={(value) => setStyle({ text: { size: value ?? style.text.size } })}
+                  value={
+                    ownSize
+                      ? (style.text.sizes?.[textLanguage] ?? style.text.size)
+                      : style.text.size
+                  }
+                  onCommit={(value) =>
+                    ownSize
+                      ? commit(() =>
+                          course.setTextSizeIn(
+                            address,
+                            textLanguage,
+                            value === null || value === style.text.size ? null : value,
+                          ),
+                        )
+                      : setStyle({ text: { size: value ?? style.text.size } })
+                  }
                 />
                 <div className="col-span-2">
                   <ColourRoleField

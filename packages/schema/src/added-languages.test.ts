@@ -7,8 +7,10 @@ import {
   type TextObject,
 } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import { segmentText } from './clips';
 import { toCourseJson } from './export';
 import { addLanguage, choiceButtons, removeLanguage } from './language-buttons';
+import type { Segment } from './script';
 import { addLanguageChoiceSlide } from './templates';
 import { newTestCourse } from './test-utils';
 import { createUndoManager } from './undo';
@@ -326,5 +328,15 @@ describe('packages with added languages', () => {
     expect(all.assets.map((asset) => asset.key)).toEqual([key]);
     expect(forLanguages(all, ['ar', 'ur']).assets.map((asset) => asset.key)).toEqual([key]);
     expect(forLanguages(all, ['en', 'ar']).assets).toEqual([]);
+  });
+
+  it('read a script part in an added language as its own words only', () => {
+    const segment = {
+      text: { en: words('Hello'), ar: words('مرحبا'), ur: words('سلام') },
+    } as unknown as Segment;
+    expect(JSON.stringify(segmentText(segment, 'ur'))).toContain('سلام');
+    expect(segmentText(segment, 'hi')).toEqual([]);
+    // A dialect of Arabic still reads Arabic's words until it has its own.
+    expect(JSON.stringify(segmentText(segment, 'ar-ae'))).toContain('مرحبا');
   });
 });

@@ -29,12 +29,19 @@ export interface Editor {
   selection: string[];
   select(objectIds: string[]): void;
   /**
-   * The course language shown on the stage: English or Arabic, or a dialect's parent while the
-   * dialect is edited. F8 and the language menu switch it.
+   * The layout shown on the stage: English or Arabic, a dialect's parent while the dialect is
+   * edited, and an added language's by its direction (ADR 0053). Positions and sizes are edited
+   * in it. F8 and the language menu switch it.
    */
   language: Language;
-  /** Dialects (ADR 0053): the language or dialect being edited, such as `ar-ae`. */
+  /** Dialects (ADR 0053): the language or dialect being edited, such as `ar-ae` or `ur`. */
   editingLanguage: LanguageId;
+  /**
+   * The language whose words the panels edit: English or Arabic, a dialect's language (a dialect
+   * changes its own words on the stage and in Translations), or an added language itself, whose
+   * words are never another language's (ADR 0053).
+   */
+  textLanguage: LanguageId;
   setLanguage(language: LanguageId): void;
   /**
    * The course as the stage shows it: in a dialect, its own words in its parent's place, as a

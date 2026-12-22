@@ -1,4 +1,4 @@
-import type { Caption, Language } from '@haoua/course-format';
+import type { Caption, Language, LanguageId } from '@haoua/course-format';
 import { captionProblems, captionsToSrt } from '@haoua/schema';
 import { PauseIcon, PlayIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -29,6 +29,8 @@ export function CaptionsDialog({
   title,
   onSave,
   language,
+  languageId = language,
+  languageNamed,
   captions,
   videoUrl,
   durationMs,
@@ -40,7 +42,11 @@ export function CaptionsDialog({
   title: string;
   /** Keeps the edited captions, in time order, as one undo step. */
   onSave(captions: Caption[]): void;
+  /** The layout the captions read in: an added language's is that of its direction. */
   language: Language;
+  /** Added languages (ADR 0053): the captions' own language and its name, when not the layout's. */
+  languageId?: LanguageId;
+  languageNamed?: string;
   captions: readonly Caption[];
   videoUrl: string | null;
   durationMs: number;
@@ -57,7 +63,7 @@ export function CaptionsDialog({
   const video = useRef<HTMLVideoElement>(null);
   const stopAt = useRef<number | null>(null);
   const [playing, setPlaying] = useState<number | null>(null);
-  const languageName = t(LANGUAGE_NAMES[language]);
+  const languageName = languageNamed ?? t(LANGUAGE_NAMES[language]);
   const problems = captionProblems(rows, durationMs);
 
   // Playing one caption stops at its end.
@@ -105,7 +111,7 @@ export function CaptionsDialog({
     const folder = await platform.projectsFolder().catch(() => '');
     const safe = name.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Video';
     const output = await platform.pickTextSave(
-      joinPath(folder, `${safe}.${language}.srt`),
+      joinPath(folder, `${safe}.${languageId}.srt`),
       'captions',
     );
     if (!output) return;
@@ -219,7 +225,7 @@ export function CaptionsDialog({
                   </div>
                   <textarea
                     aria-label={label('text')}
-                    lang={language}
+                    lang={languageId}
                     dir={language === 'ar' ? 'rtl' : 'ltr'}
                     rows={2}
                     className="min-h-14 w-full rounded-md border bg-background px-2 py-1"

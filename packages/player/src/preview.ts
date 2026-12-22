@@ -12,8 +12,11 @@ import { authoredSlideId } from './runtime/draw';
 export interface PreviewStart {
   type: 'start';
   course: Course;
-  /** Starting language; null lets the player choose, as a returning learner gets theirs back. */
-  language: Language | null;
+  /**
+   * Starting language, English, Arabic or an added language's id (ADR 0053); null lets the
+   * player choose, as a returning learner gets theirs back.
+   */
+  language: string | null;
   /** Starting slide; null for the first. */
   slideId: string | null;
   /**
@@ -30,7 +33,7 @@ export type PreviewMessage =
   /** An LMS call, with the resume data and problems after it. */
   | { type: 'call'; call: MockCall; resume: string | null; errors: string[] }
   /** The slide on screen, after every change of slide or language. */
-  | { type: 'slide'; slideId: string; language: Language }
+  | { type: 'slide'; slideId: string; language: Language; languageId: string }
   /** The course asked to open a link; the preview doesn't follow it. */
   | { type: 'openUrl'; url: string }
   /** Keys the preview handles itself: F5 restarts, Escape closes. */
@@ -103,15 +106,16 @@ function play(
   let shown = '';
   const sync = () => {
     const language = player.currentLanguage;
-    // Keep <html lang dir> in step, as a published package does.
-    document.documentElement.lang = languageTag(course, language);
-    document.documentElement.dir = course.settings.textDirection[language];
+    const languageId = player.currentLanguageId;
+    // Keep <html lang dir> in step, as a published package does: an added language's own.
+    document.documentElement.lang = languageTag(player.course, language);
+    document.documentElement.dir = player.course.settings.textDirection[language];
     // Phase 5: the slide as played (draws made), named by the slide the author made.
     const played = player.course.slides[player.currentSlideIndex];
     const slideId = played ? authoredSlideId(player.snapshot.quiz.draws, played.id) : null;
-    if (slideId && `${slideId}/${language}` !== shown) {
-      shown = `${slideId}/${language}`;
-      post({ type: 'slide', slideId, language });
+    if (slideId && `${slideId}/${languageId}` !== shown) {
+      shown = `${slideId}/${languageId}`;
+      post({ type: 'slide', slideId, language, languageId });
     }
   };
   sync();

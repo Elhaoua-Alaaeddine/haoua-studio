@@ -1,14 +1,15 @@
 import {
   allLanguageIds,
-  baseOf,
+  type Course,
   courseLanguages,
   courseVariants,
   drawSize,
-  forLanguages,
-  isBaseLanguage,
   type Language,
   type LanguageId,
+  languageOf,
+  parentLanguage,
 } from '@haoua/course-format';
+import { fontFileRules } from '@haoua/player/render';
 import {
   type ApplyReport,
   BACKGROUND_ID,
@@ -60,6 +61,7 @@ import { LanguageMenu } from '../translation/LanguageToggle';
 import { TranslationsDialog } from '../translation/TranslationsDialog';
 import { VariablesDialog } from '../variables/VariablesDialog';
 import { CourseView, useCourse } from './course-view';
+import { courseIn } from './edited-language';
 import { editedSlide } from './edited-slide';
 import {
   type Editor,
@@ -139,12 +141,15 @@ export function EditorScreen({
   const bilingual = courseLanguageList.length > 1;
   // Dialects (ADR 0053): F8 and the language menu go through the languages and their dialects.
   const editable = allLanguageIds(current);
+  // A dialect that has gone falls back to its language; an added language, to the first.
   const editingLanguage: LanguageId = editable.includes(chosenLanguage)
     ? chosenLanguage
-    : editable.includes(baseOf(chosenLanguage))
-      ? baseOf(chosenLanguage)
+    : editable.includes(languageOf(current, chosenLanguage))
+      ? languageOf(current, chosenLanguage)
       : (courseLanguageList[0] as Language);
-  const language: Language = baseOf(editingLanguage);
+  // The layout the language is edited in: an added language's is that of its direction.
+  const language: Language = parentLanguage(current, editingLanguage);
+  const textLanguage = languageOf(current, editingLanguage);
   const severalToEdit = editable.length > 1;
   const [compareOn, setCompare] = useState(false);
   const editableCount = allLanguageIds(current).length;
@@ -225,17 +230,9 @@ export function EditorScreen({
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
   const details = useMemo(() => course.details(), [course, current]);
   const publishable = useMemo(() => resolveDetails(current, details), [current, details]);
-  // Dialects (ADR 0053): the stage shows a dialect as a package offering it plays it.
-  const shown = useMemo(
-    () =>
-      isBaseLanguage(editingLanguage)
-        ? current
-        : forLanguages(current, [
-            editingLanguage,
-            ...courseLanguages(current).filter((each) => each !== baseOf(editingLanguage)),
-          ]),
-    [current, editingLanguage],
-  );
+  // Dialects and added languages (ADR 0053): the stage shows them as a package offering
+  // them plays them.
+  const shown = useMemo(() => courseIn(current, editingLanguage), [current, editingLanguage]);
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
   const assetUrl = useCallback((key: string) => platform.assetUrl(key), [platform]);
@@ -290,7 +287,10 @@ export function EditorScreen({
       } else if (command === 'previewFromStart' || command === 'previewSlide') {
         // PowerPoint's keys; F5 would otherwise reload the editor.
         event.preventDefault();
-        setPreview({ slideId: command === 'previewSlide' ? slideForCommands : null, language });
+        setPreview({
+          slideId: command === 'previewSlide' ? slideForCommands : null,
+          language: textLanguage,
+        });
       } else if (command === 'find' || command === 'replace') {
         // Phase 5: the Find tab, with the caret in its find or replace field.
         event.preventDefault();
@@ -321,7 +321,7 @@ export function EditorScreen({
     slideForCommands,
     selectSlide,
     preview,
-    language,
+    textLanguage,
     editingLanguage,
     severalToEdit,
     editable,
@@ -349,6 +349,7 @@ export function EditorScreen({
     select: setSelection,
     language,
     editingLanguage,
+    textLanguage,
     setLanguage,
     shown,
     gaps,
@@ -372,6 +373,7 @@ export function EditorScreen({
 
   return (
     <EditorProvider value={editor}>
+      <FontFiles course={current} assetUrl={assetUrl} />
       <div className="flex h-full flex-col">
         <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
           {/* The menus first, as in most Windows apps (Session 3 finding 5). */}
@@ -434,7 +436,7 @@ export function EditorScreen({
             <Button
               size="sm"
               title={t('preview.openHint')}
-              onClick={() => setPreview({ slideId: slideForCommands, language })}
+              onClick={() => setPreview({ slideId: slideForCommands, language: textLanguage })}
             >
               <PlayIcon aria-hidden="true" />
               {t('preview.open')}
@@ -607,4 +609,11 @@ export function EditorScreen({
       )}
     </EditorProvider>
   );
+}
+
+/** Added languages' own font files (ADR 0053), loaded in the window as the player loads them. */
+function FontFiles({ course, assetUrl }: { course: Course; assetUrl(key: string): string }) {
+  const files = Object.values(course.settings.fontFiles ?? {});
+  if (!files.length) return null;
+  return <style data-haoua-fonts>{fontFileRules(files, assetUrl)}</style>;
 }

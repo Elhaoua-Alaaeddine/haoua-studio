@@ -63,6 +63,7 @@ import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { overflowOf } from '../text/overflow';
 import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
+import { languageName } from '../translation/LanguageToggle';
 import { CropOverlay } from './CropOverlay';
 import {
   type Box,
@@ -655,8 +656,15 @@ export function Stage() {
       });
       const frame = host.current?.getBoundingClientRect();
       if (cell?.dataset.cellId && frame && !isBaseLanguage(editingLanguage)) {
-        // A dialect's table words are typed in the translation table (ADR 0053).
-        notify(t('dialect.cellsInTable'));
+        // A dialect's or an added language's table words are typed in the translation table
+        // (ADR 0053).
+        notify(
+          editor.textLanguage === editingLanguage
+            ? t('addedLanguage.cellsInTable', {
+                language: languageName(editor.current, editingLanguage),
+              })
+            : t('dialect.cellsInTable'),
+        );
         return;
       }
       if (cell?.dataset.cellId && frame) {
