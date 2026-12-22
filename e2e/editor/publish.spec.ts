@@ -129,7 +129,7 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 
   // Set to English only, the course isn't asked for Arabic, and the language controls go.
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await page.getByLabel('Languages').selectOption({ label: 'English only' });
+  await page.getByLabel('Languages', { exact: true }).selectOption({ label: 'English only' });
   await page.keyboard.press('Escape');
   await expect(languageMenu(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Compare' })).toHaveCount(0);
