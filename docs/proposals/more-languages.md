@@ -1,6 +1,6 @@
 # More languages than English and Arabic
 
-Proposed 15 December 2026, for the user's answers. Nothing is built yet. The decision is drafted as [ADR 0053](../adr/0053-more-languages.md) (Proposed).
+Proposed 15 December 2026, for the user's answers. Built in two steps: dialects in stage AM (0.8.8) and full languages in stage AO (0.8.9), with some differences from this proposal, listed in [ADR 0053](../adr/0053-more-languages.md) (Accepted).
 
 ## Why
 

@@ -1,7 +1,7 @@
 # 0053. More languages than English and Arabic
 
 Date: 2026-12-15
-Status: Accepted for dialects (user, 15 Dec 2026). Full new languages stay Proposed.
+Status: Accepted for dialects (user, 15 Dec 2026) and for full languages (user, 22 Dec 2026, stage AO, 0.8.9).
 
 ## Context
 
@@ -52,11 +52,60 @@ Some courses need languages beyond English and Arabic, such as Urdu, Hindi, Fren
 - **Table cells** in a dialect show their language's words.
 - **The translation table's Excel file** (before 0.8.8, asked 18 Dec): a column for each dialect after Arabic, right to left for an Arabic dialect, with only its own words. An empty cell follows its language, as in the table, and so does a cell with its language's very words. Its fingerprint is named (`ar-ae=…`), after the languages', so 0.8.7 still reads the file and ignores the column. Words typed for a table cell in a dialect's column are listed and left out.
 
+### Not built for dialects
+
+Nothing more: full languages followed in stage AO, below.
+
+## Decision for full languages, as built (stage AO, 0.8.9)
+
+Asked 22 Dec 2026: "Languages, not just dialects". The user's answers: a language menu in the bar with three or more languages, a toggle with two; Haoua adds a button for each added language to the language choice slide, in the author's style, wrapping onto a new row; a package with one language skips the choice slide and hides the language button.
+
+### The course file
+
+- **An added language** sits in `settings.addedLanguages`: a stable id (the key its words sit under, `ur`, `zh-hans`), its tag (`zh-Hans`), its name for authors, its direction, digits, file word and whether the player's labels are English or Arabic (English by default). Its name for learners, in itself, is in `languageNames`.
+- **Its own words and recordings** sit under its id in the same per-language maps as a dialect's. It never falls back to another language's words: where it has none, there are none, and the check says so.
+- **Layout.** A right-to-left language uses the Arabic layout, a left-to-right one the English layout: its positions are that layout's. Pictures and videos are the layout's or the shared one; the course file can hold a language's own version, which the editor doesn't set yet.
+- **A text size of its own** per box (`style.text.sizes`), where its script needs more height.
+- **A font file of its own** per language (`settings.fontFiles`), an asset loaded with `@font-face` in the editor and the player; TTF, OTF, WOFF or WOFF2.
+- **Dialects** may belong to an added language too.
+- **Existing courses** are unchanged: each new setting is written only when used, and a course without added languages is exactly as before (`unchanged.test.ts`). No schema version change; `pnpm test:older` checks that the last release keeps an added language's settings, words, recordings and font file when it edits such a course.
+
+### Publishing
+
+- **Any number of languages**, one flavour of each. A package with an added language keeps each chosen language under its own id and lists them, with tag, name, layout, direction, digits, labels and font, in `settings.packageLanguages`. A package without one is built exactly as before.
+- **The player** plays a language through `languageView`: its values in the place of its layout, its labels, digits and font. Three or more languages: a menu in the bar; two: the toggle; one: no button, and the language choice slide is skipped.
+- **Reporting:** SCORM's title and cmi5's `langstring`s in every package language, by tag; the LMS's preferred language matched by tag; resume, the LRS and the player page's `lang` use the language's tag.
+- **Client copies** choose their languages the same way.
+
+### Editing
+
+- **Course settings › Languages and dialects** (was "Names and dialects"): add a language from a searchable list of common languages, named by the browser (`Intl.DisplayNames`, no new library), which fills in code, direction, digits, file word and the name learners see, all editable; or Other, typed in.
+- **The language menu, F8, Compare, the stage, Preview and the timeline** work in an added language as in a dialect. Typing on the stage starts from nothing. A table cell typed in an added language starts empty.
+- **Translations and its Excel file:** a column per added language after Arabic's dialects, with only its own words, empty and marked missing until it has some.
+- **Word scripts:** Project › Import a language's script… (was "a dialect's") reads its column, headed with its name, code, file word or name for learners, or a script of its own, with the same matching rules as dialects. Put on slide copies its words into the box.
+- **Audio:** Import audio reads its file word (URD) or code; the recording list has a text and a file column for it (`S04_03_ur.mp3`).
+- **Outlines, the AI guide and the MCP check** carry its words under its id, never another language's.
+
+### The check before publishing
+
+- Its missing words (an error, as for Arabic) and the slides where another language has a recording and it has none (a warning).
+- **Letters the fonts can't show:** each package language's text against the letters its font has, read from the font's character map (the course fonts' are listed in `font-coverage.json`; an author's font file is read when the check runs). A warning names them: "These letters can't be shown…".
+- Text that doesn't fit is measured in each language on its own, in its layout and font; Shrink to fit gives an added language its own size.
+
+### Fonts
+
+No font is added. The report for 0.8.9 lists the free fonts we could ship per script, with sizes and licences, for the user to choose.
+
 ### Not built
 
-Full new languages, as proposed below.
+- Company details stay in English and Arabic.
+- The video captions editor stays in English and Arabic, as for dialects.
+- The slide list's missing-translation tags count English and Arabic only; the check before publishing counts every language.
+- Text that doesn't fit in an added language offers Shrink to fit only, not a reveal or a new slide, which would change the other languages' slides too.
 
-## Decision (proposed, for full languages)
+## The proposal for full languages (15 Dec), for the record
+
+What was built differs: an added language never falls back to a base language; labels are English or Arabic, not translated; there is no separate voice-only kind.
 
 ### Course languages
 
@@ -99,7 +148,7 @@ Per script, OFL only, packed only into courses that use them. Candidates are Not
 
 ## Consequences
 
-- **Decided rows amended:** 7, 9, 10, 18, 24, 25, 27, 31, 38, 41, 42, 45, 59, 64, 65 and 69, once the user agrees.
+- **Decided rows amended:** for dialects, 7, 24, 25, 27, 31, 38, 41, 42, 59, 65 and 72 (15 Dec); for full languages, 7, 9, 10, 18, 24, 25, 27, 31, 38, 41, 42, 45, 59, 64, 65, 69, 72 and 79 (23 Dec).
 - **Six stages,** sized in the proposal: the course file, editing, imports, the player, reporting and AI, and voice variants.
-- **No new code library.** New fonts only, each asked first.
+- **No new code library.** The browser names languages and gives their direction and digits; fonts' letters are read from their character maps. New fonts only, each asked first.
 - **English and Arabic courses** stay exactly as they are, file and behaviour.

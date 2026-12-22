@@ -1,4 +1,4 @@
-# Final checks (Haoua 0.8.8)
+# Final checks (Haoua 0.8.9)
 
 **How this works**
 - Do the sessions in order. Times are rough.
@@ -77,6 +77,10 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Press F8 until the language menu says Emirati Arabic. In Translations, type its own words for one slide; everything else shows Arabic in grey. Compare shows Arabic beside it.
 - [ ] Export Translations to Excel. Emirati Arabic has its own column with only its own words. Type Emirati words in one empty cell, empty another, import: the first slide gets its words, the other shows Arabic again.
 - [ ] Publish twice: English with Emirati Arabic, then English with Arabic. In each, the course offers only those two, the names are right, and the Emirati one plays its own recordings and words. Publish lists any slide still without an Emirati recording.
+
+**Languages**
+- [ ] In Course settings › Languages and dialects, add Urdu from the list and choose a font file for it. Fill its words from the Excel file and publish English, Arabic and Urdu: in the LMS the language button opens a menu of all three, Urdu reads right to left in its font, and no letter shows as an empty box.
+- [ ] Publish Urdu alone: the course starts in Urdu, with no language choice slide and no language button.
 
 **Slides and movement**
 - [ ] Timeline: drag bars and cue points. The bar under the mouse is the one that moves.
