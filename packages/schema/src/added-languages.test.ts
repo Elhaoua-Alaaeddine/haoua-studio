@@ -309,4 +309,22 @@ describe('packages with added languages', () => {
     expect(plainObject.style.text.sizes).toBeUndefined();
     expect(english.settings.fontFiles).toBeUndefined();
   });
+
+  it("ship a language's font file only in packages with that language", () => {
+    const { course: doc, doc: y } = withUrdu();
+    const key = `${'a'.repeat(64)}.ttf`;
+    doc.registerAsset({
+      key,
+      sha256: 'a'.repeat(64),
+      ext: 'ttf',
+      mime: 'font/ttf',
+      bytes: 4,
+      name: 'Urdu.ttf',
+    });
+    doc.setFontFile('ur', key);
+    const all = toCourseJson(y);
+    expect(all.assets.map((asset) => asset.key)).toEqual([key]);
+    expect(forLanguages(all, ['ar', 'ur']).assets.map((asset) => asset.key)).toEqual([key]);
+    expect(forLanguages(all, ['en', 'ar']).assets).toEqual([]);
+  });
 });

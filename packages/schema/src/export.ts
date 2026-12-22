@@ -9,6 +9,7 @@ import {
   type CourseObject,
   type CourseSettings,
   type Emphasis,
+  type FontFile,
   type GradedAnswer,
   LANGUAGES,
   type Language,
@@ -116,6 +117,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
         settings.logo,
         roots.assets,
         settings.music,
+        settings.fontFiles,
       ),
     },
     details,
@@ -797,8 +799,11 @@ function referencedAssets(
   logo: MediaRef | undefined,
   assets: Y.Map<unknown>,
   music?: CourseMusic,
+  fontFiles?: Record<string, FontFile>,
 ): Asset[] {
   const keys = new Set<string>();
+  // An added language's own font file (ADR 0053).
+  for (const file of Object.values(fontFiles ?? {})) keys.add(file.asset);
   const collect = (media: MediaRef) => {
     for (const key of [media.base, ...LANGUAGES.map((language) => media[language])]) {
       if (typeof key === 'string') keys.add(key);

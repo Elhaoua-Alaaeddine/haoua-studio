@@ -304,6 +304,41 @@ fn cmi5_names_a_dialect_by_its_own_tag() {
     assert!(!xml.contains(r#"<langstring lang="ar">"#), "{xml}");
 }
 
+/// Added languages (ADR 0053): a package names each language it plays, three or more, under
+/// its own tag, and leaves out the ones it doesn't.
+#[test]
+fn cmi5_names_every_package_language() {
+    let (_dir, mut input) = fixture();
+    input.standard = Standard::Cmi5;
+    input.course_json = cmi5_course(
+        r#"{"courseIri":"https://training.example/xapi/courses/course000001","level":"standard","cmi5":{"moveOn":"Completed","masteryScore":null,"launchMethod":"AnyWindow"}}"#,
+    )
+    .replace(
+        r#""title":{"en":"Phishing & you","ar":"التصيّد وأنت"}"#,
+        r#""title":{"en":"Phishing & you","ar":"التصيّد وأنت","ur":"فشنگ","zh-Hans":"网络钓鱼"}"#,
+    )
+    .replace(
+        r#""settings":{"#,
+        r#""settings":{"packageLanguages":[{"id":"ar","tag":"ar"},{"id":"ur","tag":"ur-PK"},{"id":"zh-Hans","tag":"zh-Hans"}],"#,
+    );
+    let xml = text(&package_files(&input).expect("package"), "cmi5.xml");
+    assert!(
+        xml.contains(r#"<langstring lang="ar">التصيّد وأنت</langstring>"#),
+        "{xml}"
+    );
+    assert!(
+        xml.contains(r#"<langstring lang="ur-PK">فشنگ</langstring>"#),
+        "{xml}"
+    );
+    assert!(
+        xml.contains(r#"<langstring lang="zh-Hans">网络钓鱼</langstring>"#),
+        "{xml}"
+    );
+    assert!(!xml.contains(r#"<langstring lang="en">"#), "{xml}");
+    let info = CourseInfo::from_json(&input.course_json).unwrap();
+    assert_eq!(info.title, "التصيّد وأنت / فشنگ / 网络钓鱼");
+}
+
 #[test]
 fn cmi5_package_without_tracking_says_how_to_fix_it() {
     let (_dir, mut input) = fixture();

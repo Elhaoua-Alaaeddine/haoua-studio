@@ -253,6 +253,14 @@ export function forLanguages(course: Course, offered: readonly LanguageId[]): Co
   if (out.settings.fontFiles && Object.keys(out.settings.fontFiles).length === 0) {
     delete out.settings.fontFiles;
   }
+  // The font files of languages the package leaves out stay out of it too.
+  const keptFonts = new Set(Object.values(out.settings.fontFiles ?? {}).map((file) => file.asset));
+  const droppedFonts = new Set(
+    Object.values(course.settings.fontFiles ?? {})
+      .map((file) => file.asset)
+      .filter((asset) => !keptFonts.has(asset)),
+  );
+  if (droppedFonts.size) out.assets = out.assets.filter((asset) => !droppedFonts.has(asset.key));
 
   if (withAdded) {
     out.settings.packageLanguages = [...chosen].map(([language, id]) =>

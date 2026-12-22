@@ -76,6 +76,12 @@ pub fn route(path: &str) -> Option<PreviewFile> {
     None
 }
 
+/// Whether a served file is a font, which loads with CORS: the course fonts, and an added
+/// language's font file among the project's assets (ADR 0053).
+pub fn is_font(name: &str) -> bool {
+    content_type(name).starts_with("font/")
+}
+
 /// The content type for a served file name.
 pub fn content_type(name: &str) -> &'static str {
     let extension = name
@@ -86,6 +92,9 @@ pub fn content_type(name: &str) -> &'static str {
         Some("js") => "text/javascript; charset=utf-8",
         Some("css") => "text/css; charset=utf-8",
         Some("woff2") => "font/woff2",
+        Some("woff") => "font/woff",
+        Some("ttf") => "font/ttf",
+        Some("otf") => "font/otf",
         Some("txt") => "text/plain; charset=utf-8",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",

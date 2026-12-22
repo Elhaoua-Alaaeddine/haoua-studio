@@ -96,11 +96,12 @@ pub fn scorm2004_manifest(identifier: &str, title: &str, files: &[String]) -> St
     )
 }
 
-/// One title in both languages, as cmi5's `langstring`s: each language that has text, under its
-/// tag (a dialect's own, such as ar-AE, ADR 0053).
-fn langstrings(en: &str, ar: &str, tags: (&str, &str)) -> String {
+/// One title in each of the package's languages, as cmi5's `langstring`s: each language that
+/// has text, under its tag (a dialect's own, such as ar-AE, or an added language's, ADR 0053).
+fn langstrings(titles: &[(String, String)]) -> String {
     let mut out = String::new();
-    for (lang, text) in [(tags.0, en.trim()), (tags.1, ar.trim())] {
+    for (lang, text) in titles {
+        let text = text.trim();
         if !text.is_empty() {
             out.push_str(&format!(
                 "      <langstring lang=\"{lang}\">{}</langstring>
@@ -121,11 +122,9 @@ fn langstrings(en: &str, ar: &str, tags: (&str, &str)) -> String {
 /// What cmi5.xml needs from course.json's `tracking` section (ADR 0039).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Cmi5Course {
-    pub title_en: String,
-    pub title_ar: String,
-    /// The tags English and Arabic play under: "en" and "ar", or a dialect's (ADR 0053).
-    pub tag_en: String,
-    pub tag_ar: String,
+    /// The title in each language the package plays, under the tag it plays under: "en" and
+    /// "ar", a dialect's such as ar-AE, or an added language's such as ur (ADR 0053).
+    pub titles: Vec<(String, String)>,
     /// The course's IRI; the AU's is the same with `/au`.
     pub course_iri: String,
     pub move_on: String,
@@ -134,13 +133,9 @@ pub struct Cmi5Course {
 }
 
 /// cmi5.xml (spec section 13): the course and its one AU, launched from index.html. Titles and
-/// descriptions in English and Arabic; the description is the title, as the course has no other.
+/// descriptions in each of the package's languages; the description is the title, as the course has no other.
 pub fn cmi5_xml(course: &Cmi5Course) -> String {
-    let names = langstrings(
-        &course.title_en,
-        &course.title_ar,
-        (&course.tag_en, &course.tag_ar),
-    );
+    let names = langstrings(&course.titles);
     let iri = escape(&course.course_iri);
     let mastery = course
         .mastery_score

@@ -8,7 +8,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use haoua_packager::preview::{
-    FONT_HEADER, PREVIEW_HEADERS, PreviewFile, content_type, preview_page, route,
+    FONT_HEADER, PREVIEW_HEADERS, PreviewFile, content_type, is_font, preview_page, route,
 };
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::paths::resolve_in_project;
@@ -101,7 +101,12 @@ fn partial(root: &Path, key: &str, range: &str) -> Option<Response<Vec<u8>>> {
     let length = fs::metadata(&file).ok()?.len();
     let (start, end) = parse_range(range, length)?;
     let bytes = read_range(&file, start, end)?;
-    let mut response = reply(StatusCode::PARTIAL_CONTENT, bytes, content_type(key), false);
+    let mut response = reply(
+        StatusCode::PARTIAL_CONTENT,
+        bytes,
+        content_type(key),
+        is_font(key),
+    );
     let headers = response.headers_mut();
     headers.insert(
         CONTENT_RANGE,
@@ -140,7 +145,10 @@ pub fn serve(
         Some(PreviewFile::Font(name)) => read(&dirs.fonts.join(&name), name, true),
         Some(PreviewFile::Asset(key)) => project_root
             .and_then(|root| resolve_in_project(root, &format!("{ASSETS_DIR}/{key}")).ok())
-            .and_then(|file| read(&file, key, false)),
+            .and_then(|file| {
+                let font = is_font(&key);
+                read(&file, key, font)
+            }),
         None => None,
     };
     match found {
@@ -222,6 +230,25 @@ mod tests {
                 .headers()
                 .contains_key("Access-Control-Allow-Origin")
         );
+    }
+
+    /// Added languages (ADR 0053): a language's own font file, one of the project's assets,
+    /// loads in the sandboxed page as the course fonts do.
+    #[test]
+    fn serves_a_font_file_asset_with_cors() {
+        let (_temp, dirs, project) = setup();
+        let key = KEY.replace(".png", ".ttf");
+        fs::write(project.join(ASSETS_DIR).join(&key), "font").unwrap();
+        let font = serve(
+            &Method::GET,
+            &format!("/assets/{key}"),
+            None,
+            &dirs,
+            Some(&project),
+        );
+        assert_eq!(font.body(), b"font");
+        assert_eq!(font.headers()[CONTENT_TYPE], "font/ttf");
+        assert_eq!(font.headers()["Access-Control-Allow-Origin"], "*");
     }
 
     #[test]

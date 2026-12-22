@@ -214,12 +214,8 @@ fn cmi5_course(course_json: &str) -> Option<Cmi5Course> {
     {
         return None;
     }
-    let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
     Some(Cmi5Course {
-        title_en: text(&course["title"]["en"]),
-        title_ar: text(&course["title"]["ar"]),
-        tag_en: tag(&course["settings"]["languageTags"]["en"], "en"),
-        tag_ar: tag(&course["settings"]["languageTags"]["ar"], "ar"),
+        titles: package_titles(&course),
         course_iri: iri.to_owned(),
         move_on: move_on.to_owned(),
         mastery_score: cmi5["masteryScore"]
@@ -292,13 +288,16 @@ impl CourseInfo {
         let course: serde_json::Value = serde_json::from_str(course_json)
             .map_err(|error| format!("course.json is not valid JSON: {error}"))?;
         let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().trim().to_owned();
-        let en = text(&course["title"]["en"]);
-        let ar = text(&course["title"]["ar"]);
-        let title = match (en.is_empty(), ar.is_empty()) {
-            (false, false) => format!("{en} / {ar}"),
-            (false, true) => en,
-            (true, false) => ar,
-            (true, true) => "Haoua course".to_owned(),
+        // Each language's title, joined: "Phishing / التصيّد / فشنگ".
+        let titles: Vec<String> = package_titles(&course)
+            .into_iter()
+            .map(|(_, title)| title.trim().to_owned())
+            .filter(|title| !title.is_empty())
+            .collect();
+        let title = if titles.is_empty() {
+            "Haoua course".to_owned()
+        } else {
+            titles.join(" / ")
         };
         let assets = course["assets"]
             .as_array()
@@ -315,6 +314,31 @@ impl CourseInfo {
             assets,
         })
     }
+}
+
+/// The course's title in each language the package plays, with the tag it plays under. A package
+/// with an added language lists its languages in `settings.packageLanguages` (ADR 0053), each
+/// with its title under its own id; any other package plays English and Arabic.
+fn package_titles(course: &serde_json::Value) -> Vec<(String, String)> {
+    let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_owned();
+    if let Some(languages) = course["settings"]["packageLanguages"].as_array() {
+        return languages
+            .iter()
+            .filter_map(|language| {
+                let id = language["id"].as_str()?;
+                Some((tag(&language["tag"], id), text(&course["title"][id])))
+            })
+            .collect();
+    }
+    ["en", "ar"]
+        .iter()
+        .map(|id| {
+            (
+                tag(&course["settings"]["languageTags"][id], id),
+                text(&course["title"][id]),
+            )
+        })
+        .collect()
 }
 
 /// A language tag from course.json (a dialect's, such as ar-AE), or the language's own code.

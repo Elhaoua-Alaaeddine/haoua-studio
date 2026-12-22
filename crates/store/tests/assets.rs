@@ -135,3 +135,21 @@ fn stores_bytes_the_editor_holds_like_the_same_file() {
         StoreError::UnsupportedFile("txt".into())
     );
 }
+
+/// Added languages (ADR 0053): a language's own font file is an asset like a picture.
+#[test]
+fn stores_font_files_for_added_languages() {
+    let (dir, root) = project();
+    for (name, ext, mime) in [
+        ("Noto Nastaliq Urdu.ttf", "ttf", "font/ttf"),
+        ("Script.OTF", "otf", "font/otf"),
+        ("web.woff", "woff", "font/woff"),
+        ("web.woff2", "woff2", "font/woff2"),
+    ] {
+        let source = dir.path().join(name);
+        fs::write(&source, name.as_bytes()).unwrap();
+        let asset = import_asset(&root, &source).unwrap();
+        assert_eq!((asset.ext.as_str(), asset.mime.as_str()), (ext, mime));
+        assert_eq!(read_asset(&root, &asset.key).unwrap(), name.as_bytes());
+    }
+}

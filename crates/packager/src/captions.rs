@@ -59,6 +59,14 @@ pub fn captions_vtt(captions: &Value) -> Option<String> {
     Some(vtt)
 }
 
+/// A language id that may be part of a file name: letters and digits, hyphens between them.
+fn safe_language(language: &str) -> bool {
+    !language.is_empty()
+        && language
+            .split('-')
+            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
 /// Adds a WebVTT file for every clip with captions, on every layer.
 pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
     let Ok(course) = serde_json::from_str::<Value>(course_json) else {
@@ -72,9 +80,9 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
             else {
                 continue;
             };
-            // IDs and languages are ASCII letters and digits; anything else stays out of paths.
-            let safe = |text: &str| text.chars().all(|c| c.is_ascii_alphanumeric());
-            if !safe(id) || !safe(language) {
+            // IDs are ASCII letters and digits, and languages too, with hyphens between parts
+            // (zh-Hans, ADR 0053); anything else stays out of paths.
+            if !id.chars().all(|c| c.is_ascii_alphanumeric()) || !safe_language(language) {
                 continue;
             }
             if let Some(vtt) = clip_vtt(clip) {
@@ -94,8 +102,13 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
             if !id.chars().all(|c| c.is_ascii_alphanumeric()) {
                 continue;
             }
-            for language in ["en", "ar"] {
-                if let Some(vtt) = captions_vtt(&object["captions"][language]) {
+            // Each language the package plays, English, Arabic and added ones (ADR 0053).
+            let languages = object["captions"].as_object().into_iter().flatten();
+            for (language, captions) in languages {
+                if !safe_language(language) {
+                    continue;
+                }
+                if let Some(vtt) = captions_vtt(captions) {
                     files.insert(
                         format!("captions/{id}_{language}.vtt"),
                         vtt.into_bytes().into(),
@@ -109,6 +122,24 @@ pub fn add_captions(course_json: &str, files: &mut PackageFiles) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Added languages (ADR 0053): a clip and a video in Urdu or Simplified Chinese get their
+    /// captions files too; a language id that isn't a code never reaches a path.
+    #[test]
+    fn writes_captions_in_added_languages() {
+        let course = r#"{"slides":[{"base":{"audio":[{"id":"clip0001","language":"zh-Hans",
+            "captions":[{"atMs":0,"endMs":1000,"lines":["你好"]}]}],
+            "objects":[{"type":"video","id":"vid0001","captions":{
+            "ur":[{"atMs":0,"endMs":1000,"lines":["سلام"]}],
+            "../x":[{"atMs":0,"endMs":1000,"lines":["no"]}]}}]},"layers":[]}]}"#;
+        let mut files = PackageFiles::new();
+        add_captions(course, &mut files);
+        let names: Vec<&String> = files.keys().collect();
+        assert_eq!(
+            names,
+            ["captions/clip0001_zh-Hans.vtt", "captions/vid0001_ur.vtt"]
+        );
+    }
 
     #[test]
     fn writes_each_clips_captions_as_webvtt() {
