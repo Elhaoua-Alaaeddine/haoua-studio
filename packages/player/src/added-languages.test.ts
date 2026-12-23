@@ -269,3 +269,113 @@ describe('a language in a Noto font (stage AP, ADR 0054)', () => {
     expect(strip(arabic.root)?.style.lineHeight).toBe('');
   });
 });
+
+describe('a language choice slide names each language in its own fonts (user, 23 Dec 2026)', () => {
+  const NAMES = { en: 'English', ar: 'العربية', ur: 'اردو' } as const;
+
+  /** The package above with a choice slide: a button per language, and a title in both. */
+  function withChoice(languages?: PackageLanguage[]): Course {
+    const value = course(languages);
+    const first = value.slides[0] as Slide;
+    const named = (id: string, text: string) => {
+      const object = textObject(id, text, text);
+      if (object.type === 'text') {
+        Object.assign(object.content, {
+          ur: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+          fr: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+        });
+      }
+      return object;
+    };
+    first.base.objects.push(
+      textObject('title', 'Choose your language\nاختر لغتك', 'Choose your language\nاختر لغتك'),
+      ...Object.entries(NAMES).map(([id, text]) => named(`pick-${id}`, text)),
+    );
+    first.base.triggers = Object.keys(NAMES).map((id) => ({
+      id: `pick${id}`,
+      enabled: true,
+      event: { type: 'click', target: { kind: 'object', objectId: `pick-${id}` } },
+      conditions: [],
+      actions: [{ type: 'changeLanguage', language: id }],
+    }));
+    return value;
+  }
+
+  const box = (root: HTMLElement, id: string) =>
+    root.querySelector<HTMLElement>(`[data-object-id="${id}"] .haoua-text-content`);
+  const looks = (root: HTMLElement, id: string) => {
+    const content = box(root, id);
+    return [content?.lang, content?.style.fontFamily, content?.style.lineHeight];
+  };
+
+  for (const shown of ['en', 'ar', 'ur', 'fr']) {
+    it(`draws each button in its language's fonts, shown in ${shown}`, () => {
+      const { root } = mount(withChoice(), { language: shown });
+      expect(looks(root, 'pick-en')).toEqual(['en', 'Raleway, "Segoe UI", Tahoma, sans-serif', '']);
+      expect(looks(root, 'pick-ar')).toEqual(['ar', 'Tajawal, "Segoe UI", Tahoma, sans-serif', '']);
+      expect(looks(root, 'pick-ur')).toEqual([
+        'ur',
+        '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
+        '2.4',
+      ]);
+    });
+  }
+
+  it("draws the slide's other text in the shown language's fonts, then the others'", () => {
+    const english = mount(withChoice(), { language: 'en' });
+    expect(box(english.root, 'title')?.style.fontFamily).toBe(
+      'Raleway, Tajawal, "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif',
+    );
+    const urdu = mount(withChoice(), { language: 'ur' });
+    expect(box(urdu.root, 'title')?.style.fontFamily).toBe(
+      '"Noto Nastaliq Urdu", Tajawal, Raleway, "Segoe UI", Tahoma, sans-serif',
+    );
+    expect(box(urdu.root, 'title')?.style.lineHeight).toBe('2.4');
+  });
+
+  it('keeps a slide without language buttons in the shown language’s fonts alone', () => {
+    const value = withChoice();
+    (value.slides[0] as Slide).base.triggers = [];
+    const { root } = mount(value, { language: 'en' });
+    expect(box(root, 'title')?.style.fontFamily).toBe('Raleway, "Segoe UI", Tahoma, sans-serif');
+    expect(looks(root, 'pick-ur')).toEqual(['en', 'Raleway, "Segoe UI", Tahoma, sans-serif', '']);
+  });
+
+  it("lists each language in the bar's menu in its own fonts", () => {
+    const { root, player } = mount(course(), { language: 'en' });
+    const button = root.querySelector('.haoua-language') as HTMLButtonElement;
+    expect(button.style.fontFamily).toBe('Raleway, "Segoe UI", Tahoma, sans-serif');
+    button.click();
+    const items = [...root.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+    expect(
+      items.map((item) => [item.textContent, item.style.fontFamily, item.style.lineHeight]),
+    ).toEqual([
+      ['English', 'Raleway, "Segoe UI", Tahoma, sans-serif', ''],
+      ['العربية', 'Tajawal, "Segoe UI", Tahoma, sans-serif', ''],
+      ['اردو', '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif', '2.4'],
+      ['Français', 'Raleway, "Segoe UI", Tahoma, sans-serif', ''],
+    ]);
+    items[2]?.click();
+    expect(player.currentLanguageId).toBe('ur');
+    expect([button.style.fontFamily, button.style.lineHeight]).toEqual([
+      '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
+      '2.4',
+    ]);
+  });
+
+  it('with two languages, names the other one on the button in its own fonts', () => {
+    const { root } = mount(course([ENGLISH, URDU]), { language: 'en' });
+    const button = root.querySelector('.haoua-language') as HTMLButtonElement;
+    expect([button.textContent, button.style.fontFamily, button.style.lineHeight]).toEqual([
+      'اردو',
+      '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
+      '2.4',
+    ]);
+    button.click();
+    expect([button.textContent, button.style.fontFamily, button.style.lineHeight]).toEqual([
+      'English',
+      'Raleway, "Segoe UI", Tahoma, sans-serif',
+      '',
+    ]);
+  });
+});

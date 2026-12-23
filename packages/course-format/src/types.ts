@@ -872,6 +872,12 @@ export interface CourseSettings {
   labelLanguage?: Partial<Record<Language, Language>>;
   /** As the player plays an added language: the numbering system in a layout's place. */
   digits?: Partial<Record<Language, string>>;
+  /**
+   * Only in a language's view (`languageView`), never saved or published: the layouts' course
+   * fonts as published, which `fonts` no longer shows once an added language has taken its
+   * layout's place. `languageFonts` reads them.
+   */
+  layoutFonts?: Record<Language, string>;
 }
 
 export type SeekbarMode = 'free' | 'afterPlayed';

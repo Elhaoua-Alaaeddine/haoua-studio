@@ -38,7 +38,7 @@ The user's answer (23 Dec 2026):
   - Text in Noto Nastaliq Urdu gets a line height of 2.4: its letters stand 2.43 em tall. Noto Sans Myanmar gets 1.6.
   - This applies on the stage, in the player, in captions and in tables.
 - **Packages.** A package carries only the fonts its course uses, now including each offered language's font, each with its `OFL.txt` (as decision 10 already does). The app bundles them all for the editor and preview.
-- **The letters check** no longer counts a language choice slide. It names each language in its own script on purpose ("العربية" in the English layout), which every course with that slide got warned about in stage AO.
+- **The letters check** no longer counts a language choice slide. It names each language in its own script on purpose ("العربية" in the English layout), which every course with that slide got warned about in stage AO. Amended by ADR 0055 (23 Dec 2026): each button now names its language in that language's own font, and the check counts the slide again.
 
 ## Consequences
 

@@ -4,7 +4,7 @@ import * as Y from 'yjs';
 import { checkCourse } from './check';
 import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
-import { addLanguage } from './language-buttons';
+import { addLanguage, choiceButtons, languageChoiceSlides } from './language-buttons';
 import { letterIssues, shippedFontCoverage } from './letters';
 import { buildSampleCourse } from './sample';
 import { newTestCourse } from './test-utils';
@@ -164,22 +164,60 @@ describe('the check before publishing, with an added language', () => {
     expect(alone[0]?.detail?.split('|')[1]?.split(' ')).toEqual([',', '2', '0', '4']);
   });
 
-  it('doesn’t count a language choice slide, which names each language in its own script', () => {
-    // Found in stage AP: every course with the choice slide got “Raleway can’t show ا خ ت…”.
+  it('checks a language choice slide in the fonts that draw it', () => {
+    // Stage AP skipped the slide: every course with it got “Raleway can’t show ا خ ت…”. Since
+    // 23 Dec 2026 (user) each button names its language in that language's own fonts, and the
+    // title's lines in every offered language's fonts, so the slide passes for that reason.
     const doc = new Y.Doc();
     buildSampleCourse(doc);
-    expect(letterIssues(toCourseJson(doc))).toEqual([]);
-    expect(letterIssues(forLanguages(toCourseJson(doc), ['en']))).toEqual([]);
-    addLanguage(new CourseDoc(doc), {
+    const urdu = {
       tag: 'ur',
       name: 'Urdu',
+      learnerName: 'اردو',
       direction: 'rtl',
       digits: 'arabext',
       fileWord: 'URD',
       labels: 'en',
       font: 'Noto Nastaliq Urdu',
-    });
-    expect(letterIssues(forLanguages(toCourseJson(doc), ['en', 'ar', 'ur']))).toEqual([]);
+    } as const;
+    expect(letterIssues(toCourseJson(doc))).toEqual([]);
+    // One language: the player skips the slide, so its Arabic title line isn't drawn.
+    expect(letterIssues(forLanguages(toCourseJson(doc), ['en']))).toEqual([]);
+    const course = new CourseDoc(doc);
+    addLanguage(course, urdu);
+    const all = () => forLanguages(toCourseJson(doc), ['en', 'ar', 'ur']);
+    expect(letterIssues(all())).toEqual([]);
+
+    // Each button's words are checked in the fonts of the language it chooses: ڈ is Urdu's, so
+    // on the Urdu button Nastaliq draws it in every language; on the English button Raleway
+    // can't, and the warning is English's, whichever language the course is shown in.
+    const json = toCourseJson(doc);
+    const [slideId] = languageChoiceSlides(json);
+    const layerId = course.baseLayerId(slideId ?? '');
+    const button = (language: string) =>
+      choiceButtons(json, slideId ?? '', layerId).find((each) => each.language === language)
+        ?.address;
+    const ur = button('ur');
+    const en = button('en');
+    if (!ur || !en) throw new Error('the sample has no Urdu or English button');
+    for (const language of ['en', 'ar', 'ur']) course.setRichText(ur, language, words('اردو ڈ'));
+    expect(letterIssues(all())).toEqual([]);
+    for (const language of ['en', 'ar', 'ur']) course.setRichText(en, language, words('English ڈ'));
+    expect(letterIssues(all())).toEqual([
+      { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|ڈ' },
+    ]);
+    for (const language of ['en', 'ar', 'ur']) course.setRichText(en, language, words('English'));
+
+    // The slide's other text: a letter no offered font has is listed in each language.
+    const title = json.slides
+      .find((each) => each.id === slideId)
+      ?.base.objects.find((object) => object.name === 'Title');
+    if (!title) throw new Error('the sample has no title on its choice slide');
+    const address = { slideId: slideId ?? '', layerId, objectId: title.id };
+    course.setRichText(address, 'en', words('Choose your language ক'));
+    expect(letterIssues(all())).toEqual([
+      { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|ক' },
+    ]);
   });
 
   it('a course in English and Arabic in its own fonts has no letters missing', () => {

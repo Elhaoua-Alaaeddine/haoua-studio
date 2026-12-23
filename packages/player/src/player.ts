@@ -4,8 +4,10 @@ import {
   type ClickTarget,
   type Course,
   type CourseObject,
+  choiceSlideFont,
   LANGUAGES,
   type Language,
+  languageButtonFonts,
   languageTag,
   languageView,
   type PlayerLabel,
@@ -71,6 +73,7 @@ import {
 import {
   forCourseLanguages,
   inLanguage,
+  isLanguageChoiceSlide,
   languageIdOf,
   matchOffered,
   offeredLanguages,
@@ -765,9 +768,14 @@ export class Player {
         ? { labelLanguage: settings.labelLanguage[this.state.language] }
         : {}),
       textDirection: settings.textDirection[this.state.language],
-      font: settings.fonts[this.state.language],
+      // A language choice slide names each language in its own font (user, 23 Dec 2026).
+      font:
+        slide && isLanguageChoiceSlide(slide)
+          ? choiceSlideFont(this.course, settings.fonts[this.state.language])
+          : settings.fonts[this.state.language],
       assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
+      ...(slide ? { languageButtons: languageButtonFonts(this.course, slide) } : {}),
       variable: (id) => this.variable(id),
       newWindowLabel: label(this.course, this.state.language, 'opensInNewWindow'),
       ...(slide?.question

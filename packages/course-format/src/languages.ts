@@ -1,6 +1,6 @@
-import type { Course, Language, TextDirection } from './types';
-import { LANGUAGES } from './types';
-import { isEmptyValue } from './variants';
+import type { Course, Language, Slide, TextDirection } from './types';
+import { courseLanguages, LANGUAGES } from './types';
+import { courseVariants, isBaseLanguage, isEmptyValue, languageOf } from './variants';
 
 /**
  * Added languages (ADR 0053, accepted for full languages 22 Dec 2026): any language beyond
@@ -194,13 +194,8 @@ export function languageView(course: Course, id: string): Course {
     ...settings,
     textDirection: { ...settings.textDirection, [slot]: language.direction },
     // Its own font, then its layout's course font for letters the first lacks (stage AP).
-    fonts: {
-      ...settings.fonts,
-      [slot]:
-        language.font === settings.fonts[slot]
-          ? language.font
-          : `${language.font}, ${settings.fonts[slot]}`,
-    },
+    fonts: { ...settings.fonts, [slot]: languageFonts(course)[id] ?? settings.fonts[slot] },
+    layoutFonts: settings.layoutFonts ?? settings.fonts,
     labels: { ...settings.labels, [slot]: settings.labels[language.labels] ?? {} },
     labelLanguage: { ...settings.labelLanguage, [slot]: language.labels },
     digits: { ...settings.digits, [slot]: language.digits },
@@ -217,4 +212,115 @@ export function labelLanguage(
   slot: Language,
 ): Language {
   return course.settings.labelLanguage?.[slot] ?? slot;
+}
+
+/** A slide whose buttons choose the learner's language (ADR 0014). */
+export function isLanguageChoiceSlide(slide: Slide): boolean {
+  return slide.base.triggers.some((trigger) =>
+    trigger.actions.some((action) => action.type === 'changeLanguage'),
+  );
+}
+
+/**
+ * The fonts each language's text is drawn in, by language id, as a CSS family list: its own
+ * font, then its layout's course font for the letters the first lacks (stage AP, ADR 0054).
+ * English and Arabic, every language a package offers, and in a course being authored its added
+ * languages and dialects. Right in a language's view too: it reads the layouts' fonts as
+ * published (`layoutFonts`), not the view's.
+ */
+export function languageFonts(course: Course): Record<string, string> {
+  const { settings } = course;
+  const layouts = settings.layoutFonts ?? settings.fonts;
+  const stack = (font: string, slot: Language) =>
+    font === layouts[slot] ? font : `${font}, ${layouts[slot]}`;
+  const fonts: Record<string, string> = { en: layouts.en, ar: layouts.ar };
+  for (const language of addedLanguages(course)) {
+    const slot = slotFor(language.direction);
+    fonts[language.id] = stack(
+      settings.fontFiles?.[language.id]?.family ?? language.font ?? layouts[slot],
+      slot,
+    );
+  }
+  for (const language of settings.packageLanguages ?? []) {
+    fonts[language.id] = stack(language.font, language.slot);
+  }
+  for (const variant of courseVariants(course)) {
+    const parent = fonts[variant.parent];
+    if (parent && !fonts[variant.id]) fonts[variant.id] = parent;
+  }
+  return fonts;
+}
+
+/** The language tag text in language `id` is marked with: `ur`, `ar-AE`, `en`. */
+function tagOf(course: Course, id: string): string {
+  const offered = course.settings.packageLanguages?.find((each) => each.id === id);
+  if (offered) return offered.tag;
+  const variant = courseVariants(course).find((each) => each.id === id);
+  if (variant) return variant.tag;
+  const added = addedLanguages(course).find((each) => each.id === id);
+  if (added) return added.tag;
+  // In a language's view, the layout's tag is the viewed language's, not English's or Arabic's.
+  return isBaseLanguage(id) && !course.settings.layoutFonts
+    ? (course.settings.languageTags?.[id] ?? id)
+    : id;
+}
+
+/** How a button that chooses a language draws its name: that language's tag and fonts. */
+export interface LanguageButtonFont {
+  tag: string;
+  font: string;
+}
+
+/** The objects on a slide that choose a language when clicked, with the language each chooses. */
+export function languageButtons(slide: Slide): Map<string, string> {
+  const buttons = new Map<string, string>();
+  for (const layer of [slide.base, ...slide.layers]) {
+    for (const trigger of layer.triggers) {
+      if (trigger.event.type !== 'click' || trigger.event.target.kind !== 'object') continue;
+      const action = trigger.actions.find((each) => each.type === 'changeLanguage');
+      if (action?.type === 'changeLanguage') {
+        buttons.set(trigger.event.target.objectId, action.language);
+      }
+    }
+  }
+  return buttons;
+}
+
+/**
+ * The buttons on a slide that choose a language, those of a language choice slide, each with
+ * that language's tag and fonts (user, 23 Dec 2026): a language's name on its button is drawn
+ * in its own font, اردو in Nastaliq and العربية in the Arabic course font, whichever language
+ * the course is shown in.
+ */
+export function languageButtonFonts(course: Course, slide: Slide): Map<string, LanguageButtonFont> {
+  const fonts = languageFonts(course);
+  const buttons = new Map<string, LanguageButtonFont>();
+  for (const [objectId, language] of languageButtons(slide)) {
+    const font = fonts[language] ?? fonts[languageOf(course, language)];
+    if (font) buttons.set(objectId, { tag: tagOf(course, language), font });
+  }
+  return buttons;
+}
+
+/**
+ * The fonts the rest of a language choice slide's text is drawn in (user, 23 Dec 2026): `font`,
+ * the fonts of the language it is shown in, then every other offered language's, so a title
+ * written in each language ("Choose your language", "اختر لغتك") draws each line in its own
+ * language's font rather than the system's. Other slides keep the language's fonts alone
+ * (decision 80).
+ */
+export function choiceSlideFont(course: Course, font: string): string {
+  const fonts = languageFonts(course);
+  const offered = course.settings.packageLanguages?.map((each) => each.id) ?? [
+    ...courseLanguages(course),
+    ...addedLanguages(course).map((each) => each.id),
+  ];
+  const families: string[] = [];
+  for (const list of [font, ...offered.map((language) => fonts[language] ?? '')]) {
+    for (const family of list.split(',')) {
+      const name = family.trim();
+      if (name && !families.includes(name)) families.push(name);
+    }
+  }
+  return families.join(', ');
 }

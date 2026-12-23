@@ -1,6 +1,7 @@
 import {
   type Course,
   courseLanguages,
+  isLanguageChoiceSlide,
   type Language,
   type Layer,
   languageTag,
@@ -10,12 +11,7 @@ import {
 import { label } from '../chrome/labels';
 import { numberingFor } from '../render/format';
 
-/** A slide whose buttons choose the learner's language (ADR 0014). */
-export function isLanguageChoiceSlide(slide: Slide): boolean {
-  return slide.base.triggers.some((trigger) =>
-    trigger.actions.some((action) => action.type === 'changeLanguage'),
-  );
-}
+export { isLanguageChoiceSlide };
 
 /**
  * The course as the package plays it: a button that would switch to a language the package

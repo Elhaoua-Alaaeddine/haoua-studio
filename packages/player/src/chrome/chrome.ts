@@ -1,7 +1,12 @@
-import { languageTag, type PackageLanguage, resolveMedia } from '@haoua/course-format';
+import {
+  languageFonts,
+  languageTag,
+  type PackageLanguage,
+  resolveMedia,
+} from '@haoua/course-format';
 import type { Player } from '../player';
 import { numberingFor } from '../render/format';
-import { fontStack } from '../render/objects';
+import { fontStack, setFont } from '../render/objects';
 import { offeredLanguages } from '../runtime/languages';
 import { chevron, icon } from './icons';
 import { chromeNumber, label, minutesInWords } from './labels';
@@ -403,9 +408,17 @@ export class Chrome {
     } else if (event.key === 'Tab') this.showLanguageList(false);
   }
 
-  /** The language button: the other language with two, the learner's and a list with more. */
+  /**
+   * The language button: the other language with two, the learner's and a list with more. Each
+   * language's name is in its own fonts, as on the language choice slide (user, 23 Dec 2026).
+   */
   private updateLanguageSwitch(offered: readonly PackageLanguage[]): void {
     const button = this.languageButton;
+    const fonts = languageFonts(this.player.course);
+    const inOwnFont = (element: HTMLElement, language: PackageLanguage) => {
+      element.style.lineHeight = '';
+      setFont(element, fonts[language.id] ?? language.font);
+    };
     // A package with one language has no switch (decision 59, ADR 0053).
     button.hidden = offered.length <= 1;
     if (offered.length <= 2) {
@@ -417,6 +430,7 @@ export class Chrome {
       if (!other) return;
       button.lang = other.tag;
       button.dir = other.direction;
+      inOwnFont(button, other);
       button.textContent = other.name;
       return;
     }
@@ -425,6 +439,7 @@ export class Chrome {
     if (!current) return;
     button.lang = current.tag;
     button.dir = current.direction;
+    inOwnFont(button, current);
     button.replaceChildren(text(current.name), icon('chevronUp'));
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-expanded', String(this.languageList.hidden !== true));
@@ -439,6 +454,7 @@ export class Chrome {
       choice.tabIndex = -1;
       choice.lang = language.tag;
       choice.dir = language.direction;
+      inOwnFont(choice, language);
       choice.textContent = language.name;
       choice.addEventListener('click', () => {
         this.showLanguageList(false);

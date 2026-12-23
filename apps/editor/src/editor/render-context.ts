@@ -1,8 +1,11 @@
 import {
   BUILT_IN_VARIABLES,
   type Course,
+  choiceSlideFont,
   DEFAULT_PLAYER_LABELS,
+  isLanguageChoiceSlide,
   type Language,
+  languageButtonFonts,
   type PlayerLabel,
   type Slide,
   type VariableType,
@@ -53,7 +56,12 @@ export function editorRenderContext(
     language,
     numerals: settings.numerals,
     textDirection: settings.textDirection[language],
-    font: settings.fonts[language],
+    // As the player draws it: a language choice slide names each language in its own font.
+    font:
+      slide && isLanguageChoiceSlide(slide)
+        ? choiceSlideFont(course, settings.fonts[language])
+        : settings.fonts[language],
+    ...(slide ? { languageButtons: languageButtonFonts(course, slide) } : {}),
     assetUrl,
     newWindowLabel: labels.opensInNewWindow,
     linksInert: true,

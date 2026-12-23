@@ -5,6 +5,7 @@ import {
   type ChoiceListObject,
   type CourseObject,
   type ImageObject,
+  type LanguageButtonFont,
   type PlayerLabel,
   type Question,
   resolveGeometry,
@@ -30,6 +31,11 @@ export interface RenderContext extends TextContext {
   font: string;
   /** Objects some trigger reacts to when clicked; they become keyboard-operable. */
   clickable?: ReadonlySet<string>;
+  /**
+   * The buttons that choose a language (`languageButtonFonts`): each draws its words, the
+   * language's name, in that language's fonts and under its tag (user, 23 Dec 2026).
+   */
+  languageButtons?: ReadonlyMap<string, LanguageButtonFont>;
   /** The slide's question, for its choice list. */
   choices?: {
     question: Question;
@@ -175,9 +181,10 @@ function applyBox(element: HTMLElement, style: BoxStyle): void {
 function textContent(object: TextObject | ShapeObject | ButtonObject, context: RenderContext) {
   const container = document.createElement('div');
   container.className = 'haoua-text-content';
-  container.lang = context.language;
+  const language = context.languageButtons?.get(object.id);
+  container.lang = language?.tag ?? context.language;
   container.dir = object.textDirection[context.language] ?? context.textDirection;
-  setFont(container, context.font);
+  setFont(container, language?.font ?? context.font);
   container.style.fontSize = `${object.style.text.size}px`;
   container.style.color = object.style.text.color;
   // Links work in text boxes and shapes the learner doesn't click; in a button, or text with

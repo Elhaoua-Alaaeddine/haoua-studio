@@ -68,6 +68,29 @@ test('a language is added from the list, edited in its layout with its own words
     page.locator('[role="application"]').locator('..').locator('.haoua-object', { hasText: text });
   await page.getByRole('option', { name: /^Slide 1:/ }).click();
   await expect(drawn('اردو')).toHaveCount(1);
+  // Each button names its language in that language's fonts, whichever language is shown
+  // (user, 23 Dec 2026); the title's lines in every language's fonts, the shown one's first.
+  const fontOf = (text: string) => drawn(text).locator('.haoua-text-content');
+  // In Urdu only its own button has words yet: the others still need Urdu's.
+  await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
+  for (const shown of [/^Arabic/, /^English/]) {
+    await editIn(page, shown);
+    await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
+    await expect(fontOf('اردو')).toHaveAttribute('lang', 'ur');
+    await expect(fontOf('العربية')).toHaveCSS('font-family', /^Tajawal, "Segoe UI"/);
+    await expect(fontOf('English')).toHaveCSS('font-family', /^Raleway, "Segoe UI"/);
+  }
+  await expect(fontOf('Choose your language')).toHaveCSS(
+    'font-family',
+    /^Raleway, Tajawal, "Noto Nastaliq Urdu",/,
+  );
+  // The Nastaliq face is there to draw it, not a fallback's.
+  expect(
+    await page.evaluate(async () =>
+      (await document.fonts.load('24px "Noto Nastaliq Urdu"', 'اردو')).map((face) => face.family),
+    ),
+  ).toContain('Noto Nastaliq Urdu');
+  await editIn(page, /^Urdu/);
 
   // On slide 2 the Arabic layout shows no Arabic words: Urdu has none of its own yet.
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
