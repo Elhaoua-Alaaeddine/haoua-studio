@@ -11,12 +11,17 @@
 // bundle's boundary; the real desktop app (`pnpm test:app`); ADL's cmi5 Content Test Suite;
 // Moodle 4.5 and 5.3, SCORM and cmi5. Every step runs
 // even when an earlier one fails, so one run shows everything that needs fixing.
+//
+// Without Docker (not installed on this PC, user 23 Dec 2026), the cmi5 and Moodle steps are
+// skipped and marked "skipped, needs Docker", never "passed": run CI's on-demand jobs on the
+// same commit instead (gh workflow run ci.yml --ref main).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describeSample, runWatched, watchPorts } from './port-watch.mjs';
+import { verifySummary } from './verify-summary.mjs';
 
 const HERE = resolve(import.meta.dirname, '..');
 const fresh = process.argv.includes('--fresh');
@@ -70,14 +75,15 @@ const free = (port) =>
     server.listen(port, '127.0.0.1', () => server.close(() => done(true)));
   });
 
+/** Docker runs the cmi5 test suite and Moodle; without it, those steps are skipped. */
+const docker = spawnSync('docker', ['info'], { stdio: 'ignore', shell: true }).status === 0;
+
 async function prerequisites() {
   const problems = [];
   for (const [port, what] of Object.entries(PORTS)) {
     if (!(await free(Number(port))))
       problems.push(`Port ${port} (${what}) is in use. Close what holds it.`);
   }
-  if (spawnSync('docker', ['info'], { stdio: 'ignore', shell: true }).status !== 0)
-    problems.push('Docker Desktop is not running. The Moodle tests need it: start it first.');
   if (spawnSync('cargo', ['--version'], { stdio: 'ignore', shell: true }).status !== 0)
     problems.push('cargo is not on PATH (add %USERPROFILE%\\.cargo\\bin).');
   if (spawnSync(GH, ['auth', 'status'], { stdio: 'ignore' }).status !== 0)
@@ -136,18 +142,20 @@ const STEPS = [
   ],
   ['Real app', [['pnpm', ['test:app']]]],
   // ADL's cmi5 Content Test Suite against our packages (stage 4D).
-  ['cmi5 conformance', [['node', ['scripts/cmi5/cmi5.mjs', 'test']]]],
+  ['cmi5 conformance', [['node', ['scripts/cmi5/cmi5.mjs', 'test']]], 'Docker'],
   // SCORM and, with ADL's cmi5 plugin, player and an LRS, cmi5 (stage 4D).
-  ['Moodle 4.5 and 5.3', [['node', ['scripts/moodle/moodle.mjs', 'test', 'all']]]],
+  ['Moodle 4.5 and 5.3', [['node', ['scripts/moodle/moodle.mjs', 'test', 'all']]], 'Docker'],
 ];
-
-const minutes = (ms) => `${(ms / 60_000).toFixed(1)} min`;
 
 const problems = await prerequisites();
 if (problems.length) {
   console.error(`pnpm verify can't start:\n- ${problems.join('\n- ')}`);
   process.exit(1);
 }
+if (!docker)
+  console.log(
+    "Docker isn't running or isn't installed: the cmi5 and Moodle steps will be skipped, marked 'skipped, needs Docker'.\n",
+  );
 if (fresh && !cloneFresh()) {
   console.error('pnpm install failed in the fresh clone.');
   process.exit(1);
@@ -157,8 +165,13 @@ if (fresh && !cloneFresh()) {
 // suffered says so and names them (user, 12 Dec 2026; scripts/port-watch.mjs).
 const ports = watchPorts();
 const results = [];
-for (const [name, commands] of STEPS) {
+for (const [name, commands, needs] of STEPS) {
   console.log(`\n=== ${name} ===`);
+  if (needs === 'Docker' && !docker) {
+    console.log('skipped, needs Docker');
+    results.push({ name, status: 'skipped', needs, time: 0 });
+    continue;
+  }
   const started = Date.now();
   // Within a step, a failed command stops that step; the next step still runs.
   let passed = true;
@@ -166,19 +179,13 @@ for (const [name, commands] of STEPS) {
     passed = await runWatched(ports, command, args, { cwd: ROOT, env, shell: true });
     if (!passed) break;
   }
-  results.push({ name, passed, time: Date.now() - started });
+  results.push({ name, status: passed ? 'passed' : 'failed', time: Date.now() - started });
 }
 await ports.stop();
 
-console.log('\n=== pnpm verify ===');
-for (const { name, passed, time } of results)
-  console.log(`${passed ? 'passed' : 'FAILED'}  ${name} (${minutes(time)})`);
-const failed = results.filter((result) => !result.passed);
+const summary = verifySummary(results);
+console.log(`\n${summary.lines.join('\n')}`);
 const peak = ports.peak();
 if (peak) console.log(`\nPorts: the fullest moment was ${describeSample(peak)}`);
 if (fresh) console.log(`\nThe clone stays in ${ROOT} until the next run.`);
-if (failed.length) {
-  console.error(`\n${failed.length} of ${results.length} steps failed.`);
-  process.exit(1);
-}
-console.log(`\nEvery step passed (${minutes(results.reduce((sum, r) => sum + r.time, 0))}).`);
+if (summary.failed) process.exit(1);
