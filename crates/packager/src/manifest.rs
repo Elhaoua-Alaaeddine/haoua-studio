@@ -180,10 +180,9 @@ pub fn label_languages(course_json: &str) -> Vec<String> {
         for language in languages {
             if let Some(words @ ("en" | "ar")) =
                 language.get("labels").and_then(serde_json::Value::as_str)
+                && !labels.iter().any(|each| each == words)
             {
-                if !labels.iter().any(|each| each == words) {
-                    labels.push(words.to_string());
-                }
+                labels.push(words.to_string());
             }
         }
         if !labels.is_empty() {
