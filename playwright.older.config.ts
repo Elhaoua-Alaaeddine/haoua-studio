@@ -22,6 +22,8 @@ const temp = process.env.HAOUA_OLDER_TEMP;
 
 export default defineConfig({
   testDir: 'e2e/older',
+  // The release's own code, run in a clone of its tag by pnpm test:older-code, not here.
+  testIgnore: /older[\\/]code[\\/]/,
   workers: 1,
   timeout: 180_000,
   // A failed test's log is kept for 14 days (scripts/keep-failures.mjs). The window is driven
