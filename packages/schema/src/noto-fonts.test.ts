@@ -33,11 +33,12 @@ describe('the Noto font a language starts with', () => {
       'Noto Sans Myanmar',
       'Noto Sans Ethiopic',
     ]);
-    expect(['he', 'fa', 'ps', 'ckb', 'ru', 'kk', 'vi'].map(defaultFontFor)).toEqual([
+    expect(['he', 'fa', 'ps', 'ckb', 'ru', 'kk', 'el', 'vi'].map(defaultFontFor)).toEqual([
       'Noto Sans Hebrew',
       'Noto Sans Arabic',
       'Noto Sans Arabic',
       'Noto Sans Arabic',
+      'Noto Sans',
       'Noto Sans',
       'Noto Sans',
       'Noto Sans',

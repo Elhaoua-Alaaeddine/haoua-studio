@@ -94,13 +94,12 @@ Asked 22 Dec 2026: "Languages, not just dialects". The user's answers: a languag
 
 ### Fonts
 
-No font is added. The report for 0.8.9 lists the free fonts we could ship per script, with sizes and licences, for the user to choose.
+No font was added in stage AO; the report for it listed the free fonts we could ship per script. Stage AP (23 Dec, before 0.8.9 was released) added the Noto fonts the user chose: see [ADR 0054](0054-noto-fonts-for-added-languages.md).
 
 ### Not built
 
 - Company details stay in English and Arabic.
-- The video captions editor stays in English and Arabic, as for dialects.
-- The slide list's missing-translation tags count English and Arabic only; the check before publishing counts every language.
+- Built since, in stage AP (23 Dec, before 0.8.9 was released): each language and dialect has its own video and captions, the captions editor covers every language, and the check lists what is missing. The slide list's missing-translation tags count every language, as the check does.
 - Text that doesn't fit in an added language offers Shrink to fit only, not a reveal or a new slide, which would change the other languages' slides too.
 
 ## The proposal for full languages (15 Dec), for the record

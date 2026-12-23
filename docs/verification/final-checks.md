@@ -81,6 +81,8 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 **Languages**
 - [ ] In Course settings › Languages and dialects, add Urdu from the list and choose a font file for it. Fill its words from the Excel file and publish English, Arabic and Urdu: in the LMS the language button opens a menu of all three, Urdu reads right to left in its font, and no letter shows as an empty box.
 - [ ] Publish Urdu alone: the course starts in Urdu, with no language choice slide and no language button.
+- [ ] Add Urdu without a font file: it is in Noto Nastaliq Urdu. In the LMS, Urdu text shows in Nastaliq, its lines don't overlap, and English words and digits in it still show. Switch it to Noto Sans Arabic (plain) and publish again.
+- [ ] On a video slide, give Urdu its own video and its own captions. In the LMS, Urdu learners see that video with its captions; English and Arabic learners see their own.
 
 **Slides and movement**
 - [ ] Timeline: drag bars and cue points. The bar under the mouse is the one that moves.
