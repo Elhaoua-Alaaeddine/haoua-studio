@@ -8,6 +8,8 @@ test('Arabic letters join in each Arabic font, and every course font loads from 
   page,
   baseURL,
 }) => {
+  // 32 files, 1.6 MB, which a busy CI runner's Firefox has taken over 30 s to load one by one.
+  test.setTimeout(60_000);
   const fontUrls: string[] = [];
   page.on('request', (request) => {
     if (request.url().endsWith('.woff2')) fontUrls.push(request.url());
@@ -113,10 +115,20 @@ test('every Noto font for added languages loads in regular and bold, and draws i
       span.remove();
       return measured;
     };
+    // Every face loads at once; then each is checked.
+    const loads = new Map(
+      fonts.flatMap(([family, , sample]) =>
+        [400, 700].map((weight) => [
+          `${family} ${weight}`,
+          document.fonts.load(`${weight} 40px "${family}"`, sample),
+        ]),
+      ),
+    );
+    await Promise.allSettled(loads.values());
     for (const [family, , sample] of fonts) {
       const states: string[] = [];
       for (const weight of [400, 700]) {
-        const faces = await document.fonts.load(`${weight} 40px "${family}"`, sample);
+        const faces = await (loads.get(`${family} ${weight}`) ?? Promise.resolve([]));
         const loaded = faces.length > 0 && faces.every((face) => face.status === 'loaded');
         // Drawn in the font, not a fallback: the words measure the same whatever fallback
         // follows the family, and differently from at least one fallback on its own. (One
