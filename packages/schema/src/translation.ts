@@ -1,6 +1,7 @@
 import {
   type Course,
   type CourseObject,
+  hasEveryLanguageText,
   isBaseLanguage,
   LANGUAGES,
   type LanguageId,
@@ -131,7 +132,11 @@ export function translationGaps(
     missing,
   }));
   for (const slide of course.slides) {
+    // A slide whose title is shown in every language (ADR 0059) is named, in an added language,
+    // by its line there, which is asked for once, as that text's.
+    const named = hasEveryLanguageText(slide);
     for (const missing of lacking(languages, filled(slide.title))) {
+      if (named && !isBaseLanguage(missing)) continue;
       gaps.push({ field: 'slideTitle', missing, slideId: slide.id });
     }
     const buttons = languageButtons(slide);

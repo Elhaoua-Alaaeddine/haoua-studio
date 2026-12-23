@@ -375,6 +375,54 @@ describe('a language choice slide names each language in its own fonts (user, 23
     expect(words(mount(plain, { language: 'ur' }).root, 'hello')).toBe('');
   });
 
+  it('draws a title shown in every language as a line per language, in every view', () => {
+    // User, 23 Dec 2026 (ADR 0059): learners read it before choosing, so each language in the
+    // package gives its own line, in its own fonts and line height, whichever language is shown.
+    const value = withChoice();
+    const title = (value.slides[0] as Slide).base.objects.find((each) => each.id === 'title');
+    if (title?.type !== 'text') throw new Error('no title');
+    const line = (text: string) => [
+      { type: 'paragraph' as const, content: [{ type: 'text' as const, text }] },
+    ];
+    title.everyLanguage = true;
+    Object.assign(title.content, {
+      en: line('Choose your language'),
+      ar: line('اختر لغتك'),
+      ur: line('اپنی زبان منتخب کریں'),
+    });
+    const lines = (root: HTMLElement) =>
+      [...root.querySelectorAll<HTMLElement>('[data-object-id="title"] .haoua-language-line')].map(
+        (part) => [
+          part.lang,
+          part.dir,
+          part.textContent,
+          part.style.fontFamily,
+          part.style.lineHeight,
+        ],
+      );
+    const all = [
+      ['en', 'ltr', 'Choose your language', EN_FIRST, '1.4'],
+      ['ar', 'rtl', 'اختر لغتك', AR_FIRST, '1.4'],
+      ['ur', 'rtl', 'اپنی زبان منتخب کریں', UR_FIRST, '2.4'],
+    ];
+    for (const shown of ['en', 'ar', 'ur', 'fr']) {
+      expect(lines(mount(value, { language: shown }).root)).toEqual(all);
+    }
+    // A language without its line yet is left out; the others still show.
+    delete (title.content as Record<string, unknown>).ur;
+    expect(lines(mount(value, { language: 'ur' }).root).map(([lang]) => lang)).toEqual([
+      'en',
+      'ar',
+    ]);
+    // A client copy shows only its languages' lines.
+    Object.assign(title.content, { ur: line('اپنی زبان منتخب کریں') });
+    value.settings.packageLanguages = [ENGLISH, URDU];
+    expect(lines(mount(value, { language: 'en' }).root).map(([lang]) => lang)).toEqual([
+      'en',
+      'ur',
+    ]);
+  });
+
   it("lists each language in the bar's menu in its own fonts", () => {
     const { root, player } = mount(course(), { language: 'en' });
     const button = root.querySelector('.haoua-language') as HTMLButtonElement;

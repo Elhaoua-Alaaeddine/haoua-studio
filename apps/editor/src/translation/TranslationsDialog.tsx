@@ -402,18 +402,24 @@ function TableRow({
       ))}
       {/* Dialects (ADR 0053): its own words, or its language's in grey until it has some. An
           added language: its own words only, marked missing until it has them; on a button that
-          chooses a language, that language's name in grey (ADR 0057). */}
+          chooses a language, that language's name in grey (ADR 0057); a slide's title named by
+          its line in every language, that line in grey (ADR 0059). */}
       {variants.map((variant) => {
         const own = ownValue<RichText | string>(row.value, variant.id);
         const follows = variant.follows ?? (row.rich ? row.chooses : undefined) ?? null;
+        // A slide named by its title in every language (ADR 0059): an added language's line.
+        const line = variant.follows === null && !row.rich ? row.lines?.[variant.id] : undefined;
         const followed =
-          follows === null
-            ? undefined
-            : (ownValue<RichText | string>(row.value, follows) ?? undefined);
+          line !== undefined
+            ? line
+            : follows === null
+              ? undefined
+              : (ownValue<RichText | string>(row.value, follows) ?? undefined);
         const empty = (value: RichText | string | undefined) =>
           value === undefined || (row.rich ? !richTextHasContent(value as RichText) : value === '');
         // A dialect never lacks words: it has its language's.
-        const lacks = variant.follows === null && empty(own) && empty(followed);
+        const lacks =
+          variant.follows === null && empty(own) && empty(followed) && row.lines === undefined;
         // An added language's empty cell on a language button: the name it shows, in grey.
         const named = variant.follows === null && empty(own) && !empty(followed);
         const grey = own === undefined || named;

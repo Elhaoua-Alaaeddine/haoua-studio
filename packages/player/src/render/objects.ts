@@ -6,12 +6,15 @@ import {
   type CourseObject,
   type ImageObject,
   type LanguageButtonFont,
+  type LanguageLine,
+  lineHeightFor,
   type PlayerLabel,
   type Question,
   resolveGeometry,
   resolveMedia,
   rightChoiceIds,
   type ShapeObject,
+  TEXT_LINE_HEIGHT,
   type TextDirection,
   type TextObject,
   type VideoObject,
@@ -36,6 +39,11 @@ export interface RenderContext extends TextContext {
    * language's name, in that language's fonts and under its tag (user, 23 Dec 2026).
    */
   languageButtons?: ReadonlyMap<string, LanguageButtonFont>;
+  /**
+   * The text shown in every language (`languageLines`, ADR 0059): each language's lines, one
+   * under another, in its own fonts and under its tag, whichever language is shown.
+   */
+  languageLines?: ReadonlyMap<string, readonly LanguageLine[]>;
   /** The slide's question, for its choice list. */
   choices?: {
     question: Question;
@@ -191,6 +199,22 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
   // a click trigger, they would sit inside something clickable, so they show as plain text.
   const linksWork = object.type !== 'button' && !context.clickable?.has(object.id);
   const { newWindowLabel, ...withoutLinks } = context;
+  const lines = context.languageLines?.get(object.id);
+  if (lines) {
+    // Each language's own lines (ADR 0059), the same in every language shown.
+    for (const line of lines) {
+      const part = document.createElement('div');
+      part.className = 'haoua-language-line';
+      part.lang = line.tag;
+      part.dir = line.dir;
+      setFont(part, line.font);
+      // Its own line height, never a taller one the box has for the shown language's script.
+      part.style.lineHeight = String(lineHeightFor(line.font) ?? TEXT_LINE_HEIGHT);
+      part.append(renderRichText(line.content, linksWork ? context : withoutLinks));
+      container.append(part);
+    }
+    return container;
+  }
   container.append(
     renderRichText(object.content[context.language], linksWork ? context : withoutLinks),
   );
@@ -298,20 +322,7 @@ export function fontStack(font: string): string {
   return [...families, '"Segoe UI"', 'Tahoma', 'sans-serif'].join(', ');
 }
 
-/**
- * Stage AP (ADR 0054): scripts whose letters reach far above and below the line need more room
- * than text's 1.4. Nastaliq's words cascade up to 2.43 em of ink (measured on typical Urdu), and
- * Myanmar's stacked marks to 1.48 em, so their lines would touch. By the first family in `font`.
- */
-const LINE_HEIGHTS: Readonly<Record<string, number>> = {
-  'Noto Nastaliq Urdu': 2.4,
-  'Noto Sans Myanmar': 1.6,
-};
-
-/** The line height text in `font` needs, or undefined where the usual one does. */
-export function lineHeightFor(font: string): number | undefined {
-  return LINE_HEIGHTS[font.split(',')[0]?.trim() ?? ''];
-}
+export { lineHeightFor };
 
 /** Sets an element's font, and the line height that font needs where it needs more. */
 export function setFont(element: HTMLElement, font: string): void {

@@ -12,6 +12,7 @@ import {
   type LanguageId,
   type LocalizedText,
   languageButtons,
+  languageLines,
   ownValue,
   type Paragraph,
   parentLanguage,
@@ -90,6 +91,12 @@ interface RowPlace {
    * learners, shown in an added language that has none of its own.
    */
   chooses?: LanguageId;
+  /**
+   * A slide named by its text shown in every language (ADR 0059): that text's line in each
+   * language, as plain text, which names the slide in an added language without a title of its
+   * own. Such a title is never missing in an added language.
+   */
+  lines?: Record<LanguageId, string>;
 }
 
 /** Rich text of a text box, shape or button, with the box's own text style. */
@@ -123,12 +130,20 @@ export function translationRows(course: Course): TranslationRow[] {
   course.slides.forEach((slide, slideIndex) => {
     const at = { slideId: slide.id, slideIndex };
     const buttons = languageButtons(slide);
+    const [titleLines] = languageLines(course, slide).values();
     rows.push({
       key: `slideTitle:${slide.id}`,
       field: 'slideTitle',
       rich: false,
       value: slide.title,
       ...at,
+      ...(titleLines
+        ? {
+            lines: Object.fromEntries(
+              titleLines.map((line) => [line.id, plainText(line.content).trim()]),
+            ),
+          }
+        : {}),
     });
     for (const layer of [slide.base, ...slide.layers]) {
       const layerName = layer.id === slide.base.id ? null : layer.name;

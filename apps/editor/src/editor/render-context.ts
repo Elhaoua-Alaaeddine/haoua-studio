@@ -4,6 +4,7 @@ import {
   DEFAULT_PLAYER_LABELS,
   type Language,
   languageButtonFonts,
+  languageLines,
   type PlayerLabel,
   type Slide,
   textFonts,
@@ -57,7 +58,13 @@ export function editorRenderContext(
     textDirection: settings.textDirection[language],
     // As the player draws it: the language's fonts, then the package's other languages'.
     font: textFonts(course, settings.fonts[language]),
-    ...(slide ? { languageButtons: languageButtonFonts(course, slide) } : {}),
+    ...(slide
+      ? {
+          languageButtons: languageButtonFonts(course, slide),
+          // A language choice slide's title, a line in each language (ADR 0059).
+          languageLines: languageLines(course, slide),
+        }
+      : {}),
     assetUrl,
     newWindowLabel: labels.opensInNewWindow,
     linksInert: true,

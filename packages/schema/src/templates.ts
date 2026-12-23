@@ -687,7 +687,8 @@ export function makeInteractiveScenario(course: CourseDoc, slideId: string): voi
 
 /**
  * The language choice (ADR 0014), after `afterId` (at the end when null): both languages on
- * one slide, each button picking one and going on. Every one of our courses starts with it;
+ * one slide, each button picking one and going on; its title has a line in each language, shown
+ * in every language (ADR 0059). Every one of our courses starts with it;
  * since stage AC a course started from a Word script does too. Returns its ID.
  */
 export function addLanguageChoiceSlide(course: CourseDoc, afterId: string | null): string {
@@ -699,26 +700,22 @@ export function addLanguageChoiceSlide(course: CourseDoc, afterId: string | null
       index: insertAt(course, afterId),
     });
     const chooseBase = course.baseLayerId(choose);
-    const both: RichText = [
+    const line = (text: string): RichText => [
       {
         type: 'paragraph',
         align: 'center',
         dir: 'auto',
-        content: [{ type: 'text', text: 'Choose your language', marks: { bold: true } }],
-      },
-      {
-        type: 'paragraph',
-        align: 'center',
-        dir: 'auto',
-        content: [{ type: 'text', text: 'اختر لغتك', marks: { bold: true } }],
+        content: [{ type: 'text', text, marks: { bold: true } }],
       },
     ];
+    // Learners read it before they choose: each language's line, in every language (ADR 0059).
     course.addObject(choose, chooseBase, {
       type: 'text',
       name: 'Title',
       rect: at({ x: 140, y: 180, width: 1000, height: 160 }),
       style: { text: { size: 44 } },
-      content: { en: both, ar: both },
+      content: { en: line('Choose your language'), ar: line('اختر لغتك') },
+      everyLanguage: true,
     });
     for (const [label, language, x] of [
       ['English', 'en', 380],

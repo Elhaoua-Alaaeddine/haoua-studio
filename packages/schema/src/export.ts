@@ -655,6 +655,7 @@ function logoField(object: YEntity): { logo?: 'client' | 'ours' } {
 
 function textParts(object: YEntity, type: 'text' | 'button' | 'shape') {
   return {
+    ...(object.get('everyLanguage') === true ? { everyLanguage: true as const } : {}),
     content: readContent(object),
     textDirection: readTextDirection(object),
     style: readStyle(object, type),

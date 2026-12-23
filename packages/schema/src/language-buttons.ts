@@ -1,9 +1,16 @@
 import {
+  addedLanguages,
   type Course,
+  courseLanguages,
   type Layer,
+  languageButtons,
+  languageFonts,
+  lineHeightFor,
   placeChoiceButtons,
+  plainText,
   type Rect,
   type RichText,
+  TEXT_LINE_HEIGHT,
 } from '@haoua/course-format';
 import * as Y from 'yjs';
 import { cloneWithIds, collectEntityIds } from './clone';
@@ -26,6 +33,8 @@ export function addLanguage(course: CourseDoc, init: AddedLanguageInit): string 
   return course.transact(() => {
     const id = course.addLanguageSettings(init);
     addLanguageButtons(course, id, init.learnerName?.trim() || init.name.trim());
+    showTitlesInEveryLanguage(course);
+    fitTitlesInEveryLanguage(course);
     return id;
   });
 }
@@ -143,6 +152,88 @@ export function addLanguageButtons(course: CourseDoc, id: string, learnerName: s
       });
     }
     spaceChoiceButtons(course, slideId, layerId, objectId);
+  }
+}
+
+/** Letters of the Arabic script, in any of its blocks: a paragraph with one is Arabic's line. */
+const ARABIC_LETTER = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+/**
+ * A language choice slide's title made before ADR 0059 holds both lines in English and again in
+ * Arabic: "Choose your language", then "اختر لغتك". When a language is added (user, 23 Dec
+ * 2026), English keeps its line, Arabic its own, and the title is shown in every language, so
+ * English and Arabic look as before and the added language's line is asked for. Text that
+ * doesn't hold lines in both scripts, in English and in Arabic, stays as it is, as do buttons.
+ */
+export function showTitlesInEveryLanguage(course: CourseDoc): void {
+  const json = toCourseJson(course.doc);
+  const lines = (rich: RichText, arabic: boolean) =>
+    rich.filter((block) => {
+      const text = plainText([block]).trim();
+      return text !== '' && ARABIC_LETTER.test(text) === arabic;
+    });
+  const both = (rich: RichText) => lines(rich, false).length > 0 && lines(rich, true).length > 0;
+  for (const slideId of languageChoiceSlides(json)) {
+    const slide = json.slides.find((each) => each.id === slideId);
+    if (!slide) continue;
+    const buttons = languageButtons(slide);
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        if (object.type !== 'text' && object.type !== 'shape') continue;
+        if (object.everyLanguage || buttons.has(object.id)) continue;
+        if (!both(object.content.en) || !both(object.content.ar)) continue;
+        const address = { slideId, layerId: layer.id, objectId: object.id };
+        course.setRichText(address, 'en', lines(object.content.en, false));
+        course.setRichText(address, 'ar', lines(object.content.ar, true));
+        course.setEveryLanguage(address, true);
+      }
+    }
+  }
+}
+
+/**
+ * Grows each language choice slide's title shown in every language to hold a line from each of
+ * the course's languages (ADR 0059), at its text size and the line height each one's font needs:
+ * Nastaliq's lines are taller. A language without its line yet counts as one line, as it will
+ * have. It grows upward, so the buttons below it stay clear, and never shrinks.
+ */
+export function fitTitlesInEveryLanguage(course: CourseDoc): void {
+  const json = toCourseJson(course.doc);
+  const fonts = languageFonts(json);
+  const languages = [
+    ...courseLanguages(json),
+    ...addedLanguages(json).map((language) => language.id),
+  ];
+  for (const slideId of languageChoiceSlides(json)) {
+    const slide = json.slides.find((each) => each.id === slideId);
+    for (const layer of slide ? [slide.base, ...slide.layers] : []) {
+      for (const object of layer.objects) {
+        if (!('content' in object) || !object.everyLanguage) continue;
+        const { size } = object.style.text;
+        const content = object.content as Record<string, RichText | undefined>;
+        const lines = languages.reduce((height, id) => {
+          const count = Math.max(1, content[id]?.length ?? 0);
+          return height + count * size * (lineHeightFor(fonts[id] ?? '') ?? TEXT_LINE_HEIGHT);
+        }, 0);
+        const needed = Math.ceil(lines + 2 * object.style.padding + 2 * object.style.strokeWidth);
+        const address = { slideId, layerId: layer.id, objectId: object.id };
+        for (const language of ['base', 'en', 'ar'] as const) {
+          const rect = language === 'base' ? object.geometry.base : object.geometry[language];
+          if (!rect || (language !== 'base' && rect.height === undefined && rect.y === undefined)) {
+            continue;
+          }
+          const { y, height } = { ...object.geometry.base, ...rect };
+          if (height >= needed) continue;
+          const bottom = y + height;
+          const top = Math.max(0, bottom - needed);
+          course.setGeometry(
+            address,
+            { y: top, height: bottom - top },
+            language === 'base' ? undefined : language,
+          );
+        }
+      }
+    }
   }
 }
 

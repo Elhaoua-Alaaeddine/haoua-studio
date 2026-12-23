@@ -266,6 +266,13 @@ interface ObjectBase {
 
 interface TextContent {
   content: Record<Language, RichText>;
+  /**
+   * Shown in every language (user, 23 Dec 2026, ADR 0059): each language the package offers
+   * gives its own lines, shown one under another in the package's order, each in its own fonts,
+   * the same whichever language is shown. A language choice slide's title, which learners read
+   * before they choose. Absent: the shown language's own words, as everywhere else.
+   */
+  everyLanguage?: true;
   /** Per-language override of the course text direction for this box. */
   textDirection: Partial<Record<Language, DirectionOverride>>;
   style: BoxStyle;

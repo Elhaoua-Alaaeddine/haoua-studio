@@ -6,7 +6,13 @@ import {
   slotFor,
   type TextDirection,
 } from '@haoua/course-format';
-import { addLanguage, defaultFontFor, notoFontsFor, removeLanguage } from '@haoua/schema';
+import {
+  addLanguage,
+  defaultFontFor,
+  fitTitlesInEveryLanguage,
+  notoFontsFor,
+  removeLanguage,
+} from '@haoua/schema';
 import { FileTypeIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -75,7 +81,11 @@ function AddedLanguageRow({ language }: { language: AddedLanguage }) {
   const names = current.settings.languageNames ?? {};
   const update = (patch: Parameters<typeof course.updateLanguage>[1]) => {
     try {
-      commit(() => course.updateLanguage(language.id, patch));
+      commit(() => {
+        course.updateLanguage(language.id, patch);
+        // Nastaliq's taller lines: the language choice title grows to hold them (ADR 0059).
+        if ('font' in patch) fitTitlesInEveryLanguage(course);
+      });
     } catch (error) {
       notify(error instanceof Error ? error.message : String(error), 'problem');
     }

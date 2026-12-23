@@ -180,6 +180,8 @@ interface ObjectInitBase {
 }
 
 interface TextInit {
+  /** Its lines in every language at once (ADR 0059): a language choice slide's title. */
+  everyLanguage?: boolean;
   style?: StyleInit;
   content?: Partial<Record<Language, RichText>>;
   textDirection?: Partial<Record<Language, DirectionOverride>>;
@@ -2093,6 +2095,7 @@ export class CourseDoc {
           for (const [language, rich] of Object.entries(init.content ?? {})) {
             writeRichText(contentFragment(object, language as Language), rich);
           }
+          if (init.everyLanguage) object.set('everyLanguage', true);
           if (init.type === 'shape') object.set('shape', init.shape ?? 'rectangle');
           break;
         case 'choiceList':
@@ -2515,6 +2518,15 @@ export class CourseDoc {
 
   objectAt(address: ObjectAddress): YEntity {
     return this.object(address.slideId, address.layerId, address.objectId);
+  }
+
+  /** Shows the object's lines in every language at once, or only the shown one's (ADR 0059). */
+  setEveryLanguage(address: ObjectAddress, on: boolean): void {
+    this.transact(() => {
+      const object = this.objectAt(address);
+      if (on) object.set('everyLanguage', true);
+      else object.delete('everyLanguage');
+    });
   }
 
   // Per-language object fields ----------------------------------------------------------------

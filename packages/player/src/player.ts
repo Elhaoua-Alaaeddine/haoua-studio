@@ -9,6 +9,7 @@ import {
   labelLanguage,
   labelLanguages,
   languageButtonFonts,
+  languageLines,
   languageTag,
   languageView,
   type PlayerLabel,
@@ -773,7 +774,12 @@ export class Player {
       font: textFonts(this.course, settings.fonts[this.state.language]),
       assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
-      ...(slide ? { languageButtons: languageButtonFonts(this.course, slide) } : {}),
+      ...(slide
+        ? {
+            languageButtons: languageButtonFonts(this.course, slide),
+            languageLines: languageLines(this.course, slide),
+          }
+        : {}),
       variable: (id) => this.variable(id),
       newWindowLabel: label(this.course, this.state.language, 'opensInNewWindow'),
       ...(slide?.question

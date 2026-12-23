@@ -7,6 +7,7 @@ import {
   languageButtonFonts,
   languageButtons,
   languageFonts,
+  languageLines,
   languageView,
   plainText,
   type RichText,
@@ -80,7 +81,8 @@ function listCoverage(
  * language's the package offers. A letter is listed only when none of them has it, so an Arabic
  * word in English text is fine in a package with Arabic and listed in an English-only one. A
  * button that chooses a language (ADR 0055) is drawn in that language's fonts first, in every
- * language the package offers, and a letter it lacks is listed under that language.
+ * language the package offers, and a letter it lacks is listed under that language. Text shown
+ * in every language (ADR 0059) is checked line by line, each in its own language's fonts.
  */
 export function letterIssues(
   course: Course,
@@ -99,6 +101,7 @@ export function letterIssues(
     const buttonFonts = new Map(
       view.slides.map((slide) => [slide.id, languageButtonFonts(view, slide)]),
     );
+    const lines = new Map(view.slides.map((slide) => [slide.id, languageLines(view, slide)]));
     // A package with one language skips its language choice slides, as the player does
     // (forCourseLanguages), unless that is all the course has.
     const unseen = new Set(
@@ -110,6 +113,14 @@ export function letterIssues(
       if (row.field === 'altText' || (row.slideId && unseen.has(row.slideId))) continue;
       const text = rowText(row, language.slot);
       const at = row.slideId && row.objectId ? row.objectId : undefined;
+      // Text shown in every language (ADR 0059): its line in this language, in its fonts.
+      const shownLines =
+        at && row.field === 'text' ? lines.get(row.slideId ?? '')?.get(at) : undefined;
+      if (shownLines) {
+        const line = shownLines.find((each) => each.id === language.id);
+        if (line) texts.get(language.id)?.push({ text: plainText(line.content), fonts: line.font });
+        continue;
+      }
       const chosen = at ? buttons.get(row.slideId ?? '')?.get(at) : undefined;
       const drawn = at ? buttonFonts.get(row.slideId ?? '')?.get(at)?.font : undefined;
       if (chosen !== undefined && drawn && ids.has(chosen)) {

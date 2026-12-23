@@ -89,8 +89,25 @@ test('a language is added from the list, edited in its layout with its own words
     'font-family',
     /^Raleway, (?=.*Tajawal)(?=.*"Noto Nastaliq Urdu")/,
   );
-  // Only the title, which learners read in Urdu too, still needs Urdu words.
+  // Only the title, which learners read in Urdu too, still needs Urdu words: a line of its own
+  // (ADR 0059). Until it has one, the English and Arabic lines show, each in its own fonts.
   await expect(page.locator('[data-gap-summary]')).toHaveText('Needs Urdu: Title');
+  const slide1 = page.getByRole('option', { name: /^Slide 1:/ });
+  await expect(slide1.locator('[data-needs="ur"]')).toHaveText('UR');
+  const titleLines = drawn('Choose your language').locator('.haoua-language-line');
+  const linesOf = () =>
+    titleLines.evaluateAll((lines: HTMLElement[]) =>
+      lines.map((line) => [
+        line.lang,
+        line.textContent,
+        getComputedStyle(line).fontFamily.split(',')[0]?.replace(/"/g, ''),
+      ]),
+    );
+  const twoLines = [
+    ['en', 'Choose your language', 'Raleway'],
+    ['ar', 'اختر لغتك', 'Tajawal'],
+  ];
+  await expect.poll(linesOf).toEqual(twoLines);
   for (const shown of [/^Arabic/, /^English/]) {
     await editIn(page, shown);
     await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
@@ -104,16 +121,33 @@ test('a language is added from the list, edited in its layout with its own words
       /^Raleway, Tajawal, "Noto Nastaliq Urdu",/,
     );
   }
-  await expect(fontOf('Choose your language')).toHaveCSS(
-    'font-family',
-    /^Raleway, Tajawal, "Noto Nastaliq Urdu",/,
-  );
+  // The title shows the same two lines in English and Arabic, as before.
+  await expect.poll(linesOf).toEqual(twoLines);
   // The Nastaliq face is there to draw it, not a fallback's.
   expect(
     await page.evaluate(async () =>
       (await document.fonts.load('24px "Noto Nastaliq Urdu"', 'اردو')).map((face) => face.family),
     ),
   ).toContain('Noto Nastaliq Urdu');
+  await editIn(page, /^Urdu/);
+  // Its Urdu line, typed on the stage, starts empty; then every language shows all three.
+  {
+    const stage = page.getByRole('application', { name: /^Stage:/ });
+    const at = await stage.boundingBox();
+    if (!at) throw new Error('stage not visible');
+    const scale = at.width / 1280;
+    await page.mouse.dblclick(at.x + 640 * scale, at.y + 260 * scale);
+    await expect(page.locator('[data-text-editor] .ProseMirror')).toBeFocused();
+    await expect(page.locator('[data-text-editor] .ProseMirror')).toHaveText('');
+    await page.keyboard.insertText('اپنی زبان منتخب کریں');
+    await page.keyboard.press('Escape');
+  }
+  const threeLines = [...twoLines, ['ur', 'اپنی زبان منتخب کریں', 'Noto Nastaliq Urdu']];
+  await expect.poll(linesOf).toEqual(threeLines);
+  await expect(slide1.locator('[data-needs="ur"]')).toHaveCount(0);
+  await expect(page.locator('[data-gap-summary]')).toHaveCount(0);
+  await editIn(page, /^English/);
+  await expect.poll(linesOf).toEqual(threeLines);
   await editIn(page, /^Urdu/);
 
   // On slide 2 the Arabic layout shows no Arabic words: Urdu has none of its own yet.
@@ -309,6 +343,17 @@ test('an added language has its own column in Translations, and its own table wo
     await expect(urdu.getByRole('button')).toContainText(name);
     await expect(urdu.getByRole('button')).not.toHaveAttribute('data-own', 'true');
   }
+  // The language choice slide's own title isn't asked for in Urdu: its title's Urdu line names
+  // it, asked for once on that row (ADR 0059). Another slide's title is.
+  const slideTitles = table.locator('[data-translation-row^="slideTitle:"]');
+  await expect(slideTitles.nth(0).locator('[data-language="ur"]')).not.toHaveAttribute(
+    'data-missing',
+    'true',
+  );
+  await expect(slideTitles.nth(1).locator('[data-language="ur"]')).toHaveAttribute(
+    'data-missing',
+    'true',
+  );
   const row = table.locator('[data-translation-row="courseTitle"]');
   const title = row.getByLabel('Course title, Urdu');
   await expect(title).toHaveValue('');
@@ -465,6 +510,9 @@ test('Publish offers the added language, checks its words and letters, and packa
   await expect(languages.getByLabel('Urdu')).toBeChecked();
   // Its words are missing, never borrowed from Arabic.
   await expect(publish).toContainText('The course title has no Urdu version yet.');
+  // The language choice slide's title asks once for its Urdu line (ADR 0059).
+  await expect(publish).toContainText('“Title” on slide 1 has no Urdu text yet.');
+  await expect(publish).not.toContainText('Slide 1 has no Urdu title yet.');
   await page.keyboard.press('Escape');
 
   // A translator fills its column in the Excel file: Arabic's words, and a title of its own
@@ -519,6 +567,8 @@ test('Publish offers the added language, checks its words and letters, and packa
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(publish).toContainText('Languages in this package');
   await expect(publish).not.toContainText('These letters in the');
+  // The language choice slide's title, now three lines, still fits its box (ADR 0059).
+  await expect(publish).not.toContainText('“Title” on slide 1 doesn’t fit');
   // Warnings don't stop Publish: the package offers all three, Urdu under its own code.
   await answerDialogs(page, `${PROJECTS}\\Urdu.zip`);
   await publish.getByRole('button', { name: 'Publish…' }).click();

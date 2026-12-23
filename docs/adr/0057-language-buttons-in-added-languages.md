@@ -1,7 +1,7 @@
 # 0057. Language buttons name their languages in every language
 
 Date: 2026-12-23
-Status: Decided (user, 23 Dec 2026). Amends decision 79 and ADR 0053's "never another language's words" for one kind of object.
+Status: Decided (user, 23 Dec 2026). Amends decision 79 and ADR 0053's "never another language's words" for one kind of object. The choice slide's title, left as it was here, shows a line per language since ADR 0059.
 
 ## Context
 
