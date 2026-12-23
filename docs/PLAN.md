@@ -519,6 +519,14 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 11. A course with an added language opened, edited and saved in 0.8.8 (`pnpm test:older`).
 12. ADR 0053 and the decided rows; the user guide; `final-checks.md`; the fonts to consider, in the report; version 0.8.9 and its release notes; `pnpm verify --fresh`. Stop before releasing.
 
+**AP. Before 0.8.9** (asked 23 Dec 2026). Release 0.8.9 carries stages AO and AP:
+1. Videos and captions in every language: a video of its own and captions for each added language and dialect, in the video's properties and the captions editor; the check before publishing lists a language's missing video or captions; a scenario video slide counts every language.
+2. The slide list's missing-translation tags count every language, as the check before publishing does.
+3. Noto fonts for added languages (user, 23 Dec): regular and bold of Noto Nastaliq Urdu, Noto Sans Arabic, Devanagari, Bengali, Malayalam, Tamil, Telugu, Kannada, Gujarati, Gurmukhi, Sinhala, Thai, Myanmar, Ethiopic, Hebrew and Noto Sans (Cyrillic, Greek, Vietnamese), not Korean, Japanese or Chinese; from the official Noto releases, pinned by SHA-256 like FFmpeg, with their OFL text in the app and in every package that carries one. Each language picks one, filled in by its script: Urdu Noto Nastaliq Urdu, with Noto Sans Arabic as the plain choice. Nastaliq text gets enough line height.
+4. `pnpm verify` without Docker on this machine: the Docker steps say "skipped, needs Docker", never passed (user, 23 Dec); CI's on-demand cmi5 and Moodle jobs run on the release commit before it is tagged.
+5. 0.8.8's own course code, from its tag, opens and saves a course with added languages and a font file, without the exe (`pnpm test:older-code`).
+6. The release notes: a one-language package skips the language choice slide, existing courses too. Everything committed and pushed, main clean; `pnpm verify --fresh`; release 0.8.9.
+
 ## Change log
 
 - **14 Oct 2026:** plan approved. Toolchain and gh were already installed, so the winget step (B1) was skipped.
@@ -893,3 +901,4 @@ Question banks, lightbox slides and the .story salvage tool are in the checklist
 - **18 Dec 2026 (after 0.8.8):** failed tests' details kept for 14 days in `e2e/.output/failures/<day>/`, so a flaky failure can be diagnosed after the next run; no release.
 - **22 Dec 2026:** full languages asked (ADR 0053 accepted for them): any language with its own words and recordings, never falling back to another language's; English or Arabic player labels; layout by direction, text sized per language; any number of languages per package; fonts checked for every letter, a font file per language, no new fonts until the user decides. The user's answers: the bar's language button is a menu with three or more languages; adding a language adds a button to the language choice slide, in the author's style, wrapping onto a new row; a one-language package skips the language choice slide and hides the button. Stage AO, for 0.8.9, not released until the user says.
 - **23 Dec 2026:** stage AO built as version 0.8.9, not released. ADR 0053 accepted for full languages and rows 7, 9, 10, 18, 24, 25, 27, 31, 38, 41, 42, 45, 59, 64, 65, 69, 72 and 79 amended. `pnpm test:older` now defaults to 0.8.8, but 0.8.8 can't be reached by the harness on this machine (WebView2 159), and `pnpm verify --fresh` needs Docker Desktop, not installed here: both wait for the user.
+- **23 Dec 2026 (stage AP):** before releasing 0.8.9, the user asked for videos and captions in every language, the slide list counting every language, Noto fonts for added languages, `pnpm verify` without Docker here (its Docker steps marked skipped) with CI's cmi5 and Moodle jobs on the release commit, 0.8.8's own course code checked from its tag, and the release notes on one-language packages. Then release 0.8.9.

@@ -60,6 +60,20 @@ describe('the check before publishing, with an added language', () => {
     ).toBe(false);
   });
 
+  it('gives the editor’s slide list every language’s gaps, added ones too (stage AP)', () => {
+    const { course: doc, json, slideId, objectId } = course();
+    const gaps = translationGaps(json(), ['en', 'ar', 'ur']);
+    expect(gaps).toContainEqual({ field: 'text', missing: 'ur', slideId, objectId });
+    expect(gaps).toContainEqual({ field: 'slideTitle', missing: 'ur', slideId });
+    // English and Arabic have everything; without the list, the course's own two are compared.
+    expect(gaps.some((gap) => gap.missing === 'en' || gap.missing === 'ar')).toBe(false);
+    expect(translationGaps(json()).some((gap) => gap.missing === 'ur')).toBe(false);
+    doc.setSlideTitle(slideId, 'ur', 'پاس ورڈ');
+    expect(
+      translationGaps(json(), ['en', 'ar', 'ur']).some((gap) => gap.field === 'slideTitle'),
+    ).toBe(false);
+  });
+
   it('checks a package without the added language exactly as before', () => {
     const { json } = course();
     const plain = forLanguages(json(), ['en', 'ar']);

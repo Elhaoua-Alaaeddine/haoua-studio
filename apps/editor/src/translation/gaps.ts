@@ -37,10 +37,21 @@ const FIELD_NAMES: Record<GapField, Parameters<typeof t>[0]> = {
   picture: 'gaps.picture',
 };
 
-/** The languages a slide still needs something in. */
-export function slideNeeds(gaps: TranslationGap[], slideId: string): Language[] {
+/**
+ * The languages a slide still needs something in: English and Arabic first, then added
+ * languages in the course's order (stage AP).
+ */
+export function slideNeeds(gaps: TranslationGap[], slideId: string): LanguageId[] {
   const languages = new Set(gaps.filter((g) => g.slideId === slideId).map((g) => g.missing));
-  return [...languages].filter(isBaseLanguage).sort();
+  return [
+    ...[...languages].filter(isBaseLanguage).sort(),
+    ...[...languages].filter((id) => !isBaseLanguage(id)),
+  ];
+}
+
+/** A language's tag on the slide list: EN, AR, or an added language's code, UR (stage AP). */
+export function shortName(id: LanguageId): string {
+  return isBaseLanguage(id) ? t(SHORT_NAMES[id]) : (id.split('-')[0] ?? id).toUpperCase();
 }
 
 /** The gaps of one object in one language. */

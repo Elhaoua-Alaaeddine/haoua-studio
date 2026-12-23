@@ -1,8 +1,10 @@
 import {
+  addedLanguages,
   allLanguageIds,
   type Course,
   courseLanguages,
   drawSize,
+  LANGUAGES,
   type Language,
   type LanguageId,
   languageOf,
@@ -226,7 +228,14 @@ export function EditorScreen({
   const [importing, setImporting] = useState<{ path: string | null } | null>(() =>
     project.script ? { path: project.script } : null,
   );
-  const gaps = useMemo(() => translationGaps(current), [current]);
+  // Stage AP: the slide list and the stage count every language, added ones too, as the check
+  // before publishing does.
+  const gaps = useMemo(() => {
+    const added = addedLanguages(current).map((language) => language.id);
+    return added.length
+      ? translationGaps(current, [...LANGUAGES, ...added])
+      : translationGaps(current);
+  }, [current]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-read whenever the course changes
   const details = useMemo(() => course.details(), [course, current]);
   const publishable = useMemo(() => resolveDetails(current, details), [current, details]);

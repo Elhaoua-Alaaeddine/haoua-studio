@@ -107,9 +107,15 @@ function objectGaps(
   return gaps;
 }
 
-/** Every translation gap in the course, slide by slide, in course order. */
-export function translationGaps(course: Course): TranslationGap[] {
-  const languages = checkedLanguages(course);
+/**
+ * Every translation gap in the course, slide by slide, in course order. `languages`: the ones to
+ * compare, such as the editor's English, Arabic and added languages (stage AP); else those a
+ * package offers, else English and Arabic.
+ */
+export function translationGaps(
+  course: Course,
+  languages: readonly LanguageId[] = checkedLanguages(course),
+): TranslationGap[] {
   const gaps: TranslationGap[] = lacking(languages, filled(course.title)).map((missing) => ({
     field: 'courseTitle',
     missing,

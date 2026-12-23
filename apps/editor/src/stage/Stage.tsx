@@ -62,7 +62,8 @@ import { isSoundFile } from '../recordings/recordings';
 import { putSegmentOnSlide } from '../script/put-on-slide';
 import { SEGMENT_DROP, type SegmentDrop } from '../script/segment-drag';
 import { overflowOf } from '../text/overflow';
-import { describeGaps, LANGUAGE_NAMES, objectGaps } from '../translation/gaps';
+import { describeGaps, objectGaps } from '../translation/gaps';
+import { languageName } from '../translation/LanguageToggle';
 import { CropOverlay } from './CropOverlay';
 import {
   type Box,
@@ -172,6 +173,7 @@ export function Stage() {
     notify,
     layerId,
     gaps,
+    textLanguage,
   } = editor;
   const slide = editedSlide(current, slideId);
   const { stage } = current.settings;
@@ -1153,7 +1155,7 @@ export function Stage() {
                         ) : null;
                       })()}
                     {items.map(({ object, rect }) => {
-                      const missing = objectGaps(gaps, object.id, language);
+                      const missing = objectGaps(gaps, object.id, textLanguage);
                       if (missing.length === 0) return null;
                       return (
                         <div
@@ -1297,13 +1299,13 @@ export function Stage() {
       <div className="flex h-9 shrink-0 items-center justify-end gap-1 border-t bg-background px-2 text-sm">
         {(() => {
           const needing = items.filter(
-            ({ object }) => objectGaps(gaps, object.id, language).length > 0,
+            ({ object }) => objectGaps(gaps, object.id, textLanguage).length > 0,
           );
           if (needing.length === 0) return null;
           return (
             <p className="me-auto truncate text-warning text-xs" data-gap-summary="">
               {t('gaps.stageNeeds', {
-                language: t(LANGUAGE_NAMES[language]),
+                language: languageName(editor.current, textLanguage),
                 names: needing.map(({ object }) => object.name).join(', '),
               })}
             </p>

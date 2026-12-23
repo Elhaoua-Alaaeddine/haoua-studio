@@ -61,6 +61,12 @@ test('a language is added from the list, edited in its layout with its own words
   // On slide 2 the Arabic layout shows no Arabic words: Urdu has none of its own yet.
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
   await expect(drawn('اكتشف')).toHaveCount(0);
+  // Stage AP: the slide list and the stage say Urdu still needs words, as Publish's check does.
+  const slide2 = page.getByRole('option', { name: /^Slide 2:/ });
+  await expect(slide2.locator('[data-needs="ur"]')).toHaveText('UR');
+  await expect(slide2).toHaveAccessibleName(/needs Urdu/);
+  await expect(slide2.locator('[data-needs="ar"]')).toHaveCount(0);
+  await expect(page.locator('[data-gap-summary]')).toContainText('Needs Urdu:');
   const stage = page.getByRole('application', { name: /^Stage:/ });
   const at = await stage.boundingBox();
   if (!at) throw new Error('stage not visible');

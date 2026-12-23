@@ -68,7 +68,8 @@ import { ResizeHandle, useContentWidth } from '../editor/ResizeHandle';
 import { commandFor, KEY_NAMES } from '../editor/shortcuts';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
-import { LANGUAGE_NAMES, SHORT_NAMES, slideNeeds } from '../translation/gaps';
+import { shortName, slideNeeds } from '../translation/gaps';
+import { languageName } from '../translation/LanguageToggle';
 import { BankPanel } from './BankPanel';
 import { SlideThumbnail } from './SlideThumbnail';
 import { addSlideAfter, deleteSlide, moveSlideBy, moveSlideOnto } from './slide-commands';
@@ -528,7 +529,7 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
   const thumbnailWidth = useContext(ThumbnailWidth);
   const needs = slideNeeds(gaps, slide.id);
   const needsText = needs.length
-    ? t('gaps.slideNeeds', { languages: needs.map((l) => t(LANGUAGE_NAMES[l])).join(', ') })
+    ? t('gaps.slideNeeds', { languages: needs.map((l) => languageName(current, l)).join(', ') })
     : '';
   // Stage AC: objects placed by hand not yet mirrored for Arabic, in a bilingual course.
   const unmirrored = courseLanguages(current).length > 1 ? notMirroredCount(current, slide) : 0;
@@ -609,7 +610,7 @@ function SlideItem({ slide, index, selected, onSelect }: SlideItemProps) {
               data-needs={missing}
               className="shrink-0 rounded-sm bg-warning/15 px-1 font-semibold text-[10px] text-warning"
             >
-              {t(SHORT_NAMES[missing])}
+              {shortName(missing)}
             </span>
           ))}
           {unmirrored > 0 && (

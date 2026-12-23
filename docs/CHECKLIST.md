@@ -538,6 +538,17 @@ Asked 22 Dec 2026 (ADR 0053 accepted for full languages). For 0.8.9, not release
 - [ ] A course with an added language opened, edited and saved in 0.8.8 (`pnpm test:older`) (23 Dec: written, `e2e/older/added-language-in-older.spec.ts`, with `courseWithAddedLanguage`; the steps both older tests share are in `e2e/older/older.ts`. Not run: 0.8.8 predates the harness fix for WebView2 159 (8bb9a7a), which ignores the debugging port it is given, so the harness times out reaching it on this machine)
 - [ ] ADR 0053 and the decided rows; the user guide; `final-checks.md`; version 0.8.9 and its release notes; `pnpm verify --fresh` (not released) (23 Dec: ADR 0053 accepted for full languages, as built; rows 7, 9, 10, 18, 24, 25, 27, 31, 38, 41, 42, 45, 59, 64, 65, 69, 72 and 79 amended, 79 decided; the user guide's Languages and dialects; two lines under Languages in `final-checks.md`; version 0.8.9 and `docs/releases/0.8.9.md`. `pnpm verify --fresh` not run: Docker Desktop isn't installed here)
 
+## Stage AP: before 0.8.9
+
+Asked 23 Dec 2026. Release 0.8.9 carries stages AO and AP.
+
+- [ ] Videos and captions in every language: a video and captions of its own for each added language and dialect; the check lists what is missing
+- [x] The slide list's missing-translation tags count every language (23 Dec: the editor compares English, Arabic and every added language, so a slide tagged UR still needs Urdu words, named in its tooltip and read out; the stage marks the objects of the language being edited, Urdu's in Urdu, where it showed Arabic's before. A course without added languages is tagged as before. `schema/added-language-check.test.ts`, `e2e/editor/added-languages.spec.ts`)
+- [ ] Noto fonts for added languages, regular and bold, pinned by SHA-256, with their OFL text; Urdu in Noto Nastaliq Urdu by default with Noto Sans Arabic as the plain choice; Nastaliq's line height
+- [ ] `pnpm verify` without Docker: its Docker steps "skipped, needs Docker"
+- [ ] 0.8.8's own course code opens and saves a course with added languages and a font file (`pnpm test:older-code`)
+- [ ] Release notes; everything pushed, main clean; `pnpm verify --fresh`; CI's cmi5 and Moodle jobs on the release commit; release 0.8.9
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
