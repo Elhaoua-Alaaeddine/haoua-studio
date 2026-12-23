@@ -26,6 +26,11 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Every test file in the repository must run: Vitest and each Playwright config fail a run that
+  # didn't find one of theirs (scripts/test-files.mjs, user, 23 Dec 2026).
+  HAOUA_ALL_TEST_FILES: '1'
+
 jobs:
   js:
     name: Lint, typecheck, unit tests, Rust formatting and licences

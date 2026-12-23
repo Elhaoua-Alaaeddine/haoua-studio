@@ -12,6 +12,11 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   outputDir: 'test-results/labels',
+  reporter: [
+    ['list'],
+    ['./scripts/keep-failures.mjs'],
+    ['./scripts/test-files-playwright.mjs', { runner: 'labels' }],
+  ],
   projects: [
     {
       name: 'chromium',

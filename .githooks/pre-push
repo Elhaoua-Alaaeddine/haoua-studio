@@ -15,7 +15,8 @@ echo "pre-push: install from the lockfile, lint, typecheck and unit tests"
 pnpm install --frozen-lockfile --prefer-offline --reporter=silent
 pnpm -s lint
 pnpm -s typecheck
-CI=true pnpm -s test
+# HAOUA_ALL_TEST_FILES: the run fails if Vitest didn't find one of the repository's test files.
+CI=true HAOUA_ALL_TEST_FILES=1 pnpm -s test
 if ! command -v cargo >/dev/null 2>&1; then
   echo "pre-push: cargo is not on PATH (add %USERPROFILE%\.cargo\bin), so the Rust checks can't run." >&2
   exit 1

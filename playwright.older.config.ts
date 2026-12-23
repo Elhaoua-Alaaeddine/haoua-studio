@@ -28,7 +28,12 @@ export default defineConfig({
   timeout: 180_000,
   // A failed test's log is kept for 14 days (scripts/keep-failures.mjs). The window is driven
   // over CDP, not Playwright's own page, so there is no trace or screenshot to keep.
-  reporter: [['list'], ['./scripts/keep-failures.mjs']],
+  // On a full run every test file here must have tests in it (scripts/test-files.mjs).
+  reporter: [
+    ['list'],
+    ['./scripts/keep-failures.mjs'],
+    ['./scripts/test-files-playwright.mjs', { runner: 'older' }],
+  ],
   webServer: {
     command: `"${exe}"`,
     env: {

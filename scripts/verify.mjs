@@ -41,6 +41,9 @@ const env = {
   CI: 'true',
   // Haoua's FFmpeg must be there, so the media tests run rather than skip.
   HAOUA_REQUIRE_FFMPEG: '1',
+  // Every test file in the repository must run: Vitest and each Playwright config fail a run
+  // that didn't find one of theirs (scripts/test-files.mjs, user, 23 Dec 2026).
+  HAOUA_ALL_TEST_FILES: '1',
   // Failed tests' details are kept in this checkout, not the clone the next run replaces
   // (scripts/keep-failures.mjs).
   HAOUA_FAILURES_DIR: join(HERE, 'e2e', '.output', 'failures'),

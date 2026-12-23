@@ -79,6 +79,8 @@ async function main() {
   const passed = await runWatched(ports, 'pnpm', ['-s', 'e2e', '--project=chromium'], {
     cwd: ROOT,
     shell: process.platform === 'win32',
+    // The run fails if it didn't find one of the repository's test files (scripts/test-files.mjs).
+    env: { ...process.env, HAOUA_ALL_TEST_FILES: '1' },
   });
   await ports.stop();
   return passed ? 0 : 1;

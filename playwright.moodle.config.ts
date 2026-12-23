@@ -10,7 +10,12 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['./scripts/keep-failures.mjs']],
+  // On a full run every test file here must have tests in it (scripts/test-files.mjs).
+  reporter: [
+    ['list'],
+    ['./scripts/keep-failures.mjs'],
+    ['./scripts/test-files-playwright.mjs', { runner: 'moodle' }],
+  ],
   outputDir: 'test-results/moodle',
   use: {
     ...devices['Desktop Chrome'],

@@ -21,6 +21,8 @@ export default defineConfig({
     ['list'],
     ...(process.env.CI ? [['html', { open: 'never' }] as const] : []),
     ['./scripts/keep-failures.mjs'],
+    // On a full run every test file here must have tests in it (scripts/test-files.mjs).
+    ['./scripts/test-files-playwright.mjs', { runner: 'e2e' }],
   ],
   // Builds the player bundle and packages the sample course for the LMS tests.
   globalSetup: './scripts/e2e-global-setup.mjs',

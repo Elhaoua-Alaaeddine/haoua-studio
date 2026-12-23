@@ -10,7 +10,12 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['./scripts/keep-failures.mjs']],
+  // On a full run every test file here must have tests in it (scripts/test-files.mjs).
+  reporter: [
+    ['list'],
+    ['./scripts/keep-failures.mjs'],
+    ['./scripts/test-files-playwright.mjs', { runner: 'cmi5' }],
+  ],
   outputDir: 'test-results/cmi5',
   // Builds the player and packages the sample as cmi5 (e2e/.output/sample-cmi5.zip).
   globalSetup: './scripts/e2e-global-setup.mjs',
