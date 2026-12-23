@@ -1,4 +1,4 @@
-import { type Course, languageTag } from '@haoua/course-format';
+import { type Course, LANGUAGES, type Language, languageTag } from '@haoua/course-format';
 import {
   Cmi5Adapter,
   findScorm12Api,
@@ -16,19 +16,26 @@ import { canPlay } from './version';
 
 export type LaunchStandard = 'scorm2004' | 'scorm12' | 'cmi5' | 'none';
 
-/** Plays the package's course.json in `root`, reporting to the LMS standard it was published for. */
-export async function launch(root: HTMLElement, standard: LaunchStandard): Promise<Player | null> {
+/**
+ * Plays the package's course.json in `root`, reporting to the LMS standard it was published for.
+ * `labels`: the languages of the package's labels, which its messages are shown in (ADR 0058).
+ */
+export async function launch(
+  root: HTMLElement,
+  standard: LaunchStandard,
+  labels: readonly Language[] = LANGUAGES,
+): Promise<Player | null> {
   let course: Course;
   try {
     const response = await fetch('course.json', { cache: 'no-store' });
     if (!response.ok) throw new Error(`course.json: HTTP ${response.status}`);
     course = (await response.json()) as Course;
   } catch {
-    showMessage(root, MESSAGES.unavailable);
+    showMessage(root, MESSAGES.unavailable, labels);
     return null;
   }
   if (!canPlay(course.formatVersion)) {
-    showMessage(root, MESSAGES.tooNew);
+    showMessage(root, MESSAGES.tooNew, labels);
     return null;
   }
   // Dialects (ADR 0053): statements name a dialect's language by its own tag, such as ar-AE.
@@ -40,7 +47,11 @@ export async function launch(root: HTMLElement, standard: LaunchStandard): Promi
   if (standard === 'cmi5') {
     const session = await startCmi5(window.location.search);
     if (session === 'sessionUsed' || session === 'unavailable' || session === 'notCmi5') {
-      showMessage(root, session === 'sessionUsed' ? MESSAGES.sessionUsed : MESSAGES.unavailable);
+      showMessage(
+        root,
+        session === 'sessionUsed' ? MESSAGES.sessionUsed : MESSAGES.unavailable,
+        labels,
+      );
       return null;
     }
     const tracking = course.tracking ?? {
@@ -104,12 +115,20 @@ export function usePassMark(course: Course, masteryScore: number | null): void {
   course.settings.quiz.passMarkPercent = Math.round(masteryScore * 10000) / 100;
 }
 
-/** The learner's language isn't known yet, so the message comes in both. */
-function showMessage(root: HTMLElement, message: { en: string; ar: string }): void {
+/**
+ * The learner's language isn't known yet, so the message comes in each language of the package's
+ * labels: English and Arabic, or only the one an English-only copy uses (ADR 0058). In the
+ * system's fonts, since the course may not have been read.
+ */
+function showMessage(
+  root: HTMLElement,
+  message: { en: string; ar: string },
+  labels: readonly Language[],
+): void {
   const box = document.createElement('div');
   box.className = 'haoua-message';
   box.setAttribute('role', 'alert');
-  for (const language of ['en', 'ar'] as const) {
+  for (const language of LANGUAGES.filter((each) => labels.includes(each))) {
     const paragraph = document.createElement('p');
     paragraph.lang = language;
     paragraph.dir = language === 'ar' ? 'rtl' : 'ltr';
@@ -117,6 +136,12 @@ function showMessage(root: HTMLElement, message: { en: string; ar: string }): vo
     box.append(paragraph);
   }
   root.replaceChildren(box);
+}
+
+/** The languages `data-labels` names (ADR 0058); without it, English and Arabic. */
+export function labelsOf(attribute: string | undefined): Language[] {
+  const named = LANGUAGES.filter((language) => attribute?.split(/\s+/).includes(language));
+  return named.length ? named : [...LANGUAGES];
 }
 
 /**
@@ -141,7 +166,7 @@ export function autoLaunch(): void {
     const root = document.getElementById('haoua-course');
     if (!root) return;
     if (value === 'preview') previewLaunch(root);
-    else void launch(root, value);
+    else void launch(root, value, labelsOf(script?.dataset.labels));
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

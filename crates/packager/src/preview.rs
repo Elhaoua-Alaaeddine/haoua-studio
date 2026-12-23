@@ -40,7 +40,7 @@ pub const FONT_HEADER: (&str, &str) = ("Access-Control-Allow-Origin", "*");
 
 /// The page itself: the package's index.html, with the player started in preview mode.
 pub fn preview_page() -> String {
-    index_html("Preview", "preview")
+    index_html("Preview", "preview", &[])
 }
 
 /// What a preview path refers to. Nothing else is served.

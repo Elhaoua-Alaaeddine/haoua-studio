@@ -229,6 +229,20 @@ export function labelLanguage(
   return course.settings.labelLanguage?.[slot] ?? slot;
 }
 
+/**
+ * The languages of the player's labels and messages in a package (user, 23 Dec 2026, ADR 0058):
+ * English, Arabic or both, as the languages it offers use them, in their order. An English-only
+ * copy has English; an Urdu package with Arabic labels, Arabic. While authoring, those of the
+ * course's languages and its added ones.
+ */
+export function labelLanguages(course: Course): Language[] {
+  const used = course.settings.packageLanguages?.map((each) => each.labels) ?? [
+    ...courseLanguages(course),
+    ...addedLanguages(course).map((each) => each.labels),
+  ];
+  return [...new Set(used)];
+}
+
 /** A slide whose buttons choose the learner's language (ADR 0014). */
 export function isLanguageChoiceSlide(slide: Slide): boolean {
   return slide.base.triggers.some((trigger) =>
@@ -325,16 +339,23 @@ export function languageButtonFonts(course: Course, slide: Slide): Map<string, L
  * word in English text from the Arabic course font, a title written in each language ("Choose
  * your language", "اختر لغتك") each line in its own language's font. A package carries the
  * fonts of the languages it offers and no others, so in an English-only one an Arabic word has
- * no such font, and the letters check says so.
+ * no such font, and the letters check says so. Last, the course fonts of the package's label
+ * languages (ADR 0058), which it carries for its labels: the Arabic course font in a Hindi
+ * package with Arabic labels.
  */
 export function textFonts(course: Course, font: string): string {
   const fonts = languageFonts(course);
+  const layouts = course.settings.layoutFonts ?? course.settings.fonts;
   const offered = course.settings.packageLanguages?.map((each) => each.id) ?? [
     ...courseLanguages(course),
     ...addedLanguages(course).map((each) => each.id),
   ];
   const families: string[] = [];
-  for (const list of [font, ...offered.map((language) => fonts[language] ?? '')]) {
+  for (const list of [
+    font,
+    ...offered.map((language) => fonts[language] ?? ''),
+    ...labelLanguages(course).map((language) => layouts[language]),
+  ]) {
     for (const family of list.split(',')) {
       const name = family.trim();
       if (name && !families.includes(name)) families.push(name);

@@ -6,6 +6,8 @@ import {
   type CourseObject,
   LANGUAGES,
   type Language,
+  labelLanguage,
+  labelLanguages,
   languageButtonFonts,
   languageTag,
   languageView,
@@ -991,7 +993,7 @@ export class Player {
         .flatMap((layer) => layer.objects)
         .find((candidate) => candidate.id === objectId);
       const text = object && 'style' in object ? object.style.text : undefined;
-      setFont(line, this.course.settings.fonts[this.state.language]);
+      setFont(line, textFonts(this.course, this.course.settings.fonts[this.state.language]));
       line.style.fontSize = `${text?.size ?? 24}px`;
       line.dir = this.course.settings.textDirection[this.state.language];
       line.textContent = label(this.course, this.state.language, 'noAttemptsLeft');
@@ -1333,23 +1335,26 @@ export class Player {
   }
 
   /**
-   * An expired course (stage U): the message in both languages, the learner's first, and
-   * nothing else. Never a silent close, and no call to the LMS.
+   * An expired course (stage U): the message in each language of the package's labels, the
+   * learner's first, and nothing else (ADR 0058): only English in an English-only copy. The
+   * learner's line in their language's fonts, as the bar draws its labels; another in its own
+   * course font, which the package carries for its labels. Never a silent close, and no call to
+   * the LMS.
    */
   private showExpired(): void {
     const box = document.createElement('div');
     box.className = 'haoua-expired';
     box.setAttribute('role', 'alert');
-    const languages = [
-      this.state.language,
-      ...LANGUAGES.filter((language) => language !== this.state.language),
-    ];
-    for (const language of languages) {
+    const { settings } = this.course;
+    const own = labelLanguage(this.course, this.state.language);
+    const layouts = settings.layoutFonts ?? settings.fonts;
+    for (const words of [own, ...labelLanguages(this.course).filter((each) => each !== own)]) {
       const line = document.createElement('p');
-      line.lang = language;
-      line.dir = this.course.settings.textDirection[language];
-      setFont(line, this.course.settings.fonts[language]);
-      line.textContent = label(this.course, language, 'expired');
+      line.lang = words;
+      line.dir = words === 'ar' ? 'rtl' : 'ltr';
+      const font = words === own ? settings.fonts[this.state.language] : layouts[words];
+      setFont(line, textFonts(this.course, font));
+      line.textContent = label(this.authored, words, 'expired');
       box.append(line);
     }
     this.root.replaceChildren(box);

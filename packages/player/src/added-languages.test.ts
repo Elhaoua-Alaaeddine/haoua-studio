@@ -413,3 +413,67 @@ describe('a language choice slide names each language in its own fonts (user, 23
     ]);
   });
 });
+
+describe("labels and messages in the package's label languages (user, 23 Dec 2026, ADR 0058)", () => {
+  const HINDI: PackageLanguage = {
+    id: 'hi',
+    tag: 'hi',
+    name: 'हिन्दी',
+    slot: 'en',
+    direction: 'ltr',
+    digits: 'deva',
+    labels: 'ar',
+    font: 'Noto Sans Devanagari',
+  };
+  const URDU_ARABIC_LABELS: PackageLanguage = { ...URDU, labels: 'ar' };
+
+  /** The expired message's lines: their language, direction, words and fonts. */
+  function expired(value: Course, language?: string) {
+    value.settings.expiresOn = '2026-01-31';
+    const root = document.createElement('div');
+    document.body.append(root);
+    mounted.push(
+      new Player(root, value, {
+        ...(language ? { language } : {}),
+        now: () => new Date(2026, 1, 1),
+      }),
+    );
+    return [...root.querySelectorAll<HTMLElement>('.haoua-expired p')].map((line) => [
+      line.lang,
+      line.dir,
+      line.textContent,
+      line.style.fontFamily,
+    ]);
+  }
+  const EXPIRED_EN = 'This course is no longer available. Contact your administrator.';
+
+  it('says the course has expired only in English in an English-only copy', () => {
+    const english = testCourse([textObject('hello', 'Hello', 'مرحبا')]);
+    english.settings.languages = 'en';
+    expect(expired(english)).toEqual([['en', 'ltr', EXPIRED_EN, `Raleway, ${SYSTEM}`]]);
+  });
+
+  it('says it only in Arabic in an Urdu package with Arabic labels, in the learner’s fonts', () => {
+    const lines = expired(course([URDU_ARABIC_LABELS]));
+    expect(lines.map(([lang, dir]) => [lang, dir])).toEqual([['ar', 'rtl']]);
+    expect(lines[0]?.[2]).not.toBe(EXPIRED_EN);
+    expect(lines[0]?.[3]).toBe(`"Noto Nastaliq Urdu", Tajawal, ${SYSTEM}`);
+  });
+
+  it('with English and Urdu in Arabic labels, says it in English and in Arabic in its own font', () => {
+    const lines = expired(course([ENGLISH, URDU_ARABIC_LABELS]), 'en');
+    expect(lines.map(([lang, dir, , font]) => [lang, dir, font])).toEqual([
+      ['en', 'ltr', `Raleway, "Noto Nastaliq Urdu", Tajawal, ${SYSTEM}`],
+      ['ar', 'rtl', `Tajawal, Raleway, "Noto Nastaliq Urdu", ${SYSTEM}`],
+    ]);
+    // English and Arabic as before: both, the learner's first.
+    expect(expired(course([ENGLISH, ARABIC]), 'ar').map(([lang]) => lang)).toEqual(['ar', 'en']);
+  });
+
+  it('draws Arabic labels in a Hindi package in the Arabic course font, which it carries', () => {
+    const { root } = mount(course([HINDI]));
+    const bar = root.querySelector<HTMLElement>('.haoua-bar');
+    expect(bar?.textContent).toContain('القائمة');
+    expect(bar?.style.fontFamily).toBe(`"Noto Sans Devanagari", Raleway, Tajawal, ${SYSTEM}`);
+  });
+});

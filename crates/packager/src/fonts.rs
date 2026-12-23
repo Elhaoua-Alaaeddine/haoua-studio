@@ -14,8 +14,8 @@ use serde_json::Value;
 use crate::package::PackageFiles;
 
 /// The families course.json uses: the fonts of each language the package offers (its own, from
-/// `settings.packageLanguages`, and its layout's in `settings.fonts`; without that list, the
-/// course font of each of `settings.languages`), and every `font` mark.
+/// `settings.packageLanguages`, its layout's and its labels' in `settings.fonts`; without that
+/// list, the course font of each of `settings.languages`), and every `font` mark.
 pub fn used_families(course_json: &str) -> BTreeSet<String> {
     let mut families = BTreeSet::new();
     let Ok(course) = serde_json::from_str::<Value>(course_json) else {
@@ -41,6 +41,14 @@ pub fn used_families(course_json: &str) -> BTreeSet<String> {
                     .map(String::from),
             );
             families.extend(slot.and_then(course_font));
+            // Its labels' course font too (ADR 0058): a Hindi package with Arabic labels
+            // carries the Arabic one.
+            families.extend(
+                language
+                    .get("labels")
+                    .and_then(Value::as_str)
+                    .and_then(course_font),
+            );
         }
     } else {
         match course
@@ -203,6 +211,28 @@ mod tests {
         assert_eq!(
             used_families(hindi).into_iter().collect::<Vec<_>>(),
             ["Noto Sans Devanagari", "Raleway"]
+        );
+    }
+
+    #[test]
+    fn carries_the_course_font_of_each_label_language() {
+        // Hindi with Arabic labels (ADR 0058): the Arabic course font for its labels.
+        let hindi = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},
+            "packageLanguages":[{"id":"hi","slot":"en","labels":"ar",
+              "font":"Noto Sans Devanagari"}]},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(hindi).into_iter().collect::<Vec<_>>(),
+            ["Noto Sans Devanagari", "Raleway", "Tajawal"]
+        );
+        // Urdu with English labels: the English one.
+        let urdu = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},
+            "packageLanguages":[{"id":"ur","slot":"ar","labels":"en",
+              "font":"Noto Nastaliq Urdu"}]},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(urdu).into_iter().collect::<Vec<_>>(),
+            ["Noto Nastaliq Urdu", "Raleway", "Tajawal"]
         );
     }
 

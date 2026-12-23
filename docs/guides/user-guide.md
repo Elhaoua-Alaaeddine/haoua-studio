@@ -268,7 +268,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
 
 - **Course background.** Its objects show behind every slide, such as a logo and a brand bar. A slide can hide it.
 - **Course settings:**
-  - **General:** titles, default language, slide size, and the course's **last day**. After that day the course says it is no longer available, in both languages, and leaves the LMS's records alone.
+  - **General:** titles, default language, slide size, and the course's **last day**. After that day the course says it is no longer available, in the languages of its player labels (English only in an English-only copy), and leaves the LMS's records alone.
   - **Text:** fonts, text direction for each language, and numerals.
   - **Colours:** the colour roles.
   - **Quiz:** pass mark, retries, review, and the reported result.

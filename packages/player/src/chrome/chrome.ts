@@ -3,6 +3,7 @@ import {
   languageTag,
   type PackageLanguage,
   resolveMedia,
+  textFonts,
 } from '@haoua/course-format';
 import type { Player } from '../player';
 import { numberingFor } from '../render/format';
@@ -235,7 +236,7 @@ export class Chrome {
     dialog.className = body ? 'haoua-resume haoua-more-time' : 'haoua-resume';
     dialog.lang = languageTag(course, language);
     dialog.dir = course.settings.textDirection[language];
-    dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
+    dialog.style.fontFamily = fontStack(textFonts(course, course.settings.fonts[language]));
     const title = document.createElement('p');
     title.id = body ? 'haoua-more-time-title' : 'haoua-resume-title';
     title.className = 'haoua-resume-title';
@@ -313,7 +314,7 @@ export class Chrome {
     dialog.className = 'haoua-statement';
     dialog.lang = languageTag(course, language);
     dialog.dir = course.settings.textDirection[language];
-    dialog.style.fontFamily = fontStack(course.settings.fonts[language]);
+    dialog.style.fontFamily = fontStack(textFonts(course, course.settings.fonts[language]));
     const title = document.createElement('h2');
     title.id = 'haoua-statement-title';
     title.className = 'haoua-statement-title';
@@ -485,10 +486,12 @@ export class Chrome {
       label(course, language, key, values);
     const number = (value: number) => chromeNumber(course, language, value);
 
+    // The labels in the fonts the package carries, its labels' course font among them
+    // (ADR 0058): Arabic labels in a Hindi package in the Arabic course font.
     for (const part of [this.bar, this.menu]) {
       part.lang = languageTag(course, language);
       part.dir = dir;
-      part.style.fontFamily = fontStack(course.settings.fonts[language]);
+      part.style.fontFamily = fontStack(textFonts(course, course.settings.fonts[language]));
     }
     this.bar.setAttribute('aria-label', t('controls'));
     // An open quiz feedback layer keeps the learner inside it until it closes; only the

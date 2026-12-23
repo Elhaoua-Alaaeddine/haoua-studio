@@ -1,6 +1,6 @@
 import { MockAdapter } from '@haoua/lms';
-import { afterEach, describe, expect, it } from 'vitest';
-import { usePassMark } from './launch';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { labelsOf, launch, usePassMark } from './launch';
 import { Player } from './player';
 import { quizCourse } from './quiz-course';
 
@@ -51,5 +51,29 @@ describe('a cmi5 launch', () => {
     const without = mount({ lms: new MockAdapter() });
     without.root.querySelector<HTMLElement>('.haoua-menu-button')?.click();
     expect(without.root.querySelector('.haoua-menu-exit')).toBeNull();
+  });
+});
+
+describe("a package that can't start (ADR 0058)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says so in each language of the package's labels, from the launch page", async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const lines = async (labels: ReturnType<typeof labelsOf>) => {
+      const root = document.createElement('div');
+      expect(await launch(root, 'none', labels)).toBeNull();
+      return [...root.querySelectorAll<HTMLElement>('.haoua-message p')].map((line) => [
+        line.lang,
+        line.dir,
+      ]);
+    };
+    // English and Arabic, as before, with no attribute; one language where the page names it.
+    expect(labelsOf(undefined)).toEqual(['en', 'ar']);
+    expect(await lines(labelsOf(undefined))).toEqual([
+      ['en', 'ltr'],
+      ['ar', 'rtl'],
+    ]);
+    expect(await lines(labelsOf('en'))).toEqual([['en', 'ltr']]);
+    expect(await lines(labelsOf('ar'))).toEqual([['ar', 'rtl']]);
   });
 });

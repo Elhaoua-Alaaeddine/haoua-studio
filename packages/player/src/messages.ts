@@ -1,6 +1,6 @@
 /**
- * What a package shows instead of the course when it can't start, in both languages at once
- * (the learner's language isn't known yet). Its own module, so the Arabic labels page can list
+ * What a package shows instead of the course when it can't start, in each language of its labels
+ * at once (the learner's language isn't known yet): English and Arabic, or one (ADR 0058). Its own module, so the Arabic labels page can list
  * them (docs/verification/arabic-labels.html).
  */
 export const LAUNCH_MESSAGES = {

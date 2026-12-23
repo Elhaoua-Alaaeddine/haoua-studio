@@ -254,6 +254,29 @@ fn reads_id_title_and_assets_from_course_json() {
     assert!(CourseInfo::from_json("not json").is_err());
 }
 
+/// The launch page names the languages of the player's labels for the messages shown when the
+/// course can't start (ADR 0058): English and Arabic as before, with no attribute.
+#[test]
+fn launch_page_names_the_label_languages_when_not_both() {
+    let (_dir, mut input) = fixture();
+    let page = |input: &PackageInput| text(&package_files(input).unwrap(), "index.html");
+    assert!(!page(&input).contains("data-labels"));
+    input.course_json =
+        r#"{"formatVersion":1,"settings":{"languages":"en","fonts":{"en":"Tajawal","ar":"Tajawal"}}}"#
+            .into();
+    assert!(page(&input).contains(r#"data-lms="scorm2004" data-labels="en"></script>"#));
+    // Urdu with Arabic labels, alone and with English.
+    input.course_json = r#"{"formatVersion":1,"settings":{"fonts":{"en":"Tajawal","ar":"Tajawal"},
+        "packageLanguages":[{"id":"ur","slot":"ar","labels":"ar","font":"Tajawal"}]}}"#
+        .into();
+    assert!(page(&input).contains(r#" data-labels="ar"></script>"#));
+    input.course_json = r#"{"formatVersion":1,"settings":{"fonts":{"en":"Tajawal","ar":"Tajawal"},
+        "packageLanguages":[{"id":"en","slot":"en","labels":"en","font":"Tajawal"},
+          {"id":"ur","slot":"ar","labels":"ar","font":"Tajawal"}]}}"#
+        .into();
+    assert!(!page(&input).contains("data-labels"));
+}
+
 /// A course.json with the tracking section Publish writes for cmi5 (ADR 0039).
 fn cmi5_course(tracking: &str) -> String {
     format!(

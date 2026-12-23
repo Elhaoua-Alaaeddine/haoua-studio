@@ -143,9 +143,13 @@ pub fn package_files(input: &PackageInput) -> Result<PackageFiles, PackageError>
     );
     files.insert(
         "index.html".into(),
-        index_html(&input.title, input.standard.lms_attribute())
-            .into_bytes()
-            .into(),
+        index_html(
+            &input.title,
+            input.standard.lms_attribute(),
+            &crate::manifest::label_languages(&input.course_json),
+        )
+        .into_bytes()
+        .into(),
     );
     for name in ["haoua-player.js", "haoua-player.css"] {
         let path = input.player_dir.join(name);

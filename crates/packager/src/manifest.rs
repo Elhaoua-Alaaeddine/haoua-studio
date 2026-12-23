@@ -164,10 +164,55 @@ pub fn cmi5_xml(course: &Cmi5Course) -> String {
     )
 }
 
+/// The languages of the player's labels in a package (ADR 0058, user 23 Dec 2026): those of
+/// `settings.packageLanguages`, in order; else `settings.languages` when it is one of them; else
+/// English and Arabic.
+pub fn label_languages(course_json: &str) -> Vec<String> {
+    let both = || vec!["en".to_string(), "ar".to_string()];
+    let Ok(course) = serde_json::from_str::<serde_json::Value>(course_json) else {
+        return both();
+    };
+    if let Some(languages) = course
+        .pointer("/settings/packageLanguages")
+        .and_then(serde_json::Value::as_array)
+    {
+        let mut labels: Vec<String> = Vec::new();
+        for language in languages {
+            if let Some(words @ ("en" | "ar")) =
+                language.get("labels").and_then(serde_json::Value::as_str)
+            {
+                if !labels.iter().any(|each| each == words) {
+                    labels.push(words.to_string());
+                }
+            }
+        }
+        if !labels.is_empty() {
+            return labels;
+        }
+    }
+    match course
+        .pointer("/settings/languages")
+        .and_then(serde_json::Value::as_str)
+    {
+        Some(only @ ("en" | "ar")) => vec![only.to_string()],
+        _ => both(),
+    }
+}
+
 /// The page the LMS opens. The player bundle starts itself from the `data-lms` attribute,
-/// so the page needs no inline script.
-pub fn index_html(title: &str, lms: &str) -> String {
+/// so the page needs no inline script. `labels`: the languages of the player's labels, which
+/// `data-labels` gives the messages shown when the course can't start (ADR 0058); left out
+/// for English and Arabic, as before.
+pub fn index_html(title: &str, lms: &str, labels: &[String]) -> String {
     let title = escape(title);
+    let both = labels.len() == 2
+        && labels.iter().any(|each| each == "en")
+        && labels.iter().any(|each| each == "ar");
+    let labels = if labels.is_empty() || both {
+        String::new()
+    } else {
+        format!(r#" data-labels="{}""#, escape(&labels.join(" ")))
+    };
     format!(
         r#"<!doctype html>
 <html lang="en" dir="ltr">
@@ -184,7 +229,7 @@ pub fn index_html(title: &str, lms: &str) -> String {
   </head>
   <body>
     <div id="haoua-course"></div>
-    <script src="haoua-player.js" data-lms="{lms}"></script>
+    <script src="haoua-player.js" data-lms="{lms}"{labels}></script>
   </body>
 </html>
 "#

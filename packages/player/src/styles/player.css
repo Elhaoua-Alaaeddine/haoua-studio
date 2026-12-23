@@ -637,7 +637,7 @@ fieldset.haoua-object {
   accent-color: var(--haoua-accent);
 }
 
-/* An expired course (stage U): its message, in both languages, in the middle of the page. */
+/* An expired course (stage U): its message, in each language of the labels, in the middle of the page. */
 .haoua-expired {
   display: grid;
   place-content: center;
