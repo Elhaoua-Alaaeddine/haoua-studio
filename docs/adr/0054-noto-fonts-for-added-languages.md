@@ -42,7 +42,7 @@ The user's answer (23 Dec 2026):
 
 ## Consequences
 
-- The app and the repository grow by 1.62 MB of fonts. The largest are Noto Sans (346 KB) and Nastaliq (165 KB).
+- The repository grows by 1.62 MB of fonts. The largest are Noto Sans (346 KB) and Nastaliq (165 KB). The installer grows by 3.2 MB, to 11 MB, because the editor’s stage (through `fonts.css`) and its preview (the app’s resources) each carry the fonts, as they already did for the course fonts.
 - A package with Urdu in Nastaliq grows by 165 KB, and a package without added languages is unchanged.
 - Existing courses are unchanged. An added language saved before stage AP has no font chosen, and keeps its layout's course font until the author chooses one.
 - Updating a font means changing its release in `noto.json`, then running `node scripts/fetch-noto.mjs --pin` and reviewing the new checksums.
