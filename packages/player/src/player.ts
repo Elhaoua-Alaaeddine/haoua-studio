@@ -4,7 +4,6 @@ import {
   type ClickTarget,
   type Course,
   type CourseObject,
-  choiceSlideFont,
   LANGUAGES,
   type Language,
   languageButtonFonts,
@@ -15,6 +14,7 @@ import {
   type Slide,
   segmentAt,
   segmentStartMs,
+  textFonts,
   tintHex,
   type VariableType,
   type VariableValue,
@@ -73,7 +73,6 @@ import {
 import {
   forCourseLanguages,
   inLanguage,
-  isLanguageChoiceSlide,
   languageIdOf,
   matchOffered,
   offeredLanguages,
@@ -768,11 +767,8 @@ export class Player {
         ? { labelLanguage: settings.labelLanguage[this.state.language] }
         : {}),
       textDirection: settings.textDirection[this.state.language],
-      // A language choice slide names each language in its own font (user, 23 Dec 2026).
-      font:
-        slide && isLanguageChoiceSlide(slide)
-          ? choiceSlideFont(this.course, settings.fonts[this.state.language])
-          : settings.fonts[this.state.language],
+      // The language's fonts, then the package's other languages' (ADR 0056).
+      font: textFonts(this.course, settings.fonts[this.state.language]),
       assetUrl: (key) => this.assetUrl(key),
       clickable: slide ? clickableObjects(slide) : new Set(),
       ...(slide ? { languageButtons: languageButtonFonts(this.course, slide) } : {}),
@@ -1601,7 +1597,7 @@ export class Player {
     box.dir = this.course.settings.textDirection[this.state.language];
     // Stage AP: a caption in Nastaliq needs its taller lines; any other caption keeps its own.
     box.style.lineHeight = '';
-    setFont(box, this.course.settings.fonts[this.state.language]);
+    setFont(box, textFonts(this.course, this.course.settings.fonts[this.state.language]));
     box.replaceChildren(
       ...(lines ?? []).map((line) => {
         const row = document.createElement('span');

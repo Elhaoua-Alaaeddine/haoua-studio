@@ -135,7 +135,6 @@ export function languageView(course: Course, id: string): Course {
     return keys.length > 0 && keys.every((key) => ids.has(key) || key === 'base');
   };
   const out = JSON.parse(JSON.stringify(course)) as Course;
-
   const walk = (value: unknown, key: string): void => {
     if (Array.isArray(value)) {
       for (const item of value) walk(item, '');
@@ -297,19 +296,22 @@ export function languageButtonFonts(course: Course, slide: Slide): Map<string, L
   const buttons = new Map<string, LanguageButtonFont>();
   for (const [objectId, language] of languageButtons(slide)) {
     const font = fonts[language] ?? fonts[languageOf(course, language)];
-    if (font) buttons.set(objectId, { tag: tagOf(course, language), font });
+    if (font)
+      buttons.set(objectId, { tag: tagOf(course, language), font: textFonts(course, font) });
   }
   return buttons;
 }
 
 /**
- * The fonts the rest of a language choice slide's text is drawn in (user, 23 Dec 2026): `font`,
- * the fonts of the language it is shown in, then every other offered language's, so a title
- * written in each language ("Choose your language", "اختر لغتك") draws each line in its own
- * language's font rather than the system's. Other slides keep the language's fonts alone
- * (decision 80).
+ * The fonts text is drawn in (user, 23 Dec 2026, ADR 0056): `font`, the fonts of the language
+ * it is shown in (its own, then its layout's course font), then every other language the
+ * package offers, so a letter the first lack comes from a font the package carries: an Arabic
+ * word in English text from the Arabic course font, a title written in each language ("Choose
+ * your language", "اختر لغتك") each line in its own language's font. A package carries the
+ * fonts of the languages it offers and no others, so in an English-only one an Arabic word has
+ * no such font, and the letters check says so.
  */
-export function choiceSlideFont(course: Course, font: string): string {
+export function textFonts(course: Course, font: string): string {
   const fonts = languageFonts(course);
   const offered = course.settings.packageLanguages?.map((each) => each.id) ?? [
     ...courseLanguages(course),

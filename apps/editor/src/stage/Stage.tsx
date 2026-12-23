@@ -3,11 +3,13 @@ import {
   type CourseObject,
   type ImageObject,
   isBaseLanguage,
+  languageButtonFonts,
   type Palette,
   type Rect,
   resolveGeometry,
   resolveLayerTiming,
   resolveMedia,
+  textFonts,
 } from '@haoua/course-format';
 import {
   applyLook,
@@ -1243,7 +1245,7 @@ export function Stage() {
                       box={editingCell.box}
                       scale={scale}
                       style={{ ...table.style, fill: null, stroke: null, strokeWidth: 0 }}
-                      font={current.settings.fonts[language]}
+                      font={textFonts(current, current.settings.fonts[language])}
                       language={language}
                       dir={current.settings.textDirection[language]}
                       variableLabel={(id) => variableLabel(current, id, editor.details)}
@@ -1269,7 +1271,11 @@ export function Stage() {
                         box={editingItem.rect}
                         scale={scale}
                         style={object.style}
-                        font={current.settings.fonts[language]}
+                        // As the stage draws it: a language button in its language's fonts.
+                        font={
+                          languageButtonFonts(current, slide).get(object.id)?.font ??
+                          textFonts(current, current.settings.fonts[language])
+                        }
                         language={language}
                         dir={
                           object.textDirection[language] ?? current.settings.textDirection[language]

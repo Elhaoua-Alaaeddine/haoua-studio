@@ -1,15 +1,16 @@
 import {
   type Course,
-  choiceSlideFont,
   courseLanguages,
   isLanguageChoiceSlide,
   type Language,
   type LanguageId,
+  languageButtonFonts,
   languageButtons,
   languageFonts,
   languageView,
   plainText,
   type RichText,
+  textFonts,
 } from '@haoua/course-format';
 import type { Issue } from './check';
 import { type Coverage, merge, missingLetters } from './font-coverage';
@@ -74,11 +75,12 @@ function listCoverage(
  * `coverage`: which letters a font family can show, or null when that isn't known (a font
  * file that couldn't be read): its language isn't checked then.
  *
- * Each language's text is checked against the fonts it is drawn in (stage AP): its own, then its
- * layout's course font. On a language choice slide (user, 23 Dec 2026) each button's words, in
- * every language the package offers, are checked against the fonts of the language it chooses,
- * which draw them; the slide's other text against the fonts of every language offered, which
- * draw it there.
+ * Text is checked against the fonts that draw it, all of them fonts the package carries (user,
+ * 23 Dec 2026, ADR 0056): the language's own, its layout's course font, then every other
+ * language's the package offers. A letter is listed only when none of them has it, so an Arabic
+ * word in English text is fine in a package with Arabic and listed in an English-only one. A
+ * button that chooses a language (ADR 0055) is drawn in that language's fonts first, in every
+ * language the package offers, and a letter it lacks is listed under that language.
  */
 export function letterIssues(
   course: Course,
@@ -86,37 +88,43 @@ export function letterIssues(
 ): Issue[] {
   const languages = offered(course);
   const ids = new Set(languages.map((language) => language.id));
-  const fonts = languageFonts(course);
-  /** The text each language's fonts draw, and the fonts that draw the rest. */
-  const texts = new Map<LanguageId, string[]>(languages.map((language) => [language.id, []]));
-  const elsewhere: { language: LanguageId; text: string; fonts: string }[] = [];
+  /** Each language's words, with the fonts that draw them. */
+  const texts = new Map<LanguageId, { text: string; fonts: string }[]>(
+    languages.map((language) => [language.id, []]),
+  );
   for (const language of languages) {
     const view = languageView(course, language.id);
-    const choiceFont = choiceSlideFont(view, view.settings.fonts[language.slot]);
-    const choices = view.slides.filter(isLanguageChoiceSlide);
-    const buttons = new Map(choices.map((slide) => [slide.id, languageButtons(slide)]));
+    const fonts = textFonts(view, view.settings.fonts[language.slot]);
+    const buttons = new Map(view.slides.map((slide) => [slide.id, languageButtons(slide)]));
+    const buttonFonts = new Map(
+      view.slides.map((slide) => [slide.id, languageButtonFonts(view, slide)]),
+    );
     // A package with one language skips its language choice slides, as the player does
     // (forCourseLanguages), unless that is all the course has.
     const unseen = new Set(
-      languages.length === 1 && view.slides.length > 1 ? choices.map((slide) => slide.id) : [],
+      languages.length === 1 && view.slides.length > 1
+        ? view.slides.filter(isLanguageChoiceSlide).map((slide) => slide.id)
+        : [],
     );
     for (const row of translationRows(view)) {
       if (row.field === 'altText' || (row.slideId && unseen.has(row.slideId))) continue;
       const text = rowText(row, language.slot);
-      const onChoice = row.slideId && row.objectId ? buttons.get(row.slideId) : undefined;
-      const chosen = onChoice?.get(row.objectId ?? '');
-      if (chosen !== undefined && ids.has(chosen)) texts.get(chosen)?.push(text);
-      else if (onChoice) elsewhere.push({ language: language.id, text, fonts: choiceFont });
-      else texts.get(language.id)?.push(text);
+      const at = row.slideId && row.objectId ? row.objectId : undefined;
+      const chosen = at ? buttons.get(row.slideId ?? '')?.get(at) : undefined;
+      const drawn = at ? buttonFonts.get(row.slideId ?? '')?.get(at)?.font : undefined;
+      if (chosen !== undefined && drawn && ids.has(chosen)) {
+        texts.get(chosen)?.push({ text, fonts: drawn });
+      } else texts.get(language.id)?.push({ text, fonts });
     }
   }
+  const own = languageFonts(course);
   return languages.flatMap((language): Issue[] => {
-    const known = listCoverage(fonts[language.id] ?? language.font, coverage);
-    if (!known) return [];
-    const missing = new Set(missingLetters((texts.get(language.id) ?? []).join('\n'), known));
-    for (const each of elsewhere) {
-      if (each.language !== language.id) continue;
-      const shown = listCoverage(each.fonts, coverage) ?? known;
+    // A font whose letters aren't known (a font file that couldn't be read) isn't checked.
+    if (!listCoverage(own[language.id] ?? language.font, coverage)) return [];
+    const missing = new Set<string>();
+    for (const each of texts.get(language.id) ?? []) {
+      const shown = listCoverage(each.fonts, coverage);
+      if (!shown) continue;
       for (const letter of missingLetters(each.text, shown)) missing.add(letter);
     }
     const letters = [...missing];

@@ -1081,7 +1081,7 @@
   "check.questionNotScored": "No result slide scores this question, so it never counts.",
   "check.templateText": "“{name}” on slide {slide} still says “{text}” in {language}. That is the template’s note to you: replace it with the course’s own text.",
   "check.languageRecordingMissing": "Slide {slide} has recordings in other languages but none in {language}, so learners hear nothing there in {language}. Add its recording on the timeline, or import it with Import audio….",
-  "check.lettersNotShown": "These letters can’t be shown in the {language} text with the font {font}: {letters}. Learners may see empty boxes. Choose a font file for {language} in Course settings › Languages and dialects.",
+  "check.lettersNotShown": "These letters in the {language} text aren’t in {font} or any other font this package carries: {letters}. Learners may see empty boxes. Publish with the language they come from, or choose a font file for {language} in Course settings › Languages and dialects.",
   "check.fontLettersUnknown": "Haoua couldn’t read which letters the {language} font file {file} has, so they weren’t checked.",
   "check.missingCourseTitle": "The course title has no {language} version yet. Translate it before publishing.",
   "check.missingSlideTitle": "Slide {slide} has no {language} title yet. Translate it before publishing.",

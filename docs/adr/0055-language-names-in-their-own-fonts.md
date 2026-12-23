@@ -1,7 +1,7 @@
 # 0055. Each language's name in its own font
 
 Date: 2026-12-23
-Status: Decided (user, 23 Dec 2026, after 0.8.9). Amends decision 80 and ADR 0054's letters check.
+Status: Decided (user, 23 Dec 2026, after 0.8.9). Amends decision 80 and ADR 0054's letters check. Amended by ADR 0056: every slide's text, not only a choice slide's, falls back to the other offered languages' fonts, and `choiceSlideFont` is now `textFonts`.
 
 ## Context
 

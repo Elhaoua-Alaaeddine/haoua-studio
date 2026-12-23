@@ -1,7 +1,9 @@
 //! Only the fonts a course uses go into its package (user, 29 Oct 2026): each language's font
 //! and every font a run of text names. Stage AP (ADR 0054): an added language's font too, such as
 //! Noto Nastaliq Urdu, named in `settings.packageLanguages`. `fonts.css` keeps the rules of those families, and
-//! only the files those rules load ship, with each family's licence.
+//! only the files those rules load ship, with each family's licence. ADR 0056 (23 Dec 2026): the
+//! languages the package offers, and no others: an English-only package carries no Arabic font, so
+//! the letters check warns about an Arabic word in it.
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -11,26 +13,43 @@ use serde_json::Value;
 
 use crate::package::PackageFiles;
 
-/// The families course.json uses: `settings.fonts`, each package language's font and every
-/// `font` mark.
+/// The families course.json uses: the fonts of each language the package offers (its own, from
+/// `settings.packageLanguages`, and its layout's in `settings.fonts`; without that list, the
+/// course font of each of `settings.languages`), and every `font` mark.
 pub fn used_families(course_json: &str) -> BTreeSet<String> {
     let mut families = BTreeSet::new();
     let Ok(course) = serde_json::from_str::<Value>(course_json) else {
         return families;
     };
-    if let Some(fonts) = course.pointer("/settings/fonts").and_then(Value::as_object) {
-        families.extend(fonts.values().filter_map(Value::as_str).map(String::from));
-    }
+    let course_font = |slot: &str| {
+        course
+            .pointer(&format!("/settings/fonts/{slot}"))
+            .and_then(Value::as_str)
+            .map(String::from)
+    };
     if let Some(languages) = course
         .pointer("/settings/packageLanguages")
         .and_then(Value::as_array)
     {
-        families.extend(
-            languages
-                .iter()
-                .filter_map(|language| language.get("font").and_then(Value::as_str))
-                .map(String::from),
-        );
+        for language in languages {
+            let id = language.get("id").and_then(Value::as_str);
+            let slot = language.get("slot").and_then(Value::as_str).or(id);
+            families.extend(
+                language
+                    .get("font")
+                    .and_then(Value::as_str)
+                    .map(String::from),
+            );
+            families.extend(slot.and_then(course_font));
+        }
+    } else {
+        match course
+            .pointer("/settings/languages")
+            .and_then(Value::as_str)
+        {
+            Some(only @ ("en" | "ar")) => families.extend(course_font(only)),
+            _ => families.extend(["en", "ar"].into_iter().filter_map(course_font)),
+        }
     }
     collect_marks(&course, &mut families);
     families
@@ -146,8 +165,9 @@ mod tests {
     #[test]
     fn finds_an_added_languages_font() {
         let json = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},
-            "packageLanguages":[{"id":"en","font":"Raleway"},
-              {"id":"ur","font":"Noto Nastaliq Urdu"},{"id":"hi","font":"Noto Sans Devanagari"}]},
+            "packageLanguages":[{"id":"en","slot":"en","font":"Raleway"},
+              {"id":"ur","slot":"ar","font":"Noto Nastaliq Urdu"},
+              {"id":"hi","slot":"en","font":"Noto Sans Devanagari"}]},
             "slides":[]}"#;
         assert_eq!(
             used_families(json).into_iter().collect::<Vec<_>>(),
@@ -157,6 +177,32 @@ mod tests {
                 "Raleway",
                 "Tajawal"
             ]
+        );
+    }
+
+    #[test]
+    fn carries_only_the_offered_languages_fonts() {
+        // An English-only copy: no Arabic font, whatever its text holds (ADR 0056).
+        let english = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},"languages":"en"},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(english).into_iter().collect::<Vec<_>>(),
+            ["Raleway"]
+        );
+        let arabic = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},"languages":"ar"},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(arabic).into_iter().collect::<Vec<_>>(),
+            ["Tajawal"]
+        );
+        // English and Hindi, both laid out left to right: no Arabic font either.
+        let hindi = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},
+            "packageLanguages":[{"id":"en","slot":"en","font":"Raleway"},
+              {"id":"hi","slot":"en","font":"Noto Sans Devanagari"}]},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(hindi).into_iter().collect::<Vec<_>>(),
+            ["Noto Sans Devanagari", "Raleway"]
         );
     }
 

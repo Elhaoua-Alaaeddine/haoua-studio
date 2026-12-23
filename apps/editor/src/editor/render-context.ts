@@ -1,13 +1,12 @@
 import {
   BUILT_IN_VARIABLES,
   type Course,
-  choiceSlideFont,
   DEFAULT_PLAYER_LABELS,
-  isLanguageChoiceSlide,
   type Language,
   languageButtonFonts,
   type PlayerLabel,
   type Slide,
+  textFonts,
   type VariableType,
   type VariableValue,
 } from '@haoua/course-format';
@@ -56,11 +55,8 @@ export function editorRenderContext(
     language,
     numerals: settings.numerals,
     textDirection: settings.textDirection[language],
-    // As the player draws it: a language choice slide names each language in its own font.
-    font:
-      slide && isLanguageChoiceSlide(slide)
-        ? choiceSlideFont(course, settings.fonts[language])
-        : settings.fonts[language],
+    // As the player draws it: the language's fonts, then the package's other languages'.
+    font: textFonts(course, settings.fonts[language]),
     ...(slide ? { languageButtons: languageButtonFonts(course, slide) } : {}),
     assetUrl,
     newWindowLabel: labels.opensInNewWindow,

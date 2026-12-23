@@ -1,7 +1,7 @@
 # 0054. Noto fonts for added languages
 
 Date: 2026-12-23
-Status: Decided (user, 23 Dec 2026, stage AP, 0.8.9). Amends decision 10 and ADR 0053's "no fonts added".
+Status: Decided (user, 23 Dec 2026, stage AP, 0.8.9). Amends decision 10 and ADR 0053's "no fonts added". Amended by ADR 0056: text falls back to every offered language's fonts, and a package carries only its languages' fonts.
 
 ## Context
 

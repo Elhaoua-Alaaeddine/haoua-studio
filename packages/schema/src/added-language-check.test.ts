@@ -188,9 +188,10 @@ describe('the check before publishing, with an added language', () => {
     const all = () => forLanguages(toCourseJson(doc), ['en', 'ar', 'ur']);
     expect(letterIssues(all())).toEqual([]);
 
-    // Each button's words are checked in the fonts of the language it chooses: ڈ is Urdu's, so
-    // on the Urdu button Nastaliq draws it in every language; on the English button Raleway
-    // can't, and the warning is English's, whichever language the course is shown in.
+    // Each button's words are checked in the fonts of the language it chooses, then the others'
+    // the package carries (ADR 0056): ڈ is Urdu's, drawn by Nastaliq on either button. ক is in
+    // none of them, and on the English button the warning is English's alone, whichever
+    // language the course is shown in.
     const json = toCourseJson(doc);
     const [slideId] = languageChoiceSlides(json);
     const layerId = course.baseLayerId(slideId ?? '');
@@ -203,8 +204,10 @@ describe('the check before publishing, with an added language', () => {
     for (const language of ['en', 'ar', 'ur']) course.setRichText(ur, language, words('اردو ڈ'));
     expect(letterIssues(all())).toEqual([]);
     for (const language of ['en', 'ar', 'ur']) course.setRichText(en, language, words('English ڈ'));
+    expect(letterIssues(all())).toEqual([]);
+    for (const language of ['en', 'ar', 'ur']) course.setRichText(en, language, words('English ক'));
     expect(letterIssues(all())).toEqual([
-      { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|ڈ' },
+      { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|ক' },
     ]);
     for (const language of ['en', 'ar', 'ur']) course.setRichText(en, language, words('English'));
 
@@ -218,6 +221,22 @@ describe('the check before publishing, with an added language', () => {
     expect(letterIssues(all())).toEqual([
       { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|ক' },
     ]);
+  });
+
+  it('takes the letters a language’s font lacks from the fonts the package carries', () => {
+    // User, 23 Dec 2026 (ADR 0056): an Arabic word on an English slide comes from the Arabic
+    // course font, so only a package without Arabic, such as an English-only client copy, warns.
+    const { course: doc, json, slideId, layerId, objectId } = course();
+    doc.setRichText({ slideId, layerId, objectId }, 'en', words('Say مرحبا to the team.'));
+    expect(letterIssues(forLanguages(json(), ['en', 'ar']))).toEqual([]);
+    expect(letterIssues(forLanguages(json(), ['en', 'ur']))).toEqual([]);
+    expect(letterIssues(forLanguages(json(), ['en']))).toEqual([
+      { severity: 'warning', code: 'lettersNotShown', language: 'en', detail: 'Raleway|م ر ح ب ا' },
+    ]);
+    // And English words in Arabic text, in an Arabic-only copy, are drawn in Raleway's place by
+    // Tajawal, which has Latin letters: no warning.
+    doc.setRichText({ slideId, layerId, objectId }, 'ar', words('استخدم Password طويلة.'));
+    expect(letterIssues(forLanguages(json(), ['ar']))).toEqual([]);
   });
 
   it('a course in English and Arabic in its own fonts has no letters missing', () => {

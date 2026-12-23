@@ -68,8 +68,9 @@ test('a language is added from the list, edited in its layout with its own words
     page.locator('[role="application"]').locator('..').locator('.haoua-object', { hasText: text });
   await page.getByRole('option', { name: /^Slide 1:/ }).click();
   await expect(drawn('اردو')).toHaveCount(1);
-  // Each button names its language in that language's fonts, whichever language is shown
-  // (user, 23 Dec 2026); the title's lines in every language's fonts, the shown one's first.
+  // Each button names its language in that language's fonts first, whichever language is shown
+  // (user, 23 Dec 2026), then the package's others (ADR 0056); the title's lines in every
+  // language's fonts, the shown one's first.
   const fontOf = (text: string) => drawn(text).locator('.haoua-text-content');
   // In Urdu only its own button has words yet: the others still need Urdu's.
   await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
@@ -77,8 +78,14 @@ test('a language is added from the list, edited in its layout with its own words
     await editIn(page, shown);
     await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
     await expect(fontOf('اردو')).toHaveAttribute('lang', 'ur');
-    await expect(fontOf('العربية')).toHaveCSS('font-family', /^Tajawal, "Segoe UI"/);
-    await expect(fontOf('English')).toHaveCSS('font-family', /^Raleway, "Segoe UI"/);
+    await expect(fontOf('العربية')).toHaveCSS(
+      'font-family',
+      /^Tajawal, Raleway, "Noto Nastaliq Urdu",/,
+    );
+    await expect(fontOf('English')).toHaveCSS(
+      'font-family',
+      /^Raleway, Tajawal, "Noto Nastaliq Urdu",/,
+    );
   }
   await expect(fontOf('Choose your language')).toHaveCSS(
     'font-family',
@@ -464,11 +471,11 @@ test('Publish offers the added language, checks its words and letters, and packa
   await review.getByRole('button', { name: /^Import \d+ changes$/ }).click();
   await page.keyboard.press('Escape');
 
-  // Nothing missing now; the letter Tajawal can't show is named.
+  // Nothing missing now; the letters no font in the package has are named (ADR 0056).
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(publish).not.toContainText('no Urdu');
   await expect(publish).toContainText(
-    'These letters can’t be shown in the Urdu text with the font Tajawal: ٹ',
+    'These letters in the Urdu text aren’t in Tajawal or any other font this package carries: ٹ',
   );
   // The language choice slide names Arabic in its own script: not a letter English lacks.
   await expect(publish).not.toContainText('in the English text');
@@ -482,7 +489,7 @@ test('Publish offers the added language, checks its words and letters, and packa
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(publish).toContainText('Languages in this package');
-  await expect(publish).not.toContainText('These letters can’t be shown');
+  await expect(publish).not.toContainText('These letters in the');
   // Warnings don't stop Publish: the package offers all three, Urdu under its own code.
   await answerDialogs(page, `${PROJECTS}\\Urdu.zip`);
   await publish.getByRole('button', { name: 'Publish…' }).click();

@@ -238,6 +238,12 @@ describe("a language's own font file", () => {
   });
 });
 
+// Text in the package's fonts (ADR 0056): the shown language's, then the others' it offers.
+const SYSTEM = '"Segoe UI", Tahoma, sans-serif';
+const EN_FIRST = `Raleway, Tajawal, "Noto Nastaliq Urdu", ${SYSTEM}`;
+const AR_FIRST = `Tajawal, Raleway, "Noto Nastaliq Urdu", ${SYSTEM}`;
+const UR_FIRST = `"Noto Nastaliq Urdu", Tajawal, Raleway, ${SYSTEM}`;
+
 describe('a language in a Noto font (stage AP, ADR 0054)', () => {
   const textBox = (root: HTMLElement) =>
     root.querySelector<HTMLElement>('[data-object-id="hello"] .haoua-text-content');
@@ -245,15 +251,30 @@ describe('a language in a Noto font (stage AP, ADR 0054)', () => {
   it('draws Urdu in Noto Nastaliq Urdu, then Tajawal for what it lacks, with taller lines', () => {
     const { root } = mount(course(), { language: 'ur' });
     const box = textBox(root);
-    expect(box?.style.fontFamily).toBe(
-      '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
-    );
+    expect(box?.style.fontFamily).toBe(UR_FIRST);
     expect(box?.style.lineHeight).toBe('2.4');
   });
 
-  it('keeps English and Arabic as they were: one font, the usual line height', () => {
+  it('falls back only to fonts the package carries', () => {
+    // Two languages and no list: English text, then Arabic's font (ADR 0056).
+    const both = testCourse([textObject('hello', 'Hello', 'مرحبا')]);
+    expect(textBox(mount(both, { language: 'en' }).root)?.style.fontFamily).toBe(
+      `Raleway, Tajawal, ${SYSTEM}`,
+    );
+    // An English-only copy carries no Arabic font, so its text names none.
+    const english = testCourse([textObject('hello', 'Hello', 'مرحبا')]);
+    english.settings.languages = 'en';
+    expect(textBox(mount(english).root)?.style.fontFamily).toBe(`Raleway, ${SYSTEM}`);
+    // English and Urdu: Urdu's own font and its layout's, Tajawal, which the package carries.
+    const urdu = mount(course([ENGLISH, URDU]), { language: 'en' });
+    expect(textBox(urdu.root)?.style.fontFamily).toBe(
+      `Raleway, "Noto Nastaliq Urdu", Tajawal, ${SYSTEM}`,
+    );
+  });
+
+  it('draws Arabic in Tajawal first, with the usual line height', () => {
     const { root } = mount(course(), { language: 'ar' });
-    expect(textBox(root)?.style.fontFamily).toBe('Tajawal, "Segoe UI", Tahoma, sans-serif');
+    expect(textBox(root)?.style.fontFamily).toBe(AR_FIRST);
     expect(textBox(root)?.style.lineHeight).toBe('');
   });
 
@@ -265,7 +286,7 @@ describe('a language in a Noto font (stage AP, ADR 0054)', () => {
     expect(strip(urdu.root)?.style.lineHeight).toBe('2.4');
     const arabic = mount(course(), { language: 'ar' });
     arabic.player.toggleCaptions();
-    expect(strip(arabic.root)?.style.fontFamily).toBe('Tajawal, "Segoe UI", Tahoma, sans-serif');
+    expect(strip(arabic.root)?.style.fontFamily).toBe(AR_FIRST);
     expect(strip(arabic.root)?.style.lineHeight).toBe('');
   });
 });
@@ -311,34 +332,26 @@ describe('a language choice slide names each language in its own fonts (user, 23
   for (const shown of ['en', 'ar', 'ur', 'fr']) {
     it(`draws each button in its language's fonts, shown in ${shown}`, () => {
       const { root } = mount(withChoice(), { language: shown });
-      expect(looks(root, 'pick-en')).toEqual(['en', 'Raleway, "Segoe UI", Tahoma, sans-serif', '']);
-      expect(looks(root, 'pick-ar')).toEqual(['ar', 'Tajawal, "Segoe UI", Tahoma, sans-serif', '']);
-      expect(looks(root, 'pick-ur')).toEqual([
-        'ur',
-        '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
-        '2.4',
-      ]);
+      expect(looks(root, 'pick-en')).toEqual(['en', EN_FIRST, '']);
+      expect(looks(root, 'pick-ar')).toEqual(['ar', AR_FIRST, '']);
+      expect(looks(root, 'pick-ur')).toEqual(['ur', UR_FIRST, '2.4']);
     });
   }
 
   it("draws the slide's other text in the shown language's fonts, then the others'", () => {
     const english = mount(withChoice(), { language: 'en' });
-    expect(box(english.root, 'title')?.style.fontFamily).toBe(
-      'Raleway, Tajawal, "Noto Nastaliq Urdu", "Segoe UI", Tahoma, sans-serif',
-    );
+    expect(box(english.root, 'title')?.style.fontFamily).toBe(EN_FIRST);
     const urdu = mount(withChoice(), { language: 'ur' });
-    expect(box(urdu.root, 'title')?.style.fontFamily).toBe(
-      '"Noto Nastaliq Urdu", Tajawal, Raleway, "Segoe UI", Tahoma, sans-serif',
-    );
+    expect(box(urdu.root, 'title')?.style.fontFamily).toBe(UR_FIRST);
     expect(box(urdu.root, 'title')?.style.lineHeight).toBe('2.4');
   });
 
-  it('keeps a slide without language buttons in the shown language’s fonts alone', () => {
+  it('draws every text of a slide without language buttons in the shown language’s fonts first', () => {
     const value = withChoice();
     (value.slides[0] as Slide).base.triggers = [];
     const { root } = mount(value, { language: 'en' });
-    expect(box(root, 'title')?.style.fontFamily).toBe('Raleway, "Segoe UI", Tahoma, sans-serif');
-    expect(looks(root, 'pick-ur')).toEqual(['en', 'Raleway, "Segoe UI", Tahoma, sans-serif', '']);
+    expect(box(root, 'title')?.style.fontFamily).toBe(EN_FIRST);
+    expect(looks(root, 'pick-ur')).toEqual(['en', EN_FIRST, '']);
   });
 
   it("lists each language in the bar's menu in its own fonts", () => {
