@@ -16,7 +16,7 @@
 // skipped and marked "skipped, needs Docker", never "passed": run CI's on-demand jobs on the
 // same commit instead (gh workflow run ci.yml --ref main).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -26,7 +26,9 @@ import { verifySummary } from './verify-summary.mjs';
 const HERE = resolve(import.meta.dirname, '..');
 const fresh = process.argv.includes('--fresh');
 /** The clone and its Rust build folder. The build folder is kept between runs to save time. */
-const VERIFY = join(tmpdir(), 'haoua-verify');
+// The long form of the temp folder: under its short form (C:\Users\ADMINI~1), Vitest can't find
+// some test files by path ("Cannot find module '/src/…'"; 23 Dec 2026).
+const VERIFY = join(realpathSync.native(tmpdir()), 'haoua-verify');
 const ROOT = fresh ? join(VERIFY, 'repo') : HERE;
 const GH = existsSync('C:\\Program Files\\GitHub CLI\\gh.exe')
   ? 'C:\\Program Files\\GitHub CLI\\gh.exe'
