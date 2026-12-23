@@ -30,7 +30,7 @@ import { fontFileRules } from './render/font-files';
 import { syncKind } from './render/kinds';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
-import { fontStack } from './render/objects';
+import { setFont } from './render/objects';
 import { watchPanelEnd } from './render/panels';
 import { type Offset, pathOffset } from './render/paths';
 import { updateVariables } from './render/rich-text';
@@ -987,7 +987,7 @@ export class Player {
         .flatMap((layer) => layer.objects)
         .find((candidate) => candidate.id === objectId);
       const text = object && 'style' in object ? object.style.text : undefined;
-      line.style.fontFamily = fontStack(this.course.settings.fonts[this.state.language]);
+      setFont(line, this.course.settings.fonts[this.state.language]);
       line.style.fontSize = `${text?.size ?? 24}px`;
       line.dir = this.course.settings.textDirection[this.state.language];
       line.textContent = label(this.course, this.state.language, 'noAttemptsLeft');
@@ -1344,7 +1344,7 @@ export class Player {
       const line = document.createElement('p');
       line.lang = language;
       line.dir = this.course.settings.textDirection[language];
-      line.style.fontFamily = fontStack(this.course.settings.fonts[language]);
+      setFont(line, this.course.settings.fonts[language]);
       line.textContent = label(this.course, language, 'expired');
       box.append(line);
     }
@@ -1591,7 +1591,9 @@ export class Player {
     const box = this.captionBox;
     box.lang = languageTag(this.course, this.state.language);
     box.dir = this.course.settings.textDirection[this.state.language];
-    box.style.fontFamily = fontStack(this.course.settings.fonts[this.state.language]);
+    // Stage AP: a caption in Nastaliq needs its taller lines; any other caption keeps its own.
+    box.style.lineHeight = '';
+    setFont(box, this.course.settings.fonts[this.state.language]);
     box.replaceChildren(
       ...(lines ?? []).map((line) => {
         const row = document.createElement('span');

@@ -503,3 +503,262 @@
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+
+/* Noto fonts for added languages (stage AP, ADR 0054): the official Noto releases, pinned in
+ * scripts/noto/noto.json and written by scripts/fetch-noto.mjs. Do not edit below this line. */
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-nastaliq-urdu/noto-nastaliq-urdu-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Nastaliq Urdu";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-nastaliq-urdu/noto-nastaliq-urdu-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Arabic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-arabic/noto-sans-arabic-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Arabic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-arabic/noto-sans-arabic-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-devanagari/noto-sans-devanagari-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Devanagari";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-devanagari/noto-sans-devanagari-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-bengali/noto-sans-bengali-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-bengali/noto-sans-bengali-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Malayalam";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-malayalam/noto-sans-malayalam-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Malayalam";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-malayalam/noto-sans-malayalam-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Tamil";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-tamil/noto-sans-tamil-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Tamil";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-tamil/noto-sans-tamil-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Telugu";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-telugu/noto-sans-telugu-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Telugu";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-telugu/noto-sans-telugu-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Kannada";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-kannada/noto-sans-kannada-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Kannada";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-kannada/noto-sans-kannada-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Gujarati";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-gujarati/noto-sans-gujarati-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Gujarati";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-gujarati/noto-sans-gujarati-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Gurmukhi";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-gurmukhi/noto-sans-gurmukhi-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Gurmukhi";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-gurmukhi/noto-sans-gurmukhi-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-sinhala/noto-sans-sinhala-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-sinhala/noto-sans-sinhala-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-thai/noto-sans-thai-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Thai";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-thai/noto-sans-thai-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-myanmar/noto-sans-myanmar-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-myanmar/noto-sans-myanmar-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-ethiopic/noto-sans-ethiopic-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Ethiopic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-ethiopic/noto-sans-ethiopic-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Hebrew";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans-hebrew/noto-sans-hebrew-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans Hebrew";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans-hebrew/noto-sans-hebrew-700.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("noto-sans/noto-sans-400.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("noto-sans/noto-sans-700.woff2") format("woff2");
+}

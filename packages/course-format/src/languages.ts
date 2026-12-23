@@ -36,6 +36,11 @@ export interface AddedLanguage {
   fileWord: string;
   /** The player's buttons and labels for it are the English or the Arabic ones. */
   labels: Language;
+  /**
+   * Stage AP (ADR 0054): a font Haoua ships for its text, such as Noto Nastaliq Urdu; without
+   * one, its layout's course font. A font file of the author's (`fontFiles`) comes first.
+   */
+  font?: string;
 }
 
 /** A font file the author chose for a language's text (an asset), with the family it defines. */
@@ -59,7 +64,10 @@ export interface PackageLanguage {
   direction: TextDirection;
   digits: string;
   labels: Language;
-  /** The font family its text is drawn in. */
+  /**
+   * The font family its text is drawn in. Stage AP: letters it lacks (Latin, digits,
+   * punctuation) come from its layout's course font, which the player puts after it.
+   */
   font: string;
 }
 
@@ -185,7 +193,14 @@ export function languageView(course: Course, id: string): Course {
   out.settings = {
     ...settings,
     textDirection: { ...settings.textDirection, [slot]: language.direction },
-    fonts: { ...settings.fonts, [slot]: language.font },
+    // Its own font, then its layout's course font for letters the first lacks (stage AP).
+    fonts: {
+      ...settings.fonts,
+      [slot]:
+        language.font === settings.fonts[slot]
+          ? language.font
+          : `${language.font}, ${settings.fonts[slot]}`,
+    },
     labels: { ...settings.labels, [slot]: settings.labels[language.labels] ?? {} },
     labelLanguage: { ...settings.labelLanguage, [slot]: language.labels },
     digits: { ...settings.digits, [slot]: language.digits },

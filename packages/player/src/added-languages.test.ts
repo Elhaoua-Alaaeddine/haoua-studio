@@ -237,3 +237,35 @@ describe("a language's own font file", () => {
     expect(document.head.querySelector('style[data-haoua-fonts]')).toBeNull();
   });
 });
+
+describe('a language in a Noto font (stage AP, ADR 0054)', () => {
+  const textBox = (root: HTMLElement) =>
+    root.querySelector<HTMLElement>('[data-object-id="hello"] .haoua-text-content');
+
+  it('draws Urdu in Noto Nastaliq Urdu, then Tajawal for what it lacks, with taller lines', () => {
+    const { root } = mount(course(), { language: 'ur' });
+    const box = textBox(root);
+    expect(box?.style.fontFamily).toBe(
+      '"Noto Nastaliq Urdu", Tajawal, "Segoe UI", Tahoma, sans-serif',
+    );
+    expect(box?.style.lineHeight).toBe('2.4');
+  });
+
+  it('keeps English and Arabic as they were: one font, the usual line height', () => {
+    const { root } = mount(course(), { language: 'ar' });
+    expect(textBox(root)?.style.fontFamily).toBe('Tajawal, "Segoe UI", Tahoma, sans-serif');
+    expect(textBox(root)?.style.lineHeight).toBe('');
+  });
+
+  it('gives the caption strip in Nastaliq the taller lines too, and Arabic its own', () => {
+    const strip = (root: HTMLElement) => root.querySelector<HTMLElement>('.haoua-captions');
+    const urdu = mount(course(), { language: 'ur' });
+    urdu.player.toggleCaptions();
+    expect(strip(urdu.root)?.style.fontFamily).toContain('"Noto Nastaliq Urdu", Tajawal');
+    expect(strip(urdu.root)?.style.lineHeight).toBe('2.4');
+    const arabic = mount(course(), { language: 'ar' });
+    arabic.player.toggleCaptions();
+    expect(strip(arabic.root)?.style.fontFamily).toBe('Tajawal, "Segoe UI", Tahoma, sans-serif');
+    expect(strip(arabic.root)?.style.lineHeight).toBe('');
+  });
+});

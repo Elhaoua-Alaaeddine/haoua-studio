@@ -31,3 +31,5 @@ out/
 
 # Haoua's FFmpeg build, fetched by scripts/fetch-ffmpeg.mjs (stage Z)
 vendor/ffmpeg/
+# The official Noto releases, downloaded by scripts/fetch-noto.mjs (stage AP)
+vendor/noto/

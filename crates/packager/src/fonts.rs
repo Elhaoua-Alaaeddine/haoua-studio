@@ -1,5 +1,6 @@
 //! Only the fonts a course uses go into its package (user, 29 Oct 2026): each language's font
-//! and every font a run of text names. `fonts.css` keeps the rules of those families, and
+//! and every font a run of text names. Stage AP (ADR 0054): an added language's font too, such as
+//! Noto Nastaliq Urdu, named in `settings.packageLanguages`. `fonts.css` keeps the rules of those families, and
 //! only the files those rules load ship, with each family's licence.
 
 use std::collections::BTreeSet;
@@ -10,7 +11,8 @@ use serde_json::Value;
 
 use crate::package::PackageFiles;
 
-/// The families course.json uses: `settings.fonts` and every `font` mark.
+/// The families course.json uses: `settings.fonts`, each package language's font and every
+/// `font` mark.
 pub fn used_families(course_json: &str) -> BTreeSet<String> {
     let mut families = BTreeSet::new();
     let Ok(course) = serde_json::from_str::<Value>(course_json) else {
@@ -18,6 +20,17 @@ pub fn used_families(course_json: &str) -> BTreeSet<String> {
     };
     if let Some(fonts) = course.pointer("/settings/fonts").and_then(Value::as_object) {
         families.extend(fonts.values().filter_map(Value::as_str).map(String::from));
+    }
+    if let Some(languages) = course
+        .pointer("/settings/packageLanguages")
+        .and_then(Value::as_array)
+    {
+        families.extend(
+            languages
+                .iter()
+                .filter_map(|language| language.get("font").and_then(Value::as_str))
+                .map(String::from),
+        );
     }
     collect_marks(&course, &mut families);
     families
@@ -127,6 +140,23 @@ mod tests {
         assert_eq!(
             used_families(json).into_iter().collect::<Vec<_>>(),
             ["Lato", "Raleway", "Tajawal"]
+        );
+    }
+
+    #[test]
+    fn finds_an_added_languages_font() {
+        let json = r#"{"settings":{"fonts":{"en":"Raleway","ar":"Tajawal"},
+            "packageLanguages":[{"id":"en","font":"Raleway"},
+              {"id":"ur","font":"Noto Nastaliq Urdu"},{"id":"hi","font":"Noto Sans Devanagari"}]},
+            "slides":[]}"#;
+        assert_eq!(
+            used_families(json).into_iter().collect::<Vec<_>>(),
+            [
+                "Noto Nastaliq Urdu",
+                "Noto Sans Devanagari",
+                "Raleway",
+                "Tajawal"
+            ]
         );
     }
 

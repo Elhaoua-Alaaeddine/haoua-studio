@@ -20,7 +20,10 @@ const DIRECTIONS: readonly TextDirection[] = ['ltr', 'rtl'];
 
 function readAddedLanguage(value: unknown): AddedLanguage | null {
   if (!value || typeof value !== 'object') return null;
-  const { id, tag, name, direction, digits, fileWord, labels } = value as Record<string, unknown>;
+  const { id, tag, name, direction, digits, fileWord, labels, font } = value as Record<
+    string,
+    unknown
+  >;
   if (typeof id !== 'string' || typeof tag !== 'string' || typeof name !== 'string') return null;
   if (isBaseLanguage(id) || !LANGUAGE_TAG.test(tag)) return null;
   return {
@@ -33,6 +36,7 @@ function readAddedLanguage(value: unknown): AddedLanguage | null {
     digits: typeof digits === 'string' && digits ? digits : 'latn',
     fileWord: typeof fileWord === 'string' ? fileWord : '',
     labels: labels === 'ar' ? 'ar' : 'en',
+    ...(typeof font === 'string' && font ? { font } : {}),
   };
 }
 
@@ -75,6 +79,8 @@ export interface AddedLanguageInit {
   labels: Language;
   /** Its name for learners, in itself: "اردو". */
   learnerName?: string;
+  /** Stage AP: a font Haoua ships, such as Noto Nastaliq Urdu; none for the course font. */
+  font?: string;
 }
 
 /** Why a language can't be added or changed as asked, in words; null when it can. */

@@ -10,7 +10,7 @@ import { renderRichText, type TextContext } from './rich-text';
 export function renderTable(
   object: TableObject,
   context: TextContext & { textDirection: 'ltr' | 'rtl'; font: string },
-  fontStack: (font: string) => string,
+  setFont: (element: HTMLElement, font: string) => void,
 ): HTMLElement {
   const box = document.createElement('div');
   box.className = 'haoua-table-box';
@@ -19,7 +19,7 @@ export function renderTable(
   table.dir = context.textDirection;
   table.lang = context.language;
   const { style } = object;
-  table.style.fontFamily = fontStack(context.font);
+  setFont(table, context.font);
   table.style.fontSize = `${style.text.size}px`;
   table.style.color = style.text.color;
   table.style.opacity = String(style.opacity);

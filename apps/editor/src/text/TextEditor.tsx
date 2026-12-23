@@ -1,5 +1,5 @@
 import type { BoxStyle, Language, TextDirection } from '@haoua/course-format';
-import { fontStack } from '@haoua/player/render';
+import { fontStack, lineHeightFor } from '@haoua/player/render';
 import { type Editor, EditorContent, useEditor } from '@tiptap/react';
 import { ySyncPluginKey } from '@tiptap/y-tiptap';
 import { useEffect } from 'react';
@@ -46,7 +46,9 @@ export function TextEditor(props: TextEditorProps) {
     dir: props.dir,
     lang: props.language,
     'data-placeholder': t('text.placeholder', { language: t(LANGUAGE_NAMES[props.language]) }),
-    style: `font-family: ${fontStack(props.font)}; font-size: ${style.text.size}px; color: ${style.text.color};`,
+    style: `font-family: ${fontStack(props.font)}; font-size: ${style.text.size}px; color: ${style.text.color};${
+      lineHeightFor(props.font) ? ` line-height: ${lineHeightFor(props.font)};` : ''
+    }`,
   };
   const editor = useEditor(
     {

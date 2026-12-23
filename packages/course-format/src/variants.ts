@@ -383,7 +383,7 @@ function packageLanguage(course: Course, language: LanguageId, id: LanguageId): 
       direction: own.direction,
       digits: own.digits,
       labels: own.labels,
-      font: fontFile?.family ?? settings.fonts[slotFor(own.direction)],
+      font: fontFile?.family ?? own.font ?? settings.fonts[slotFor(own.direction)],
     };
   }
   const base = language as Language;

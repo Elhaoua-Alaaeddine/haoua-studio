@@ -1,9 +1,12 @@
 import { type Course, forLanguages, type RichText } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
+import * as Y from 'yjs';
 import { checkCourse } from './check';
+import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
 import { addLanguage } from './language-buttons';
 import { letterIssues, shippedFontCoverage } from './letters';
+import { buildSampleCourse } from './sample';
 import { newTestCourse } from './test-utils';
 import { translationGaps } from './translation';
 import { dialectIssues } from './variants';
@@ -128,6 +131,55 @@ describe('the check before publishing, with an added language', () => {
         family === 'Haoua ur' ? [[32, 126]] : shippedFontCoverage(family),
       ).map((issue) => issue.language),
     ).toEqual(['ur']);
+  });
+
+  it('counts the layout’s course font after a Noto font, for Latin, digits and commas (stage AP)', () => {
+    const { course: doc, json, slideId, layerId, objectId } = course();
+    doc.updateLanguage('ur', { font: 'Noto Nastaliq Urdu' });
+    // Nastaliq has ٹ and ڈ; the English word and the digits come from Tajawal.
+    doc.setRichText({ slideId, layerId, objectId }, 'ur', words('ٹیسٹ SCORM 2024'));
+    const urdu = forLanguages(json(), ['en', 'ur']);
+    expect(urdu.settings.packageLanguages?.find((each) => each.id === 'ur')?.font).toBe(
+      'Noto Nastaliq Urdu',
+    );
+    expect(letterIssues(urdu)).toEqual([]);
+    // Noto Sans Bengali has neither commas nor Latin digits: Raleway, after it, has both.
+    const made = newTestCourse();
+    addLanguage(made.course, {
+      tag: 'bn',
+      name: 'Bengali',
+      direction: 'ltr',
+      digits: 'beng',
+      fileWord: 'BEN',
+      labels: 'en',
+      font: 'Noto Sans Bengali',
+    });
+    const id = made.course.addSlide({ title: { en: 'One', ar: 'واحد' } });
+    made.course.setSlideTitle(id, 'bn', 'এক, 2024');
+    expect(letterIssues(forLanguages(toCourseJson(made.doc), ['en', 'bn']))).toEqual([]);
+    // Without Raleway after it, the comma and the digits would be listed.
+    const alone = letterIssues(forLanguages(toCourseJson(made.doc), ['en', 'bn']), (family) =>
+      family === 'Raleway' ? null : shippedFontCoverage(family),
+    );
+    expect(alone[0]?.detail?.split('|')[1]?.split(' ')).toEqual([',', '2', '0', '4']);
+  });
+
+  it('doesn’t count a language choice slide, which names each language in its own script', () => {
+    // Found in stage AP: every course with the choice slide got “Raleway can’t show ا خ ت…”.
+    const doc = new Y.Doc();
+    buildSampleCourse(doc);
+    expect(letterIssues(toCourseJson(doc))).toEqual([]);
+    expect(letterIssues(forLanguages(toCourseJson(doc), ['en']))).toEqual([]);
+    addLanguage(new CourseDoc(doc), {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+      font: 'Noto Nastaliq Urdu',
+    });
+    expect(letterIssues(forLanguages(toCourseJson(doc), ['en', 'ar', 'ur']))).toEqual([]);
   });
 
   it('a course in English and Arabic in its own fonts has no letters missing', () => {

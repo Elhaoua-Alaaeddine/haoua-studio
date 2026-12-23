@@ -23,6 +23,7 @@ export * from './letters';
 export * from './localized';
 export * from './media';
 export * from './migrations';
+export * from './noto-fonts';
 export * from './order';
 export * from './origins';
 export * from './outline';

@@ -101,7 +101,7 @@ function createElement(object: CourseObject, context: RenderContext): HTMLElemen
       // No look of its own: its members are moved inside it (Phase 5).
       return document.createElement('div');
     case 'table':
-      return renderTable(object, context, fontStack);
+      return renderTable(object, context, setFont);
     case 'text': {
       const box = document.createElement('div');
       applyBox(box, object.style);
@@ -177,7 +177,7 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
   container.className = 'haoua-text-content';
   container.lang = context.language;
   container.dir = object.textDirection[context.language] ?? context.textDirection;
-  container.style.fontFamily = fontStack(context.font);
+  setFont(container, context.font);
   container.style.fontSize = `${object.style.text.size}px`;
   container.style.color = object.style.text.color;
   // Links work in text boxes and shapes the learner doesn't click; in a button, or text with
@@ -206,7 +206,7 @@ function choiceList(object: ChoiceListObject, context: RenderContext): HTMLEleme
   items.className = 'haoua-choices';
   items.lang = context.language;
   items.dir = context.textDirection;
-  items.style.fontFamily = fontStack(context.font);
+  setFont(items, context.font);
   items.style.fontSize = `${object.style.text.size}px`;
   items.style.color = object.style.text.color;
   // Phase 5: the new kinds draw their own answer area.
@@ -276,8 +276,41 @@ function resultMark(correct: boolean, choices: NonNullable<RenderContext['choice
   return mark;
 }
 
+/**
+ * The CSS font list for a course font. Stage AP: `font` may name several families, comma
+ * separated, such as an added language's font and then its layout's course font
+ * (`Noto Sans Bengali, Raleway`), so letters the first lacks, Latin, digits or punctuation, come
+ * from the course font rather than the system's.
+ */
 export function fontStack(font: string): string {
-  return `"${font}", "Segoe UI", Tahoma, sans-serif`;
+  const families = font
+    .split(',')
+    .map((family) => family.trim())
+    .filter(Boolean)
+    .map((family) => `"${family}"`);
+  return [...families, '"Segoe UI"', 'Tahoma', 'sans-serif'].join(', ');
+}
+
+/**
+ * Stage AP (ADR 0054): scripts whose letters reach far above and below the line need more room
+ * than text's 1.4. Nastaliq's words cascade up to 2.43 em of ink (measured on typical Urdu), and
+ * Myanmar's stacked marks to 1.48 em, so their lines would touch. By the first family in `font`.
+ */
+const LINE_HEIGHTS: Readonly<Record<string, number>> = {
+  'Noto Nastaliq Urdu': 2.4,
+  'Noto Sans Myanmar': 1.6,
+};
+
+/** The line height text in `font` needs, or undefined where the usual one does. */
+export function lineHeightFor(font: string): number | undefined {
+  return LINE_HEIGHTS[font.split(',')[0]?.trim() ?? ''];
+}
+
+/** Sets an element's font, and the line height that font needs where it needs more. */
+export function setFont(element: HTMLElement, font: string): void {
+  element.style.fontFamily = fontStack(font);
+  const height = lineHeightFor(font);
+  if (height !== undefined) element.style.lineHeight = String(height);
 }
 
 /**

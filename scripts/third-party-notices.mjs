@@ -167,15 +167,26 @@ function rust() {
 
 function fonts() {
   const folder = join(ROOT, 'packages', 'player', 'fonts');
+  // The Noto fonts for added languages (stage AP, ADR 0054): which official release, and its zip.
+  const noto = new Map(
+    JSON.parse(readFileSync(join(ROOT, 'scripts', 'noto', 'noto.json'), 'utf8')).families.map(
+      (family) => [family.folder, family],
+    ),
+  );
   return readdirSync(folder)
     .filter((name) => statSync(join(folder, name)).isDirectory())
-    .map((family) => ({
-      name: `${family} (font)`,
-      version: '',
-      licence: 'OFL-1.1',
-      source: '',
-      texts: licenceTexts(join(folder, family)),
-    }));
+    .map((family) => {
+      const pin = noto.get(family);
+      return {
+        name: `${pin?.family ?? family} (font)`,
+        version: pin?.release ?? '',
+        licence: 'OFL-1.1',
+        source: pin
+          ? `https://github.com/notofonts/${pin.repo}/releases/download/${pin.release}/${pin.zip.name} (SHA-256 ${pin.zip.sha256}), regular and bold, converted to WOFF2 unchanged`
+          : '',
+        texts: licenceTexts(join(folder, family)),
+      };
+    });
 }
 
 /**

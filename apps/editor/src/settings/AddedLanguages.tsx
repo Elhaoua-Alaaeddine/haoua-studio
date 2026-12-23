@@ -3,9 +3,10 @@ import {
   addedLanguages,
   DIGIT_SYSTEMS,
   type Language,
+  slotFor,
   type TextDirection,
 } from '@haoua/course-format';
-import { addLanguage, removeLanguage } from '@haoua/schema';
+import { addLanguage, defaultFontFor, notoFontsFor, removeLanguage } from '@haoua/schema';
 import { FileTypeIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -24,11 +25,14 @@ import {
 /** What the author is about to add, every field editable. */
 interface Draft extends LanguageSuggestion {
   labels: Language;
+  /** Stage AP: a font Haoua ships, filled in by its script; empty for the course font. */
+  font: string;
 }
 
 const fromSuggestion = (suggestion: LanguageSuggestion): Draft => ({
   ...suggestion,
   labels: 'en',
+  font: defaultFontFor(suggestion.tag) ?? '',
 });
 
 const EMPTY: Draft = {
@@ -39,6 +43,7 @@ const EMPTY: Draft = {
   digits: 'latn',
   fileWord: '',
   labels: 'en',
+  font: '',
 };
 
 /**
@@ -106,6 +111,12 @@ function AddedLanguageRow({ language }: { language: AddedLanguage }) {
         digits={language.digits}
         labels={language.labels}
         onChange={update}
+      />
+      <FontChoice
+        tag={language.tag}
+        direction={language.direction}
+        value={language.font ?? ''}
+        onChange={(font) => update({ font: font || null })}
       />
       <FontFileField language={language} />
       <Button
@@ -186,7 +197,50 @@ function LanguageChoices({
   );
 }
 
-/** The font file a language's text shows in, instead of the course font for its layout. */
+/**
+ * Stage AP (ADR 0054): the font Haoua ships that a language's text is drawn in: the Noto fonts
+ * for its script, Urdu's Nastaliq first, or the course font for its layout.
+ */
+function FontChoice({
+  tag,
+  direction,
+  value,
+  onChange,
+}: {
+  tag: string;
+  direction: TextDirection;
+  value: string;
+  onChange(font: string): void;
+}) {
+  const id = useId();
+  const { current } = useEditor();
+  const fonts = notoFontsFor(tag);
+  const listed = value && !fonts.some((font) => font.family === value);
+  return (
+    <div className="col-span-2 grid gap-1">
+      <label className="text-muted-foreground text-xs" htmlFor={id}>
+        {t('addedLanguage.shippedFont')}
+      </label>
+      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+        {fonts.map((font) => (
+          <option key={font.family} value={font.family}>
+            {font.style === 'nastaliq'
+              ? t('addedLanguage.fontNastaliq', { family: font.family })
+              : font.style === 'plain'
+                ? t('addedLanguage.fontPlain', { family: font.family })
+                : font.family}
+          </option>
+        ))}
+        {listed && <option value={value}>{value}</option>}
+        <option value="">
+          {t('addedLanguage.courseFont', { font: current.settings.fonts[slotFor(direction)] })}
+        </option>
+      </NativeSelect>
+    </div>
+  );
+}
+
+/** The font file a language's text shows in, instead of the font chosen above. */
 function FontFileField({ language }: { language: AddedLanguage }) {
   const { current, course, commit, platform, notify } = useEditor();
   const file = current.settings.fontFiles?.[language.id];
@@ -261,6 +315,7 @@ function AddLanguage({ taken }: { taken: string[] }) {
           fileWord: draft.fileWord,
           labels: draft.labels,
           learnerName: draft.learnerName,
+          ...(draft.font ? { font: draft.font } : {}),
         }),
       );
       notify(t('addedLanguage.added', { name: draft.name.trim() }));
@@ -353,7 +408,17 @@ function AddLanguage({ taken }: { taken: string[] }) {
             value={draft.tag}
             placeholder={t('addedLanguage.codePlaceholder')}
             dir="ltr"
-            onChange={(tag) => setDraft({ ...draft, tag })}
+            onChange={(tag) =>
+              // The font follows the code while it is still the one the code chose.
+              setDraft({
+                ...draft,
+                tag,
+                font:
+                  draft.font === (defaultFontFor(draft.tag) ?? '')
+                    ? (defaultFontFor(tag) ?? '')
+                    : draft.font,
+              })
+            }
           />
           <DraftInput
             label={t('dialect.learnerName')}
@@ -373,6 +438,12 @@ function AddLanguage({ taken }: { taken: string[] }) {
             digits={draft.digits}
             labels={draft.labels}
             onChange={(patch) => setDraft({ ...draft, ...patch })}
+          />
+          <FontChoice
+            tag={draft.tag}
+            direction={draft.direction}
+            value={draft.font}
+            onChange={(font) => setDraft({ ...draft, font })}
           />
           <div className="col-span-2 flex gap-2">
             <Button size="sm" onClick={add}>

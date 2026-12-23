@@ -666,6 +666,7 @@ export class CourseDoc {
             digits: init.digits,
             fileWord: init.fileWord.trim(),
             labels: init.labels,
+            ...(init.font ? { font: init.font } : {}),
           },
         ]),
       );
@@ -676,13 +677,14 @@ export class CourseDoc {
 
   /**
    * Changes an added language: its name for authors, its tag (keeping its id's language), its
-   * direction, digits, file word or player labels.
+   * direction, digits, file word, player labels, or the font Haoua ships it is drawn in (null:
+   * its layout's course font).
    */
   updateLanguage(
     id: string,
     patch: Partial<
       Pick<AddedLanguage, 'name' | 'tag' | 'direction' | 'digits' | 'fileWord' | 'labels'>
-    >,
+    > & { font?: string | null },
   ): void {
     const existing = this.addedLanguages();
     const language = existing.find((each) => each.id === id);
@@ -696,6 +698,8 @@ export class CourseDoc {
       ...(patch.fileWord !== undefined ? { fileWord: patch.fileWord.trim() } : {}),
       ...(patch.labels !== undefined ? { labels: patch.labels } : {}),
     };
+    if (patch.font === null) delete next.font;
+    else if (patch.font !== undefined) next.font = patch.font;
     const problem = languageProblem(this.takenLanguageIds(id), next);
     if (problem) throw new Error(problem);
     if (languageIdOf(next.tag) !== id) {

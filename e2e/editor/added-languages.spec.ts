@@ -24,7 +24,8 @@ async function editIn(page: Page, name: RegExp) {
 }
 const adding = (page: Page) => settings(page).getByRole('group', { name: 'Add a language' });
 
-async function addUrdu(page: Page) {
+/** `font`: the font to choose, '' for the course font; else the one it starts with. */
+async function addUrdu(page: Page, font?: string) {
   await page.getByRole('button', { name: 'Course settings' }).click();
   await adding(page).getByLabel('Find a language').fill('urd');
   await adding(page).getByRole('button', { name: /^Urdu/ }).click();
@@ -34,6 +35,15 @@ async function addUrdu(page: Page) {
   await expect(adding(page).getByLabel('Direction')).toHaveValue('rtl');
   await expect(adding(page).getByLabel('Word in audio file names')).toHaveValue('URD');
   await expect(adding(page).getByLabel('Player buttons and labels in')).toHaveValue('en');
+  // Stage AP: Urdu starts in Noto Nastaliq Urdu, with Noto Sans Arabic its plain choice.
+  const fontSelect = adding(page).getByLabel('Font', { exact: true });
+  await expect(fontSelect).toHaveValue('Noto Nastaliq Urdu');
+  await expect(fontSelect.locator('option')).toHaveText([
+    'Noto Nastaliq Urdu (Nastaliq)',
+    'Noto Sans Arabic (plain)',
+    'The course font for its layout: Tajawal',
+  ]);
+  if (font !== undefined) await fontSelect.selectOption(font);
   await adding(page).getByRole('button', { name: 'Add the language' }).click();
   await expect(settings(page).locator('[data-added-language="ur"]')).toContainText('ur');
   await page.keyboard.press('Escape');
@@ -79,6 +89,24 @@ test('a language is added from the list, edited in its layout with its own words
   await page.keyboard.insertText('اردو الفاظ');
   await page.keyboard.press('Escape');
   await expect(drawn('اردو الفاظ')).toHaveCount(1);
+  // Drawn in Nastaliq, Tajawal after it for anything Nastaliq lacks, with taller lines.
+  const urduText = drawn('اردو الفاظ').locator('.haoua-text-content');
+  await expect(urduText).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal/);
+  await expect(urduText).toHaveCSS('line-height', /px$/);
+  const lineHeight = await urduText.evaluate(
+    (element) =>
+      parseFloat(getComputedStyle(element).lineHeight) /
+      parseFloat(getComputedStyle(element).fontSize),
+  );
+  expect(lineHeight).toBeCloseTo(2.4, 1);
+  // The plain choice draws it in Noto Sans Arabic, with the usual lines.
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await settings(page)
+    .locator('[data-added-language="ur"]')
+    .getByLabel('Font', { exact: true })
+    .selectOption('Noto Sans Arabic');
+  await page.keyboard.press('Escape');
+  await expect(urduText).toHaveCSS('font-family', /^"Noto Sans Arabic", Tajawal/);
   // Arabic itself is unchanged.
   await editIn(page, /^Arabic/);
   await expect(drawn('اردو الفاظ')).toHaveCount(0);
@@ -155,7 +183,7 @@ test('a language gets a font file, which the stage uses', async ({ page }) => {
     .poll(() => page.locator('style[data-haoua-fonts]').evaluate((style) => style.textContent))
     .toContain('font-family: "Haoua ur"');
   await urdu.getByRole('button', { name: 'Remove Urdu’s font file' }).click();
-  await expect(urdu.locator('[data-font-file]')).toHaveText('None: the course font for its layout');
+  await expect(urdu.locator('[data-font-file]')).toHaveText('None: the font chosen above');
   await expect(page.locator('style[data-haoua-fonts]')).toHaveCount(0);
 });
 
@@ -370,7 +398,8 @@ test('Publish offers the added language, checks its words and letters, and packa
 }) => {
   test.setTimeout(90_000);
   await openEditor(page, { firstLaunch: true });
-  await addUrdu(page);
+  // In the Arabic layout's font, Tajawal, to show the letters check (Nastaliq has every letter).
+  await addUrdu(page, '');
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const languages = publish.getByRole('group', { name: 'Languages in this package' });
@@ -418,6 +447,19 @@ test('Publish offers the added language, checks its words and letters, and packa
   await expect(publish).toContainText(
     'These letters can’t be shown in the Urdu text with the font Tajawal: ٹ',
   );
+  // The language choice slide names Arabic in its own script: not a letter English lacks.
+  await expect(publish).not.toContainText('in the English text');
+  // In Noto Nastaliq Urdu, every letter is there.
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await settings(page)
+    .locator('[data-added-language="ur"]')
+    .getByLabel('Font', { exact: true })
+    .selectOption('Noto Nastaliq Urdu');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(publish).toContainText('Languages in this package');
+  await expect(publish).not.toContainText('These letters can’t be shown');
   // Warnings don't stop Publish: the package offers all three, Urdu under its own code.
   await answerDialogs(page, `${PROJECTS}\\Urdu.zip`);
   await publish.getByRole('button', { name: 'Publish…' }).click();
@@ -437,4 +479,7 @@ test('Publish offers the added language, checks its words and letters, and packa
     'ur',
   ]);
   expect(course.title.ur).toBe('ٹیسٹ کورس');
+  expect(
+    course.settings.packageLanguages.map((language: { font: string }) => language.font),
+  ).toEqual(['Raleway', 'Tajawal', 'Noto Nastaliq Urdu']);
 });

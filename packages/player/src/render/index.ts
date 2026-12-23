@@ -24,7 +24,7 @@ export {
   motionPoseAt,
   playMotion,
 } from './motion';
-export { fontStack, type RenderContext, renderObject } from './objects';
+export { fontStack, lineHeightFor, type RenderContext, renderObject, setFont } from './objects';
 export {
   controlPoint,
   easePath,

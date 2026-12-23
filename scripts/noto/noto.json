@@ -1,0 +1,454 @@
+{
+  "$comment": "Noto fonts for added languages (stage AP, ADR 0054), asked for by the user on 23 Dec 2026: the regular and bold weights of each family, from the official Noto releases on GitHub (notofonts), SIL Open Font License 1.1. scripts/fetch-noto.mjs downloads each release, checks the zip and each file against these SHA-256 checksums, and writes the WOFF2 files and licence under packages/player/fonts. `tables` is the SHA-256 of the font's tables sorted by tag (each tag, then its bytes): the WOFF2 file holds exactly those, which scripts/noto/noto.test.mjs checks without the network. Korean, Japanese and Chinese are left out on purpose: an author sets a font file for them.",
+  "source": "https://github.com/notofonts",
+  "families": [
+    {
+      "family": "Noto Nastaliq Urdu",
+      "folder": "noto-nastaliq-urdu",
+      "scripts": ["Arab"],
+      "use": "Urdu in Nastaliq",
+      "repo": "nastaliq",
+      "release": "NotoNastaliqUrdu-v4.000",
+      "zip": {
+        "name": "NotoNastaliqUrdu-v4.000.zip",
+        "sha256": "0725a7a9dfd450961b18227445cc9a5d21624d68b1f88fa52e4c6a0fe7576728"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "ba3bdc1a53ed88874f32302b720523980d4351e9dd10de0395af1e7f7a18faa3"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoNastaliqUrdu/unhinted/otf/NotoNastaliqUrdu-Regular.otf",
+          "sha256": "fe8319e5e22ec7730dbb17801711aa879aea3dbdca6581adca5e03075d2d1288",
+          "tables": "de32e06c7455d69b1bc09283e7e0f7605b497753ab668dda0d8e1f0d7aa2cb5f"
+        },
+        "700": {
+          "path": "NotoNastaliqUrdu/unhinted/otf/NotoNastaliqUrdu-Bold.otf",
+          "sha256": "8122b6aed00df57f4a2b13b218441cfab65b5123b2c7f334f4d2f5f2487ae4d5",
+          "tables": "e8c2b027e09936893a7e81d9f96345c2c3037823d69a7491e6a394f99a82fd5d"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Arabic",
+      "folder": "noto-sans-arabic",
+      "scripts": ["Arab"],
+      "use": "Arabic script: Urdu (plain), Persian, Pashto, Kurdish",
+      "repo": "arabic",
+      "release": "NotoSansArabic-v2.013",
+      "zip": {
+        "name": "NotoSansArabic-v2.013.zip",
+        "sha256": "1301aceaea84c501cf2e6dcfb3182e2328c8eae5725817fcb239672bda7154f1"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "a7a5a25eb188bf1cd96982030d53e23c33485c69b1044a562254226857ee13af"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansArabic/unhinted/otf/NotoSansArabic-Regular.otf",
+          "sha256": "dc8096939ccc74f19aaefc985ed305a0ee537a09367082f043e102516e54df8b",
+          "tables": "6712654a0c45d02177477683d53c1757362963553321612e3ac07ba601b47127"
+        },
+        "700": {
+          "path": "NotoSansArabic/unhinted/otf/NotoSansArabic-Bold.otf",
+          "sha256": "9e53ed5c2009a471ff307d9dbd9db5cd3a728fa6000dc08e3527b7aa3010dfaa",
+          "tables": "a21d006220a6d4fadd34b17ffe5caf08edf92a5df3b1020da76ae57ca701f8f2"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Devanagari",
+      "folder": "noto-sans-devanagari",
+      "scripts": ["Deva"],
+      "use": "Hindi, Marathi, Nepali",
+      "repo": "devanagari",
+      "release": "NotoSansDevanagari-v2.007",
+      "zip": {
+        "name": "NotoSansDevanagari-v2.007.zip",
+        "sha256": "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "a216f6f8d85c7228093e0ee5e258d9d377e6671f68acb4db1930b29583d0f331"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Regular.otf",
+          "sha256": "5f7aa01bf11eee437e1ac0d94b4bc4fb118be4b0ed4f66a18b3a0f64603457c8",
+          "tables": "1bf37b6c8cb531597e4a453b84333d74503a9a464de8a76a2245466b0abcbe77"
+        },
+        "700": {
+          "path": "NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Bold.otf",
+          "sha256": "34ba0eab33e55581b9a347bc08777f327d4c61d0bf5270a28707195876af88cd",
+          "tables": "5d88fda2c844401ad7c1553f907e194666cf4467d45e3a50653e46004735355a"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Bengali",
+      "folder": "noto-sans-bengali",
+      "scripts": ["Beng"],
+      "use": "Bengali",
+      "repo": "bengali",
+      "release": "NotoSansBengali-v3.011",
+      "zip": {
+        "name": "NotoSansBengali-v3.011.zip",
+        "sha256": "2aca24bf71665e66c32e14862ee58857dd8b8b07b6321ec7c96f3121ad6683b1"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "754f0e221aa7d5a915489f3bf1f20fe53ddc35ab2834a4d91656d78f9622de70"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansBengali/unhinted/otf/NotoSansBengali-Regular.otf",
+          "sha256": "23c9db67164f5a8f3e15371f13f567eb74932fe58e04fb4b185e9e848c49c12c",
+          "tables": "70f1becf83baed23f9148364ef3eee278540d11e1bed40bf458eb187144a7271"
+        },
+        "700": {
+          "path": "NotoSansBengali/unhinted/otf/NotoSansBengali-Bold.otf",
+          "sha256": "5fc22169ced88a6bb695bd2ce48007edbfa2fa0e991d37db961346dcaaa4f762",
+          "tables": "1efde7c7d147db0dea81cfe3bfb561c0d3f41fabcfe60f6cc420f8fed3a829c3"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Malayalam",
+      "folder": "noto-sans-malayalam",
+      "scripts": ["Mlym"],
+      "use": "Malayalam",
+      "repo": "malayalam",
+      "release": "NotoSansMalayalam-v2.104",
+      "zip": {
+        "name": "NotoSansMalayalam-v2.104.zip",
+        "sha256": "2ebd31e79f2893025d659def7784e0ec3557e7ff9ac105adcc82d35782913bf2"
+      },
+      "licence": {
+        "path": "../OFL.txt",
+        "sha256": "1df18163a0bf60f02131401ba1609df90051f40c4047684dda1c8a2e9586f7f2"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansMalayalam/unhinted/otf/NotoSansMalayalam-Regular.otf",
+          "sha256": "baffcff657697bdc0d063745e281e5eaa6add260553556e401fded22d093648c",
+          "tables": "9ce37ca511958cabe1256151345088be2105b87841bf6ba4d2d9d4316825c2e9"
+        },
+        "700": {
+          "path": "NotoSansMalayalam/unhinted/otf/NotoSansMalayalam-Bold.otf",
+          "sha256": "bd017e3e4f0a7f19473dab5c7b6ff3b29843ebd27fd6ba691309294c47acc02e",
+          "tables": "cd3b40ffa87b5b90685874d43e6afd2964c2507d130cf9be48a430989782aa7f"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Tamil",
+      "folder": "noto-sans-tamil",
+      "scripts": ["Taml"],
+      "use": "Tamil",
+      "repo": "tamil",
+      "release": "NotoSansTamil-v2.004",
+      "zip": {
+        "name": "NotoSansTamil-v2.004.zip",
+        "sha256": "f8284e0f200a7f29a439b4ec88280d864b2b31f8479111c5b658ba6da38b3005"
+      },
+      "licence": {
+        "path": "../OFL.txt",
+        "sha256": "f8ff8ce7d0a81bf8d5e121c635ef027250c531f2fd37d5988b8dd6e45f19d7f1"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansTamil/unhinted/otf/NotoSansTamil-Regular.otf",
+          "sha256": "27a125025250a574a021c0615bf9a6fc7118871ac51370e5d35d126b2e57b76f",
+          "tables": "b59fb764eb82b13f395afb99c7f19298835bb256dc049d4bf84ee0fe03e8832e"
+        },
+        "700": {
+          "path": "NotoSansTamil/unhinted/otf/NotoSansTamil-Bold.otf",
+          "sha256": "a1a5765fc43675150bded4c86eae68a05fa15e934e0fd42a087cd4ed1b3ab35f",
+          "tables": "92af2231e0393e9cbd5052d1014b54d74723823097e2c1a95d11139b538c2255"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Telugu",
+      "folder": "noto-sans-telugu",
+      "scripts": ["Telu"],
+      "use": "Telugu",
+      "repo": "telugu",
+      "release": "NotoSansTelugu-v2.005",
+      "zip": {
+        "name": "NotoSansTelugu-v2.005.zip",
+        "sha256": "3553e00ca341dc06f4a143c604dd93a1342553169b5a06dc8b0ff50ab6eba0a2"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "481c72a8f1b4f645a7e6b10326be41b2da2c15cb470ff48a07fab773eed00102"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansTelugu/unhinted/otf/NotoSansTelugu-Regular.otf",
+          "sha256": "23896eb41e6e38db3a6fb1726491c03ee5821d887dbbaf1d10f2c78c81789c73",
+          "tables": "85558c270f20e3a3615475add3088ddf502ff38f20279b46f91f852287c37b44"
+        },
+        "700": {
+          "path": "NotoSansTelugu/unhinted/otf/NotoSansTelugu-Bold.otf",
+          "sha256": "4f4adaee3a9779d16c1fc328271325ac0a9c210a6efd7c7079fd558c71e272fe",
+          "tables": "347db581b4f811c3a280c46539bcbafd8eea56c25a72874d3169edead9552d4f"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Kannada",
+      "folder": "noto-sans-kannada",
+      "scripts": ["Knda"],
+      "use": "Kannada",
+      "repo": "kannada",
+      "release": "NotoSansKannada-v2.006",
+      "zip": {
+        "name": "NotoSansKannada-v2.006.zip",
+        "sha256": "902b1b92018f7c96862d68d0a39ef03b978203cd4c3f55d6760f597657b51c44"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "e01ae2ea75d7bc6fccb13c48a2f442b32e4bc4be46810fb52a4a1a095320801a"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansKannada/unhinted/otf/NotoSansKannada-Regular.otf",
+          "sha256": "5df46a9dbf0957e51f85cf1db585c3885f84bd5612fb5a5e00f0013c5c38c672",
+          "tables": "ba80db06424d41c6f38e8b2398b4e279fe2fafc5ea90865d57ee594f3668b421"
+        },
+        "700": {
+          "path": "NotoSansKannada/unhinted/otf/NotoSansKannada-Bold.otf",
+          "sha256": "bc799c477ffecabdd25742cefa6f50fb62f50a10d2aebeb204b7f36989cb3e58",
+          "tables": "38997517d3eab99087ef28e3817b0e433d5ba2a371e9d0e0c003ff8c5ad76c19"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Gujarati",
+      "folder": "noto-sans-gujarati",
+      "scripts": ["Gujr"],
+      "use": "Gujarati",
+      "repo": "gujarati",
+      "release": "NotoSansGujarati-v2.106",
+      "zip": {
+        "name": "NotoSansGujarati-v2.106.zip",
+        "sha256": "a4ff1dd03a4998ba08ee7ee43be2aca7594a884982049e48c25ccc48991474ed"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "c0b88977aa18b5e4fd05d646d560da89fde61b6581fa4507cb00dd90bd1bf7d4"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansGujarati/unhinted/otf/NotoSansGujarati-Regular.otf",
+          "sha256": "40c38b3656adaefaba8122c7e1cb1afc9a8b13e332ac0db1f6ffb77008794e79",
+          "tables": "fd4ade62aad7864cf702b83248ea3b1e1e3e8d00efba81d1b6976d17af904972"
+        },
+        "700": {
+          "path": "NotoSansGujarati/unhinted/otf/NotoSansGujarati-Bold.otf",
+          "sha256": "e76df790ed54f6b11ea489436cf3666e1831d06d01f740393515367f15780143",
+          "tables": "aff0e5edaa54fb55f6dd41a09ae7ee2ea35a0500325909b87a8a5dd7ab161b8e"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Gurmukhi",
+      "folder": "noto-sans-gurmukhi",
+      "scripts": ["Guru"],
+      "use": "Punjabi (Gurmukhi)",
+      "repo": "gurmukhi",
+      "release": "NotoSansGurmukhi-v2.004",
+      "zip": {
+        "name": "NotoSansGurmukhi-v2.004.zip",
+        "sha256": "a55ee5ee831ce3a4bb73bdc46bd0a02db6eb9445c370a0afbc529379ed8cea52"
+      },
+      "licence": {
+        "path": "../OFL.txt",
+        "sha256": "3f7451b7e2c8381be0c5712f7b0dd5c2d75fe787ae16a99f18b7fa45627a0fde"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansGurmukhi/unhinted/otf/NotoSansGurmukhi-Regular.otf",
+          "sha256": "768977af8da4b4697c35467e993972c1ed46ba1809876e0a7923415f7238995c",
+          "tables": "917d0632875ccd5c95dd863bb9a805b62d0ac9783288a3bbcf5313a922a174a7"
+        },
+        "700": {
+          "path": "NotoSansGurmukhi/unhinted/otf/NotoSansGurmukhi-Bold.otf",
+          "sha256": "cc6d309860a57c5e212e4d461cdab134a570840d4fa0601e102df1cd5cd7e54d",
+          "tables": "7e1a91752f7e852503684677f6dc66600064dea69706a032c24ceef0104587e8"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Sinhala",
+      "folder": "noto-sans-sinhala",
+      "scripts": ["Sinh"],
+      "use": "Sinhala",
+      "repo": "sinhala",
+      "release": "NotoSansSinhala-v3.000",
+      "zip": {
+        "name": "NotoSansSinhala-v3.000.zip",
+        "sha256": "25b2c787e0b34b82ccedce026e6519cc535394a6bd8520d5a1df45c233807d8a"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "2d6f7c43bce61f4b1919379f901bc613484f5285f520b6d29bb7c1f31b17e841"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansSinhala/unhinted/otf/NotoSansSinhala-Regular.otf",
+          "sha256": "589c798e77cc9cbbae7a1c27ba702e540cdf5628745d7323544e76d683db25cc",
+          "tables": "a5f144d0d44b10c09903d8a65c09d67dd6344ee9bb18ca7b541ae425c6b0eefc"
+        },
+        "700": {
+          "path": "NotoSansSinhala/unhinted/otf/NotoSansSinhala-Bold.otf",
+          "sha256": "4876f1154b1b8495ac82655aee4899e8dd566aef34413ecbbdf3986d43e11b59",
+          "tables": "1b6fb10d331d78c11779852257c5f485bfbd44873475b7674ed3507540e94702"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Thai",
+      "folder": "noto-sans-thai",
+      "scripts": ["Thai"],
+      "use": "Thai",
+      "repo": "thai",
+      "release": "NotoSansThai-v2.002",
+      "zip": {
+        "name": "NotoSansThai-v2.002.zip",
+        "sha256": "af889cc673fc714060ce5e4e088fbad32aa4c0571a19958efeaff128a22da485"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "2e98fd23a52d253db8612cd5942c8f2ff4111b21d2367050fdca91d8ccc374a0"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansThai/unhinted/otf/NotoSansThai-Regular.otf",
+          "sha256": "dcd722e8d85d582d6d8312171f937bb48f964907e4a483a2540d987517fd6903",
+          "tables": "ac64a740b39675d16eaf485113e94153b9ac4107c4bfff06ace06775e37191e7"
+        },
+        "700": {
+          "path": "NotoSansThai/unhinted/otf/NotoSansThai-Bold.otf",
+          "sha256": "ff422b4eebe2b642320522fa632b4ad71b5a44c09f720da89eecfcf405fccb1f",
+          "tables": "28e2d07af2236f6e77fe27069efe5af0a914b4fee832531fa072fe42ed75b6d7"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Myanmar",
+      "folder": "noto-sans-myanmar",
+      "scripts": ["Mymr"],
+      "use": "Burmese",
+      "repo": "myanmar",
+      "release": "NotoSansMyanmar-v2.107",
+      "zip": {
+        "name": "NotoSansMyanmar-v2.107.zip",
+        "sha256": "c4995ee97f1f267b46cf83734dbf18a3cfd431e387b6fe38e90279546f260c4b"
+      },
+      "licence": {
+        "path": "../OFL.txt",
+        "sha256": "246a75859267af7da466823969d2e2b407ed8455ee5f74f4c8d63d8783be9b57"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansMyanmar/unhinted/otf/NotoSansMyanmar-Regular.otf",
+          "sha256": "dd8c0c09664d8d2248258d6560497ed244ebf8d7e98d5d8fe2dc5cc3b7a32446",
+          "tables": "4b1d769b2f1debca7d134d2cad94a3cdc3e07bd2190dc3dc972e8e5ef770544a"
+        },
+        "700": {
+          "path": "NotoSansMyanmar/unhinted/otf/NotoSansMyanmar-Bold.otf",
+          "sha256": "79c64b21369f00884e85fae7f32d00a10d494ee97d49b78ce61e5df952ad70ab",
+          "tables": "47c505e1f3c72787f842ad9a4fedda2f6dd6db1c77ae5f89541ffdbd55ff8d47"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Ethiopic",
+      "folder": "noto-sans-ethiopic",
+      "scripts": ["Ethi"],
+      "use": "Amharic, Tigrinya",
+      "repo": "ethiopic",
+      "release": "NotoSansEthiopic-v2.102",
+      "zip": {
+        "name": "NotoSansEthiopic-v2.102.zip",
+        "sha256": "4e3e53aa1586344ba842f310ab35c65281fa11e8cc2d259613ad06a9ae994d52"
+      },
+      "licence": {
+        "path": "../OFL.txt",
+        "sha256": "72606b23f312cb25973958f2892d4d2c2012deabadbf0f763232624a9649fc69"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansEthiopic/unhinted/otf/NotoSansEthiopic-Regular.otf",
+          "sha256": "0c4ad15a82d07d1323513d21c1aeccb3f6d2813132657feeef4c741905984805",
+          "tables": "67e8b84b81cbd181236f3630426f198103dc7d854c1d7bd623e7fed3cb0451ce"
+        },
+        "700": {
+          "path": "NotoSansEthiopic/unhinted/otf/NotoSansEthiopic-Bold.otf",
+          "sha256": "13226e495030f5adb5b21deaeab9b53cd685013133dcb796341dc0049a41635a",
+          "tables": "ac9800518adffdae1b7c03b46af01f49fb14a4a5ffaadfd0062c5ba01af16e64"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans Hebrew",
+      "folder": "noto-sans-hebrew",
+      "scripts": ["Hebr"],
+      "use": "Hebrew",
+      "repo": "hebrew",
+      "release": "NotoSansHebrew-v3.001",
+      "zip": {
+        "name": "NotoSansHebrew-v3.001.zip",
+        "sha256": "df0a71814b4e63644cf40fcc4529111b61266b7a2dafbe95068b29a7520cc3cb"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "9b9fe028b5ba74d231659a1bbaf0ed09b11e759d1ca6a070999e16d151616b47"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSansHebrew/unhinted/otf/NotoSansHebrew-Regular.otf",
+          "sha256": "2551f8af9ede3cf55c4c975eec5fd743fed0722067a6b36494ec12c508ae103c",
+          "tables": "d38fb75bd436d0ab6f41f975cadde2c73be3d8377ed1945d304e482ac39b88b9"
+        },
+        "700": {
+          "path": "NotoSansHebrew/unhinted/otf/NotoSansHebrew-Bold.otf",
+          "sha256": "dbf4209bc9ecbbea17f28d591b7a0154e751ba3d0bc0d1794c4e8e8877b9df10",
+          "tables": "b2206d0bdda3f14519e7e5de85ae975a9b6f48d327febad23485d5f9eb70b3db"
+        }
+      }
+    },
+    {
+      "family": "Noto Sans",
+      "folder": "noto-sans",
+      "scripts": ["Cyrl", "Grek", "Latn"],
+      "use": "Cyrillic (Russian, Ukrainian, Kazakh), Greek, Vietnamese",
+      "repo": "latin-greek-cyrillic",
+      "release": "NotoSans-v2.015",
+      "zip": {
+        "name": "NotoSans-v2.015.zip",
+        "sha256": "0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5"
+      },
+      "licence": {
+        "path": "OFL.txt",
+        "sha256": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
+      },
+      "weights": {
+        "400": {
+          "path": "NotoSans/unhinted/otf/NotoSans-Regular.otf",
+          "sha256": "bfb44de2c2031c391ff856943fe8f105ebb5d725cb9a04d493d211d5bbd5c21b",
+          "tables": "62f3bb1ffc753f770fa774604d8010e5f6f2a53af201c38d43821c73025be90e"
+        },
+        "700": {
+          "path": "NotoSans/unhinted/otf/NotoSans-Bold.otf",
+          "sha256": "ad862ec2c77ce672bd9013dc756d058e77b8b49f0a70f6c3be5148017c99c5ed",
+          "tables": "4af28686abe59e0eae1354b851ec579a5c36a61727696d27d6ca794b6b2ae9f1"
+        }
+      }
+    }
+  ]
+}

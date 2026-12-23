@@ -8,8 +8,9 @@ import {
   type RichText,
 } from '@haoua/course-format';
 import type { Issue } from './check';
-import { type Coverage, missingLetters } from './font-coverage';
+import { type Coverage, merge, missingLetters } from './font-coverage';
 import vendored from './font-coverage.json';
+import { languageChoiceSlides } from './language-buttons';
 import { translationRows } from './translation-table';
 
 /**
@@ -42,10 +43,15 @@ function offered(course: Course): Offered[] {
   }));
 }
 
-/** Every letter of the text learners read in `slot`, the course seen in that language. */
+/**
+ * Every letter of the text learners read in `slot`, the course seen in that language. A
+ * language choice slide isn't counted: it names each language in its own script on purpose
+ * (“English”, “العربية”), which the reader's system font draws.
+ */
 function textIn(course: Course, slot: Language): string {
+  const choice = new Set(languageChoiceSlides(course));
   return translationRows(course)
-    .filter((row) => row.field !== 'altText')
+    .filter((row) => row.field !== 'altText' && !(row.slideId && choice.has(row.slideId)))
     .map((row) =>
       row.rich
         ? plainText((row.value as Record<Language, RichText>)[slot] ?? [])
@@ -63,8 +69,15 @@ export function letterIssues(
   coverage: (family: string) => Coverage | null = shippedFontCoverage,
 ): Issue[] {
   return offered(course).flatMap((language): Issue[] => {
-    const known = coverage(language.font);
-    if (!known) return [];
+    const own = coverage(language.font);
+    if (!own) return [];
+    // Stage AP: an added language's letters its font lacks (Latin, digits, punctuation) come
+    // from its layout's course font, drawn after it.
+    const after =
+      language.font === course.settings.fonts[language.slot]
+        ? null
+        : coverage(course.settings.fonts[language.slot]);
+    const known = after ? merge([...own, ...after]) : own;
     const letters = missingLetters(textIn(languageView(course, language.id), language.slot), known);
     return letters.length
       ? [
