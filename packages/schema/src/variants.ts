@@ -129,6 +129,29 @@ export function dialectIssues(course: Course, chosen: readonly string[]): Issue[
       }
     }
   }
+  // Stage AP: a dialect's own video with sound but its language's captions.
+  for (const variant of courseVariants(course)) {
+    if (!chosen.includes(variant.id)) continue;
+    for (const slide of course.slides) {
+      for (const layer of [slide.base, ...slide.layers]) {
+        for (const object of layer.objects) {
+          if (object.type !== 'video' || object.muted) continue;
+          const ownFile = ownValue<string>(object.media, variant.id);
+          const ownCaptions = ownValue<unknown[]>(object.captions, variant.id);
+          if (ownFile && !(Array.isArray(ownCaptions) && ownCaptions.length > 0)) {
+            issues.push({
+              severity: 'warning',
+              code: 'dialectVideoCaptionsFromParent',
+              slideId: slide.id,
+              layerId: layer.id,
+              objectId: object.id,
+              detail: variant.name,
+            });
+          }
+        }
+      }
+    }
+  }
   // Added languages: a slide where another language has a recording and it has none, so
   // nothing plays there in it.
   for (const language of addedLanguages(course)) {

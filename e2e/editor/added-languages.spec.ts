@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { TEST_VIDEO_BASE64 } from '../test-video';
 import {
   answerDialogs,
   insert,
@@ -156,6 +157,59 @@ test('a language gets a font file, which the stage uses', async ({ page }) => {
   await urdu.getByRole('button', { name: 'Remove Urdu’s font file' }).click();
   await expect(urdu.locator('[data-font-file]')).toHaveText('None: the course font for its layout');
   await expect(page.locator('style[data-haoua-fonts]')).toHaveCount(0);
+});
+
+test('an added language has its own video and captions, which Publish checks (stage AP)', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await addUrdu(page);
+  const video = `${PROJECTS}\\Welcome.mp4`;
+  const urduVideo = `${PROJECTS}\\Welcome-ur.mp4`;
+  const captions = `${PROJECTS}\\Welcome-ur.vtt`;
+  await page.evaluate(
+    ({ video, urduVideo, captions, base64 }) => {
+      const test = (window as unknown as TestWindow).haouaTest;
+      test.addFile(video, base64);
+      // Another file: the same video with an empty box at its end, so it is stored apart.
+      test.addFile(urduVideo, btoa(`${atob(base64)}${String.fromCharCode(0, 0, 0, 8)}free`));
+      const vtt =
+        'WEBVTT\n\n00:00.000 --> 00:01.400\nخوش آمدید\n\n00:01.400 --> 00:03.000\nآئیے شروع کریں\n';
+      test.addFile(captions, btoa(String.fromCharCode(...new TextEncoder().encode(vtt))));
+    },
+    { video, urduVideo, captions, base64: TEST_VIDEO_BASE64 },
+  );
+  await page.getByRole('option', { name: /^Slide 3:/ }).click();
+  await answerDialogs(page, video);
+  await insert(page, 'Video…');
+  const panel = page.getByRole('complementary', { name: 'Properties' });
+  const file = panel.locator('[data-video-file]');
+  const list = panel.locator('[data-video-captions]');
+  // Edited in Urdu, the video is the shared one; Urdu has no captions of its own.
+  await expect(file).toContainText('The same video in every language');
+  await expect(list.locator('[data-captions-language="ur"]')).toHaveText(/Urdu: none yet/);
+  await answerDialogs(page, urduVideo);
+  await file.getByRole('button', { name: 'Add a version for Urdu…' }).click();
+  await expect(file).toContainText('Urdu has its own video');
+  await expect(file).toContainText('Welcome-ur.mp4');
+  await answerDialogs(page, captions);
+  await list.getByRole('button', { name: 'Import… Urdu captions' }).click();
+  await expect(list.locator('[data-captions-language="ur"]')).toHaveText(/Urdu: 2 captions/);
+  // English and Arabic still play the shared file.
+  await editIn(page, /^English/);
+  await expect(file).toContainText('Welcome.mp4');
+  await expect(file).toContainText('The same video in every language');
+
+  // Publish asks for English and Arabic captions, not Urdu's, which it has.
+  const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(publish).toContainText('has sound but no English captions');
+  await expect(publish).toContainText('has sound but no Arabic captions');
+  await expect(publish).not.toContainText('no Urdu captions');
+  await page.keyboard.press('Escape');
+  await list.getByRole('button', { name: 'Remove Urdu captions' }).click();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(publish).toContainText('has sound but no Urdu captions');
 });
 
 test('an added language has its own column in Translations, and its own table words', async ({

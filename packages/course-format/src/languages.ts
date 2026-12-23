@@ -1,5 +1,6 @@
 import type { Course, Language, TextDirection } from './types';
 import { LANGUAGES } from './types';
+import { isEmptyValue } from './variants';
 
 /**
  * Added languages (ADR 0053, accepted for full languages 22 Dec 2026): any language beyond
@@ -105,11 +106,8 @@ export function slotFor(direction: TextDirection): Language {
   return direction === 'rtl' ? 'ar' : 'en';
 }
 
-const isEmptyText = (value: unknown) =>
-  value === undefined ||
-  value === null ||
-  value === '' ||
-  (Array.isArray(value) && JSON.stringify(value).match(/"text":"[^"]/) === null);
+// Stage AP: captions are a list too, counted by their length, not read as rich text.
+const isEmptyText = (value: unknown) => isEmptyValue(value);
 
 /**
  * The course as the player plays it in `id`, one of `packageLanguages`: the language's own

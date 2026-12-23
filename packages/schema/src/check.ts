@@ -3,6 +3,7 @@ import {
   bankQuestions,
   type Course,
   type CourseObject,
+  captionsIn,
   contrastRatio,
   courseLanguages,
   flowSlides,
@@ -13,10 +14,10 @@ import {
   type Layer,
   linkProblem,
   MIN_CONTRAST,
+  mediaIn,
   plainText,
   type RichText,
   resolveGeometry,
-  resolveMedia,
   resultQuestionIds,
   type Slide,
   textLinks,
@@ -111,6 +112,11 @@ export type IssueCode =
   /** Dialects: a dialect's recordings captioned with its parent's words (detail: its name). */
   | 'dialectCaptionsFromParent'
   /**
+   * Stage AP: a dialect's own video, with sound, shown with its language's captions, which may
+   * not match what is said (detail: its name).
+   */
+  | 'dialectVideoCaptionsFromParent'
+  /**
    * Added languages (ADR 0053): a slide with recordings in another language and none in it, so
    * learners hear nothing there (detail: its name).
    */
@@ -145,17 +151,21 @@ export interface Issue {
 
 /**
  * Stage AE (ADR 0045): a scenario video slide whose video the video team hasn't delivered yet:
- * no video on it with a file in either language.
+ * no video on it with a file in any language (stage AP: an added language's own counts too).
  */
 function scenarioVideoIssues(slide: Course['slides'][number]): Issue[] {
   if (!slide.scenarioVideo) return [];
+  const anyFile = (media: Record<string, string | null | undefined>) =>
+    Object.values(media).some((key) => typeof key === 'string' && key !== '');
   const videos = [slide.base, ...slide.layers].flatMap((layer) =>
     layer.objects.flatMap((object) =>
       object.type === 'video' ? [{ layerId: layer.id, object }] : [],
     ),
   );
   if (
-    videos.some(({ object }) => LANGUAGES.some((language) => resolveMedia(object.media, language)))
+    videos.some(({ object }) =>
+      anyFile(object.media as unknown as Record<string, string | null | undefined>),
+    )
   ) {
     return [];
   }
@@ -189,7 +199,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
     issues.push(...duplicateIdIssues(slide, seenQuestionIds));
     issues.push(...triggerIssues(course, slide));
     for (const layer of [slide.base, ...slide.layers])
-      issues.push(...objectIssues(slide.id, layer, slide.scenarioVideo === true));
+      issues.push(...objectIssues(course, slide.id, layer, slide.scenarioVideo === true));
     issues.push(...scenarioVideoIssues(slide));
     issues.push(...hotspotIssues(slide));
     issues.push(...templateTextIssues(slide));
@@ -197,7 +207,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
     issues.push(...mirrorIssues(course, slide));
   }
   // The course background's objects (stage Q), as a slide's.
-  if (course.background) issues.push(...objectIssues(BACKGROUND_ID, course.background));
+  if (course.background) issues.push(...objectIssues(course, BACKGROUND_ID, course.background));
   issues.push(...placeholderIssues(course));
   for (const slide of course.slides) issues.push(...linkIssues(course, slide, details));
   issues.push(...reachIssues(course));
@@ -554,19 +564,29 @@ function hotspotIssues(slide: Slide): Issue[] {
 }
 
 /** Alt text and placeholder drawings, for each object on a layer. */
-function objectIssues(slideId: string, layer: Layer, scenarioVideo = false): Issue[] {
+function objectIssues(
+  course: Course,
+  slideId: string,
+  layer: Layer,
+  scenarioVideo = false,
+): Issue[] {
+  // Stage AP: a video is checked in every language the package offers, an added one too.
+  const videoLanguages: readonly LanguageId[] =
+    course.settings.packageLanguages?.map((language) => language.id) ?? LANGUAGES;
   // Stage Y: a voiceover with no captions, once per language on the layer.
-  const uncaptioned = LANGUAGES.filter((language) =>
-    (layer.audio ?? []).some((clip) => clip.language === language && clip.captions.length === 0),
-  ).map(
-    (language): Issue => ({
-      severity: 'warning',
-      code: 'missingNarrationCaptions',
-      language,
-      slideId,
-      layerId: layer.id,
-    }),
-  );
+  const uncaptioned = videoLanguages
+    .filter((language) =>
+      (layer.audio ?? []).some((clip) => clip.language === language && clip.captions.length === 0),
+    )
+    .map(
+      (language): Issue => ({
+        severity: 'warning',
+        code: 'missingNarrationCaptions',
+        language,
+        slideId,
+        layerId: layer.id,
+      }),
+    );
   const objects = layer.objects.flatMap((object): Issue[] => {
     const at = { slideId, layerId: layer.id, objectId: object.id };
     const issues: Issue[] = [];
@@ -577,14 +597,16 @@ function objectIssues(slideId: string, layer: Layer, scenarioVideo = false): Iss
     const emptyScenario =
       scenarioVideo &&
       object.type === 'video' &&
-      LANGUAGES.every((language) => !resolveMedia(object.media, language));
+      videoLanguages.every((language) => !mediaIn(course, object.media, language));
     if (object.type === 'video' && !emptyScenario) {
-      for (const language of LANGUAGES) {
+      for (const language of videoLanguages) {
         // Stage Y: a language with no file can't play; one with sound and no captions leaves
-        // deaf and hard-of-hearing learners out (WCAG 1.2.2).
-        if (!resolveMedia(object.media, language)) {
+        // deaf and hard-of-hearing learners out (WCAG 1.2.2). Stage AP: an added language plays
+        // its own version or the shared one, never English's or Arabic's own, and has only its
+        // own captions.
+        if (!mediaIn(course, object.media, language)) {
           issues.push({ severity: 'error', code: 'videoMissing', language, ...at });
-        } else if (!object.muted && object.captions[language].length === 0) {
+        } else if (!object.muted && captionsIn(course, object, language).length === 0) {
           issues.push({ severity: 'warning', code: 'missingCaptions', language, ...at });
         }
       }

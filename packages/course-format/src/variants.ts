@@ -1,3 +1,4 @@
+import type { Caption } from './audio';
 import { DEFAULT_PLAYER_LABELS } from './labels';
 import {
   type AddedLanguage,
@@ -6,7 +7,7 @@ import {
   type PackageLanguage,
   slotFor,
 } from './languages';
-import type { Course, Language, Rect } from './types';
+import type { Course, Language, MediaRef, Rect, VideoObject } from './types';
 import { LANGUAGES, resolveGeometry } from './types';
 
 /**
@@ -127,11 +128,77 @@ export function valueIn<T>(values: Record<Language, T>, id: LanguageId, parent: 
   return own === undefined || isEmptyValue(own) ? values[parent] : own;
 }
 
-/** An empty text, rich text with no words, or nothing at all. */
+/**
+ * An empty text, rich text with no words, an empty list (a video's captions), or nothing at all.
+ * Stage AP: a list that isn't rich text, such as captions, counts by its length; it used to be
+ * read as rich text, so a dialect's own captions were taken for empty.
+ */
 export function isEmptyValue(value: unknown): boolean {
   if (value === undefined || value === null || value === '') return true;
-  if (Array.isArray(value)) return JSON.stringify(value).match(/"text":"[^"]/) === null;
+  if (Array.isArray(value)) {
+    if (value.length === 0) return true;
+    return isRichTextList(value) && JSON.stringify(value).match(/"text":"[^"]/) === null;
+  }
   return false;
+}
+
+/** Rich text's blocks: paragraphs and lists, each with its `type`. */
+export function isRichTextList(value: readonly unknown[]): boolean {
+  return value.every(
+    (block) =>
+      !!block &&
+      typeof block === 'object' &&
+      ((block as { type?: unknown }).type === 'paragraph' ||
+        (block as { type?: unknown }).type === 'list'),
+  );
+}
+
+/**
+ * The file a picture or video plays in a language (stage AP): its own version; else, for a
+ * dialect, its language's; else the shared one. English and Arabic as `resolveMedia`; an added
+ * language never plays English's or Arabic's own version.
+ */
+export function mediaIn(
+  course: { settings: { variants?: LanguageVariant[] } },
+  media: MediaRef,
+  id: LanguageId,
+): string | null {
+  const own = ownValue<string>(media, id);
+  if (typeof own === 'string' && own) return own;
+  const language = languageOf(course, id);
+  if (language !== id) return mediaIn(course, media, language);
+  return media.base;
+}
+
+/** Where a language's file comes from: its own version, its language's, the shared one, or none. */
+export function mediaSource(
+  course: { settings: { variants?: LanguageVariant[] } },
+  media: MediaRef,
+  id: LanguageId,
+): 'own' | LanguageId | 'base' | null {
+  const own = ownValue<string>(media, id);
+  if (typeof own === 'string' && own) return 'own';
+  const language = languageOf(course, id);
+  if (language !== id) {
+    const parent = mediaSource(course, media, language);
+    return parent === 'own' ? language : parent;
+  }
+  return media.base ? 'base' : null;
+}
+
+/**
+ * A video's captions in a language (stage AP): its own; else, for a dialect, its language's;
+ * an added language has only its own.
+ */
+export function captionsIn(
+  course: { settings: { variants?: LanguageVariant[] } },
+  video: VideoObject,
+  id: LanguageId,
+): Caption[] {
+  const own = ownValue<Caption[]>(video.captions, id);
+  if (Array.isArray(own) && own.length > 0) return own;
+  const language = languageOf(course, id);
+  return language !== id ? captionsIn(course, video, language) : [];
 }
 
 /**

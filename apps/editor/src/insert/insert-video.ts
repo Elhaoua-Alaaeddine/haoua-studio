@@ -1,4 +1,4 @@
-import type { Asset, Language } from '@haoua/course-format';
+import type { Asset, LanguageId } from '@haoua/course-format';
 import { type CourseDoc, type ObjectAddress, parseCaptionFile } from '@haoua/schema';
 import { t } from '../i18n';
 import { convertWithProgress } from '../media/media-jobs';
@@ -170,7 +170,7 @@ export async function replaceVideo(
   course: CourseDoc,
   platform: Platform,
   address: ObjectAddress,
-  variant: 'base' | Language,
+  variant: 'base' | LanguageId,
   path: string,
 ): Promise<string | null> {
   try {
@@ -191,12 +191,12 @@ export async function replaceVideo(
   }
 }
 
-/** Reads a WebVTT or SubRip file into a video's captions for one language. */
+/** Reads a WebVTT or SubRip file into a video's captions for one language, any course language. */
 export async function importCaptions(
   course: CourseDoc,
   platform: Platform,
   address: ObjectAddress,
-  language: Language,
+  language: LanguageId,
   path: string,
 ): Promise<{ count: number; skipped: number; problem: string | null }> {
   try {

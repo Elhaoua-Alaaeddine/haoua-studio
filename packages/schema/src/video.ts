@@ -1,5 +1,5 @@
 import type { Asset, Caption, Language } from '@haoua/course-format';
-import { LANGUAGES } from '@haoua/course-format';
+import { isLanguageId, LANGUAGES } from '@haoua/course-format';
 import type * as Y from 'yjs';
 import type { Migration } from './migrations';
 import { getEntity, type YEntity } from './roots';
@@ -19,18 +19,28 @@ export const VIDEO_MIGRATION: Migration = {
   migrate() {},
 };
 
-/** A video's captions as stored: each language's whole list, replaced when a file is imported. */
+/**
+ * A video's captions as stored: each language's whole list, replaced when a file is imported.
+ * English and Arabic always; a dialect's or added language's only where it has its own (stage AP).
+ */
 export function readVideoCaptions(object: YEntity): Record<Language, Caption[]> {
   const stored = getEntity(object, 'captions');
   const result = { en: [], ar: [] } as Record<Language, Caption[]>;
-  for (const language of LANGUAGES) {
-    const list = stored?.get(language);
-    if (!Array.isArray(list)) continue;
-    result[language] = list.flatMap((item): Caption[] => {
+  const read = (list: unknown[]) =>
+    list.flatMap((item): Caption[] => {
       const { atMs, endMs, lines } = (item ?? {}) as Partial<Caption>;
       if (typeof atMs !== 'number' || typeof endMs !== 'number' || !Array.isArray(lines)) return [];
       return [{ atMs, endMs, lines: lines.filter((line) => typeof line === 'string') }];
     });
+  for (const language of LANGUAGES) {
+    const list = stored?.get(language);
+    if (Array.isArray(list)) result[language] = read(list);
+  }
+  for (const [key, list] of stored?.entries() ?? []) {
+    if ((LANGUAGES as readonly string[]).includes(key) || !isLanguageId(key)) continue;
+    if (!Array.isArray(list)) continue;
+    const captions = read(list);
+    if (captions.length) (result as Record<string, Caption[]>)[key] = captions;
   }
   return result;
 }

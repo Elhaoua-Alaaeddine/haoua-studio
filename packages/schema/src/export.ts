@@ -804,8 +804,9 @@ function referencedAssets(
   const keys = new Set<string>();
   // An added language's own font file (ADR 0053).
   for (const file of Object.values(fontFiles ?? {})) keys.add(file.asset);
+  // Every version: shared, English, Arabic, and a dialect's or added language's own (stage AP).
   const collect = (media: MediaRef) => {
-    for (const key of [media.base, ...LANGUAGES.map((language) => media[language])]) {
+    for (const key of Object.values(media)) {
       if (typeof key === 'string') keys.add(key);
     }
   };

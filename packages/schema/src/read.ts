@@ -1,6 +1,8 @@
 import {
   type DirectionOverride,
   type Geometry,
+  isBaseLanguage,
+  isLanguageId,
   LANGUAGES,
   type Language,
   type MediaRef,
@@ -37,6 +39,11 @@ export function readMedia(object: YEntity, key = 'media'): MediaRef {
   for (const language of LANGUAGES) {
     const variant = media?.get(language);
     if (typeof variant === 'string') result[language] = variant;
+  }
+  // Stage AP: a dialect's or added language's own version, such as a video in Urdu.
+  for (const [key, variant] of media?.entries() ?? []) {
+    if (key !== 'base' && !isBaseLanguage(key) && isLanguageId(key) && typeof variant === 'string')
+      (result as unknown as Record<string, string>)[key] = variant;
   }
   return result;
 }

@@ -2634,7 +2634,7 @@ export class CourseDoc {
    * Sets the shared file (`base`) or a language variant. Clearing a variant (`null`) makes
    * that language fall back to the shared file again.
    */
-  setMedia(address: ObjectAddress, variant: 'base' | Language, assetKey: string | null): void {
+  setMedia(address: ObjectAddress, variant: 'base' | LanguageId, assetKey: string | null): void {
     this.transact(() => {
       const media = requireEntity(this.objectAt(address), 'media', 'media reference');
       if (variant === 'base') media.set('base', assetKey);
@@ -2644,7 +2644,7 @@ export class CourseDoc {
   }
 
   /** A video's poster: the shared picture (`base`) or a language's own; null clears it. */
-  setPoster(address: ObjectAddress, variant: 'base' | Language, assetKey: string | null): void {
+  setPoster(address: ObjectAddress, variant: 'base' | LanguageId, assetKey: string | null): void {
     this.transact(() => {
       const object = this.objectAt(address);
       let poster = getEntity(object, 'poster');
@@ -2660,9 +2660,10 @@ export class CourseDoc {
 
   /**
    * A video's captions in one language, as read from a caption file: the whole list is
-   * replaced. Null or an empty list removes them.
+   * replaced. Null or an empty list removes them. Any course language: a dialect's or added
+   * language's own too (stage AP).
    */
-  setVideoCaptions(address: ObjectAddress, language: Language, captions: Caption[] | null): void {
+  setVideoCaptions(address: ObjectAddress, language: LanguageId, captions: Caption[] | null): void {
     this.transact(() => {
       const object = this.objectAt(address);
       if (getString(object, 'type') !== 'video') throw new Error('Only videos have caption files.');

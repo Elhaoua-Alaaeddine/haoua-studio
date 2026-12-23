@@ -1,7 +1,11 @@
+import { type Caption, forLanguages, languageView } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import { checkCourse } from './check';
 import { toCourseJson } from './export';
+import { addLanguage, removeLanguage } from './language-buttons';
+import { scriptCaptions } from './scenario-video';
 import { newTestCourse } from './test-utils';
+import { dialectIssues } from './variants';
 import { captionProblems, captionsToSrt, parseCaptionFile } from './video';
 
 // Video (stage Y, ADR 0030).
@@ -281,5 +285,130 @@ describe('captions as SubRip, and their problems (8 Dec 2026)', () => {
       { kind: 'noWords', index: 2, blocks: true },
       { kind: 'pastVideo', index: 2, blocks: false },
     ]);
+  });
+});
+
+describe('videos and captions in every language (stage AP)', () => {
+  const said = (text: string): Caption[] => [{ atMs: 0, endMs: 2000, lines: [text] }];
+  function withUrdu() {
+    const made = courseWithVideo();
+    addLanguage(made.course, {
+      tag: 'ur',
+      name: 'Urdu',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+    });
+    const urdu = asset('intro-ur.mp4', 'mp4', { durationMs: 13_000 });
+    made.course.registerAsset(urdu);
+    return { ...made, urdu };
+  }
+  const issues = (course: ReturnType<typeof toCourseJson>, offered: string[]) =>
+    checkCourse(forLanguages(course, offered))
+      .filter((issue) => issue.code === 'videoMissing' || issue.code === 'missingCaptions')
+      .map((issue) => [issue.code, issue.language]);
+
+  it('keep an added language’s own file and captions in the course file and its assets', () => {
+    const { doc, course, address, video, urdu } = withUrdu();
+    course.setMedia(address, 'ur', urdu.key);
+    course.setVideoCaptions(address, 'ur', said('خوش آمدید'));
+    expect(video().media).toMatchObject({ ur: urdu.key });
+    expect((video().captions as Record<string, Caption[]>).ur).toEqual(said('خوش آمدید'));
+    expect(toCourseJson(doc).assets.map((each) => each.key)).toContain(urdu.key);
+    // Removing the language takes them away.
+    removeLanguage(course, 'ur');
+    expect(video().media).not.toHaveProperty('ur');
+    expect(video().captions).not.toHaveProperty('ur');
+  });
+
+  it('play an added language’s own file and captions, else the shared file and none, never Arabic’s', () => {
+    const { doc, course, address, urdu, arabic } = withUrdu();
+    course.setMedia(address, 'ar', arabic.key);
+    course.setVideoCaptions(address, 'ar', said('مرحبا'));
+    const played = () => {
+      const view = languageView(forLanguages(toCourseJson(doc), ['en', 'ar', 'ur']), 'ur');
+      const object = view.slides[0]?.base.objects[0];
+      if (object?.type !== 'video') throw new Error('no video');
+      return object;
+    };
+    // The shared file, with no captions: Arabic's are Arabic's.
+    expect(played().media.ar).toBeUndefined();
+    expect(played().captions.ar).toEqual([]);
+    course.setMedia(address, 'ur', urdu.key);
+    course.setVideoCaptions(address, 'ur', said('خوش آمدید'));
+    expect(played().media.ar).toBe(urdu.key);
+    expect(played().captions.ar).toEqual(said('خوش آمدید'));
+  });
+
+  it('give a dialect its own captions in its language’s place, which were taken for empty', () => {
+    const { doc, course, address } = courseWithVideo();
+    const emirati = course.addVariant({
+      parent: 'ar',
+      tag: 'ar-AE',
+      name: 'Emirati Arabic',
+      fileWord: 'EMI',
+    });
+    course.setVideoCaptions(address, 'ar', said('مرحبا'));
+    course.setVideoCaptions(address, emirati, said('هلا والله'));
+    const packaged = forLanguages(toCourseJson(doc), ['en', emirati]);
+    const object = packaged.slides[0]?.base.objects[0];
+    if (object?.type !== 'video') throw new Error('no video');
+    expect(object.captions.ar).toEqual(said('هلا والله'));
+  });
+
+  it('are checked in each language a package offers: an added language’s file and captions', () => {
+    const { doc, course, address, urdu, english } = withUrdu();
+    course.setVideoCaptions(address, 'en', said('Welcome'));
+    course.setVideoCaptions(address, 'ar', said('مرحبا'));
+    // The shared file plays in Urdu, but with no Urdu captions.
+    expect(issues(toCourseJson(doc), ['en', 'ar', 'ur'])).toEqual([['missingCaptions', 'ur']]);
+    // Only language versions, none for Urdu: nothing in Urdu to play.
+    course.setMedia(address, 'base', null);
+    course.setMedia(address, 'en', english.key);
+    expect(issues(toCourseJson(doc), ['en', 'ur'])).toEqual([['videoMissing', 'ur']]);
+    course.setMedia(address, 'ur', urdu.key);
+    course.setVideoCaptions(address, 'ur', said('خوش آمدید'));
+    expect(issues(toCourseJson(doc), ['en', 'ur'])).toEqual([]);
+    // A package without Urdu is checked as before.
+    expect(issues(toCourseJson(doc), ['en'])).toEqual([]);
+  });
+
+  it('note a dialect’s own video shown with its language’s captions', () => {
+    const { doc, course, address, arabic } = courseWithVideo();
+    const emirati = course.addVariant({
+      parent: 'ar',
+      tag: 'ar-AE',
+      name: 'Emirati Arabic',
+      fileWord: 'EMI',
+    });
+    course.setVideoCaptions(address, 'ar', said('مرحبا'));
+    course.setMedia(address, emirati, arabic.key);
+    const codes = () =>
+      dialectIssues(toCourseJson(doc), ['en', emirati]).map((issue) => [issue.code, issue.detail]);
+    expect(codes()).toEqual([['dialectVideoCaptionsFromParent', 'Emirati Arabic']]);
+    course.setVideoCaptions(address, emirati, said('هلا والله'));
+    expect(codes()).toEqual([]);
+  });
+
+  it('start from the script in a dialect, its language’s words where it has none', () => {
+    const segments = [
+      {
+        code: 'S01_01',
+        text: {
+          en: [],
+          ar: [{ type: 'paragraph', content: [{ type: 'text', text: 'مرحبا' }] }],
+          'ar-ae': [{ type: 'paragraph', content: [{ type: 'text', text: 'هلا' }] }],
+        },
+      },
+      {
+        code: 'S01_02',
+        text: { en: [], ar: [{ type: 'paragraph', content: [{ type: 'text', text: 'وداعا' }] }] },
+      },
+    ] as unknown as Parameters<typeof scriptCaptions>[0];
+    const lines = scriptCaptions(segments, 'ar-ae', 4000, 'ar').flatMap((caption) => caption.lines);
+    expect(lines.join(' ')).toBe('هلا وداعا');
+    // An added language has only its own words.
+    expect(scriptCaptions(segments, 'ur', 4000)).toEqual([]);
   });
 });

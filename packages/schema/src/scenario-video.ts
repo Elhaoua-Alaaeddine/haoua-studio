@@ -1,9 +1,12 @@
 import {
   type Caption,
   clipCaptions,
-  type Language,
+  isEmptyValue,
+  type LanguageId,
   type LocalizedText,
+  ownValue,
   plainText,
+  type RichText,
   shareByLength,
 } from '@haoua/course-format';
 import type { YEntity } from './roots';
@@ -39,15 +42,24 @@ export function readScenarioVideo(slide: YEntity): { scenarioVideo?: true } {
  * Stage AE: a scenario video's captions in one language, started from its slide's script: each
  * part's text in order, sharing the video's length by how long it is, then split into captions
  * as recordings' are. A start for the author to adjust, or to replace with a caption file.
+ * Stage AP: any course language; a dialect's parts without words of their own use `fallback`'s,
+ * its language's.
  */
 export function scriptCaptions(
   segments: readonly Segment[],
-  language: Language,
+  language: LanguageId,
   durationMs: number,
+  fallback?: LanguageId,
 ): Caption[] {
-  const texts = segments
-    .map((segment) => plainText(segment.text[language]).replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+  const words = (segment: Segment) => {
+    const own = ownValue<RichText>(segment.text, language);
+    const text =
+      own && !isEmptyValue(own) ? own : fallback ? ownValue<RichText>(segment.text, fallback) : own;
+    return plainText(text ?? [])
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+  const texts = segments.map(words).filter(Boolean);
   if (texts.length === 0 || durationMs <= 0) return [];
   const starts = shareByLength(
     texts.map((text) => text.length),

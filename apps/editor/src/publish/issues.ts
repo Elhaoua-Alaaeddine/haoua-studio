@@ -212,6 +212,14 @@ export function describeIssue(
         text: t('check.dialectCaptionsFromParent', { slide: number, dialect: issue.detail ?? '' }),
         fix: at(),
       };
+    case 'dialectVideoCaptionsFromParent':
+      return {
+        text: t('check.dialectVideoCaptionsFromParent', {
+          ...values,
+          dialect: issue.detail ?? '',
+        }),
+        fix: at(),
+      };
     case 'noBreakSpaces': {
       const [count = '0', ids = ''] = (issue.detail ?? '').split('|');
       const numbers = ids
