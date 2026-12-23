@@ -216,6 +216,12 @@ foreach (['qtext', 'resp', 'right', 'result'] as $column) {
 }
 // The course index drawer closed, so it doesn't cover the reports in screenshots.
 set_user_preference('drawer-open-index', 0, get_admin());
+// No user tours: a tour that opens on a learner's first visit to a page puts a backdrop over
+// the page, and a click on the course's activity then never lands (Moodle 4.5, CI, 23 Dec 2026).
+$DB->set_field('tool_usertours_tours', 'enabled', 0);
+if (method_exists('\\tool_usertours\\cache', 'notify_tour_change')) {
+    \tool_usertours\cache::notify_tour_change();
+}
 
 echo json_encode(['course' => (int) $course->id]) . "\n";
 
