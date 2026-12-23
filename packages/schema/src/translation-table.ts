@@ -11,6 +11,7 @@ import {
   type Language,
   type LanguageId,
   type LocalizedText,
+  languageButtons,
   ownValue,
   type Paragraph,
   parentLanguage,
@@ -84,6 +85,11 @@ interface RowPlace {
   cellId?: string;
   cellRow?: number;
   cellColumn?: number;
+  /**
+   * A button that chooses a language (ADR 0057): its words are that language's name for
+   * learners, shown in an added language that has none of its own.
+   */
+  chooses?: LanguageId;
 }
 
 /** Rich text of a text box, shape or button, with the box's own text style. */
@@ -116,6 +122,7 @@ export function translationRows(course: Course): TranslationRow[] {
   ];
   course.slides.forEach((slide, slideIndex) => {
     const at = { slideId: slide.id, slideIndex };
+    const buttons = languageButtons(slide);
     rows.push({
       key: `slideTitle:${slide.id}`,
       field: 'slideTitle',
@@ -139,6 +146,7 @@ export function translationRows(course: Course): TranslationRow[] {
           'content' in object &&
           LANGUAGES.some((language) => richTextHasContent(object.content[language]))
         ) {
+          const chooses = buttons.get(object.id);
           rows.push({
             key: `text:${address}`,
             field: 'text',
@@ -146,6 +154,7 @@ export function translationRows(course: Course): TranslationRow[] {
             value: object.content,
             style: object.style.text,
             ...place,
+            ...(chooses === undefined ? {} : { chooses }),
           });
         }
         // Phase 5: each table cell with text is a row of its own.

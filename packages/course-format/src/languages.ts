@@ -135,6 +135,22 @@ export function languageView(course: Course, id: string): Course {
     return keys.length > 0 && keys.every((key) => ids.has(key) || key === 'base');
   };
   const out = JSON.parse(JSON.stringify(course)) as Course;
+  // A button that chooses a language names it for learners (ADR 0057): without words of its own
+  // here, it shows that language's, "English" or "العربية" in every language.
+  for (const slide of out.slides) {
+    const buttons = languageButtons(slide);
+    for (const layer of [slide.base, ...slide.layers]) {
+      for (const object of layer.objects) {
+        const chosen = buttons.get(object.id);
+        if (chosen === undefined || !('content' in object)) continue;
+        const content = object.content as Record<string, unknown>;
+        if (isEmptyText(content[id]) && !isEmptyText(content[chosen])) {
+          content[id] = content[chosen];
+        }
+      }
+    }
+  }
+
   const walk = (value: unknown, key: string): void => {
     if (Array.isArray(value)) {
       for (const item of value) walk(item, '');

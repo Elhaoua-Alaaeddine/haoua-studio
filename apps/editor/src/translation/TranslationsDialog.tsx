@@ -401,16 +401,22 @@ function TableRow({
         </td>
       ))}
       {/* Dialects (ADR 0053): its own words, or its language's in grey until it has some. An
-          added language: its own words only, marked missing until it has them. */}
+          added language: its own words only, marked missing until it has them; on a button that
+          chooses a language, that language's name in grey (ADR 0057). */}
       {variants.map((variant) => {
         const own = ownValue<RichText | string>(row.value, variant.id);
+        const follows = variant.follows ?? (row.rich ? row.chooses : undefined) ?? null;
         const followed =
-          variant.follows === null
+          follows === null
             ? undefined
-            : (ownValue<RichText | string>(row.value, variant.follows) ?? undefined);
-        const lacks =
-          variant.follows === null &&
-          (own === undefined || (row.rich ? !richTextHasContent(own as RichText) : own === ''));
+            : (ownValue<RichText | string>(row.value, follows) ?? undefined);
+        const empty = (value: RichText | string | undefined) =>
+          value === undefined || (row.rich ? !richTextHasContent(value as RichText) : value === '');
+        // A dialect never lacks words: it has its language's.
+        const lacks = variant.follows === null && empty(own) && empty(followed);
+        // An added language's empty cell on a language button: the name it shows, in grey.
+        const named = variant.follows === null && empty(own) && !empty(followed);
+        const grey = own === undefined || named;
         return (
           <td
             key={variant.id}
@@ -421,17 +427,21 @@ function TableRow({
             {row.rich ? (
               <button
                 type="button"
-                data-own={own !== undefined || undefined}
+                data-own={!grey || undefined}
                 className={cn(
                   'w-full rounded-md px-1.5 py-1 text-start hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-                  own === undefined && 'text-muted-foreground',
+                  grey && 'text-muted-foreground',
                 )}
                 onClick={() => onShow(row, variant.id)}
               >
                 <RichPreview
-                  rich={(own as RichText | undefined) ?? (followed as RichText | undefined) ?? []}
+                  rich={
+                    ((named ? followed : own) as RichText | undefined) ??
+                    (followed as RichText | undefined) ??
+                    []
+                  }
                   language={variant.slot}
-                  grey={own === undefined}
+                  grey={grey}
                 />
                 <span className="sr-only">
                   {`: ${t('translations.editOnSlide', { language: variant.name })}: ${where}`}

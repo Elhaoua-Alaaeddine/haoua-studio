@@ -354,6 +354,27 @@ describe('a language choice slide names each language in its own fonts (user, 23
     expect(looks(root, 'pick-ur')).toEqual(['en', EN_FIRST, '']);
   });
 
+  it('names English and Arabic on their buttons in an added language without words of its own', () => {
+    // User, 23 Dec 2026 (ADR 0057): a button's words are its language's name for learners.
+    const value = withChoice();
+    for (const object of (value.slides[0] as Slide).base.objects) {
+      if (object.type === 'text' && (object.id === 'pick-en' || object.id === 'pick-ar')) {
+        delete (object.content as Record<string, unknown>).ur;
+      }
+    }
+    const { root } = mount(value, { language: 'ur' });
+    expect(words(root, 'pick-en')).toBe('English');
+    expect(words(root, 'pick-ar')).toBe('العربية');
+    expect(looks(root, 'pick-en')).toEqual(['en', EN_FIRST, '']);
+    expect(looks(root, 'pick-ar')).toEqual(['ar', AR_FIRST, '']);
+    // Other text still never shows another language's words (ADR 0053).
+    expect(words(root, 'missing')).toBe('صرف اردو');
+    const plain = withChoice();
+    const hello = (plain.slides[0] as Slide).base.objects.find((each) => each.id === 'hello');
+    if (hello?.type === 'text') delete (hello.content as Record<string, unknown>).ur;
+    expect(words(mount(plain, { language: 'ur' }).root, 'hello')).toBe('');
+  });
+
   it("lists each language in the bar's menu in its own fonts", () => {
     const { root, player } = mount(course(), { language: 'en' });
     const button = root.querySelector('.haoua-language') as HTMLButtonElement;

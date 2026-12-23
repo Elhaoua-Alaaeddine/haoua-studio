@@ -4,6 +4,7 @@ import {
   isBaseLanguage,
   LANGUAGES,
   type LanguageId,
+  languageButtons,
   plainText,
   type RichText,
 } from '@haoua/course-format';
@@ -66,15 +67,24 @@ const filled = (text: object) => (language: LanguageId) =>
 const hasRich = (content: object) => (language: LanguageId) =>
   richTextHasContent(valueIn<RichText>(content, language) ?? []);
 
+/**
+ * `chooses`: the language the object chooses when clicked, on a language choice slide. Its words
+ * are that language's name for learners, which an added language without words of its own shows
+ * (ADR 0057), so adding a language asks for none there.
+ */
 function objectGaps(
   object: CourseObject,
   slideId: string,
   languages: readonly LanguageId[],
+  chooses?: LanguageId,
 ): TranslationGap[] {
   const at = { slideId, objectId: object.id };
   const gaps: TranslationGap[] = [];
   if (object.type === 'text' || object.type === 'shape' || object.type === 'button') {
-    for (const missing of lacking(languages, hasRich(object.content))) {
+    const own = hasRich(object.content);
+    const named = (language: LanguageId) =>
+      own(language) || (chooses !== undefined && !isBaseLanguage(language) && own(chooses));
+    for (const missing of lacking(languages, named)) {
       gaps.push({ field: 'text', missing, ...at });
     }
   }
@@ -124,8 +134,11 @@ export function translationGaps(
     for (const missing of lacking(languages, filled(slide.title))) {
       gaps.push({ field: 'slideTitle', missing, slideId: slide.id });
     }
+    const buttons = languageButtons(slide);
     for (const layer of [slide.base, ...slide.layers]) {
-      for (const object of layer.objects) gaps.push(...objectGaps(object, slide.id, languages));
+      for (const object of layer.objects) {
+        gaps.push(...objectGaps(object, slide.id, languages, buttons.get(object.id)));
+      }
     }
     for (const choice of [...(slide.question?.choices ?? []), ...(slide.question?.targets ?? [])]) {
       for (const missing of lacking(languages, filled(choice.text))) {

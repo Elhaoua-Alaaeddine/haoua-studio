@@ -223,6 +223,48 @@ describe('the check before publishing, with an added language', () => {
     ]);
   });
 
+  it('asks an added language for no words on the buttons that choose a language', () => {
+    // User, 23 Dec 2026 (ADR 0057): the English and Arabic buttons name their languages for
+    // learners in every language, so adding Urdu creates no work on them.
+    const doc = new Y.Doc();
+    buildSampleCourse(doc);
+    const course = new CourseDoc(doc);
+    addLanguage(course, {
+      tag: 'ur',
+      name: 'Urdu',
+      learnerName: 'اردو',
+      direction: 'rtl',
+      digits: 'arabext',
+      fileWord: 'URD',
+      labels: 'en',
+      font: 'Noto Nastaliq Urdu',
+    });
+    const json = toCourseJson(doc);
+    const [slideId] = languageChoiceSlides(json);
+    const buttons = choiceButtons(json, slideId ?? '', course.baseLayerId(slideId ?? ''));
+    const ids = new Set(buttons.map((each) => each.address.objectId));
+    expect(buttons.map((each) => each.language).sort()).toEqual(['ar', 'en', 'ur']);
+    const onButtons = (gaps: { objectId?: string; missing: string }[]) =>
+      gaps.filter((gap) => gap.objectId && ids.has(gap.objectId));
+    // In the editor, which compares every language, and in a package with all three.
+    expect(onButtons(translationGaps(json, ['en', 'ar', 'ur']))).toEqual([]);
+    const all = forLanguages(json, ['en', 'ar', 'ur']);
+    expect(onButtons(translationGaps(all))).toEqual([]);
+    expect(
+      checkCourse(all).filter(
+        (issue) =>
+          issue.code === 'missingInOneLanguage' && issue.objectId && ids.has(issue.objectId),
+      ),
+    ).toEqual([]);
+    // English and Arabic still ask each other for words, as before.
+    const english = buttons.find((each) => each.language === 'en');
+    if (!english) throw new Error('the sample has no English button');
+    course.setRichText(english.address, 'ar', []);
+    expect(onButtons(translationGaps(toCourseJson(doc), ['en', 'ar', 'ur']))).toEqual([
+      expect.objectContaining({ missing: 'ar', objectId: english.address.objectId }),
+    ]);
+  });
+
   it('takes the letters a language’s font lacks from the fonts the package carries', () => {
     // User, 23 Dec 2026 (ADR 0056): an Arabic word on an English slide comes from the Arabic
     // course font, so only a package without Arabic, such as an English-only client copy, warns.

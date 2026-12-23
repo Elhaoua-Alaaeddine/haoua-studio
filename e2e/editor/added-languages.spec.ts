@@ -72,8 +72,25 @@ test('a language is added from the list, edited in its layout with its own words
   // (user, 23 Dec 2026), then the package's others (ADR 0056); the title's lines in every
   // language's fonts, the shown one's first.
   const fontOf = (text: string) => drawn(text).locator('.haoua-text-content');
-  // In Urdu only its own button has words yet: the others still need Urdu's.
+  // In Urdu too the English and Arabic buttons name their languages for learners, with no Urdu
+  // words of their own (ADR 0057), and nothing on them counts as missing: adding a language
+  // asks for no words on its buttons.
   await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
+  await expect(drawn('English')).toHaveCount(1);
+  await expect(drawn('العربية')).toHaveCount(1);
+  await expect(fontOf('English')).toHaveAttribute('lang', 'en');
+  await expect(fontOf('العربية')).toHaveAttribute('lang', 'ar');
+  // Its language's font first, then the package's others, in the order of the view's languages.
+  await expect(fontOf('العربية')).toHaveCSS(
+    'font-family',
+    /^Tajawal, (?=.*Raleway)(?=.*"Noto Nastaliq Urdu")/,
+  );
+  await expect(fontOf('English')).toHaveCSS(
+    'font-family',
+    /^Raleway, (?=.*Tajawal)(?=.*"Noto Nastaliq Urdu")/,
+  );
+  // Only the title, which learners read in Urdu too, still needs Urdu words.
+  await expect(page.locator('[data-gap-summary]')).toHaveText('Needs Urdu: Title');
   for (const shown of [/^Arabic/, /^English/]) {
     await editIn(page, shown);
     await expect(fontOf('اردو')).toHaveCSS('font-family', /^"Noto Nastaliq Urdu", Tajawal,/);
@@ -280,6 +297,18 @@ test('an added language has its own column in Translations, and its own table wo
   await page.getByRole('button', { name: 'Translations' }).click();
   const table = page.getByRole('dialog', { name: 'Translation table' });
   await expect(table.getByRole('columnheader', { name: 'Urdu' })).toBeVisible();
+  // A language button's Urdu cell: the name it plays, in grey, not missing (ADR 0057).
+  for (const [button, name] of [
+    [/English button/, 'English'],
+    [/Arabic button/, 'العربية'],
+  ] as const) {
+    const urdu = table
+      .locator('tr', { has: page.getByRole('rowheader', { name: button }) })
+      .locator('[data-language="ur"]');
+    await expect(urdu).not.toHaveAttribute('data-missing', 'true');
+    await expect(urdu.getByRole('button')).toContainText(name);
+    await expect(urdu.getByRole('button')).not.toHaveAttribute('data-own', 'true');
+  }
   const row = table.locator('[data-translation-row="courseTitle"]');
   const title = row.getByLabel('Course title, Urdu');
   await expect(title).toHaveValue('');
