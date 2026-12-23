@@ -14,22 +14,40 @@ export const ANSWERS = {
 };
 
 /**
- * Logs in, waiting for Moodle to leave its login page rather than for a fixed time (Session 3:
- * once on CI the login page came back, with no error, as a slow Moodle can when its login
- * token goes stale). That case is tried again, once, and so is "Invalid login": Moodle says
- * that for a stale token too (the v0.8.4 tag's CI run, for admin, whose password is right), and
- * so is "Your session has timed out", which Moodle 4.5 said once with a fresh session (the
- * v0.8.7 tag's CI run).
- * A wrong password fails the second time as well, and any other message fails at once, with
- * Moodle's own words.
+ * Logs in, once Moodle's login page is ready for it.
+ *
+ * The login page (Moodle 4.3 on) gives the password field a show/hide button: its script fetches
+ * a template after the page has loaded, then rebuilds the field from the field's HTML, which
+ * holds nothing typed. On 23 Dec 2026 that happened between filling the password and clicking
+ * Log in, for admin in both versions (CI run 51313327133): its trace kept the form Moodle got,
+ * with the password empty, and Moodle said "Invalid login" (4.5) and "Unable to log in" (5.3).
+ * The "Invalid login" seen for admin before (the v0.8.4 tag's CI run) was most likely the same.
+ * So the fields are filled only once the button is in place, the password is checked before
+ * the click, and the form Moodle gets is read back.
+ *
+ * Moodle's login page coming back with no error, as a slow Moodle can when its login token goes
+ * stale (Session 3), or "Your session has timed out" with a fresh session (4.5, the v0.8.7
+ * tag's CI run) is tried once more. Anything else fails at once, with Moodle's own words.
  */
 export async function login(page: Page, username: string, password = PASSWORD) {
   await page.context().clearCookies();
   for (let attempt = 1; ; attempt++) {
     await page.goto(`${MOODLE_URL}/login/index.php`, { waitUntil: 'load' });
+    await passwordFieldReady(page);
     await page.locator('#username').fill(username);
     await page.locator('#password').fill(password);
+    await expect(page.locator('#password')).toHaveValue(password);
+    const sent = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' && new URL(request.url()).pathname.endsWith('/login/index.php'),
+    );
     await page.locator('#loginbtn').click();
+    const form = new URLSearchParams((await sent).postData() ?? '');
+    if (form.get('username') !== username || form.get('password') !== password) {
+      throw new Error(
+        `Moodle's login form sent ${form.get('password') ? 'another password' : 'no password'} for ${form.get('username') || 'no one'}, not what was typed for ${username}: a script on the page changed the form after it was filled.`,
+      );
+    }
     const left = await page
       .waitForURL((url) => !url.pathname.endsWith('/login/index.php'), { timeout: 30_000 })
       .then(() => true)
@@ -40,11 +58,25 @@ export async function login(page: Page, username: string, password = PASSWORD) {
     )
       .join(' ')
       .trim();
-    const stale = !error || /invalid login|session has timed out/i.test(error);
+    const stale = !error || /session has timed out/i.test(error);
     if (!stale || attempt === 2) {
       throw new Error(`Moodle didn't log ${username} in: ${error || 'its login page came back.'}`);
     }
   }
+}
+
+/**
+ * Waits until the login page's password field is the one that stays: where the page starts
+ * Moodle's show/hide button (core/togglesensitive), until the field sits in the button's wrapper.
+ */
+async function passwordFieldReady(page: Page) {
+  await page.waitForFunction(
+    () =>
+      ![...document.scripts].some((script) => script.text.includes('core/togglesensitive')) ||
+      document.querySelector('.toggle-sensitive-wrapper #password') !== null,
+    undefined,
+    { timeout: 30_000 },
+  );
 }
 
 /** Opens the activity and presses Enter; returns the course inside Moodle's player frame. */
