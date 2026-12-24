@@ -81,7 +81,9 @@ test('a font from this computer, picked in the toolbar, is copied into the cours
   await expect(text).toBeFocused();
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Control+Shift+ArrowRight');
-  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe('Phishing');
+  await expect
+    .poll(() => page.evaluate(() => window.getSelection()?.toString().trim()))
+    .toBe('Phishing');
   await toolbar.getByRole('button', { name: 'Bold' }).click();
   await expect(toolbar.getByRole('button', { name: 'Bold' })).toHaveAttribute(
     'aria-pressed',
