@@ -49,7 +49,12 @@ export function renderTable(
       element.style.textAlign = 'start';
       const fill = headerRow || headerColumn ? (object.headerFill ?? style.fill) : style.fill;
       if (fill) element.style.background = fill;
-      element.append(renderRichText(cell.content[context.language], context));
+      element.append(
+        renderRichText(cell.content[context.language], {
+          ...context,
+          fallbackFonts: table.style.fontFamily,
+        }),
+      );
       tr.append(element);
     });
     body.append(tr);

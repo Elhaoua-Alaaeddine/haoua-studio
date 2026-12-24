@@ -210,13 +210,21 @@ function textContent(object: TextObject | ShapeObject | ButtonObject, context: R
       setFont(part, line.font);
       // Its own line height, never a taller one the box has for the shown language's script.
       part.style.lineHeight = String(lineHeightFor(line.font) ?? TEXT_LINE_HEIGHT);
-      part.append(renderRichText(line.content, linksWork ? context : withoutLinks));
+      const own = { fallbackFonts: fontStack(line.font) };
+      part.append(
+        renderRichText(line.content, { ...(linksWork ? context : withoutLinks), ...own }),
+      );
       container.append(part);
     }
     return container;
   }
+  // A text's own font falls back to the box's fonts (stage AQ).
+  const around = { fallbackFonts: fontStack(language?.font ?? context.font) };
   container.append(
-    renderRichText(object.content[context.language], linksWork ? context : withoutLinks),
+    renderRichText(object.content[context.language], {
+      ...(linksWork ? context : withoutLinks),
+      ...around,
+    }),
   );
   return container;
 }

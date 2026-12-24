@@ -31,7 +31,7 @@ import { chromeNumber, label } from './chrome/labels';
 import { entranceOf, exitOf, type PoseContext, playAnimation } from './render/animation';
 import { playEmphasis } from './render/emphasis';
 import { fitStage } from './render/fit';
-import { fontFileRules } from './render/font-files';
+import { customFontRules, fontFileRules } from './render/font-files';
 import { syncKind } from './render/kinds';
 import { clearMotion, playMotion } from './render/motion';
 import type { RenderContext } from './render/objects';
@@ -285,15 +285,20 @@ export class Player {
   private view_: { id: string; course: Course } | undefined;
 
   /**
-   * The font files the author chose for languages (ADR 0053), each loaded under its family
-   * name from the package's assets, before anything is drawn in it.
+   * The font files the author chose for languages (ADR 0053) and the custom fonts the package
+   * carries (ADR 0060), each loaded under its family name from the package's assets, before
+   * anything is drawn in it.
    */
   private loadFontFiles(course: Course): void {
     const files = Object.values(course.settings.fontFiles ?? {});
-    if (!files.length) return;
+    const custom = course.settings.customFonts ?? [];
+    if (!files.length && !custom.length) return;
     const style = document.createElement('style');
     style.dataset.haouaFonts = '';
-    style.textContent = fontFileRules(files, (key) => this.assetUrl(key));
+    const url = (key: string) => this.assetUrl(key);
+    style.textContent = [fontFileRules(files, url), customFontRules(custom, url)]
+      .filter(Boolean)
+      .join('\n');
     document.head.append(style);
     this.fontStyle = style;
   }

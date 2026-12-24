@@ -8,6 +8,7 @@ import {
   merge,
   missingLetters,
   unicodeRange,
+  woffToFont,
 } from './font-coverage';
 import coverageFile from './font-coverage.json';
 
@@ -140,5 +141,78 @@ describe('font coverage (ADR 0053)', () => {
     expect(missingLetters('Ça va? Très bien.', openSans)).toEqual([]);
     expect(missingLetters('Привет', openSans)).toHaveLength(6);
     expect(missingLetters('नमस्ते', openSans)).toHaveLength(6);
+  });
+});
+
+describe('woffToFont (stage AQ)', () => {
+  /** A stand-in for zlib: a table packs as its first half when it is that half twice. */
+  const pack = (data: Uint8Array) => {
+    const half = data.subarray(0, data.length / 2);
+    const twice = new Uint8Array(data.length);
+    twice.set(half);
+    twice.set(half, half.length);
+    return data.length % 2 === 0 && twice.every((byte, i) => byte === data[i]) ? half : data;
+  };
+  const inflate = (packed: Uint8Array) => {
+    const out = new Uint8Array(packed.length * 2);
+    out.set(packed);
+    out.set(packed, packed.length);
+    return out;
+  };
+
+  /** A WOFF file of `tables` (tag and bytes), each packed when it can be. */
+  function woff(tables: Array<[string, Uint8Array]>): Uint8Array {
+    const packed = tables.map(([tag, data]) => ({ tag, data, stored: pack(data) }));
+    const size = 44 + 20 * tables.length + packed.reduce((sum, t) => sum + t.stored.length, 0);
+    const out = new Uint8Array(size);
+    const view = new DataView(out.buffer);
+    out.set([0x77, 0x4f, 0x46, 0x46]);
+    view.setUint32(4, 0x00010000);
+    view.setUint32(8, size);
+    view.setUint16(12, tables.length);
+    let offset = 44 + 20 * tables.length;
+    packed.forEach((table, i) => {
+      const at = 44 + i * 20;
+      for (let c = 0; c < 4; c++) view.setUint8(at + c, table.tag.charCodeAt(c));
+      view.setUint32(at + 4, offset);
+      view.setUint32(at + 8, table.stored.length);
+      view.setUint32(at + 12, table.data.length);
+      view.setUint32(at + 16, 0x1234);
+      out.set(table.stored, offset);
+      offset += table.stored.length;
+    });
+    return out;
+  }
+
+  it('lays out every table as a font file has them, unpacked and in tag order', async () => {
+    const cmap = format4();
+    const name = new Uint8Array(50).fill(7);
+    const font = await woffToFont(
+      woff([
+        ['name', name],
+        ['cmap', cmap],
+      ]),
+      inflate,
+    );
+    if (!font) throw new Error('not read');
+    const view = new DataView(font.buffer);
+    expect(view.getUint32(0)).toBe(0x00010000);
+    expect(view.getUint16(4)).toBe(2);
+    // cmap first, then name, each at a four-byte boundary.
+    const entry = (i: number) => ({
+      tag: String.fromCharCode(...font.subarray(12 + 16 * i, 16 + 16 * i)),
+      offset: view.getUint32(20 + 16 * i),
+      length: view.getUint32(24 + 16 * i),
+    });
+    expect([entry(0).tag, entry(1).tag]).toEqual(['cmap', 'name']);
+    expect(entry(1).offset % 4).toBe(0);
+    expect(font.subarray(entry(1).offset, entry(1).offset + entry(1).length)).toEqual(name);
+    // Read again, it has the letters the WOFF had.
+    const read = await cmapTable(font, { inflate, brotli: (b) => b });
+    expect(read && coverageOf(read)).toEqual(coverageOf(cmap));
+  });
+
+  it('is null for anything else', async () => {
+    expect(await woffToFont(new Uint8Array(64), inflate)).toBeNull();
   });
 });

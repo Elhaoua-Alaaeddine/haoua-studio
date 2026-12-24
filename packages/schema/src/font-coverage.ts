@@ -334,3 +334,54 @@ export function missingLetters(text: string, coverage: Coverage): string[] {
   }
   return out;
 }
+
+/**
+ * Stage AQ (ADR 0060): a WOFF file as the font it packs, every table unpacked with `inflate`
+ * (zlib) and laid out as in a .ttf or .otf, so Haoua can read it and write it as WOFF2. Null
+ * when the bytes aren't a WOFF file.
+ */
+export async function woffToFont(
+  bytes: Uint8Array,
+  inflate: Unpack['inflate'],
+): Promise<Uint8Array | null> {
+  if (bytes.length < 44) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (tag(view, 0) !== 'wOFF') return null;
+  const flavor = view.getUint32(4);
+  const count = view.getUint16(12);
+  const tables: Array<{ tag: string; checksum: number; data: Uint8Array }> = [];
+  for (let i = 0; i < count; i++) {
+    const at = 44 + i * 20;
+    if (at + 20 > bytes.length) return null;
+    const offset = view.getUint32(at + 4);
+    const compressed = view.getUint32(at + 8);
+    const length = view.getUint32(at + 12);
+    if (offset + compressed > bytes.length) return null;
+    const packed = bytes.subarray(offset, offset + compressed);
+    const data = compressed === length ? packed : await inflate(packed);
+    if (data.length !== length) return null;
+    tables.push({ tag: tag(view, at), checksum: view.getUint32(at + 16), data });
+  }
+  tables.sort((a, b) => (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0));
+  const pad = (length: number) => (length + 3) & ~3;
+  const size = 12 + 16 * count + tables.reduce((sum, table) => sum + pad(table.data.length), 0);
+  const out = new Uint8Array(size);
+  const write = new DataView(out.buffer);
+  const power = count > 0 ? 2 ** Math.floor(Math.log2(count)) : 0;
+  write.setUint32(0, flavor);
+  write.setUint16(4, count);
+  write.setUint16(6, power * 16);
+  write.setUint16(8, power > 0 ? Math.log2(power) : 0);
+  write.setUint16(10, count * 16 - power * 16);
+  let offset = 12 + 16 * count;
+  tables.forEach((table, index) => {
+    const at = 12 + 16 * index;
+    for (let i = 0; i < 4; i++) write.setUint8(at + i, table.tag.charCodeAt(i));
+    write.setUint32(at + 4, table.checksum);
+    write.setUint32(at + 8, offset);
+    write.setUint32(at + 12, table.data.length);
+    out.set(table.data, offset);
+    offset += pad(table.data.length);
+  });
+  return out;
+}

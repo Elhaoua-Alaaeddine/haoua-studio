@@ -12,6 +12,7 @@ import {
   type CourseSettings,
   type CropRect,
   type CuePoint,
+  type CustomFont,
   type DirectionOverride,
   type Emphasis,
   type GradedAnswer,
@@ -741,6 +742,25 @@ export class CourseDoc {
       const publish = readVariantSettings(this.roots.settings).publishLanguages;
       if (publish?.includes(id)) this.setPublishLanguages(publish.filter((each) => each !== id));
     });
+  }
+
+  /**
+   * Stage AQ (ADR 0060): a font the course carries from now on, its faces' files already
+   * registered as assets. A family the course has (names compared without case) gets the new
+   * faces in place of its old ones.
+   */
+  addCustomFont(font: CustomFont): void {
+    this.transact(() => {
+      const fonts = readLanguageSettings(this.roots.settings).customFonts ?? [];
+      const wanted = font.family.trim().toLowerCase();
+      const rest = fonts.filter((each) => each.family.toLowerCase() !== wanted);
+      this.roots.settings.set('customFonts', plain([...rest, font]));
+    });
+  }
+
+  /** The custom fonts a course carries (stage AQ). */
+  customFonts(): CustomFont[] {
+    return readLanguageSettings(this.roots.settings).customFonts ?? [];
   }
 
   /** The font file a language's text is drawn in, by asset key; null goes back to the font. */

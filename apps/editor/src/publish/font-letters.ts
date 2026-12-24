@@ -14,6 +14,11 @@ async function unpack(format: string, bytes: Uint8Array): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/** zlib's unpacking, as a WOFF file's tables need it (stage AQ). */
+export function inflate(bytes: Uint8Array): Promise<Uint8Array> {
+  return unpack('deflate', bytes);
+}
+
 export async function fontFileCoverage(url: string): Promise<Coverage | null> {
   try {
     const response = await fetch(url);

@@ -14,7 +14,13 @@ export * from './dialect-script';
 export * from './emphasis';
 export * from './export';
 export * from './find';
-export { type Coverage, cmapTable, coverageOf, missingLetters } from './font-coverage';
+export {
+  type Coverage,
+  cmapTable,
+  coverageOf,
+  missingLetters,
+  woffToFont,
+} from './font-coverage';
 export * from './ids';
 export * from './language-buttons';
 export * from './language-settings';

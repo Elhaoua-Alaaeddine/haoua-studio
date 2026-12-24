@@ -27,6 +27,11 @@ export interface TextContext {
   newWindowLabel?: string;
   /** The editor's stage: links look like links but can't be followed. */
   linksInert?: boolean;
+  /**
+   * Stage AQ: the font stack of the text around, for letters a text's own font (`marks.font`)
+   * lacks. Without it, the browser's sans-serif.
+   */
+  fallbackFonts?: string;
 }
 
 /**
@@ -124,7 +129,9 @@ function renderInline(inline: Inline, context: TextContext): Node {
       return isolate;
     }
     case 'text':
-      return inline.marks ? styledRun(inline.text, inline.marks) : textWithTokens(inline.text);
+      return inline.marks
+        ? styledRun(inline.text, inline.marks, context.fallbackFonts)
+        : textWithTokens(inline.text);
   }
 }
 
@@ -158,7 +165,7 @@ function textWithTokens(text: string): Node {
   return fragment;
 }
 
-function styledRun(text: string, marks: TextMarks): HTMLElement {
+function styledRun(text: string, marks: TextMarks, fallback?: string): HTMLElement {
   const span = document.createElement('span');
   span.append(textWithTokens(text));
   if (marks.bold) span.style.fontWeight = '700';
@@ -166,7 +173,7 @@ function styledRun(text: string, marks: TextMarks): HTMLElement {
   if (marks.underline) span.style.textDecoration = 'underline';
   if (marks.color) span.style.color = marks.color;
   if (marks.size !== undefined) span.style.fontSize = `${marks.size}px`;
-  if (marks.font) span.style.fontFamily = `"${marks.font}", sans-serif`;
+  if (marks.font) span.style.fontFamily = `"${marks.font}", ${fallback ?? 'sans-serif'}`;
   return span;
 }
 

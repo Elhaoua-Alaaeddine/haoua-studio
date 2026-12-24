@@ -10,7 +10,7 @@ import {
   languageOf,
   parentLanguage,
 } from '@haoua/course-format';
-import { fontFileRules } from '@haoua/player/render';
+import { customFontRules, fontFileRules } from '@haoua/player/render';
 import {
   type ApplyReport,
   BACKGROUND_ID,
@@ -620,9 +620,19 @@ export function EditorScreen({
   );
 }
 
-/** Added languages' own font files (ADR 0053), loaded in the window as the player loads them. */
+/**
+ * Added languages' own font files (ADR 0053) and the course's custom fonts (ADR 0060), loaded
+ * in the window as the player loads them.
+ */
 function FontFiles({ course, assetUrl }: { course: Course; assetUrl(key: string): string }) {
   const files = Object.values(course.settings.fontFiles ?? {});
-  if (!files.length) return null;
-  return <style data-haoua-fonts>{fontFileRules(files, assetUrl)}</style>;
+  const custom = course.settings.customFonts ?? [];
+  if (!files.length && !custom.length) return null;
+  return (
+    <style data-haoua-fonts>
+      {[fontFileRules(files, assetUrl), customFontRules(custom, assetUrl)]
+        .filter(Boolean)
+        .join('\n')}
+    </style>
+  );
 }

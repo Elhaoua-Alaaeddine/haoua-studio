@@ -1,4 +1,5 @@
 import type { AudioClip, Caption } from './audio';
+import type { CustomFont } from './custom-fonts';
 import type { AddedLanguage, FontFile, PackageLanguage } from './languages';
 import type { RichText } from './rich-text';
 import type { LanguageId, LanguageVariant } from './variants';
@@ -870,6 +871,11 @@ export interface CourseSettings {
   addedLanguages?: AddedLanguage[];
   /** A font file the author chose for a language's text, by language id. */
   fontFiles?: Record<string, FontFile>;
+  /**
+   * Stage AQ (ADR 0060): the fonts the author added, from this computer or a font file, each
+   * face a WOFF2 copy among the assets. A published package carries only those its text uses.
+   */
+  customFonts?: CustomFont[];
   /**
    * In a published package with an added language: every language it offers, in order, as the
    * player plays it. Absent: English and Arabic (or the one in `languages`), as before.

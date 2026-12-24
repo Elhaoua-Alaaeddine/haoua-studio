@@ -1,6 +1,10 @@
 import {
   type Course,
   courseLanguages,
+  courseVariants,
+  forLanguages,
+  isAddedLanguage,
+  isBaseLanguage,
   isLanguageChoiceSlide,
   type Language,
   type LanguageId,
@@ -9,6 +13,7 @@ import {
   languageFonts,
   languageLines,
   languageView,
+  parentLanguage,
   plainText,
   type RichText,
   textFonts,
@@ -53,6 +58,36 @@ function rowText(row: TranslationRow, slot: Language): string {
   return row.rich
     ? plainText((row.value as Record<Language, RichText>)[slot] ?? [])
     : ((row.value as Record<Language, string>)[slot] ?? '');
+}
+
+/** English's and Arabic's alphabets, as the font menu asks a font for them (stage AQ). */
+const ALPHABETS: Record<Language, string> = {
+  en: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+  ar: 'ءآأؤإئابةتثجحخدذرزسشصضطظعغفقكلمنهوىي',
+};
+
+/**
+ * Stage AQ (ADR 0060): the letters a font needs for a language, as the font menu sorts fonts:
+ * English's or Arabic's alphabet (a dialect's language's), and for an added language every
+ * letter its text and its name for learners use, each once. Nothing for a language the course
+ * doesn't have.
+ */
+export function languageLetters(course: Course, id: LanguageId): string {
+  const slot = parentLanguage(course, id);
+  if (isBaseLanguage(id) || courseVariants(course).some((variant) => variant.id === id)) {
+    return ALPHABETS[slot];
+  }
+  // A language being added, not in the course yet, asks for none.
+  if (!isAddedLanguage(course, id)) return '';
+  const seen = new Set<string>();
+  const add = (text: string) => {
+    for (const letter of text) if (/\p{L}/u.test(letter)) seen.add(letter);
+  };
+  // As a package with it plays it: its own words in its layout's place.
+  const view = languageView(forLanguages(course, [id]), id);
+  for (const row of translationRows(view)) add(rowText(row, slot));
+  add(course.settings.languageNames?.[id] ?? '');
+  return [...seen].sort().join('');
 }
 
 /**

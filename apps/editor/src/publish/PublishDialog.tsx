@@ -1,4 +1,10 @@
-import { addedLanguages, type Course, courseVariants, forLanguages } from '@haoua/course-format';
+import {
+  addedLanguages,
+  type Course,
+  courseVariants,
+  forLanguages,
+  withUsedFonts,
+} from '@haoua/course-format';
 import { resumeBudget } from '@haoua/player';
 import {
   ACCESSIBILITY_CONTACT_DETAIL,
@@ -36,6 +42,7 @@ import {
   DialogTrigger,
 } from '../components/ui/dialog';
 import { useEditor } from '../editor/editor-context';
+import { regularFace } from '../fonts/course-fonts';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
 import { measurePackageOverflows } from '../text/overflow';
@@ -59,8 +66,9 @@ export function PublishDialog() {
   // Dialects (ADR 0053): the package offers the languages chosen, a dialect in its parent's
   // place. A course without dialects is published as before.
   const chosenLanguages = useMemo(() => publishLanguages(publishable), [publishable]);
+  // Stage AQ (ADR 0060): only the custom fonts its text uses go in the package.
   const current = useMemo(
-    () => forLanguages(publishable, chosenLanguages),
+    () => withUsedFonts(forLanguages(publishable, chosenLanguages)),
     [publishable, chosenLanguages],
   );
   // Dialects and added languages (ADR 0053): the package's languages are chosen.
@@ -88,7 +96,20 @@ export function PublishDialog() {
   const lrs = courseLrs(settings, client?.lrs);
   const lrsMissing = settings.sendToLrs && lrsProblems(lrs).length > 0;
   // Added languages (ADR 0053): letters the fonts can't show, the author's font files read first.
-  const fontFiles = useFontFileCoverage(current.settings.fontFiles, editor.assetUrl, open);
+  // Custom fonts (ADR 0060) are read the same way, by their regular face.
+  const fontFiles = useFontFileCoverage(
+    {
+      ...current.settings.fontFiles,
+      ...Object.fromEntries(
+        (current.settings.customFonts ?? []).map((font) => [
+          `custom:${font.family}`,
+          { family: font.family, asset: regularFace(font).asset },
+        ]),
+      ),
+    },
+    editor.assetUrl,
+    open,
+  );
   const letters = useMemo((): Issue[] => {
     if (!open || !fontFiles) return [];
     const unread = Object.entries(current.settings.fontFiles ?? {}).flatMap(

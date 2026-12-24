@@ -1,5 +1,7 @@
 import {
   type AddedLanguage,
+  type CustomFont,
+  type CustomFontFace,
   DIGIT_SYSTEMS,
   type FontFile,
   isBaseLanguage,
@@ -46,10 +48,42 @@ function readFontFile(value: unknown): FontFile | null {
   return typeof asset === 'string' && typeof family === 'string' ? { asset, family } : null;
 }
 
-/** The added languages and font files a course has; neither field when it has none. */
+function readFace(value: unknown): CustomFontFace | null {
+  if (!value || typeof value !== 'object') return null;
+  const { asset, weight, maxWeight, italic } = value as Record<string, unknown>;
+  if (typeof asset !== 'string' || !asset) return null;
+  const valid = (each: unknown) =>
+    typeof each === 'number' && Number.isFinite(each) && each >= 1 && each <= 1000;
+  return {
+    asset,
+    weight: valid(weight) ? Math.round(weight as number) : 400,
+    ...(valid(maxWeight) ? { maxWeight: Math.round(maxWeight as number) } : {}),
+    ...(italic === true ? { italic: true as const } : {}),
+  };
+}
+
+/** Stage AQ (ADR 0060): the custom fonts a course carries, each with at least one face. */
+export function readCustomFonts(value: unknown): CustomFont[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((each): CustomFont[] => {
+    if (!each || typeof each !== 'object') return [];
+    const { family, faces } = each as Record<string, unknown>;
+    if (typeof family !== 'string' || !family.trim()) return [];
+    const read = (Array.isArray(faces) ? faces : [])
+      .map(readFace)
+      .filter((face): face is CustomFontFace => face !== null);
+    return read.length ? [{ family: family.trim(), faces: read }] : [];
+  });
+}
+
+/**
+ * The added languages, font files and custom fonts a course has; none of the fields when it
+ * has none.
+ */
 export function readLanguageSettings(settings: YEntity): {
   addedLanguages?: AddedLanguage[];
   fontFiles?: Record<string, FontFile>;
+  customFonts?: CustomFont[];
 } {
   const stored = settings.get('addedLanguages');
   const addedLanguages = (Array.isArray(stored) ? (stored as unknown[]) : [])
@@ -63,9 +97,11 @@ export function readLanguageSettings(settings: YEntity): {
       if (file) fontFiles[id] = file;
     }
   }
+  const customFonts = readCustomFonts(settings.get('customFonts'));
   return {
     ...(addedLanguages.length ? { addedLanguages } : {}),
     ...(Object.keys(fontFiles).length ? { fontFiles } : {}),
+    ...(customFonts.length ? { customFonts } : {}),
   };
 }
 

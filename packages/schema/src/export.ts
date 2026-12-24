@@ -8,6 +8,7 @@ import {
   type CourseMusic,
   type CourseObject,
   type CourseSettings,
+  type CustomFont,
   type Emphasis,
   type FontFile,
   type GradedAnswer,
@@ -118,6 +119,7 @@ export function toCourseJson(doc: Y.Doc, options: { resolveDetails?: boolean } =
         roots.assets,
         settings.music,
         settings.fontFiles,
+        settings.customFonts,
       ),
     },
     details,
@@ -801,10 +803,13 @@ function referencedAssets(
   assets: Y.Map<unknown>,
   music?: CourseMusic,
   fontFiles?: Record<string, FontFile>,
+  customFonts?: CustomFont[],
 ): Asset[] {
   const keys = new Set<string>();
   // An added language's own font file (ADR 0053).
   for (const file of Object.values(fontFiles ?? {})) keys.add(file.asset);
+  // The course's custom fonts (ADR 0060): a package keeps only those it uses (withUsedFonts).
+  for (const font of customFonts ?? []) for (const face of font.faces) keys.add(face.asset);
   // Every version: shared, English, Arabic, and a dialect's or added language's own (stage AP).
   const collect = (media: MediaRef) => {
     for (const key of Object.values(media)) {

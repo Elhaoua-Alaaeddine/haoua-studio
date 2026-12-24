@@ -14,7 +14,7 @@ export {
   textParts,
 } from './animation';
 export { fitStage } from './fit';
-export { fontFileRules } from './font-files';
+export { customFontRules, fontFileRules } from './font-files';
 export { formatVariable, numberingFor, numberLocale } from './format';
 export {
   applyMotionAt,

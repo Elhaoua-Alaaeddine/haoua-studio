@@ -1,5 +1,6 @@
 import {
   COLOUR_ROLES,
+  type CustomFont,
   DEFAULT_PALETTE,
   LANGUAGES,
   type Language,
@@ -17,6 +18,7 @@ import {
   readStandard,
 } from './defaults';
 import { convertPlaceholders, isDetailName } from './details';
+import { readCustomFonts } from './language-settings';
 import { readDate } from './media';
 import { LOCAL_ORIGIN } from './origins';
 import type { YEntity } from './roots';
@@ -41,6 +43,11 @@ export interface ClientProfile {
   version: number;
   colours: Palette;
   fonts: Record<Language, string>;
+  /**
+   * Stage AQ (ADR 0060): the client's brand fonts that `fonts` names, each face a WOFF2 file in
+   * the kit (`fonts/<file>.woff2`), copied into the course when the profile is applied.
+   */
+  customFonts?: CustomFont[];
   standard: PublishStandard;
   /** Phase 4 (ADR 0039): how much this client's courses report about each learner, by default. */
   reporting: ReportingLevel;
@@ -101,6 +108,7 @@ export function parseProfile(value: unknown): ClientProfile {
   const fonts =
     kit.fonts && typeof kit.fonts === 'object' ? (kit.fonts as Record<string, unknown>) : {};
   const logos: ClientProfile['logos'] = {};
+  const customFonts = readCustomFonts(kit.customFonts);
   const storedLogos =
     kit.logos && typeof kit.logos === 'object' ? (kit.logos as Record<string, unknown>) : {};
   for (const slot of LOGO_SLOTS) {
@@ -136,6 +144,7 @@ export function parseProfile(value: unknown): ClientProfile {
         })
       : [],
     logos,
+    ...(customFonts.length ? { customFonts } : {}),
     ...(readDate(kit.expiresOn) ? { expiresOn: readDate(kit.expiresOn) as string } : {}),
     aiAllowed: kit.aiAllowed !== false,
   };
@@ -145,6 +154,26 @@ export function parseProfile(value: unknown): ClientProfile {
 export function profileJson(profile: ClientProfile): Omit<ClientProfile, 'logos'> {
   const { logos: _logos, ...rest } = profile;
   return { ...rest, formatVersion: PROFILE_FORMAT_VERSION };
+}
+
+/**
+ * Stage AQ: the profile's brand fonts as the course keeps them, each face's kit entry replaced
+ * by the asset it was copied to (`imported`); only fonts `fonts` names, with every face there.
+ */
+export function profileFontsIn(
+  profile: ClientProfile,
+  imported: ReadonlyArray<{ entry: string; asset: { key: string } }>,
+): CustomFont[] {
+  const keys = new Map(imported.map((each) => [each.entry, each.asset.key]));
+  const named = new Set(LANGUAGES.map((language) => profile.fonts[language].toLowerCase()));
+  return (profile.customFonts ?? []).flatMap((font): CustomFont[] => {
+    if (!named.has(font.family.toLowerCase())) return [];
+    const faces = font.faces.map((face) => {
+      const asset = keys.get(face.asset);
+      return asset ? { ...face, asset } : null;
+    });
+    return faces.every((face) => face !== null) ? [{ family: font.family, faces }] : [];
+  });
 }
 
 /** The company details a profile fills: its own, and `ClientName` from the client's name. */
@@ -205,17 +234,20 @@ export interface ApplyReport {
 }
 
 /**
- * Applies a profile to the course in one step (the caller's undo step): its colours, fonts,
- * LMS standard and logos, and the company details the course hasn't filled. Text and layout
+ * Applies a profile to the course in one step (the caller's undo step): its colours, fonts (its
+ * brand fonts among the course's own), LMS standard and logos, and the company details the course hasn't filled. Text and layout
  * don't change. `logos` are the profile's logos as this project's assets.
  */
 export function applyProfile(
   course: CourseDoc,
   profile: ClientProfile,
   logos: Partial<Record<LogoSlot, MediaRef>>,
+  /** Stage AQ: its brand fonts, already this project's assets (`profileFontsIn`). */
+  fonts: readonly CustomFont[] = [],
 ): ApplyReport {
   return course.transact(() => {
     for (const role of COLOUR_ROLES) course.setRoleColour(role, profile.colours[role]);
+    for (const font of fonts) course.addCustomFont(font);
     course.updateSettings({ fonts: profile.fonts });
     course.setPublishSettings({ standard: profile.standard, level: profile.reporting });
     // The contract's end, when the profile has one; a course's own date stays otherwise.
