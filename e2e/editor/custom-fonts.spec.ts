@@ -79,11 +79,17 @@ test('a font from this computer, picked in the toolbar, is copied into the cours
   await expect(text.locator('span[style*="Arial"]').first()).toBeVisible();
   await text.focus();
   await expect(text).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await page.keyboard.press('Control+Shift+ArrowRight');
-  await expect
-    .poll(() => page.evaluate(() => window.getSelection()?.toString().trim()))
-    .toBe('Phishing');
+  // The editor restores its own selection (the whole text) once focused, sometimes after the
+  // keys: until the first word alone is selected.
+  await expect(async () => {
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('Control+Shift+ArrowRight');
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()?.toString().trim()), {
+        timeout: 1000,
+      })
+      .toBe('Phishing');
+  }).toPass({ timeout: 15_000 });
   await toolbar.getByRole('button', { name: 'Bold' }).click();
   await expect(toolbar.getByRole('button', { name: 'Bold' })).toHaveAttribute(
     'aria-pressed',
