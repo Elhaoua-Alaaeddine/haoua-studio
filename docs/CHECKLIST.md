@@ -591,6 +591,12 @@ Asked 24 Dec 2026. No release.
 
 - [x] Custom fonts in `pnpm test:older`: a course with a font for each language (English's the client profile's brand font, Arabic's and Urdu's its own), Arial on some English words and a font of its own on some Arabic words, opened in 0.8.9's kept build, edited (the slide title, and the words beside Arial's) and saved; its client profile edited and saved there too (24 Dec. In 0.8.10's code the course kept every font file byte for byte, each language's font, the words' fonts and its client copy; 0.8.9 drew the course's fonts in Segoe UI and Arial in Arial. The profile lost its brand font: kit.json kept the name, but not its faces, and the font files were gone; 0.8.9's menu showed Raleway. `e2e/older/custom-fonts-in-older.spec.ts`, `schema/custom-fonts.test.ts`; the release notes and ADR 0060 said 0.8.9 draws such text in the course fonts, now corrected. Release notes state only what's been tested from now on, anything else marked "not tested" (user))
 
+## Before 0.8.11
+
+Asked 24 Dec 2026. Release 0.8.11 carries these and the older-release test since 0.8.10.
+
+- [x] Could an author make the whole paragraph bold, as the toolbar test once did? No: after a font is picked for the whole text, a word selected by double-click or by Shift+arrows, then Bold, makes that word alone bold, 50 times out of 50 with eight tests at once. The test's failure came from focusing the text in code, which an author can't do, so the editor is unchanged and the test keeps waiting for its selection (24 Dec. `e2e/editor/custom-fonts.spec.ts`: one test each way, which wait for the double-click to open the text, as a busy machine can take it for two clicks)
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

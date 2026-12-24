@@ -265,3 +265,48 @@ test('Publish says when the fonts added make the package over 5 MB larger, each 
   const [course] = await published(page);
   expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Big Sans']);
 });
+
+// After a font is picked for the whole text, an author makes one word bold, by double-click or
+// by Shift+arrows, then the toolbar's Bold: only that word goes bold.
+for (const how of ['double-click', 'Shift+arrows'] as const) {
+  test(`after a font is picked, one word selected by ${how} goes bold alone`, async ({ page }) => {
+    await openEditor(page, { firstLaunch: true });
+    await page.getByRole('option', { name: /^Slide 2:/ }).click();
+    const body = await stagePoint(page, 300, 250);
+    const text = page.locator('[data-text-editor] .ProseMirror');
+    // A double-click opens the text; on a busy machine it may come as two clicks: again.
+    await expect(async () => {
+      await page.mouse.dblclick(body.x, body.y);
+      await expect(text).toBeFocused({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+    await page.keyboard.press('Control+a');
+    const toolbar = page.getByRole('toolbar', { name: 'Text formatting' });
+    const menu = toolbar.getByLabel('Font', { exact: true });
+    await expect(options(menu, 'On this computer')).toContainText(['Arial']);
+    await menu.selectOption({ label: 'Arial' });
+    await expect(text.locator('span[style*="Arial"]').first()).toBeVisible({ timeout: 15_000 });
+    // Where the first word is on the screen.
+    const word = await text.evaluate((editor) => {
+      const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+      const node = walker.nextNode();
+      if (!node) return null;
+      const range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, 'Phishing'.length);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return { x, y, width, height };
+    });
+    if (!word) throw new Error('No text in the editor.');
+    if (how === 'double-click') {
+      await page.mouse.dblclick(word.x + word.width / 2, word.y + word.height / 2);
+    } else {
+      await page.mouse.click(word.x + 1, word.y + word.height / 2);
+      for (let step = 0; step < 'Phishing'.length; step++) {
+        await page.keyboard.press('Shift+ArrowRight');
+      }
+    }
+    await toolbar.getByRole('button', { name: 'Bold' }).click();
+    await expect(text.locator('strong')).toHaveText(['Phishing']);
+  });
+}
+
