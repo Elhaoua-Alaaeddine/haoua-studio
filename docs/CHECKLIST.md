@@ -599,7 +599,7 @@ Asked 24 Dec 2026. Release 0.8.11 carries these and the older-release test since
 - [x] Files Haoua saves, besides the course, keep the fields they don't know (24 Dec, user; ADR 0061, decision 87. Client profiles: kit.json's fields, nested ones and list items included, and the kit's other files and logo slots; the project manifest, also when a .haouapkg opens as "Name (2)"; the snapshot index; the AI assistant settings; the recent projects list, its unreadable entries too; device.json, never rewritten. A test for each: `schema/unknown-fields.test.ts`, `editor/app/projects.test.ts`, `store/kit.rs`, `store/tests/project.rs`, `store/tests/haouapkg.rs`, `store/tests/compaction.rs`, `mcp/settings.rs`)
 - [x] A brand font a profile names but no longer carries is named where the profile is used, with Pick it again when this computer has it, else Add a font file…, which put it back and save the profile (24 Dec, user; ADR 0061, decision 86 amended. Client profiles, Apply client profile and Make a copy for a client; on the home screen it asks for a course to be opened. `e2e/editor/custom-fonts.spec.ts`: four tests, the profile keeping a newer Haoua's fields and files)
 - [x] `pnpm test:older` follows the release under test: for 0.8.10 it expects the course's fonts drawn from their files and the profile's brand font kept; for 0.8.9, what 0.8.9 does (24 Dec: both pass)
-- [ ] Release notes, tested lines only; `pnpm verify --fresh`; CI's cmi5 and Moodle jobs on the release commit; release 0.8.11
+- [x] Release notes, tested lines only; `pnpm verify --fresh`; CI's cmi5 and Moodle jobs on the release commit; release 0.8.11
 
 ## Optional, not needed for rollout
 
