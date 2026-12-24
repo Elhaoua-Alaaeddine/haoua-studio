@@ -5,6 +5,7 @@ Run before every release that goes to the team. Each step must pass; a failure s
 ## Before building
 
 1. Set the new version in `apps/editor/src-tauri/tauri.conf.json` and `apps/editor/src-tauri/Cargo.toml`, and commit. `pnpm release` builds only from a commit.
+1a. Check every line of the release notes (`docs/releases/<version>.md`) against a test or check that showed it, what older versions do included (`pnpm test:older`). Mark anything else "not tested" (user, 24 Dec 2026).
 
 ## Automated, on the release machine
 

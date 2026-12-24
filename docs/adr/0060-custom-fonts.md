@@ -75,7 +75,10 @@ The user asked (24 Dec 2026):
 
 - A course looks the same on any computer and in every package, whatever fonts it uses.
 - Fonts make projects bigger (a Latin family of four faces is about 2 MB). Packages carry only the fonts and faces their text uses, and say when fonts make them large.
-- An older Haoua ignores `customFonts`: it opens such a course, and its text falls back to the course fonts.
+- An older Haoua ignores `customFonts` (corrected 24 Dec 2026, after `pnpm test:older` with 0.8.9):
+  - It opens, edits and saves such a course, and keeps its fonts and font choices.
+  - It draws that text in the computer's font (Segoe UI), not the course fonts, and words in a font the computer has (Arial) in that font.
+  - It saves a client profile without its brand font: the name stays, the faces and files are lost.
 - Older courses' font files for added languages keep working, shown with a Remove button until another font is picked.
 - Fonts installed while Haoua is open appear the next time a font menu opens.
 - Picking a large font takes a few seconds, while its faces are written as WOFF2. The menu shows "Copying … into the course…".
