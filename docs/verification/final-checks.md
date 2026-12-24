@@ -127,6 +127,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Publish as cmi5. Give the company domain when asked. Switch between Standard and Detailed: the list of what's sent makes sense.
 - [ ] In the client profile, turn on pseudonyms and try Find pseudonyms with three usernames, one of them an email. Each gets the same code every time.
 - [ ] Publish without an accessibility contact; Publish asks for one. In the course menu, Accessibility says "designed to meet WCAG 2.2 AA" and shows your contact.
+- [ ] Pick a font installed on your PC (not one Haoua comes with) for one English paragraph with a bold word in it, publish, and open the package on another computer: it looks the same, bold included, and the Arabic text keeps its font.
 
 When it's done, publish four versions, with the expiry a few days ahead (for session 7):
 - [ ] SCORM 2004

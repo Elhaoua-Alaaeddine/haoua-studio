@@ -116,6 +116,21 @@ Every text has an English and an Arabic version.
 - **From a Word script:** the script's own links come in with it.
 - **In the translation table's Excel file:** linked words are blue and underlined, and their addresses are in a hidden "Links" column. Translators can change the words; the links stay on them.
 
+**Fonts.** You can use any font, as in Storyline: the fonts Haoua comes with, any font installed on your computer, or a font file a client sends you.
+- **The font menu.** It is in the text toolbar, in **Course settings › Text** for English and Arabic, and next to each added language's name. It lists:
+  - **Course fonts:** the fonts Haoua comes with, then those you added;
+  - **On this computer:** Windows' fonts and the ones you installed yourself;
+  - **Missing Arabic letters** (or English, or Urdu…): fonts that can't show all of that language's letters, listed apart so you don't pick one by mistake;
+  - **Add a font file…:** a .ttf, .otf, .ttc, .woff or .woff2 file.
+
+  Type a font's first letters to jump to it.
+- **The course keeps its own copy.** Picking a font from your computer or a file copies it into the course, every weight and style. This takes a second or two. The course then looks the same on a computer without that font, in the preview, in every package and in client copies.
+- **For one piece of text.** Select words in a text box and pick a font in the text toolbar. It changes only the language you are editing: picking a font for the English text doesn't change the Arabic text. Letters that font lacks come from the box's font.
+- **Bold and italic** use the font's own bold and italic when it has them. Haoua makes them only for a font that has none. Variable fonts keep all their weights.
+- **What a package carries.** Only the fonts its slides use, compressed as WOFF2 with their letters unchanged.
+- **Licences.** Haoua doesn't check a font's licence. Make sure the font's licence lets it go into your courses.
+- **What Haoua can't read:** a WOFF2 file holding several fonts. Haoua says so, and you can use the font's .ttc or .ttf file instead.
+
 **Find and replace.** **Ctrl+F** opens the **Find** tab beside the stage, and **Ctrl+H** puts the caret in its replace field.
 - **Where it looks:** course and slide titles, text on slides and layers, alt text, answer choices, and the script.
 - **Choices:** the whole course or this slide; English, Arabic or both; match case; whole words only.
@@ -201,7 +216,7 @@ All of them mirror for Arabic where it matters. Learners who have asked Windows 
   - **Adding a language.** Type in **Find a language** and pick it from the list: Haoua fills in its code (such as ur), direction, digits, the word that marks its audio files (such as URD) and the name learners see, in its own language. Change any of them, or choose **Other…** and type them. **Player buttons and labels in** sets whether the player's own buttons are in English (the default) or Arabic for it: they aren't translated. A button for it is added to the language choice slide, in the style of the others; with many languages they wrap onto a second row. The English and Arabic buttons need no words in it: in every language they show "English" and "العربية". The slide's title shows a line in each language, one under another, the same whichever language is shown, since learners read it before they choose: type the new language's line on the stage while you edit in it, or in **Translations**. Until then it is the slide's one missing text, and the other lines still show. The title grows upward to hold the new line.
   - **Its words and recordings are its own.** A new language never shows another language's words: until you give it some, it has none, and Publish says what's missing. A right-to-left language uses the Arabic layout, a left-to-right one the English layout. If its text needs more room, **Shrink to fit** gives it its own text size without changing the others.
   - **Its font.** Haoua comes with Noto fonts, regular and bold, for many scripts: Urdu, Devanagari (Hindi, Marathi, Nepali), Bengali, Malayalam, Tamil, Telugu, Kannada, Gujarati, Gurmukhi (Punjabi), Sinhala, Thai, Burmese, Ethiopic (Amharic), Hebrew, Arabic (Persian, Pashto), and Noto Sans for Russian, Greek and Vietnamese. Adding a language picks the one for its script, and **Font** next to its name changes it. Urdu is in **Noto Nastaliq Urdu**, with taller lines so its letters don't overlap; **Noto Sans Arabic** is its plain choice. On any slide, letters a language's font lacks come from the course font, then from the fonts of the package's other languages: an Arabic word on an English slide is drawn in the Arabic course font. A package carries only the fonts of its languages, so an English-only copy has no Arabic font, and Publish lists such a word's letters. On the language choice slide and in the player's language button and menu, each language's name is drawn in its own font: اردو in Nastaliq, العربية in the Arabic course font.
-  - **A font file.** For Chinese, Japanese and Korean, or a font of your own, choose a font file (TTF, OTF, WOFF or WOFF2) next to the language's name: it comes before the font above. Publish lists any letters that no font in the package can show, so nothing appears as empty boxes in the LMS.
+  - **A font of your own.** For Chinese, Japanese and Korean, or any font you like, pick one from your computer or **Add a font file…** in the language's font menu (see **Fonts** in section 4). Publish lists any letters that no font in the package can show, so nothing appears as empty boxes in the LMS. A font file chosen for a language in an earlier version stays until you remove it or pick another font.
   - **Adding a dialect.** Pick its language, then its name, code (such as ar-AE), file word (such as EMI) and the name learners see. A dialect has its own recordings, and uses its language's words until you give it its own.
   - **Recordings.** **Import audio…** knows each language's and dialect's files by its file word. The recording list has a column for each added language. A dialect's text is timed by its own words where it has them, else by its language's.
   - **Words.** Type them on the stage while you edit in the language, or in **Translations**, which has a column for each: a dialect's shows its language's words in grey, an added language's is marked **Missing** until it has words. On a language choice button it shows the language's name in grey instead, and isn't missing. The Excel file has the same columns. An emptied dialect cell goes back to its language's words.
@@ -269,7 +284,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
 - **Course background.** Its objects show behind every slide, such as a logo and a brand bar. A slide can hide it.
 - **Course settings:**
   - **General:** titles, default language, slide size, and the course's **last day**. After that day the course says it is no longer available, in the languages of its player labels (English only in an English-only copy), and leaves the LMS's records alone.
-  - **Text:** fonts, text direction for each language, and numerals.
+  - **Text:** the English and Arabic fonts (any font, see **Fonts** in section 4), text direction for each language, and numerals.
   - **Colours:** the colour roles.
   - **Quiz:** pass mark, retries, review, and the reported result.
   - **Player:** the bar's options and accent colour.
@@ -281,6 +296,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
 - **Client profiles** hold a client's colours, logos, fonts, LMS standard (SCORM 2004, SCORM 1.2 or cmi5), reporting level (Standard or Detailed), company details, and an LRS for detailed tracking if the client has one (see **Also send detailed tracking to an LRS**, in section 14). To use one:
   - **Project › Apply client profile…** rebrands the course, with a preview first and a report after;
   - **Project › Make a copy for a client…** makes a new project for that client and leaves the original as it is.
+  - **A brand font.** With a course open, a profile's fonts can come from your computer or a font file, like any font (see **Fonts** in section 4). The profile keeps its own copy, so applying it, or making a client copy, puts the font into the course, even on a computer without it.
   - Profiles are `.haouakit` files in the **Client profiles** folder: `Documents\Haoua Studio\Client profiles`, or a shared folder (OneDrive or SharePoint) chosen in the Client profiles dialog. A folder still called "Brand kits" from an earlier version is renamed for you the first time it is opened.
 - **Company details** (header › Variables › Company details) are values like the client's name or the IT support email. Insert one into text like a variable, or write `{ClientName}` in a title or an answer, and each client's copy fills it in.
 

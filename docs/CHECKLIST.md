@@ -575,7 +575,7 @@ Asked 24 Dec 2026. No release.
 - [x] Font files read and written in Rust: faces of .ttf, .otf, .ttc, .otc and .woff2 files with family, weight, italic and a variable font's weight range; one face as WOFF2 with every table unchanged; the fonts installed on this computer, with the letters each lacks
 - [x] The course's own fonts: WOFF2 copies in the course, loaded with their real bold and italic; packages carry only the fonts their slides use; the letters check reads them
 - [x] The font menu in the text toolbar, Course settings and client profiles: the course's fonts, then this computer's, those lacking the language's letters apart, then Add a font file…
-- [ ] ADR 0060, the user guide and final-checks.md; the whole Playwright suite and `pnpm test:app`; pushed
+- [x] ADR 0060, the user guide and final-checks.md; the whole Playwright suite and `pnpm test:app`; pushed
 
 ## Optional, not needed for rollout
 

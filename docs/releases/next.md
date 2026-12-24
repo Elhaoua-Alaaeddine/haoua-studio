@@ -2,6 +2,17 @@
 
 Not released yet. At release, this file is renamed to the version's number (such as `0.8.10.md`), and its first lines say when it was released and which version it replaces.
 
+## Custom fonts, like Storyline
+
+- **Use any font.** A font menu in the text toolbar, in Course settings and next to each added language lists the course's fonts, then every font on your computer, then **Add a font file…** (.ttf, .otf, .ttc, .woff, .woff2). In the Arabic view, fonts without Arabic letters are listed apart, under "Missing Arabic letters", and the same for English and added languages.
+- **For one piece of text, in one language.** Select words and pick a font in the text toolbar: only the language you are editing changes.
+- **The course keeps its own copy.** Picking a font copies it into the course, every weight and style, so the course looks the same on a computer without it, in packages and in client copies.
+- **Real bold and italic.** Bold and italic text use the font's own bold and italic; Haoua makes them only for a font without them. Variable fonts keep all their weights.
+- **A client's brand font.** A client profile's font can come from your computer or a file, and goes into every client copy made with it.
+- **Small packages.** A package carries only the fonts its slides use, as WOFF2 with their letters unchanged. Publish lists any letters a font can't show, as before.
+- **Licences are yours to check.** Haoua doesn't check a font's licence.
+- **Added languages:** the separate **Choose a font file…** button is now **Add a font file…** in the language's font menu. A font file chosen before stays until you remove it or pick another font.
+
 ## Fonts
 
 - **On any slide, letters a language's font lacks come from the package's other fonts.** First the course font for that language's layout, then the fonts of the package's other languages. An Arabic word on an English slide is drawn in the Arabic course font, not the computer's own font. Until now this held only on the language choice slide.
@@ -22,3 +33,4 @@ Not released yet. At release, this file is renamed to the version's number (such
 
 - **Courses open, play and publish as before.** Packages with English and Arabic look the same.
 - **Opened in 0.8.9,** a course whose choice slide title was split into lines shows only the shown language's line there.
+- **Opened in 0.8.9,** a course with fonts of its own shows that text in the course fonts instead.
