@@ -7,12 +7,45 @@ const OLDER_DEBUG_PORT = 9224;
 
 /** What the specs read of a course.json. */
 export interface Saved {
-  slides: Array<{ id: string; title: Record<string, string> }>;
+  slides: Array<{
+    id: string;
+    title: Record<string, string>;
+    base: Layer;
+    layers: Layer[];
+  }>;
   settings: {
     variants?: Array<{ tag: string }>;
-    addedLanguages?: Array<{ tag: string }>;
+    addedLanguages?: Array<{ tag: string; font?: string }>;
     fontFiles?: Record<string, { asset: string }>;
+    fonts?: Record<string, string>;
+    customFonts?: Array<{ family: string; faces: Array<{ asset: string; weight: number }> }>;
   };
+}
+
+/** Rich text as course.json keeps it: paragraphs of runs, each with its marks. */
+export type RichText = Array<{
+  type: string;
+  content?: Array<{ type: string; text?: string; marks?: { font?: string } }>;
+}>;
+
+/** A slide's layer: its objects, a text box's words by language. */
+export interface Layer {
+  objects: Array<{ id: string; content?: Record<string, RichText> }>;
+}
+
+/** A client profile, as `kit.json` holds it. */
+export interface Profile {
+  name: string;
+  clientName: Record<string, string>;
+  fonts: Record<string, string>;
+  customFonts?: Array<{ family: string; faces: Array<{ asset: string; weight: number }> }>;
+}
+
+/** The client a course was made for, kept beside course.json. */
+export interface ClientCopy {
+  id: string;
+  name: string;
+  version: number;
 }
 
 /** `packages/schema/src/test-courses.ts`, loaded by Vite (tsc keeps to this folder). */
@@ -26,10 +59,19 @@ export interface Courses {
     urduAsset: string,
     fontAsset: string,
   ): { update: Uint8Array; course: Saved; slideId: string };
+  courseWithCustomFonts(files: Record<string, { key: string; bytes: number }>): {
+    update: Uint8Array;
+    course: Saved;
+    client: ClientCopy | null;
+    slideId: string;
+  };
+  profileWithBrandFont(): { kit: Profile };
   courseFromProject(
     reply: Uint8Array,
     options?: { snapshotsOnly?: boolean },
-  ): { course: Saved; snapshots: number; updates: number };
+  ): { course: Saved; client: ClientCopy | null; snapshots: number; updates: number };
+  /** `packages/schema/src/profile.ts`: a kit.json as this version reads it. */
+  parseProfile(value: unknown): Profile;
 }
 
 export let browser: Browser;
@@ -44,6 +86,15 @@ export let courses: Courses;
 export interface Files {
   writeAsset(root: string, ext: string, bytes: Uint8Array): string;
   readAsset(root: string, key: string): number[] | null;
+  repoFile(path: string): number[];
+  writeKit(
+    folder: string,
+    fileName: string,
+    kit: unknown,
+    entries: Record<string, number[]>,
+  ): string;
+  readKit(path: string): Record<string, number[]>;
+  kitsIn(folder: string): string[];
 }
 export let files: Files;
 
@@ -60,7 +111,11 @@ export async function connect(): Promise<void> {
     logLevel: 'error',
     server: { middlewareMode: true, hmr: false },
   });
-  courses = (await vite.ssrLoadModule('/packages/schema/src/test-courses.ts')) as Courses;
+  courses = {
+    ...((await vite.ssrLoadModule('/packages/schema/src/test-courses.ts')) as object),
+    parseProfile: ((await vite.ssrLoadModule('/packages/schema/src/profile.ts')) as Courses)
+      .parseProfile,
+  } as Courses;
   files = (await vite.ssrLoadModule('/e2e/older/files.mjs')) as Files;
 }
 
@@ -133,7 +188,8 @@ export interface Made {
  * A course made by this version goes through the release as an author would use it: the project
  * made by the release's own storage with `assets` imported, 199 empty updates more so the release
  * compacts it on opening, opened from the recent list, the slide "Lock it" renamed "Lock it
- * now" in English, F8 twice, then Ctrl+S. What it saved, all of it and its snapshots alone.
+ * now" in English, `edit` if given, F8 twice, then Ctrl+S. What it saved, all of it and its
+ * snapshots alone.
  */
 export async function roundTrip(
   page: Page,
@@ -141,9 +197,10 @@ export async function roundTrip(
   ids: { project: string; session: string },
   assets: ReadonlyArray<{ name: string; bytes: Uint8Array }>,
   make: (keys: string[], root: string) => Made,
+  edit?: (page: Page) => Promise<void>,
 ): Promise<{
   before: Saved;
-  saved: { course: Saved; snapshots: number };
+  saved: { course: Saved; client: ClientCopy | null; snapshots: number };
   snapshot: { course: Saved };
   slideId: string;
   keys: string[];
@@ -208,10 +265,16 @@ export async function roundTrip(
   await title.fill('Lock it now');
   await title.press('Enter');
   await expect(page.getByRole('option', { name: /Lock it now/ })).toBeVisible();
+  await edit?.(page);
   await page.keyboard.press('F8');
   await page.keyboard.press('F8');
   await page.keyboard.press('Control+s');
-  let saved = { course: before, snapshots: 0, updates: 0 };
+  let saved: { course: Saved; client: ClientCopy | null; snapshots: number; updates: number } = {
+    course: before,
+    client: null,
+    snapshots: 0,
+    updates: 0,
+  };
   let snapshot = saved;
   await expect
     .poll(

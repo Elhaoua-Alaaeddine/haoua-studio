@@ -16,7 +16,7 @@ import { sequentialIds } from './ids';
 import { languageLetters } from './letters';
 import { applyProfile, parseProfile, profileFontsIn } from './profile';
 import { buildSampleCourse } from './sample';
-import { courseWithAddedLanguage } from './test-courses';
+import { courseWithAddedLanguage, courseWithCustomFonts } from './test-courses';
 import { newTestCourse } from './test-utils';
 
 // Custom fonts (stage AQ, ADR 0060): fonts the author picks, kept in the course as WOFF2 files.
@@ -292,5 +292,34 @@ describe('languageLetters', () => {
     expect(letters).toContain('ک');
     expect(new Set(letters).size).toBe(letters.length);
     expect(letters).not.toMatch(/[A-Za-z]/);
+  });
+});
+
+describe('the course pnpm test:older takes to the last release', () => {
+  it('chooses a font for each language and for some words, and its packages carry each', () => {
+    const file = (key: string) => ({ key: `${key}.woff2`, bytes: 10 });
+    const { course, client } = courseWithCustomFonts({
+      acmeRegular: file('a1'),
+      acmeBold: file('a2'),
+      naskh: file('n1'),
+      nastaliq: file('q1'),
+      arialRegular: file('r1'),
+      arialBold: file('r2'),
+      kufi: file('k1'),
+    });
+    expect(course.settings.fonts).toMatchObject({ en: 'Acme Display', ar: 'Brand Naskh' });
+    expect(course.settings.addedLanguages?.[0]?.font).toBe('Brand Nastaliq');
+    expect(client).toMatchObject({ id: 'olderProfile1', name: 'Acme', version: 3 });
+    const kept = withUsedFonts(course).settings.customFonts?.map((font) => [
+      font.family,
+      font.faces.map((each) => each.asset),
+    ]);
+    expect(kept).toEqual([
+      ['Acme Display', ['a1.woff2', 'a2.woff2']],
+      ['Brand Naskh', ['n1.woff2']],
+      ['Brand Nastaliq', ['q1.woff2']],
+      ['Arial', ['r1.woff2']],
+      ['Brand Kufi', ['k1.woff2']],
+    ]);
   });
 });

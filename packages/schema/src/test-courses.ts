@@ -5,6 +5,7 @@ import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
 import { addLanguage } from './language-buttons';
 import { splitClip } from './pauses';
+import { applyProfile, courseClient, parseProfile, profileFontsIn, profileJson } from './profile';
 import { applyScriptPlan } from './script-import/apply';
 import { planScriptImport } from './script-import/plan';
 import type { WordBlock, WordParagraph } from './script-import/word';
@@ -203,5 +204,147 @@ export function courseFromProject(reply: Uint8Array, { snapshotsOnly = false } =
       offset += length;
     }
   }
-  return { course: toCourseJson(doc), snapshots: counts[0] ?? 0, updates: counts[1] ?? 0 };
+  return {
+    course: toCourseJson(doc),
+    // The client profile the course was made for (not in course.json).
+    client: courseClient(new CourseDoc(doc)),
+    snapshots: counts[0] ?? 0,
+    updates: counts[1] ?? 0,
+  };
+}
+
+/** A font file the project holds: its asset key and size, for `courseWithCustomFonts`. */
+export interface FontAsset {
+  key: string;
+  bytes: number;
+}
+
+/** The faces of `courseWithCustomFonts`' fonts, by the files a test supplies for them. */
+export type CustomFontFiles = Record<
+  'acmeRegular' | 'acmeBold' | 'naskh' | 'nastaliq' | 'arialRegular' | 'arialBold' | 'kufi',
+  FontAsset
+>;
+
+/**
+ * Stage AQ (ADR 0060): a client profile with a brand font, as 0.8.10 saves it in a `.haouakit`:
+ * Acme Display, regular and bold, for English, each face a file under `fonts/` in the kit.
+ */
+export function profileWithBrandFont() {
+  const profile = parseProfile({
+    id: 'olderProfile1',
+    name: 'Acme',
+    clientName: { en: 'Acme', ar: 'أكمي' },
+    version: 3,
+    fonts: { en: 'Acme Display', ar: 'Cairo' },
+    customFonts: [
+      {
+        family: 'Acme Display',
+        faces: [
+          { asset: 'fonts/acme-display-regular.woff2', weight: 400 },
+          { asset: 'fonts/acme-display-bold.woff2', weight: 700 },
+        ],
+      },
+    ],
+  });
+  return { profile, kit: profileJson(profile) };
+}
+
+/**
+ * Stage AQ (ADR 0060): a course as 0.8.10 makes them, for the last release to open. Its client
+ * profile's brand font draws English, a font of its own Arabic and another Urdu, and some words
+ * have their own font in each layout: Arial, installed on Windows, in English, and a font of the
+ * course's in Arabic. Every face is one of the project's files (`files`).
+ */
+export function courseWithCustomFonts(files: CustomFontFiles) {
+  const doc = new Y.Doc();
+  const course = new CourseDoc(doc);
+  course.initialize({
+    title: { en: 'Clean desk', ar: 'مكتب نظيف' },
+    courseId: 'olderCourse3',
+    createdAt: '2026-12-24T00:00:00.000Z',
+  });
+  for (const [name, file] of Object.entries(files)) {
+    course.registerAsset({
+      key: file.key,
+      sha256: file.key.split('.')[0] ?? '',
+      ext: 'woff2',
+      mime: 'font/woff2',
+      bytes: file.bytes,
+      name: `${name}.woff2`,
+    });
+  }
+  const urdu = addLanguage(course, {
+    tag: 'ur',
+    name: 'Urdu',
+    direction: 'rtl',
+    digits: 'arabext',
+    labels: 'ar',
+    fileWord: 'URD',
+    learnerName: 'اردو',
+  });
+  // The client profile, applied: its brand font for English, copied into the course.
+  const { profile } = profileWithBrandFont();
+  applyProfile(
+    course,
+    profile,
+    {},
+    profileFontsIn(profile, [
+      { entry: 'fonts/acme-display-regular.woff2', asset: { key: files.acmeRegular.key } },
+      { entry: 'fonts/acme-display-bold.woff2', asset: { key: files.acmeBold.key } },
+    ]),
+  );
+  // A font of the course's own for Arabic, and one for Urdu.
+  course.addCustomFont({ family: 'Brand Naskh', faces: [{ asset: files.naskh.key, weight: 400 }] });
+  course.updateSettings({ fonts: { ar: 'Brand Naskh' } });
+  course.addCustomFont({
+    family: 'Brand Nastaliq',
+    faces: [{ asset: files.nastaliq.key, weight: 400 }],
+  });
+  course.updateLanguage(urdu, { font: 'Brand Nastaliq' });
+  // Fonts picked for some words: Arial from this computer, and the course's Brand Kufi.
+  course.addCustomFont({
+    family: 'Arial',
+    faces: [
+      { asset: files.arialRegular.key, weight: 400 },
+      { asset: files.arialBold.key, weight: 700 },
+    ],
+  });
+  course.addCustomFont({ family: 'Brand Kufi', faces: [{ asset: files.kufi.key, weight: 400 }] });
+  course.setPublishLanguages(['en', 'ar', 'ur']);
+  course.setCourseTitle('ur', 'صاف میز');
+  const slideId = course.addSlide({ title: { en: 'Lock it', ar: 'اقفلها' } });
+  course.setSlideTitle(slideId, 'ur', 'لاک کریں');
+  const layerId = course.baseLayerId(slideId);
+  const objectId = course.addObject(slideId, layerId, {
+    type: 'text',
+    name: 'Text 1',
+    rect: { x: 100, y: 100, width: 800, height: 160, rotation: 0 },
+    content: {
+      en: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'Lock your screen ' },
+            { type: 'text', text: 'every time you leave.', marks: { font: 'Arial' } },
+          ],
+        },
+      ],
+      ar: [
+        {
+          type: 'paragraph',
+          content: [
+            { type: 'text', text: 'اقفل شاشتك ' },
+            { type: 'text', text: 'كلما غادرت.', marks: { font: 'Brand Kufi' } },
+          ],
+        },
+      ],
+    },
+  });
+  course.setRichText({ slideId, layerId, objectId }, 'ur', para('اپنی اسکرین لاک کریں۔'));
+  return {
+    update: Y.encodeStateAsUpdate(doc),
+    course: toCourseJson(doc),
+    client: courseClient(course),
+    slideId,
+  };
 }
