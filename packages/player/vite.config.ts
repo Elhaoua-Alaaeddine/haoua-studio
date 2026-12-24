@@ -5,20 +5,25 @@ import { defineConfig } from 'vitest/config';
 
 const ROOT = import.meta.dirname;
 const GOLDEN_COURSE = join(ROOT, '../schema/src/__golden__/sample-course.json');
+/** The sample in six languages (every-language-title.test.ts), for the language choice slide. */
+const SIX_LANGUAGES_COURSE = join(ROOT, '../schema/src/__golden__/six-languages-course.json');
 const SAMPLE_ASSETS = join(ROOT, '../../samples/assets');
 
 /**
- * Serves the golden sample course at /sample/course.json and its files at /sample/assets/,
- * from the dev server and from `vite preview` (the end-to-end tests' built dev page).
+ * Serves the golden sample course at /sample/course.json, in six languages at
+ * /sample/six-languages.json, and their files at /sample/assets/, from the dev server and from
+ * `vite preview` (the end-to-end tests' built dev page).
  */
 export function sampleCourse(): Plugin {
   const serve = (server: ViteDevServer | PreviewServer) => {
     server.middlewares.use('/sample/', (req, res, next) => {
       const course = JSON.parse(readFileSync(GOLDEN_COURSE, 'utf8'));
       const path = (req.url ?? '').split('?')[0] ?? '';
-      if (path === '/course.json') {
+      if (path === '/course.json' || path === '/six-languages.json') {
         res.setHeader('Content-Type', 'application/json');
-        res.end(JSON.stringify(course));
+        res.end(
+          path === '/course.json' ? JSON.stringify(course) : readFileSync(SIX_LANGUAGES_COURSE),
+        );
         return;
       }
       const key = /^\/assets\/(.+)$/.exec(path)?.[1];

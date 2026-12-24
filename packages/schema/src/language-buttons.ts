@@ -17,6 +17,7 @@ import { cloneWithIds, collectEntityIds } from './clone';
 import type { CourseDoc, ObjectAddress } from './course-doc';
 import { toCourseJson } from './export';
 import type { AddedLanguageInit } from './language-settings';
+import { MIN_TITLE_SIZE } from './outline/build';
 import { readRichText } from './rich-text';
 import type { YEntity } from './roots';
 
@@ -191,11 +192,38 @@ export function showTitlesInEveryLanguage(course: CourseDoc): void {
   }
 }
 
+/** `rich` with every run's own text size scaled by `factor`. */
+function scaledRuns(rich: RichText, factor: number): RichText {
+  const scale = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(scale);
+    if (!value || typeof value !== 'object') return value;
+    const copy: Record<string, unknown> = {};
+    for (const [key, child] of Object.entries(value)) {
+      copy[key] =
+        key === 'marks' && child && typeof child === 'object' && 'size' in child
+          ? { ...child, size: Math.max(1, Math.floor((child as { size: number }).size * factor)) }
+          : scale(child);
+    }
+    return copy;
+  };
+  return scale(rich) as RichText;
+}
+
+/** Whether any run in `rich` has a text size of its own. */
+function hasRunSizes(rich: RichText | undefined): boolean {
+  return JSON.stringify(rich ?? []).includes('"size":');
+}
+
 /**
  * Grows each language choice slide's title shown in every language to hold a line from each of
  * the course's languages (ADR 0059), at its text size and the line height each one's font needs:
  * Nastaliq's lines are taller. A language without its line yet counts as one line, as it will
  * have. It grows upward, so the buttons below it stay clear, and never shrinks.
+ *
+ * When the lines can't fit even with the title reaching the slide's top (six languages in the
+ * starter's title, user, 24 Dec 2026), every line shrinks by the same factor, as layouts shrink
+ * text, but not below MIN_TITLE_SIZE. Its bottom never moves, so it never reaches the buttons;
+ * what still doesn't fit is left to Publish's check, which says the title doesn't fit.
  */
 export function fitTitlesInEveryLanguage(course: CourseDoc): void {
   const json = toCourseJson(course.doc);
@@ -209,22 +237,57 @@ export function fitTitlesInEveryLanguage(course: CourseDoc): void {
     for (const layer of slide ? [slide.base, ...slide.layers] : []) {
       for (const object of layer.objects) {
         if (!('content' in object) || !object.everyLanguage) continue;
-        const { size } = object.style.text;
+        const { size, sizes } = object.style.text;
         const content = object.content as Record<string, RichText | undefined>;
-        const lines = languages.reduce((height, id) => {
-          const count = Math.max(1, content[id]?.length ?? 0);
-          return height + count * size * (lineHeightFor(fonts[id] ?? '') ?? TEXT_LINE_HEIGHT);
-        }, 0);
-        const needed = Math.ceil(lines + 2 * object.style.padding + 2 * object.style.strokeWidth);
+        const sizeOf = (id: string) => sizes?.[id] ?? size;
+        // The height of every language's lines with each size scaled by `factor`.
+        const linesHeight = (factor: number) =>
+          languages.reduce((height, id) => {
+            const count = Math.max(1, content[id]?.length ?? 0);
+            const lineSize = Math.floor(sizeOf(id) * factor);
+            return height + count * lineSize * (lineHeightFor(fonts[id] ?? '') ?? TEXT_LINE_HEIGHT);
+          }, 0);
+        const frame = 2 * object.style.padding + 2 * object.style.strokeWidth;
         const address = { slideId, layerId: layer.id, objectId: object.id };
-        for (const language of ['base', 'en', 'ar'] as const) {
+        const layouts = (['base', 'en', 'ar'] as const).flatMap((language) => {
           const rect = language === 'base' ? object.geometry.base : object.geometry[language];
           if (!rect || (language !== 'base' && rect.height === undefined && rect.y === undefined)) {
-            continue;
+            return [];
           }
           const { y, height } = { ...object.geometry.base, ...rect };
+          return [{ language, bottom: y + height, height }];
+        });
+        // The most room the title can have: grown up to the slide's top, in every layout.
+        const room = Math.min(...layouts.map((layout) => layout.bottom)) - frame;
+        let factor = 1;
+        if (linesHeight(1) > room) {
+          const smallest = Math.min(size, ...languages.map(sizeOf));
+          const floor = Math.min(1, MIN_TITLE_SIZE / smallest);
+          factor = Math.max(floor, room / linesHeight(1));
+          // Rounding sizes down can leave a pixel over: step down until it fits or hits the floor.
+          while (factor > floor && linesHeight(factor) > room)
+            factor = Math.max(floor, factor - 0.01);
+          course.setStyle(address, {
+            text: {
+              size: Math.floor(size * factor),
+              ...(sizes
+                ? {
+                    sizes: Object.fromEntries(
+                      Object.entries(sizes).map(([id, each]) => [id, Math.floor(each * factor)]),
+                    ),
+                  }
+                : {}),
+            },
+          });
+          for (const [language, rich] of Object.entries(content)) {
+            if (rich && hasRunSizes(rich)) {
+              course.setRichText(address, language, scaledRuns(rich, factor));
+            }
+          }
+        }
+        const needed = Math.ceil(linesHeight(factor) + frame);
+        for (const { language, bottom, height } of layouts) {
           if (height >= needed) continue;
-          const bottom = y + height;
           const top = Math.max(0, bottom - needed);
           course.setGeometry(
             address,

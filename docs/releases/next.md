@@ -30,6 +30,7 @@ Not released yet. At release, this file is renamed to the version's number (such
 
 - **The language choice buttons need no new words when you add a language.** The English and Arabic buttons show "English" and "العربية" in every language, the added one included, in the editor and the player. They no longer count as missing words for the added language. Its own button names it in every language, as before.
 - **The language choice slide's title shows a line in every language.** Learners read it before they choose, so it shows "Choose your language", "اختر لغتك" and the added language's line, one under another, each in its own font, whichever language the learner starts in. The added language's line is the slide's only missing text, listed once before publishing, and the other lines show until you type it. A client copy shows only its languages' lines. A title made before is split into a line per language when you add a language, and grows upward to fit; courses in English and Arabic look as before.
+- **Six languages fit on the language choice slide.** With English, Arabic, Urdu, Hindi, French and Chinese, the title's six lines don't fit above the buttons at their size, so they all get smaller by the same amount (down to 24 px). Nothing goes off the slide, and the title never overlaps the buttons, whichever language the learner starts in. If a title still doesn't fit, Publish says so.
 
 ## Good to know
 

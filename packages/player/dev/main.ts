@@ -1,5 +1,6 @@
 // Dev page: plays the golden sample course. Query parameters:
 //   lang=ar            start in Arabic
+//   course=six         the sample in English, Arabic, Urdu, Hindi, French and Chinese
 //   slide=3            start on that slide (1-based)
 //   numerals=arab      Arabic-Indic numerals
 //   score=80           set the built-in score
@@ -18,7 +19,8 @@ import { Player } from '../src/index';
 import { LAUNCH_MESSAGES } from '../src/messages';
 
 const params = new URLSearchParams(location.search);
-const course = (await (await fetch('/sample/course.json')).json()) as Course;
+const source = params.get('course') === 'six' ? 'six-languages' : 'course';
+const course = (await (await fetch(`/sample/${source}.json`)).json()) as Course;
 const numerals = params.get('numerals');
 if (numerals === 'arab' || numerals === 'latn') course.settings.numerals = numerals;
 

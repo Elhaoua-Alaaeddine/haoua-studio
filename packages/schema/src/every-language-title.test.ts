@@ -13,8 +13,10 @@ import * as Y from 'yjs';
 import { checkCourse } from './check';
 import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
+import { sequentialIds } from './ids';
 import { addLanguage, languageChoiceSlides } from './language-buttons';
 import { letterIssues } from './letters';
+import { MIN_TITLE_SIZE } from './outline/build';
 import { buildSampleCourse } from './sample';
 import { addLanguageChoiceSlide } from './templates';
 import { newTestCourse } from './test-utils';
@@ -185,5 +187,154 @@ describe('the language choice slide’s title in every language (ADR 0059)', () 
     expect(letterIssues(forLanguages(json(), ['en', 'ar', 'ur']))).toEqual([
       expect.objectContaining({ code: 'lettersNotShown', language: 'ur' }),
     ]);
+  });
+});
+
+// Six languages on the language choice slide (user, 24 Dec 2026): English, Arabic, Urdu, Hindi,
+// French and Chinese. The title grows upward for each; when six lines can't fit above its bottom
+// edge, they shrink evenly, and nothing reaches the buttons or goes off the slide.
+
+const MORE_LANGUAGES = [
+  URDU,
+  {
+    tag: 'hi',
+    name: 'Hindi',
+    learnerName: 'हिन्दी',
+    direction: 'ltr' as const,
+    digits: 'deva',
+    fileWord: 'HIN',
+    labels: 'en' as const,
+    font: 'Noto Sans Devanagari',
+  },
+  {
+    tag: 'fr',
+    name: 'French',
+    learnerName: 'Français',
+    direction: 'ltr' as const,
+    digits: 'latn',
+    fileWord: 'FRE',
+    labels: 'en' as const,
+  },
+  {
+    tag: 'zh-Hans',
+    name: 'Chinese (Simplified)',
+    learnerName: '简体中文',
+    direction: 'ltr' as const,
+    digits: 'latn',
+    fileWord: 'CHI',
+    labels: 'en' as const,
+  },
+];
+
+const TITLE_LINES: Record<string, string> = {
+  ur: 'اپنی زبان منتخب کریں',
+  hi: 'अपनी भाषा चुनें',
+  fr: 'Choisissez votre langue',
+  'zh-hans': '选择您的语言',
+};
+
+const SIX_LANGUAGES = ['en', 'ar', 'ur', 'hi', 'fr', 'zh-hans'];
+
+/** The sample course with Urdu, Hindi, French and Chinese added, each title line typed. */
+function sixLanguages() {
+  const doc = new Y.Doc();
+  buildSampleCourse(doc, { newId: sequentialIds('s'), createdAt: '2026-10-15T00:00:00.000Z' });
+  const course = new CourseDoc(doc, { newId: sequentialIds('l') });
+  const json = () => toCourseJson(doc);
+  const slideId = languageChoiceSlides(json())[0] ?? '';
+  const layerId = course.baseLayerId(slideId);
+  const object = (name: string, from = json()) =>
+    from.slides
+      .find((each) => each.id === slideId)
+      ?.base.objects.find((each) => each.name === name);
+  const before = object('Title');
+  for (const language of MORE_LANGUAGES) addLanguage(course, language);
+  const address = { slideId, layerId, objectId: before?.id ?? '' };
+  for (const [id, text] of Object.entries(TITLE_LINES)) {
+    course.setRichText(address, id, [
+      {
+        type: 'paragraph',
+        align: 'center',
+        dir: 'auto',
+        content: [{ type: 'text', text, marks: { bold: true } }],
+      },
+    ]);
+  }
+  course.setPublishLanguages(SIX_LANGUAGES);
+  return { doc, course, json, slideId, before, object };
+}
+
+describe('six languages on the language choice slide', () => {
+  it('shrinks the title’s lines evenly to fit above its bottom edge, clear of the buttons', () => {
+    const { json, slideId, before, object } = sixLanguages();
+    const course = json();
+    const slide = course.slides.find((each) => each.id === slideId) as Slide;
+    const title = object('Title', course) as TextObject;
+    const was = before as TextObject;
+    // It grew upward to the slide's top: its bottom stays, so the buttons stay clear.
+    const wasBottom = was.geometry.base.y + was.geometry.base.height;
+    expect(title.geometry.base.y).toBeGreaterThanOrEqual(0);
+    expect(title.geometry.base.y + title.geometry.base.height).toBe(wasBottom);
+    // Six lines at 44 px need about 390 px; there are 340: smaller, but never below a title's least.
+    expect(title.style.text.size).toBeLessThan(was.style.text.size);
+    expect(title.style.text.size).toBeGreaterThanOrEqual(MIN_TITLE_SIZE);
+    // Six buttons, in rows, every one on the slide and below the title, in both layouts.
+    const buttons = slide.base.objects.filter((each) => each.type === 'button');
+    expect(buttons).toHaveLength(6);
+    for (const layout of ['en', 'ar'] as const) {
+      const rect = (each: (typeof slide.base.objects)[number]) => ({
+        ...each.geometry.base,
+        ...each.geometry[layout],
+      });
+      for (const each of slide.base.objects) {
+        const { x, y, width, height } = rect(each);
+        expect(x, each.name).toBeGreaterThanOrEqual(0);
+        expect(y, each.name).toBeGreaterThanOrEqual(0);
+        expect(x + width, each.name).toBeLessThanOrEqual(1280);
+        expect(y + height, each.name).toBeLessThanOrEqual(720);
+      }
+      const top = Math.min(...buttons.map((each) => rect(each).y));
+      expect(rect(title).y + rect(title).height).toBeLessThanOrEqual(top);
+    }
+    // Each language's line, in every view.
+    const typed = forLanguages(course, SIX_LANGUAGES);
+    for (const id of SIX_LANGUAGES) {
+      expect(shown(typed, slideId, id).map(([language]) => language)).toEqual(SIX_LANGUAGES);
+    }
+  });
+
+  it('never shrinks a title below a title’s least size; Publish then says it doesn’t fit', () => {
+    const { course, json, slideId, object } = sixLanguages();
+    const title = object('Title') as TextObject;
+    const address = { slideId, layerId: course.baseLayerId(slideId), objectId: title.id };
+    // Each language with four lines can't fit at any size a title may have.
+    for (const id of SIX_LANGUAGES) {
+      const text =
+        id === 'en' || id === 'ar' ? plainText(title.content[id]) : (TITLE_LINES[id] ?? '');
+      course.setRichText(
+        address,
+        id,
+        [...Array(4)].flatMap(() => line(text)),
+      );
+    }
+    addLanguage(course, {
+      tag: 'de',
+      name: 'German',
+      learnerName: 'Deutsch',
+      direction: 'ltr',
+      digits: 'latn',
+      fileWord: 'GER',
+      labels: 'en',
+    });
+    const after = object('Title', json()) as TextObject;
+    expect(after.style.text.size).toBe(MIN_TITLE_SIZE);
+    expect(after.geometry.base.y).toBe(0);
+  });
+
+  it('is the course the player tests show (`six-languages-course.json`)', async () => {
+    const { json } = sixLanguages();
+    await expect(
+      `${JSON.stringify(forLanguages(json(), SIX_LANGUAGES), null, 2)}\n`,
+    ).toMatchFileSnapshot('./__golden__/six-languages-course.json');
   });
 });
