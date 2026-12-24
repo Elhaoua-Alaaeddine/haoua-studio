@@ -95,6 +95,7 @@ export interface Files {
   ): string;
   readKit(path: string): Record<string, number[]>;
   kitsIn(folder: string): string[];
+  olderVersion(): string;
 }
 export let files: Files;
 

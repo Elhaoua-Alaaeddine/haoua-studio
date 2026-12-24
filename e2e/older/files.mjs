@@ -106,3 +106,8 @@ export function readKit(path) {
 export function kitsIn(folder) {
   return existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith('.haouakit')) : [];
 }
+
+/** The release under test (playwright.older.config.ts), such as "0.8.10". */
+export function olderVersion() {
+  return process.env.HAOUA_OLDER_VERSION ?? '';
+}

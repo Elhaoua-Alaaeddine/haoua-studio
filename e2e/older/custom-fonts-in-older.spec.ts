@@ -33,6 +33,12 @@ const FACES = {
 } as const;
 type Face = keyof typeof FACES;
 
+/** 0.8.10 and later know custom fonts (stage AQ); 0.8.9 doesn't. */
+function knowsCustomFonts(): boolean {
+  const [major = 0, minor = 0, patch = 0] = files.olderVersion().split('.').map(Number);
+  return major * 10_000 + minor * 100 + patch >= 810;
+}
+
 /** What the release draws some text in: its font stack, and the fonts Chromium drew it with. */
 async function drawnIn(page: Page, text: string): Promise<{ stack: string; drawn: string[] }> {
   const words = slideOn(page).getByText(text).first();
@@ -77,7 +83,7 @@ const runs = (text: RichText | undefined) =>
     (block.content ?? []).map((run) => [run.text ?? '', run.marks?.font ?? null]),
   );
 
-test('a course with fonts of its own keeps them all through the last release; its client profile, saved there, loses its brand font', async () => {
+test('a course with fonts of its own keeps them all through the last release, and its client profile is edited and saved there', async () => {
   const page = await editorWindow();
   const bytes = Object.fromEntries(
     Object.entries(FACES).map(([face, path]) => [face, files.repoFile(path)]),
@@ -157,21 +163,25 @@ test('a course with fonts of its own keeps them all through the last release; it
       await expect(slideOn(page).getByText('Please Lock your screen')).toBeVisible();
     },
   );
-  // 0.8.9 has none of the course's fonts: it draws their text in the computer's font, and words
-  // in a font this computer has (Arial) in that font.
-  const own = ['Acme Display', 'Brand Naskh', 'Brand Nastaliq', 'Brand Kufi'];
-  for (const [text, drawn] of Object.entries(shown)) {
-    expect(
-      drawn.drawn.filter((font) => own.includes(font)),
-      text,
-    ).toEqual([]);
+  if (knowsCustomFonts()) {
+    // 0.8.10 and later draw each text in the course's own font, from its file: the files here
+    // are Lato, Noto Sans Arabic, Noto Nastaliq Urdu, Titillium Web and Tajawal.
+    expect(shown.english?.drawn).toContain('Lato');
+    expect(shown.englishWords?.drawn).toEqual(['Titillium Web']);
+    expect(shown.arabic?.drawn).toContain('Noto Sans Arabic');
+    // Its full stop from the next font: the file here has Arabic letters only.
+    expect(shown.arabicWords?.drawn).toContain('Tajawal');
+    expect(shown.urdu?.drawn).toContain('Noto Nastaliq Urdu');
+  } else {
+    // 0.8.9 has none of the course's fonts: it draws their text in the computer's font, and
+    // words in a font this computer has (Arial) in that font.
+    expect(shown.english?.stack).toMatch(/^"Acme Display", "Segoe UI"/);
+    expect(shown.english?.drawn).toContain('Segoe UI');
+    expect(shown.englishWords?.drawn).toEqual(['Arial']);
+    expect(shown.arabic?.drawn).toEqual(['Segoe UI']);
+    expect(shown.arabicWords?.drawn).toEqual(['Segoe UI']);
+    expect(shown.urdu?.drawn).toEqual(['Segoe UI']);
   }
-  expect(shown.english?.stack).toMatch(/^"Acme Display", "Segoe UI"/);
-  expect(shown.english?.drawn).toContain('Segoe UI');
-  expect(shown.englishWords?.drawn).toEqual(['Arial']);
-  expect(shown.arabic?.drawn).toEqual(['Segoe UI']);
-  expect(shown.arabicWords?.drawn).toEqual(['Segoe UI']);
-  expect(shown.urdu?.drawn).toEqual(['Segoe UI']);
 
   // Everything but the edits is as it was: each language's font, the words' fonts, the fonts.
   const expected = structuredClone(before);
@@ -208,7 +218,7 @@ test('a course with fonts of its own keeps them all through the last release; it
     expect(files.readAsset(root, keys[index] ?? ''), face).toEqual(bytes[face]);
   }
 
-  // The client profile, edited and saved in 0.8.9.
+  // The client profile, edited and saved in the last release.
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Client profiles…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Client profiles' });
@@ -217,7 +227,9 @@ test('a course with fonts of its own keeps them all through the last release; it
     .getByRole('button', { name: 'Acme' })
     .click();
   // 0.8.9's menu has only the fonts it ships: it shows the first.
-  await expect(dialog.getByLabel('Font for English')).toHaveValue('Raleway');
+  await expect(dialog.getByLabel('Font for English')).toHaveValue(
+    knowsCustomFonts() ? 'Acme Display' : 'Raleway',
+  );
   await dialog.getByLabel('Client’s name in English').fill('Acme Ltd');
   await dialog.getByRole('button', { name: 'Save profile' }).click();
   await expect(dialog.getByText(/is saved as/)).toBeVisible();
@@ -228,9 +240,16 @@ test('a course with fonts of its own keeps them all through the last release; it
     JSON.parse(new TextDecoder().decode(new Uint8Array(entries['kit.json'] ?? []))),
   );
   expect(profile.clientName.en).toBe('Acme Ltd');
-  // 0.8.9 saves the profile without its brand font: the name stays, its faces and files go. The
-  // release notes say so (docs/releases/0.8.10.md); 0.8.9 can't be changed.
   expect(profile.fonts.en).toBe('Acme Display');
-  expect(profile.customFonts).toBeUndefined();
-  expect(Object.keys(entries)).toEqual(['kit.json']);
+  if (knowsCustomFonts()) {
+    expect(profile.customFonts).toEqual(kit.customFonts);
+    expect(entries['fonts/acme-display-regular.woff2']).toEqual(bytes.acmeRegular);
+    expect(entries['fonts/acme-display-bold.woff2']).toEqual(bytes.acmeBold);
+  } else {
+    // 0.8.9 saves the profile without its brand font: the name stays, its faces and files
+    // go. The release notes say so (docs/releases/0.8.10.md); 0.8.9 can't be changed, and
+    // 0.8.11 says so where the profile is used (ADR 0061).
+    expect(profile.customFonts).toBeUndefined();
+    expect(Object.keys(entries)).toEqual(['kit.json']);
+  }
 });
