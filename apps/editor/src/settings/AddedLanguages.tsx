@@ -3,6 +3,7 @@ import {
   addedLanguages,
   DIGIT_SYSTEMS,
   type Language,
+  languageIdOf,
   slotFor,
   type TextDirection,
 } from '@haoua/course-format';
@@ -13,12 +14,13 @@ import {
   notoFontsFor,
   removeLanguage,
 } from '@haoua/schema';
-import { FileTypeIcon, PlusIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
+import { PlusIcon, SearchIcon, Trash2Icon, XIcon } from 'lucide-react';
 import { useId, useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
+import { FontMenu } from '../fonts/FontMenu';
 import { t } from '../i18n';
 import {
   commonLanguages,
@@ -123,12 +125,17 @@ function AddedLanguageRow({ language }: { language: AddedLanguage }) {
         onChange={update}
       />
       <FontChoice
-        tag={language.tag}
-        direction={language.direction}
+        language={language}
         value={language.font ?? ''}
-        onChange={(font) => update({ font: font || null })}
+        onChange={(font) => {
+          update({ font: font || null });
+          // A font picked in the menu takes the place of an older course's font file.
+          if (current.settings.fontFiles?.[language.id]) {
+            commit(() => course.setFontFile(language.id, null));
+          }
+        }}
       />
-      <FontFileField language={language} />
+      {current.settings.fontFiles?.[language.id] && <FontFileField language={language} />}
       <Button
         size="sm"
         variant="outline"
@@ -208,69 +215,59 @@ function LanguageChoices({
 }
 
 /**
- * Stage AP (ADR 0054): the font Haoua ships that a language's text is drawn in: the Noto fonts
- * for its script, Urdu's Nastaliq first, or the course font for its layout.
+ * Stage AP (ADR 0054) and AQ (ADR 0060): the font a language's text is drawn in: the Noto fonts
+ * for its script, Urdu's Nastaliq first, the course's own fonts, this computer's, a font file,
+ * or the course font for its layout.
  */
 function FontChoice({
-  tag,
-  direction,
+  language,
   value,
   onChange,
 }: {
-  tag: string;
-  direction: TextDirection;
+  /** An added language, or one being added: its id, tag and direction. */
+  language: Pick<AddedLanguage, 'id' | 'tag' | 'direction'>;
   value: string;
   onChange(font: string): void;
 }) {
   const id = useId();
   const { current } = useEditor();
-  const fonts = notoFontsFor(tag);
-  const listed = value && !fonts.some((font) => font.family === value);
+  const styles = new Map(notoFontsFor(language.tag).map((font) => [font.family, font.style]));
+  const labelOf = (family: string) => {
+    const style = styles.get(family);
+    return style === 'nastaliq'
+      ? t('addedLanguage.fontNastaliq', { family })
+      : style === 'plain'
+        ? t('addedLanguage.fontPlain', { family })
+        : family;
+  };
   return (
     <div className="col-span-2 grid gap-1">
       <label className="text-muted-foreground text-xs" htmlFor={id}>
         {t('addedLanguage.shippedFont')}
       </label>
-      <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
-        {fonts.map((font) => (
-          <option key={font.family} value={font.family}>
-            {font.style === 'nastaliq'
-              ? t('addedLanguage.fontNastaliq', { family: font.family })
-              : font.style === 'plain'
-                ? t('addedLanguage.fontPlain', { family: font.family })
-                : font.family}
-          </option>
-        ))}
-        {listed && <option value={value}>{value}</option>}
-        <option value="">
-          {t('addedLanguage.courseFont', { font: current.settings.fonts[slotFor(direction)] })}
-        </option>
-      </NativeSelect>
+      <FontMenu
+        id={id}
+        language={language.id}
+        tag={language.tag}
+        value={value}
+        labelOf={labelOf}
+        none={t('addedLanguage.courseFont', {
+          font: current.settings.fonts[slotFor(language.direction)],
+        })}
+        onChange={onChange}
+      />
     </div>
   );
 }
 
-/** The font file a language's text shows in, instead of the font chosen above. */
+/**
+ * An older course's font file for a language (ADR 0053), which its text shows in instead of the
+ * font above until it is removed or another font is picked. New fonts come from the menu.
+ */
 function FontFileField({ language }: { language: AddedLanguage }) {
-  const { current, course, commit, platform, notify } = useEditor();
+  const { current, course, commit } = useEditor();
   const file = current.settings.fontFiles?.[language.id];
   const name = file ? current.assets.find((asset) => asset.key === file.asset)?.name : undefined;
-  const choose = async () => {
-    const path = await platform.pickFontFile();
-    if (!path) return;
-    try {
-      const imported = await platform.importAsset(path);
-      commit(() =>
-        course.transact(() => {
-          course.registerAsset(imported);
-          course.setFontFile(language.id, imported.key);
-        }),
-      );
-      notify(t('addedLanguage.fontChosen', { name: imported.name, language: language.name }));
-    } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), 'problem');
-    }
-  };
   return (
     <div className="col-span-2 grid gap-1">
       <span className="text-muted-foreground text-xs">{t('addedLanguage.font')}</span>
@@ -278,10 +275,6 @@ function FontFileField({ language }: { language: AddedLanguage }) {
         <span className="text-sm" data-font-file>
           {name ?? t('addedLanguage.fontNone')}
         </span>
-        <Button size="sm" variant="outline" onClick={() => void choose()}>
-          <FileTypeIcon aria-hidden="true" />
-          {file ? t('addedLanguage.fontChange') : t('addedLanguage.fontChoose')}
-        </Button>
         {file && (
           <Button
             size="sm"
@@ -450,8 +443,11 @@ function AddLanguage({ taken }: { taken: string[] }) {
             onChange={(patch) => setDraft({ ...draft, ...patch })}
           />
           <FontChoice
-            tag={draft.tag}
-            direction={draft.direction}
+            language={{
+              id: draft.tag ? languageIdOf(draft.tag) : '',
+              tag: draft.tag,
+              direction: draft.direction,
+            }}
             value={draft.font}
             onChange={(font) => setDraft({ ...draft, font })}
           />

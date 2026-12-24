@@ -7,6 +7,7 @@ import {
   LOGO_SLOTS,
   type LogoSlot,
   parseProfile,
+  profileFontsIn,
 } from '@haoua/schema';
 import { useCallback, useEffect, useState } from 'react';
 import { joinPath } from '../platform/paths';
@@ -140,6 +141,11 @@ export async function applyProfileFrom(
   commit: <T>(change: () => T) => T,
 ): Promise<ApplyReport> {
   const imported = await platform.importProfileLogos(listed.path);
+  // Stage AQ: its brand fonts, copied into the project as the logos are.
+  const fontFiles = listed.profile.customFonts?.length
+    ? await platform.importProfileFonts(listed.path)
+    : [];
+  const fonts = profileFontsIn(listed.profile, fontFiles);
   const logos: Partial<Record<LogoSlot, MediaRef>> = {};
   for (const { slot, language, asset } of imported) {
     if (!LOGO_SLOTS.includes(slot as LogoSlot)) continue;
@@ -151,7 +157,8 @@ export async function applyProfileFrom(
   return commit(() =>
     course.transact(() => {
       for (const { asset } of imported) course.registerAsset(asset);
-      return applyProfile(course, listed.profile, logos);
+      for (const { asset } of fontFiles) course.registerAsset(asset);
+      return applyProfile(course, listed.profile, logos, fonts);
     }),
   );
 }

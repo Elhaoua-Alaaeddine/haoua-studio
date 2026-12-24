@@ -38,11 +38,17 @@ async function addUrdu(page: Page, font?: string) {
   // Stage AP: Urdu starts in Noto Nastaliq Urdu, with Noto Sans Arabic its plain choice.
   const fontSelect = adding(page).getByLabel('Font', { exact: true });
   await expect(fontSelect).toHaveValue('Noto Nastaliq Urdu');
-  await expect(fontSelect.locator('option')).toHaveText([
-    'Noto Nastaliq Urdu (Nastaliq)',
-    'Noto Sans Arabic (plain)',
+  // Stage AQ: the font menu, the course font for its layout first, then the course's fonts
+  // with Urdu's own leading, then this computer's (ADR 0060).
+  await expect(fontSelect.locator('option').first()).toHaveText(
     'The course font for its layout: Tajawal',
-  ]);
+  );
+  await expect(
+    fontSelect.locator('optgroup[label="Course fonts"] option').filter({ hasText: /^Noto/ }),
+  ).toHaveText(['Noto Nastaliq Urdu (Nastaliq)', 'Noto Sans Arabic (plain)']);
+  await expect(fontSelect.locator('optgroup[label="Course fonts"] option').first()).toHaveText(
+    'Noto Nastaliq Urdu (Nastaliq)',
+  );
   if (font !== undefined) await fontSelect.selectOption(font);
   await adding(page).getByRole('button', { name: 'Add the language' }).click();
   await expect(settings(page).locator('[data-added-language="ur"]')).toContainText('ur');
@@ -247,25 +253,29 @@ test('a language typed in by hand is checked, and a dialect of it can be added',
   await expect(menu(page)).toHaveText(/PS-AF/);
 });
 
+// Stage AQ (ADR 0060): a font file comes from the language's font menu, as one of the course's
+// own fonts, in place of the separate Choose a font file… button.
 test('a language gets a font file, which the stage uses', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await addUrdu(page);
   const font = `${PROJECTS}\\Nastaliq.ttf`;
   await page.evaluate(
-    (path) => (window as unknown as TestWindow).haouaTest.addFile(path, btoa('not a real font')),
+    (path) => (window as unknown as TestWindow).haouaTest.addFile(path, btoa('font bytes')),
     font,
   );
   await page.getByRole('button', { name: 'Course settings' }).click();
   const urdu = settings(page).locator('[data-added-language="ur"]');
+  const menu = urdu.locator('select[data-font-menu="ur"]');
   await answerDialogs(page, font);
-  await urdu.getByRole('button', { name: 'Choose a font file…' }).click();
-  await expect(urdu.locator('[data-font-file]')).toHaveText('Nastaliq.ttf');
+  await menu.selectOption({ label: 'Add a font file…' });
+  await expect(menu).toHaveValue('Nastaliq');
   await expect
     .poll(() => page.locator('style[data-haoua-fonts]').evaluate((style) => style.textContent))
-    .toContain('font-family: "Haoua ur"');
-  await urdu.getByRole('button', { name: 'Remove Urdu’s font file' }).click();
-  await expect(urdu.locator('[data-font-file]')).toHaveText('None: the font chosen above');
-  await expect(page.locator('style[data-haoua-fonts]')).toHaveCount(0);
+    .toContain('font-family: "Nastaliq"');
+  // Back to the course font for its layout.
+  await menu.selectOption({ index: 0 });
+  await expect(menu).toHaveValue('');
+  await expect(urdu.locator('[data-font-file]')).toHaveCount(0);
 });
 
 test('an added language has its own video and captions, which Publish checks (stage AP)', async ({

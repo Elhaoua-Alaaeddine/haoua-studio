@@ -106,6 +106,11 @@ export interface SaveProfileRequest {
   fileName: string;
   kit: unknown;
   logos: ProfileLogoSource[];
+  /**
+   * Stage AQ: the brand fonts' faces, each saved as `fonts/<entry>`: `asset:<key>` from the
+   * open project, or `kit:fonts/<file>` kept from the kit being replaced.
+   */
+  fonts?: Array<{ entry: string; source: string }>;
 }
 
 export interface CopyProjectRequest {
@@ -145,6 +150,29 @@ export type TextKind = 'outline' | 'guide' | 'captions';
 export interface FreeProjectName {
   free: string;
   existing: string | null;
+}
+
+/** Stage AQ (ADR 0060): a font family installed on this computer, as the font menu lists it. */
+export interface InstalledFont {
+  family: string;
+  /** How many faces it has: Regular, Bold, Italic… */
+  faces: number;
+  /** The languages asked about whose letters it can't all show. */
+  missing: string[];
+}
+
+/** A font family copied into the project: each face a WOFF2 file among its assets. */
+export interface ImportedFont {
+  family: string;
+  faces: Array<{
+    asset: ImportedAsset;
+    /** Its name in the font: Regular, Bold Italic. */
+    style: string;
+    weight: number;
+    /** A variable font's weights. */
+    weightRange?: [number, number];
+    italic: boolean;
+  }>;
 }
 
 export interface Platform {
@@ -197,8 +225,17 @@ export interface Platform {
   pickAudioFile(): Promise<string | null>;
   /** Asks for one video (MP4, MOV, AVI, WMV, MKV), stages Y and Z. Null when the author cancels. */
   pickVideoFile(): Promise<string | null>;
-  /** Asks for one font file (TTF, OTF, WOFF, WOFF2) for an added language. Null when cancelled. */
+  /** Asks for one font file (TTF, OTF, TTC, OTC, WOFF, WOFF2). Null when cancelled. */
   pickFontFile(): Promise<string | null>;
+  /**
+   * Stage AQ (ADR 0060): the font families installed on this computer, by name, each with the
+   * languages in `letters` (language id to the letters its text needs) it can't show all of.
+   */
+  installedFonts(letters: Record<string, string>): Promise<InstalledFont[]>;
+  /** Copies an installed family into the open project: every face, as WOFF2. */
+  importInstalledFont(family: string): Promise<ImportedFont>;
+  /** Copies every family in a font file into the open project, each face as WOFF2. */
+  importFontFile(path: string): Promise<ImportedFont[]>;
   /**
    * Converts a file into the open project (stage Z): a video to MP4 unless it already is one
    * browsers play, a sound to M4A (AAC) at the course's bitrate with loudness evened out. `onProgress`
@@ -295,6 +332,8 @@ export interface Platform {
    * "Make a copy for a client": a new project from the open one's course and assets, with a
    * new ID, never over another (`Name (2)`); it becomes the open project.
    */
+  /** Stage AQ: copies a profile's brand fonts into the open project, by their kit entry. */
+  importProfileFonts(path: string): Promise<Array<{ entry: string; asset: ImportedAsset }>>;
   copyProject(request: CopyProjectRequest): Promise<ProjectInfo>;
   /** The project file Haoua was launched with: a double-click on it in Explorer. */
   launchPath(): Promise<string | null>;

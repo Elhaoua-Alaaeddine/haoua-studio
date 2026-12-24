@@ -1,5 +1,5 @@
 import type { AudioFile } from '@haoua/schema';
-import { newId, type SheetTable, type WordDocument } from '@haoua/schema';
+import { newId, type SheetTable, type WordDocument, woffToFont } from '@haoua/schema';
 import { Channel, convertFileSrc } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
@@ -18,6 +18,7 @@ import {
   openProject,
   TauriBackend,
 } from '../project/tauri-backend';
+import { inflate } from '../publish/font-letters';
 import { invoke } from './invoke';
 import { joinPath, singleFileName } from './paths';
 import {
@@ -28,6 +29,8 @@ import {
   type ConvertedMedia,
   type CopyProjectRequest,
   type FreeProjectName,
+  type ImportedFont,
+  type InstalledFont,
   MediaCancelled,
   type MediaRequest,
   type Platform,
@@ -146,6 +149,10 @@ export class TauriPlatform implements Platform {
     path: string,
   ): Promise<Array<{ slot: string; language: string; asset: ImportedAsset }>> {
     return invoke('import_client_profile_logos', { path });
+  }
+
+  importProfileFonts(path: string): Promise<Array<{ entry: string; asset: ImportedAsset }>> {
+    return invoke('import_client_profile_fonts', { path });
   }
 
   async closeProject(): Promise<void> {
@@ -324,9 +331,35 @@ export class TauriPlatform implements Platform {
       title: t('fontFile.pickTitle'),
       multiple: false,
       directory: false,
-      filters: [{ name: t('fontFile.files'), extensions: ['ttf', 'otf', 'woff', 'woff2'] }],
+      filters: [
+        {
+          name: t('fontFile.files'),
+          extensions: ['ttf', 'otf', 'ttc', 'otc', 'woff', 'woff2'],
+        },
+      ],
     });
     return typeof picked === 'string' ? picked : null;
+  }
+
+  installedFonts(letters: Record<string, string>): Promise<InstalledFont[]> {
+    return invoke('installed_fonts', { letters });
+  }
+
+  importInstalledFont(family: string): Promise<ImportedFont> {
+    return invoke('import_installed_font', { family });
+  }
+
+  async importFontFile(path: string): Promise<ImportedFont[]> {
+    try {
+      return await invoke<ImportedFont[]>('import_font_file', { path });
+    } catch (error) {
+      // A WOFF file: unpacked here, with the window's zlib, then read as the font it packs.
+      if (error !== 'woff') throw error;
+      const bytes = new Uint8Array(await invoke<ArrayBuffer>('read_font_file', { path }));
+      const font = await woffToFont(bytes, inflate);
+      if (!font) throw new Error(t('fontFile.unreadable'));
+      return invoke<ImportedFont[]>('import_font_bytes', font);
+    }
   }
 
   async pickVideoFile(): Promise<string | null> {

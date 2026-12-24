@@ -27,6 +27,7 @@ import { CheckboxField, ColorField, NumberField, TextField } from '../components
 import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
+import { FontMenu } from '../fonts/FontMenu';
 import { t } from '../i18n';
 import { MediaProgress } from '../media/MediaProgress';
 import { convertWithProgress } from '../media/media-jobs';
@@ -35,7 +36,6 @@ import { SelectField } from '../quiz/quiz-fields';
 import { LANGUAGE_NAMES } from '../translation/gaps';
 import { DialectSettings } from './DialectSettings';
 import { ExpiryField } from './ExpiryField';
-import { FONTS } from './fonts';
 
 const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   controls: 'labels.controls',
@@ -437,19 +437,14 @@ function TextSettings() {
         {LANGUAGES.map((language) => (
           <div key={language} className="flex items-center justify-between gap-4 text-sm">
             <label htmlFor={`${base}-font-${language}`}>{t(LANGUAGE_NAMES[language])}</label>
-            <NativeSelect
+            <FontMenu
               id={`${base}-font-${language}`}
+              language={language}
               value={settings.fonts[language]}
-              onChange={(event) =>
-                commit(() => course.updateSettings({ fonts: { [language]: event.target.value } }))
+              onChange={(font) =>
+                commit(() => course.updateSettings({ fonts: { [language]: font } }))
               }
-            >
-              {FONTS[language].map((font) => (
-                <option key={font} value={font}>
-                  {font}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </div>
         ))}
         <p className="text-muted-foreground text-xs">{t('settings.fontsHelp')}</p>

@@ -1,4 +1,10 @@
-import { COLOUR_ROLES, LANGUAGES, type Language, type MediaRef } from '@haoua/course-format';
+import {
+  COLOUR_ROLES,
+  type CustomFont,
+  LANGUAGES,
+  type Language,
+  type MediaRef,
+} from '@haoua/course-format';
 import {
   CLIENT_NAME_DETAIL,
   type ClientProfile,
@@ -26,6 +32,8 @@ import {
 } from '../components/ui/dialog';
 import { CheckboxField, ColorField, TextField } from '../components/ui/fields';
 import { NativeSelect } from '../components/ui/native-select';
+import { useEditor } from '../editor/editor-context';
+import { FontMenu } from '../fonts/FontMenu';
 import { t } from '../i18n';
 import { fileName } from '../platform/paths';
 import type { Platform, ProfileLogoSource } from '../platform/platform';
@@ -87,12 +95,50 @@ function fromCourse(course: CourseDoc): ClientProfile {
     clientName: clientName ?? { en: '', ar: '' },
     colours: course.palette(),
     fonts: { ...DEFAULT_SETTINGS.fonts, ...fonts },
+    // Stage AQ: the course's own fonts among them, as its files (saved into the kit).
+    ...brandFonts(course.customFonts(), { ...DEFAULT_SETTINGS.fonts, ...fonts }),
     standard: course.publishSettings().standard,
     reporting: course.publishSettings().level,
     details: details
       .filter((detail) => detail.name !== CLIENT_NAME_DETAIL)
       .map(({ name, value }) => ({ name, value })),
   };
+}
+
+/** Stage AQ: the custom fonts a profile's fonts name, or nothing when they name none. */
+function brandFonts(
+  fonts: readonly CustomFont[],
+  named: Record<Language, string>,
+): { customFonts?: CustomFont[] } {
+  const families = new Set(LANGUAGES.map((language) => named[language].toLowerCase()));
+  const kept = fonts.filter((font) => families.has(font.family.toLowerCase()));
+  return kept.length ? { customFonts: kept } : {};
+}
+
+/**
+ * A profile's brand fonts as the kit saves them: each face a file under `fonts/`, from the kit
+ * it replaces or from the open project, and `kit.json` naming the entries.
+ */
+function kitFonts(profile: ClientProfile): {
+  profile: ClientProfile;
+  sources: Array<{ entry: string; source: string }>;
+} {
+  const { customFonts: _all, ...rest } = profile;
+  const sources: Array<{ entry: string; source: string }> = [];
+  const kept = (brandFonts(profile.customFonts ?? [], profile.fonts).customFonts ?? []).map(
+    (font) => ({
+      ...font,
+      faces: font.faces.map((face) => {
+        if (face.asset.startsWith('fonts/')) {
+          sources.push({ entry: face.asset.slice('fonts/'.length), source: `kit:${face.asset}` });
+          return face;
+        }
+        sources.push({ entry: face.asset, source: `asset:${face.asset}` });
+        return { ...face, asset: `fonts/${face.asset}` };
+      }),
+    }),
+  );
+  return { profile: kept.length ? { ...rest, customFonts: kept } : rest, sources };
 }
 
 /**
@@ -142,14 +188,15 @@ export function ClientProfilesDialog({
         if (choice.kind === 'asset') logos.push({ slot, language, source: `asset:${choice.key}` });
       }
     }
-    const profile = { ...current.profile, name, version: current.profile.version + 1 };
+    const fonts = kitFonts({ ...current.profile, name, version: current.profile.version + 1 });
     try {
       const path = await platform.saveProfile({
         folder: folder ?? '',
         replacing: current.path,
         fileName: name.replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/, '') || 'Client',
-        kit: profileJson(profile),
+        kit: profileJson(fonts.profile),
         logos,
+        fonts: fonts.sources,
       });
       await reload();
       setDraft(null);
@@ -242,6 +289,7 @@ export function ClientProfilesDialog({
               <ProfileForm
                 key={draft.path ?? draft.profile.id}
                 platform={platform}
+                inCourse={course !== null}
                 draft={draft}
                 onChange={(update) => setDraft((now) => (now ? update(now) : now))}
                 onSave={(current) => void save(current)}
@@ -258,11 +306,14 @@ export function ClientProfilesDialog({
 
 function ProfileForm({
   platform,
+  inCourse,
   draft,
   onChange,
   onSave,
 }: {
   platform: Platform;
+  /** A course is open: fonts can come from this computer or a font file (stage AQ). */
+  inCourse: boolean;
   draft: Draft;
   /**
    * Changes the draft from its latest state (stage AC: two quick changes, such as a name then
@@ -328,19 +379,31 @@ function ProfileForm({
             <span className="text-muted-foreground">
               {t('profiles.font', { language: t(LANGUAGE_NAMES[language]) })}
             </span>
-            <NativeSelect
-              id={`${fontId}-${language}`}
-              value={profile.fonts[language]}
-              onChange={(event) =>
-                set({ fonts: { ...profile.fonts, [language]: event.target.value } })
-              }
-            >
-              {FONTS[language].map((font) => (
-                <option key={font} value={font}>
-                  {font}
-                </option>
-              ))}
-            </NativeSelect>
+            {inCourse ? (
+              <ProfileFontMenu
+                id={`${fontId}-${language}`}
+                language={language}
+                profile={profile}
+                onChange={(patch) => set(patch)}
+              />
+            ) : (
+              <NativeSelect
+                id={`${fontId}-${language}`}
+                value={profile.fonts[language]}
+                onChange={(event) =>
+                  set({ fonts: { ...profile.fonts, [language]: event.target.value } })
+                }
+              >
+                {[
+                  ...FONTS[language],
+                  ...(profile.customFonts ?? []).map((font) => font.family),
+                ].map((font) => (
+                  <option key={font} value={font}>
+                    {font}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
           </label>
         ))}
         <label htmlFor={standardId} className="grid gap-1 text-xs">
@@ -593,5 +656,47 @@ function LogoPicker({
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Stage AQ (ADR 0060): a client's brand font for one language, from the course's fonts, this
+ * computer's or a font file. A font copied in is the profile's, saved into its kit, and goes
+ * into the client copies made with it.
+ */
+function ProfileFontMenu({
+  id,
+  language,
+  profile,
+  onChange,
+}: {
+  id: string;
+  language: Language;
+  profile: ClientProfile;
+  onChange(patch: Partial<ClientProfile>): void;
+}) {
+  const { current } = useEditor();
+  const own = profile.customFonts ?? [];
+  const withFont = (font: CustomFont) => [
+    ...own.filter((each) => each.family.toLowerCase() !== font.family.toLowerCase()),
+    font,
+  ];
+  return (
+    <FontMenu
+      id={id}
+      language={language}
+      value={profile.fonts[language]}
+      more={own}
+      onImported={(font) => onChange({ customFonts: withFont(font) })}
+      onChange={(family) => {
+        const fonts = { ...profile.fonts, [language]: family };
+        // One of the course's own fonts: its files go into the profile too.
+        const courseFont = current.settings.customFonts?.find(
+          (font) => font.family.toLowerCase() === family.toLowerCase(),
+        );
+        const listed = own.some((font) => font.family.toLowerCase() === family.toLowerCase());
+        onChange(courseFont && !listed ? { fonts, customFonts: withFont(courseFont) } : { fonts });
+      }}
+    />
   );
 }

@@ -36,6 +36,7 @@ import {
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
+import { FontMenu } from '../fonts/FontMenu';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { EDIT_LINK_EVENT } from './extensions';
@@ -105,10 +106,11 @@ export function TextToolbar({
       hasSelection: !e.state.selection.empty,
       size: (e.getAttributes('textStyle').fontSize as string | undefined) ?? '',
       color: (e.getAttributes('textStyle').color as string | undefined) ?? '',
+      font: (e.getAttributes('textStyle').fontFamily as string | undefined) ?? '',
     }),
   });
   const chain = () => editor.chain().focus();
-  const { current, details } = useEditor();
+  const { current, details, textLanguage } = useEditor();
   /** Score and progress read as percentages; other numbers as plain numbers. */
   const insertVariable = (variableId: string, format: 'number' | 'percent' | null) =>
     chain().insertContent({ type: 'variable', attrs: { variableId, format } }).run();
@@ -164,6 +166,18 @@ export function TextToolbar({
           </option>
         ))}
       </select>
+      {/* Stage AQ: the selected text's own font, for the language being edited only. */}
+      <FontMenu
+        language={textLanguage}
+        value={state.font}
+        none={t('text.fontDefault')}
+        aria-label={t('text.font')}
+        title={t('text.fontHint')}
+        className="max-w-44"
+        onChange={(family) =>
+          family ? chain().setFontFamily(family).run() : chain().unsetFontFamily().run()
+        }
+      />
       <TextColourMenu
         value={state.color}
         onPick={(colour) =>

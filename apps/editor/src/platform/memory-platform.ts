@@ -13,6 +13,8 @@ import {
   type CopyProjectRequest,
   type FreeProjectName,
   type ImportedAsset,
+  type ImportedFont,
+  type InstalledFont,
   MediaCancelled,
   type MediaRequest,
   type Platform,
@@ -282,6 +284,94 @@ export class MemoryPlatform implements Platform {
 
   async pickFontFile(): Promise<string | null> {
     return this.dialogAnswers.shift() ?? null;
+  }
+
+  /**
+   * Stage AQ: the fonts "installed" on the test computer, each with the scripts it has letters
+   * for (`latin`, `arabic`) and its faces. Tests add more with `installFont`.
+   */
+  readonly installedFontList = new Map<
+    string,
+    { scripts: string[]; faces: Array<{ style: string; weight: number; italic?: boolean }> }
+  >([
+    [
+      'Arial',
+      {
+        scripts: ['latin', 'arabic'],
+        faces: [
+          { style: 'Regular', weight: 400 },
+          { style: 'Bold', weight: 700 },
+          { style: 'Italic', weight: 400, italic: true },
+          { style: 'Bold Italic', weight: 700, italic: true },
+        ],
+      },
+    ],
+    ['Georgia', { scripts: ['latin'], faces: [{ style: 'Regular', weight: 400 }] }],
+    [
+      'Sakkal Majalla',
+      { scripts: ['latin', 'arabic'], faces: [{ style: 'Regular', weight: 400 }] },
+    ],
+  ]);
+  /** How many times the font menu asked for this computer's fonts. */
+  installedFontLists = 0;
+
+  installFont(family: string, scripts: string[]): void {
+    this.installedFontList.set(family, { scripts, faces: [{ style: 'Regular', weight: 400 }] });
+  }
+
+  async installedFonts(letters: Record<string, string>): Promise<InstalledFont[]> {
+    this.installedFontLists += 1;
+    const scriptOf = (letter: string) =>
+      /\p{Script=Arabic}/u.test(letter)
+        ? 'arabic'
+        : /\p{Script=Latin}/u.test(letter)
+          ? 'latin'
+          : '';
+    return [...this.installedFontList]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([family, font]) => ({
+        family,
+        faces: font.faces.length,
+        missing: Object.entries(letters)
+          .filter(([, text]) =>
+            [...text].some((letter) => {
+              const script = scriptOf(letter);
+              return script !== '' && !font.scripts.includes(script);
+            }),
+          )
+          .map(([language]) => language),
+      }));
+  }
+
+  async importInstalledFont(family: string): Promise<ImportedFont> {
+    const font = this.installedFontList.get(family);
+    if (!font) throw new Error(`This computer has no font called ${family}.`);
+    const faces: ImportedFont['faces'] = [];
+    for (const face of font.faces) {
+      // Stand-in bytes, one file a face: the tests check what the course keeps, not the letters.
+      const bytes = new TextEncoder().encode(`wOF2 ${family} ${face.style}`);
+      faces.push({
+        asset: await this.importAssetBytes(bytes, `${family} ${face.style}.woff2`),
+        style: face.style,
+        weight: face.weight,
+        italic: face.italic ?? false,
+      });
+    }
+    return { family, faces };
+  }
+
+  /** A font file's family is its file name, with one regular face; "not a font" is refused. */
+  async importFontFile(path: string): Promise<ImportedFont[]> {
+    const bytes = [...this.files].find(([each]) => samePath(each, path))?.[1];
+    if (!bytes) throw new Error(`Haoua Studio could not open ${path}.`);
+    if (new TextDecoder().decode(bytes).includes('not a font')) {
+      throw new Error(
+        'This file isn’t a font Haoua can read. Choose a .ttf, .otf, .ttc, .woff or .woff2 file.',
+      );
+    }
+    const family = fileName(path).replace(/\.[^.]+$/, '');
+    const asset = await this.importAssetBytes(bytes, `${family} Regular.woff2`);
+    return [{ family, faces: [{ asset, style: 'Regular', weight: 400, italic: false }] }];
   }
 
   /**
@@ -729,6 +819,16 @@ export class MemoryPlatform implements Platform {
       logos.set(entry, bytes.slice());
       map[logo.slot] = { ...map[logo.slot], [logo.language]: entry };
     }
+    // Stage AQ: brand fonts beside the logos, under fonts/.
+    for (const font of request.fonts ?? []) {
+      const bytes = font.source.startsWith('kit:')
+        ? old?.logos.get(font.source.slice(4))
+        : this.open?.assets.get(font.source.slice(6));
+      if (!bytes || !font.entry.endsWith('.woff2')) {
+        throw new Error(`Haoua Studio could not open ${font.source}.`);
+      }
+      logos.set(`fonts/${font.entry}`, bytes.slice());
+    }
     this.kits.set(path, {
       kit: { ...(request.kit as Record<string, unknown>), logos: map },
       logos,
@@ -754,6 +854,17 @@ export class MemoryPlatform implements Platform {
         const bytes = saved.logos.get(entry);
         if (bytes) out.push({ slot, language, asset: await this.importAssetBytes(bytes, entry) });
       }
+    }
+    return out;
+  }
+
+  async importProfileFonts(path: string): Promise<Array<{ entry: string; asset: ImportedAsset }>> {
+    const saved = this.kits.get(path);
+    if (!saved) throw new Error(`${path} is not a client profile, or it is damaged.`);
+    const out: Array<{ entry: string; asset: ImportedAsset }> = [];
+    for (const [entry, bytes] of saved.logos) {
+      if (entry.startsWith('fonts/'))
+        out.push({ entry, asset: await this.importAssetBytes(bytes, entry) });
     }
     return out;
   }
