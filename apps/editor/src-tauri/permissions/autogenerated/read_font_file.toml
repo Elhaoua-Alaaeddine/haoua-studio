@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-read-font-file"
+description = "Enables the read_font_file command without any pre-configured scope."
+commands.allow = ["read_font_file"]
+
+[[permission]]
+identifier = "deny-read-font-file"
+description = "Denies the read_font_file command without any pre-configured scope."
+commands.deny = ["read_font_file"]

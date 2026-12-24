@@ -4,6 +4,7 @@
 mod ai;
 mod captions;
 mod diagnostics;
+mod fonts;
 mod frames;
 mod launch;
 mod media;
@@ -44,6 +45,7 @@ pub fn run() {
         .manage(project::AppState::default())
         .manage(media::MediaJobs::default())
         .manage(ai::Assistants::default())
+        .manage(fonts::Fonts::default())
         .setup(|app| {
             launch::open_main_window(app)?;
             diagnostics::start(app.handle());
@@ -86,6 +88,12 @@ pub fn run() {
             profiles::save_client_profile,
             profiles::client_profile_logo,
             profiles::import_client_profile_logos,
+            fonts::installed_fonts,
+            fonts::import_installed_font,
+            fonts::import_font_file,
+            fonts::read_font_file,
+            fonts::import_font_bytes,
+            profiles::import_client_profile_fonts,
             recordings::list_recordings,
             outline::save_text_file,
             outline::read_outline_file,

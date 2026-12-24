@@ -3,6 +3,7 @@
 
 pub mod captions;
 pub mod font_file;
+pub mod font_library;
 pub mod fonts;
 pub mod images;
 pub mod licences;

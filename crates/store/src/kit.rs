@@ -1,7 +1,8 @@
 //! Client profiles (stage J2, ADR 0035): `<Name>.haouakit` files, one per client,
 //! in a shared folder (OneDrive or SharePoint works). A kit is a zip of `kit.json` and its
-//! logos under `logos/`. What `kit.json` means is the editor's business; this module lists
-//! kits, saves one, and reads or imports its logos. Only `logos/<file>` entries are read.
+//! logos under `logos/`, and its brand fonts under `fonts/` (stage AQ, ADR 0060). What
+//! `kit.json` means is the editor's business; this module lists kits, saves one, and reads or
+//! imports its logos and fonts. Only `logos/<file>` and `fonts/<file>.woff2` entries are read.
 
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -22,8 +23,11 @@ pub const PROFILES_FOLDER: &str = "Client profiles";
 pub const OLD_PROFILES_FOLDER: &str = "Brand kits";
 const KIT_JSON: &str = "kit.json";
 const LOGOS_DIR: &str = "logos";
+const FONTS_DIR: &str = "fonts";
 /// A kit's logos are pictures; the largest real logo is far smaller.
 const MAX_LOGO_BYTES: u64 = 20 * 1024 * 1024;
+/// A brand font's face, as WOFF2; the largest real ones (Chinese, Japanese) are far smaller.
+const MAX_FONT_BYTES: u64 = 64 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -51,6 +55,24 @@ pub struct LogoSource {
     /// `base` or `ar`.
     pub language: String,
     pub source: String,
+}
+
+/// One face of a brand font to save (stage AQ): `entry` is its file name under `fonts/`,
+/// `source` `asset:<key>` for a WOFF2 file of the open project, or `kit:fonts/<file>` to keep
+/// one from the kit being replaced.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FontSource {
+    pub entry: String,
+    pub source: String,
+}
+
+/// A brand font's face copied into a project: its entry in the kit and the asset it is now.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct KitFont {
+    pub entry: String,
+    pub asset: ImportedAsset,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -123,6 +145,29 @@ fn is_logo_entry(entry: &str) -> bool {
         .is_some_and(|name| is_valid_file_name(name) && !name.contains('/'))
 }
 
+/// `fonts/<file>.woff2`, where the file name is plain.
+fn is_font_entry(entry: &str) -> bool {
+    entry
+        .strip_prefix(&format!("{FONTS_DIR}/"))
+        .is_some_and(|name| {
+            is_valid_file_name(name) && !name.contains('/') && extension_of(name) == "woff2"
+        })
+}
+
+/// An entry's bytes, refused past `max`.
+fn read_entry(path: &Path, entry: &str, max: u64) -> Result<Vec<u8>> {
+    let mut zip = open_kit(path)?;
+    let file = zip.by_name(entry).map_err(|_| damaged(path))?;
+    if file.size() > max {
+        return Err(damaged(path));
+    }
+    let mut bytes = Vec::new();
+    file.take(max)
+        .read_to_end(&mut bytes)
+        .map_err(|_| damaged(path))?;
+    Ok(bytes)
+}
+
 /// A logo's bytes, for the editor's previews.
 pub fn read_kit_logo(path: &Path, entry: &str) -> Result<Vec<u8>> {
     if !is_logo_entry(entry) {
@@ -160,6 +205,20 @@ pub fn save_kit(
     file_name: &str,
     kit: &Value,
     logos: &[LogoSource],
+) -> Result<String> {
+    save_kit_with_fonts(folder, replacing, assets, file_name, kit, logos, &[])
+}
+
+/// `save_kit`, with the faces of the profile's brand fonts under `fonts/` (stage AQ), which
+/// `kit.json` names by entry.
+pub fn save_kit_with_fonts(
+    folder: &Path,
+    replacing: Option<&Path>,
+    assets: Option<&Path>,
+    file_name: &str,
+    kit: &Value,
+    logos: &[LogoSource],
+    fonts: &[FontSource],
 ) -> Result<String> {
     if !is_valid_file_name(file_name) {
         return Err(StoreError::InvalidName(file_name.to_string()));
@@ -217,6 +276,31 @@ pub fn save_kit(
             .map(|slot| slot.insert(logo.language.clone(), Value::String(entry.clone())));
         files.push((entry, bytes));
     }
+    for font in fonts {
+        let entry = format!("{FONTS_DIR}/{}", font.entry);
+        if !is_font_entry(&entry) {
+            return Err(StoreError::InvalidName(font.entry.clone()));
+        }
+        let bytes = if let Some(key) = font.source.strip_prefix("asset:") {
+            let dir = assets.ok_or_else(|| damaged(&output))?;
+            if !is_valid_file_name(key) || key.contains('/') {
+                return Err(StoreError::InvalidName(key.to_string()));
+            }
+            let path = dir.join(key);
+            fs::read(&path).map_err(|error| StoreError::io("open", &path, error))?
+        } else if let Some(from_entry) = font.source.strip_prefix("kit:") {
+            let from = replacing.ok_or_else(|| damaged(&output))?;
+            if !is_font_entry(from_entry) {
+                return Err(damaged(from));
+            }
+            read_entry(from, from_entry, MAX_FONT_BYTES)?
+        } else {
+            return Err(StoreError::InvalidName(font.source.clone()));
+        };
+        if !files.iter().any(|(name, _)| *name == entry) {
+            files.push((entry, bytes));
+        }
+    }
     let mut kit = kit.clone();
     if let Some(object) = kit.as_object_mut() {
         object.insert("logos".into(), Value::Object(map));
@@ -268,6 +352,30 @@ pub fn import_kit_logos(root: &Path, path: &Path) -> Result<Vec<KitLogo>> {
             });
         }
     }
+    Ok(imported)
+}
+
+/// Copies the kit's brand fonts into the project's assets (stage AQ), so the course keeps its own
+/// copy: every `fonts/<file>.woff2` entry.
+pub fn import_kit_fonts(root: &Path, path: &Path) -> Result<Vec<KitFont>> {
+    let entries: Vec<String> = {
+        let zip = open_kit(path)?;
+        zip.file_names()
+            .filter_map(|name| name.ok())
+            .filter(|name| is_font_entry(name))
+            .map(|name| name.into_owned())
+            .collect()
+    };
+    let mut imported = Vec::new();
+    for entry in entries {
+        let bytes = read_entry(path, &entry, MAX_FONT_BYTES)?;
+        let name = entry.rsplit('/').next().unwrap_or(&entry);
+        imported.push(KitFont {
+            asset: import_asset_bytes(root, &bytes, name)?,
+            entry,
+        });
+    }
+    imported.sort_by(|a, b| a.entry.cmp(&b.entry));
     Ok(imported)
 }
 
@@ -442,6 +550,64 @@ mod tests {
             kit["logos"],
             json!({"client": {"ar": "logos/client-ar.svg"}})
         );
+    }
+
+    #[test]
+    fn saves_brand_fonts_and_imports_them_into_a_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let assets = dir.path().join("assets");
+        fs::create_dir_all(&assets).unwrap();
+        fs::write(assets.join("abc.woff2"), b"wOF2 regular").unwrap();
+        let fonts = [FontSource {
+            entry: "abc.woff2".into(),
+            source: "asset:abc.woff2".into(),
+        }];
+        let first = save_kit_with_fonts(
+            dir.path(),
+            None,
+            Some(&assets),
+            "Brand",
+            &json!({"customFonts": [{"family": "Brand Sans", "faces": [{"asset": "fonts/abc.woff2", "weight": 400}]}]}),
+            &[],
+            &fonts,
+        )
+        .unwrap();
+        // Saved again over itself, the font is kept from the kit.
+        let path = save_kit_with_fonts(
+            dir.path(),
+            Some(Path::new(&first)),
+            None,
+            "Brand",
+            &json!({}),
+            &[],
+            &[FontSource {
+                entry: "abc.woff2".into(),
+                source: "kit:fonts/abc.woff2".into(),
+            }],
+        )
+        .unwrap();
+        let project = dir.path().join("project");
+        fs::create_dir_all(&project).unwrap();
+        let imported = import_kit_fonts(&project, Path::new(&path)).unwrap();
+        assert_eq!(imported.len(), 1);
+        assert_eq!(imported[0].entry, "fonts/abc.woff2");
+        assert_eq!(imported[0].asset.ext, "woff2");
+        // Only WOFF2 files with plain names.
+        for entry in ["x.ttf", "../kit.json"] {
+            let refused = save_kit_with_fonts(
+                dir.path(),
+                None,
+                Some(&assets),
+                "Other",
+                &json!({}),
+                &[],
+                &[FontSource {
+                    entry: entry.into(),
+                    source: "asset:abc.woff2".into(),
+                }],
+            );
+            assert!(refused.is_err(), "{entry}");
+        }
     }
 
     #[test]

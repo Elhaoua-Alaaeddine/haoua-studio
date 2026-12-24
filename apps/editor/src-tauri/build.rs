@@ -50,6 +50,12 @@ const COMMANDS: &[&str] = &[
     "ai_set_up",
     "log_problem",
     "diagnostics",
+    "installed_fonts",
+    "import_installed_font",
+    "import_font_file",
+    "read_font_file",
+    "import_font_bytes",
+    "import_client_profile_fonts",
 ];
 
 fn main() {

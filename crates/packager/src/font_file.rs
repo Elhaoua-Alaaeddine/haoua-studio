@@ -7,7 +7,7 @@
 //! caller, whose window has zlib. The formats: OpenType 1.9 (`name`, `OS/2`, `head`, `fvar`,
 //! `cmap`) and https://www.w3.org/TR/WOFF2/.
 
-use std::io::Cursor;
+use std::io::{Cursor, Read, Seek, SeekFrom};
 
 /// Why a file can't be used, in words an author can act on.
 #[derive(Debug, PartialEq, Eq)]
@@ -25,10 +25,10 @@ impl std::fmt::Display for FontError {
         match self {
             FontError::NotAFont => write!(
                 f,
-                "This file isn't a font Haoua can read. Choose a .ttf, .otf, .ttc, .woff or .woff2 file."
+                "This file isn’t a font Haoua can read. Choose a .ttf, .otf, .ttc, .woff or .woff2 file."
             ),
             FontError::NeedsUnpacking => write!(f, "This WOFF file has to be unpacked first."),
-            FontError::Unsupported(what) => write!(f, "Haoua doesn't support {what}."),
+            FontError::Unsupported(what) => write!(f, "Haoua doesn’t support {what}."),
         }
     }
 }
@@ -45,6 +45,8 @@ pub enum FaceData {
     Tables { flavor: u32, tables: Vec<Table> },
     /// A WOFF2 file already: kept as it is.
     Woff2(Vec<u8>),
+    /// Only its names, style and letters were read (`describe_file`): read the file to write it.
+    Described,
 }
 
 /// One face of a font family: Regular, Bold Italic, or a variable font's whole range.
@@ -81,11 +83,12 @@ impl Face {
             .is_ok()
     }
 
-    /// The face as a WOFF2 file, its tables unchanged.
-    pub fn woff2(&self) -> Vec<u8> {
+    /// The face as a WOFF2 file, its tables unchanged; None for a face only described.
+    pub fn woff2(&self) -> Option<Vec<u8>> {
         match &self.data {
-            FaceData::Woff2(bytes) => bytes.clone(),
-            FaceData::Tables { flavor, tables } => write_woff2(*flavor, tables),
+            FaceData::Woff2(bytes) => Some(bytes.clone()),
+            FaceData::Tables { flavor, tables } => Some(write_woff2(*flavor, tables)),
+            FaceData::Described => None,
         }
     }
 }
@@ -130,6 +133,77 @@ pub fn faces(bytes: &[u8]) -> Result<Vec<Face>, FontError> {
         WOFF2 => Ok(vec![woff2_face(bytes)?]),
         _ => Err(FontError::NotAFont),
     }
+}
+
+/// The tables `describe_file` reads: a face's names, style, weights and letters.
+const DESCRIBING: [&[u8; 4]; 5] = [b"name", b"OS/2", b"head", b"fvar", b"cmap"];
+
+/// The faces of a font file on disk, reading only their names, style and character map: what
+/// listing a computer's fonts needs, without reading every byte of them. Their data is
+/// `Described`.
+pub fn describe_file(file: &mut (impl Read + Seek)) -> Result<Vec<Face>, FontError> {
+    let mut read_at = |offset: u64, length: usize| -> Result<Vec<u8>, FontError> {
+        // No table Haoua reads is anywhere near this size.
+        if length > 64 * 1024 * 1024 {
+            return Err(FontError::NotAFont);
+        }
+        file.seek(SeekFrom::Start(offset))
+            .map_err(|_| FontError::NotAFont)?;
+        let mut bytes = vec![0; length];
+        file.read_exact(&mut bytes)
+            .map_err(|_| FontError::NotAFont)?;
+        Ok(bytes)
+    };
+    let header = read_at(0, 12)?;
+    let offsets: Vec<u64> = match u32_at(&header, 0).ok_or(FontError::NotAFont)? {
+        TTCF => {
+            let count = u32_at(&header, 8).ok_or(FontError::NotAFont)? as usize;
+            if count == 0 || count > 1000 {
+                return Err(FontError::NotAFont);
+            }
+            let list = read_at(12, 4 * count)?;
+            (0..count)
+                .map(|index| u32_at(&list, 4 * index).map(u64::from))
+                .collect::<Option<_>>()
+                .ok_or(FontError::NotAFont)?
+        }
+        TRUETYPE | APPLE_TRUE | OTTO => vec![0],
+        WOFF => return Err(FontError::NeedsUnpacking),
+        WOFF2 => {
+            file.seek(SeekFrom::Start(0))
+                .map_err(|_| FontError::NotAFont)?;
+            let mut bytes = Vec::new();
+            file.read_to_end(&mut bytes)
+                .map_err(|_| FontError::NotAFont)?;
+            let mut face = woff2_face(&bytes)?;
+            face.data = FaceData::Described;
+            return Ok(vec![face]);
+        }
+        _ => return Err(FontError::NotAFont),
+    };
+    let mut faces = Vec::with_capacity(offsets.len());
+    for offset in offsets {
+        let directory = read_at(offset, 12)?;
+        let count = u16_at(&directory, 4).ok_or(FontError::NotAFont)? as usize;
+        let records = read_at(offset + 12, 16 * count)?;
+        let mut tables = Vec::new();
+        for record in records.chunks(16) {
+            let Ok(tag) = <[u8; 4]>::try_from(&record[..4]) else {
+                continue;
+            };
+            if !DESCRIBING.contains(&&tag) {
+                continue;
+            }
+            let start = u32_at(record, 8).ok_or(FontError::NotAFont)?;
+            let length = u32_at(record, 12).ok_or(FontError::NotAFont)?;
+            tables.push((tag, read_at(start.into(), length as usize)?));
+        }
+        faces.push(Face {
+            data: FaceData::Described,
+            ..describe(&tables)?
+        });
+    }
+    Ok(faces)
 }
 
 /// The face whose table directory starts at `offset` (0 for a single font).
@@ -745,7 +819,7 @@ pub(crate) mod tests {
         let FaceData::Tables { tables, .. } = &face.data else {
             panic!("a TrueType face holds its tables");
         };
-        let woff2 = face.woff2();
+        let woff2 = face.woff2().unwrap();
         assert_eq!(&woff2[0..4], b"wOF2");
         assert_eq!(woff2.len() % 4, 0);
         assert_eq!(woff2_tables(&woff2).as_ref(), Some(tables));
@@ -787,6 +861,22 @@ pub(crate) mod tests {
                 .map(|face| (face.style.as_str(), face.weight))
                 .collect::<Vec<_>>(),
             [("Regular", 400), ("Bold", 700)]
+        );
+    }
+
+    #[test]
+    fn describes_a_file_from_its_names_style_and_letters_only() {
+        let bytes = font("Brand Sans", "Bold", 700, false, &[(0x41, 0x5a)]);
+        let [face] = describe_file(&mut Cursor::new(&bytes))
+            .unwrap()
+            .try_into()
+            .unwrap();
+        assert_eq!((face.family.as_str(), face.weight), ("Brand Sans", 700));
+        assert!(face.has('A') && matches!(face.data, FaceData::Described));
+        assert!(face.woff2().is_none());
+        assert_eq!(
+            describe_file(&mut Cursor::new(b"wOFF\0\0\0\0\0\0\0\0")).unwrap_err(),
+            FontError::NeedsUnpacking
         );
     }
 
@@ -844,7 +934,7 @@ pub(crate) mod tests {
                 panic!("{name}");
             };
             assert_eq!(
-                woff2_tables(&read[0].woff2()).as_ref(),
+                woff2_tables(&read[0].woff2().unwrap()).as_ref(),
                 Some(tables),
                 "{name}"
             );

@@ -7,8 +7,8 @@ use std::path::Path;
 
 use haoua_store::manifest::ASSETS_DIR;
 use haoua_store::{
-    KitListing, KitLogo, LogoSource, ProfilesFolder, import_kit_logos, list_kits, profiles_folder,
-    read_kit_logo, save_kit,
+    FontSource, KitFont, KitListing, KitLogo, LogoSource, ProfilesFolder, import_kit_fonts,
+    import_kit_logos, list_kits, profiles_folder, read_kit_logo, save_kit_with_fonts,
 };
 use serde_json::Value;
 use tauri::State;
@@ -40,16 +40,19 @@ pub fn save_client_profile(
     file_name: String,
     kit: Value,
     logos: Vec<LogoSource>,
+    // Stage AQ: the brand fonts' faces, by their file name under fonts/.
+    fonts: Option<Vec<FontSource>>,
 ) -> Result<String, String> {
     // "New from this course" takes logos from the open project's assets.
     let assets = state.project_root().map(|root| root.join(ASSETS_DIR));
-    save_kit(
+    save_kit_with_fonts(
         Path::new(&folder),
         replacing.as_deref().map(Path::new),
         assets.as_deref(),
         &file_name,
         &kit,
         &logos,
+        &fonts.unwrap_or_default(),
     )
     .map_err(message)
 }
@@ -72,4 +75,16 @@ pub fn import_client_profile_logos(
         .project_root()
         .ok_or("No project is open. Open or create one first.")?;
     import_kit_logos(&root, Path::new(&path)).map_err(message)
+}
+
+/// Copies the profile's brand fonts into the open project's assets (stage AQ).
+#[tauri::command]
+pub fn import_client_profile_fonts(
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<Vec<KitFont>, String> {
+    let root = state
+        .project_root()
+        .ok_or("No project is open. Open or create one first.")?;
+    import_kit_fonts(&root, Path::new(&path)).map_err(message)
 }
