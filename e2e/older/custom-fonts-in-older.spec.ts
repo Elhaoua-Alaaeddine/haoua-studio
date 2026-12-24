@@ -35,9 +35,23 @@ type Face = keyof typeof FACES;
 
 /** 0.8.10 and later know custom fonts (stage AQ); 0.8.9 doesn't. */
 function knowsCustomFonts(): boolean {
-  const [major = 0, minor = 0, patch = 0] = files.olderVersion().split('.').map(Number);
-  return major * 10_000 + minor * 100 + patch >= 810;
+  return olderAtLeast(810);
 }
+
+/** 0.8.11 and later keep what a newer Haoua wrote in a client profile (ADR 0061). */
+function keepsUnknownFields(): boolean {
+  return olderAtLeast(811);
+}
+
+/** Whether the release under test is `version` or later, as 811 for 0.8.11. */
+function olderAtLeast(version: number): boolean {
+  const [major = 0, minor = 0, patch = 0] = files.olderVersion().split('.').map(Number);
+  return major * 10_000 + minor * 100 + patch >= version;
+}
+
+/** What a newer Haoua might put in a profile: a field and a file no release knows. */
+const NEWER_FIELD = { kept: true };
+const NEWER_FILE = [60, 115, 118, 103, 47, 62];
 
 /** What the release draws some text in: its font stack, and the fonts Chromium drew it with. */
 async function drawnIn(page: Page, text: string): Promise<{ stack: string; drawn: string[] }> {
@@ -94,10 +108,16 @@ test('a course with fonts of its own keeps them all through the last release, an
   expect(projects).toContain('haoua-older-test-');
   const profilesFolder = `${projects}\\Client profiles`;
   const { kit } = courses.profileWithBrandFont();
-  const kitPath = files.writeKit(profilesFolder, 'Acme', kit, {
-    'fonts/acme-display-regular.woff2': bytes.acmeRegular,
-    'fonts/acme-display-bold.woff2': bytes.acmeBold,
-  });
+  const kitPath = files.writeKit(
+    profilesFolder,
+    'Acme',
+    { ...kit, newerField: NEWER_FIELD },
+    {
+      'fonts/acme-display-regular.woff2': bytes.acmeRegular,
+      'fonts/acme-display-bold.woff2': bytes.acmeBold,
+      'icons/newer.svg': NEWER_FILE,
+    },
+  );
 
   const faces = Object.keys(FACES) as Face[];
   let client: ReturnType<typeof courses.courseWithCustomFonts>['client'] = null;
@@ -236,10 +256,12 @@ test('a course with fonts of its own keeps them all through the last release, an
   await page.keyboard.press('Escape');
   expect(files.kitsIn(profilesFolder)).toEqual(['Acme.haouakit']);
   const entries = files.readKit(kitPath);
-  const profile = courses.parseProfile(
-    JSON.parse(new TextDecoder().decode(new Uint8Array(entries['kit.json'] ?? []))),
-  );
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(entries['kit.json'] ?? [])));
+  const profile = courses.parseProfile(json);
   expect(profile.clientName.en).toBe('Acme Ltd');
+  // A newer Haoua's field and file: kept from 0.8.11 on, lost before (ADR 0061).
+  expect(json.newerField).toEqual(keepsUnknownFields() ? NEWER_FIELD : undefined);
+  expect(entries['icons/newer.svg']).toEqual(keepsUnknownFields() ? NEWER_FILE : undefined);
   expect(profile.fonts.en).toBe('Acme Display');
   if (knowsCustomFonts()) {
     expect(profile.customFonts).toEqual(kit.customFonts);

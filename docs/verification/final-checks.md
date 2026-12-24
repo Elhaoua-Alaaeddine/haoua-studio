@@ -1,4 +1,4 @@
-# Final checks (Haoua 0.8.10)
+# Final checks (Haoua 0.8.11)
 
 **How this works**
 - Do the sessions in order. Times are rough.
@@ -128,6 +128,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] In the client profile, turn on pseudonyms and try Find pseudonyms with three usernames, one of them an email. Each gets the same code every time.
 - [ ] Publish without an accessibility contact; Publish asks for one. In the course menu, Accessibility says "designed to meet WCAG 2.2 AA" and shows your contact.
 - [ ] Pick a font installed on your PC (not one Haoua comes with) for one English paragraph with a bold word in it, publish, and open the package on another computer: it looks the same, bold included, and the Arabic text keeps its font.
+- [ ] Give a client profile a brand font from your PC, then open and save the profile in Haoua 0.8.9 on a computer that still has it. Back in 0.8.11, open the profile: it names the font. Click **Pick it again**, and apply the profile to a course: the course uses the font.
 
 When it's done, publish four versions, with the expiry a few days ahead (for session 7):
 - [ ] SCORM 2004
