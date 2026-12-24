@@ -202,5 +202,8 @@ fn the_device_file_keeps_fields_it_doesnt_know() {
         ensure_device_id(dir.path(), "devBBBBBBBBB", "2026-12-25").unwrap(),
         "devAAAAAAAAA"
     );
-    assert_eq!(fs::read_to_string(dir.path().join("device.json")).unwrap(), text);
+    assert_eq!(
+        fs::read_to_string(dir.path().join("device.json")).unwrap(),
+        text
+    );
 }

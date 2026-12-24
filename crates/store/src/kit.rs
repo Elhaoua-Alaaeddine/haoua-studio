@@ -657,8 +657,14 @@ mod tests {
                 "partner": {"base": "logos/partner-base.png"}
             })
         );
-        assert_eq!(read_entry(&path, "icons/arrow.svg", 100).unwrap(), b"<svg>arrow</svg>");
-        assert_eq!(read_entry(&path, "logos/partner-base.png", 100).unwrap(), b"partner");
+        assert_eq!(
+            read_entry(&path, "icons/arrow.svg", 100).unwrap(),
+            b"<svg>arrow</svg>"
+        );
+        assert_eq!(
+            read_entry(&path, "logos/partner-base.png", 100).unwrap(),
+            b"partner"
+        );
         // A brand font this version knows of, and the profile no longer names, goes.
         assert!(read_entry(&path, "fonts/gone.woff2", 100).is_err());
     }
