@@ -268,6 +268,20 @@ export function describeIssue(
       const [font = '', letters = ''] = (issue.detail ?? '').split('|');
       return { text: t('check.lettersNotShown', { language, font, letters }), fix: null };
     }
+    case 'largeFonts': {
+      const fonts = JSON.parse(issue.detail ?? '[]') as Array<[string, number]>;
+      const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1);
+      const total = fonts.reduce((sum, [, bytes]) => sum + bytes, 0);
+      return {
+        text: t('check.largeFonts', {
+          size: megabytes(total),
+          fonts: fonts
+            .map(([name, bytes]) => t('check.largeFont', { name, size: megabytes(bytes) }))
+            .join(', '),
+        }),
+        fix: null,
+      };
+    }
     case 'fontLettersUnknown':
       return {
         text: t('check.fontLettersUnknown', { language, file: issue.detail ?? '' }),

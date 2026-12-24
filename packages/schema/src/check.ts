@@ -124,7 +124,12 @@ export type IssueCode =
   /** Letters of a language's text its font can't show (detail: `font|letters`, spaced). */
   | 'lettersNotShown'
   /** A language's font file whose letters couldn't be read, so they weren't checked (detail: file). */
-  | 'fontLettersUnknown';
+  | 'fontLettersUnknown'
+  /**
+   * Stage AQ (ADR 0060): the author's fonts add more than LARGE_FONTS_BYTES to the package
+   * (detail: JSON, each font's name and bytes, largest first).
+   */
+  | 'largeFonts';
 
 export interface Issue {
   severity: IssueSeverity;
@@ -183,6 +188,34 @@ function scenarioVideoIssues(slide: Course['slides'][number]): Issue[] {
 /** A picture larger than this slows the course down for every learner. */
 export const LARGE_PICTURE_BYTES = 2 * 1024 * 1024;
 export const LARGE_PICTURE_PIXELS = 3840;
+/** Stage AQ: more than this in the author's fonts is worth a word before publishing. */
+export const LARGE_FONTS_BYTES = 5 * 1024 * 1024;
+
+/**
+ * Stage AQ (ADR 0060): the fonts the author added (custom fonts and font files) when together
+ * they add more than LARGE_FONTS_BYTES to the package, each with its size. A warning only: the
+ * course is still right, just slower to open. Haoua's own fonts are small and not counted.
+ */
+function largeFontIssues(course: Course): Issue[] {
+  const assets = new Map(course.assets.map((asset) => [asset.key, asset]));
+  const sizes = new Map<string, number>();
+  const counted = new Set<string>();
+  const count = (name: string, key: string) => {
+    if (counted.has(key)) return;
+    counted.add(key);
+    sizes.set(name, (sizes.get(name) ?? 0) + (assets.get(key)?.bytes ?? 0));
+  };
+  for (const font of course.settings.customFonts ?? []) {
+    for (const face of font.faces) count(font.family, face.asset);
+  }
+  for (const file of Object.values(course.settings.fontFiles ?? {})) {
+    count(assets.get(file.asset)?.name ?? file.family, file.asset);
+  }
+  const total = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+  if (total <= LARGE_FONTS_BYTES) return [];
+  const fonts = [...sizes].sort((a, b) => b[1] - a[1]);
+  return [{ severity: 'warning', code: 'largeFonts', detail: JSON.stringify(fonts) }];
+}
 
 /**
  * `details`: the course's company details, so a link written `{PolicyURL}` is checked as the
@@ -214,6 +247,7 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
   issues.push(...bankIssues(course));
   issues.push(...timeLimitIssues(course));
   issues.push(...noBreakSpaceIssues(course));
+  issues.push(...largeFontIssues(course));
   // The player's own buttons are white on its accent.
   const accent = course.settings.player.accent;
   if (accent && contrastRatio('#FFFFFF', accent) < MIN_CONTRAST) {
@@ -247,9 +281,11 @@ export function checkCourse(course: Course, details: readonly Detail[] = []): Is
         detail: `${asset.name}|${asset.bytes}`,
       });
     }
+    // Pictures only: a font, a recording or a video isn't a picture (stage AQ).
     const tooBig =
-      asset.bytes > LARGE_PICTURE_BYTES ||
-      Math.max(asset.width ?? 0, asset.height ?? 0) > LARGE_PICTURE_PIXELS;
+      asset.mime.startsWith('image/') &&
+      (asset.bytes > LARGE_PICTURE_BYTES ||
+        Math.max(asset.width ?? 0, asset.height ?? 0) > LARGE_PICTURE_PIXELS);
     if (tooBig) issues.push({ severity: 'warning', code: 'largePicture', detail: asset.name });
   }
 

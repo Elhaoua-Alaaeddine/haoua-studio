@@ -1091,6 +1091,8 @@
   "check.questionNotScored": "No result slide scores this question, so it never counts.",
   "check.templateText": "“{name}” on slide {slide} still says “{text}” in {language}. That is the template’s note to you: replace it with the course’s own text.",
   "check.languageRecordingMissing": "Slide {slide} has recordings in other languages but none in {language}, so learners hear nothing there in {language}. Add its recording on the timeline, or import it with Import audio….",
+  "check.largeFonts": "The fonts you added make this package {size} MB larger, so the course takes longer to open: {fonts}. You can still publish. To make it smaller, use a smaller font for that text.",
+  "check.largeFont": "{name} ({size} MB)",
   "check.lettersNotShown": "These letters in the {language} text aren’t in {font} or any other font this package carries: {letters}. Learners may see empty boxes. Publish with the language they come from, or choose a font file for {language} in Course settings › Languages and dialects.",
   "check.fontLettersUnknown": "Haoua couldn’t read which letters the {language} font file {file} has, so they weren’t checked.",
   "check.missingCourseTitle": "The course title has no {language} version yet. Translate it before publishing.",

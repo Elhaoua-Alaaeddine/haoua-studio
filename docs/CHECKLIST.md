@@ -577,6 +577,13 @@ Asked 24 Dec 2026. No release.
 - [x] The font menu in the text toolbar, Course settings and client profiles: the course's fonts, then this computer's, those lacking the language's letters apart, then Add a font file…
 - [x] ADR 0060, the user guide and final-checks.md; the whole Playwright suite and `pnpm test:app`; pushed
 
+## Before 0.8.10
+
+Asked 24 Dec 2026. Release 0.8.10 carries stage AQ and the follow-ups since 0.8.9.
+
+- [x] A package carries only the faces its text is drawn in, and Publish names fonts that add more than 5 MB, each with its size, without blocking (24 Dec, ADR 0060 and decision 86 amended. Before: every face of a used family went in, Arial's four for one plain paragraph. Now each style the text uses keeps the face a browser would choose by CSS Fonts' matching: a language's font at 400, 600 and 700 (its text, and the player's bar, menu, dialogs and table headers), italic only when some text is italic; a font on some words in their styles, bold too in a table. Plain and bold text in Arial ships Arial Regular and Bold. Found on the way: any asset over 2 MB, a font, recording or video, was called a large picture; now pictures only. `schema/custom-fonts.test.ts` (the face matching, each use, the warning and its 5 MB line), `e2e/editor/custom-fonts.spec.ts` (Arial's regular and bold in the package, a 6 MB font named in Publish, which still publishes))
+- [ ] Release notes; everything pushed, main clean; `pnpm verify --fresh`; CI's cmi5 and Moodle jobs on the release commit; release 0.8.10
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)

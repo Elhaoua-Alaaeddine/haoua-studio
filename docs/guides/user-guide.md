@@ -127,7 +127,7 @@ Every text has an English and an Arabic version.
 - **The course keeps its own copy.** Picking a font from your computer or a file copies it into the course, every weight and style. This takes a second or two. The course then looks the same on a computer without that font, in the preview, in every package and in client copies.
 - **For one piece of text.** Select words in a text box and pick a font in the text toolbar. It changes only the language you are editing: picking a font for the English text doesn't change the Arabic text. Letters that font lacks come from the box's font.
 - **Bold and italic** use the font's own bold and italic when it has them. Haoua makes them only for a font that has none. Variable fonts keep all their weights.
-- **What a package carries.** Only the fonts its slides use, compressed as WOFF2 with their letters unchanged.
+- **What a package carries.** Only the fonts its slides use, and of each only the weights and styles its text needs: a font used for plain and bold text goes in as its regular and bold, not its italics. They are compressed as WOFF2 with their letters unchanged. If the fonts you added make a package more than 5 MB larger (a Chinese font can be 15 MB or more), Publish says so, with each font's size. You can still publish; the course just takes longer to open.
 - **Licences.** Haoua doesn't check a font's licence. Make sure the font's licence lets it go into your courses.
 - **What Haoua can't read:** a WOFF2 file holding several fonts. Haoua says so, and you can use the font's .ttc or .ttf file instead.
 

@@ -62,13 +62,19 @@ The user asked (24 Dec 2026):
   - every text's own font.
 
   This is the packager's rule for the fonts Haoua ships. Other fonts' files stay out of the package.
+- **And only the faces it is drawn in** (user, 24 Dec 2026), not every face of the family. For each style the text uses, the package keeps the face a browser would choose by CSS Fonts' matching rules (`matchFace`), so the browser never needs a face that was left out:
+  - A font that draws a whole language is drawn at 400, 600 and 700: its text, and the player's bar, menu, dialogs and table headers. Italic faces go in only when some text is italic.
+  - A font set on some words is drawn in those words' styles, and bold too in a table, whose header cells are bold.
+
+  A family with Regular, Bold, Italic and Bold Italic used for plain and bold text ships two faces, not four.
+- **Large fonts are named before publishing** (user, 24 Dec 2026). When the author's fonts (custom fonts and font files) add more than 5 MB to a package, a Chinese system font say, the check before publishing lists each with its size, largest first. It is a warning: Publish still works. Haoua's own fonts are small and not counted. The large-picture warning now covers pictures only, so a font, a recording or a video is never called a large picture.
 - **The letters check reads custom fonts** from their files, through the regular face. Letters a language's custom font lacks are listed, as for any font.
 - **No licence checks.** Any font may be used; the author answers for its licence (user, 24 Dec 2026).
 
 ## Consequences
 
 - A course looks the same on any computer and in every package, whatever fonts it uses.
-- Fonts make projects bigger (a Latin family of four faces is about 2 MB). Packages carry only the fonts their text uses.
+- Fonts make projects bigger (a Latin family of four faces is about 2 MB). Packages carry only the fonts and faces their text uses, and say when fonts make them large.
 - An older Haoua ignores `customFonts`: it opens such a course, and its text falls back to the course fonts.
 - Older courses' font files for added languages keep working, shown with a Remove button until another font is picked.
 - Fonts installed while Haoua is open appear the next time a font menu opens.

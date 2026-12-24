@@ -73,6 +73,20 @@ test('a font from this computer, picked in the toolbar, is copied into the cours
   await expect(menu).toHaveValue('Arial');
   // Now one of the course's fonts, listed there.
   await expect(options(menu, 'Course fonts')).toContainText(['Arial']);
+  // One word bold, so the text uses Arial's regular and bold.
+  // Once the text is in Arial, back in the text, the first word.
+  const text = page.locator('[data-text-editor] .ProseMirror');
+  await expect(text.locator('span[style*="Arial"]').first()).toBeVisible();
+  await text.focus();
+  await expect(text).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Control+Shift+ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().trim())).toBe('Phishing');
+  await toolbar.getByRole('button', { name: 'Bold' }).click();
+  await expect(toolbar.getByRole('button', { name: 'Bold' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.keyboard.press('Escape');
   await expect(drawn(page, 'Phishing emails try').locator('p span').first()).toHaveCSS(
     'font-family',
@@ -86,8 +100,19 @@ test('a font from this computer, picked in the toolbar, is copied into the cours
   await publish(page, 'Arial');
   const [course] = await published(page);
   expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Arial']);
-  expect(course?.settings.customFonts?.[0]?.faces).toHaveLength(4);
-  expect(course?.assets.filter((asset) => asset.name.startsWith('Arial '))).toHaveLength(4);
+  // The course keeps all four faces; the package carries only the two its text is drawn in.
+  expect(
+    course?.settings.customFonts?.[0]?.faces.map(({ weight, italic }) => [weight, !!italic]),
+  ).toEqual([
+    [400, false],
+    [700, false],
+  ]);
+  expect(
+    course?.assets
+      .filter((asset) => asset.name.startsWith('Arial '))
+      .map((asset) => asset.name)
+      .sort(),
+  ).toEqual(['Arial Bold.woff2', 'Arial Regular.woff2']);
 });
 
 test('Course settings lists fonts lacking Arabic letters apart, and a package carries only fonts it uses', async ({
@@ -197,4 +222,38 @@ test('a client profile’s brand font goes into its client copies', async ({ pag
   const [course] = await published(page);
   expect(course?.settings.fonts.en).toBe('Georgia');
   expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Georgia']);
+});
+
+test('Publish says when the fonts added make the package over 5 MB larger, each with its size, and still publishes', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  // A 6 MB font file, as a Chinese system font is.
+  await page.evaluate((path) => {
+    const test = (window as unknown as TestWindow).haouaTest;
+    test.addFile(path, btoa('x'.repeat(6 * 1024 * 1024)));
+  }, `${PROJECTS}\\Big Sans.ttf`);
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Course settings' });
+  await settings.getByRole('tab', { name: 'Text' }).click();
+  const english = settings.locator('select[data-font-menu="en"]');
+  await answerDialogs(page, `${PROJECTS}\\Big Sans.ttf`);
+  await english.selectOption({ label: 'Add a font file…' });
+  await expect(english).toHaveValue('Big Sans');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Publish for LMS' });
+  await expect(
+    dialog.getByText(
+      'The fonts you added make this package 6.0 MB larger, so the course takes longer to open: Big Sans (6.0 MB).',
+    ),
+  ).toBeVisible();
+  // Not a picture, and not in the way.
+  await expect(dialog.getByText('The picture “Big Sans Regular.woff2”')).toHaveCount(0);
+  await answerDialogs(page, `${PROJECTS}\\Big.zip`);
+  await dialog.getByRole('button', { name: 'Publish…' }).click();
+  await expect(dialog).toBeHidden();
+  const [course] = await published(page);
+  expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Big Sans']);
 });

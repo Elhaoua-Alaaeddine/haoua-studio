@@ -2,11 +2,14 @@ import {
   type Course,
   type CustomFont,
   forLanguages,
+  matchFace,
   usedFontFamilies,
+  usedFontStyles,
   withUsedFonts,
 } from '@haoua/course-format';
 import { describe, expect, it } from 'vitest';
 import * as Y from 'yjs';
+import { checkCourse, LARGE_FONTS_BYTES } from './check';
 import { CourseDoc } from './course-doc';
 import { toCourseJson } from './export';
 import { sequentialIds } from './ids';
@@ -53,8 +56,12 @@ const FLEX: CustomFont = {
   faces: [{ asset: 'f1.woff2', weight: 100, maxWeight: 900 }],
 };
 
-/** The sample course with the first text run of its first text box in `font`. */
-function withMarkFont(course: Course, font: string): Course {
+/** The sample course with the first text run of its first text box in `font`, and `marks`. */
+function withMarkFont(
+  course: Course,
+  font: string,
+  marks: { bold?: true; italic?: true } = {},
+): Course {
   const copy = JSON.parse(JSON.stringify(course)) as Course;
   for (const slide of copy.slides) {
     for (const object of slide.base.objects) {
@@ -62,7 +69,9 @@ function withMarkFont(course: Course, font: string): Course {
       const block = object.content.en[0];
       const inline = block?.type === 'paragraph' ? block.content[0] : undefined;
       if (inline?.type === 'text') {
-        inline.marks = { ...inline.marks, font };
+        // Bold and italic as asked, whatever the sample's run had.
+        const { bold: _bold, italic: _italic, ...rest } = inline.marks ?? {};
+        inline.marks = { ...rest, ...marks, font };
         return copy;
       }
     }
@@ -102,17 +111,22 @@ describe('a package carries only the fonts its text uses', () => {
     expect(packaged.slides).toEqual(course.slides);
   });
 
-  it('keeps a font a language uses, and one a text uses, with every face', () => {
+  it('keeps a font a language uses, and one a text uses, each with the faces it is drawn in', () => {
     const { doc, course: authoring } = withFonts([BRAND, FLEX]);
     authoring.updateSettings({ fonts: { ar: 'Flex' } });
     const course = withMarkFont(toCourseJson(doc), 'Brand Sans');
     expect(usedFontFamilies(course).has('brand sans')).toBe(true);
     const packaged = withUsedFonts(course);
-    expect(packaged.settings.customFonts?.map((font) => font.family)).toEqual([
-      'Brand Sans',
-      'Flex',
+    // One plain run in Brand Sans needs only its regular face; Flex's one variable face draws
+    // every weight.
+    expect(packaged.settings.customFonts).toEqual([
+      { family: 'Brand Sans', faces: [{ asset: 'a1.woff2', weight: 400 }] },
+      FLEX,
     ]);
-    expect(packaged.assets.filter((asset) => asset.key.endsWith('.woff2'))).toHaveLength(4);
+    expect(
+      packaged.assets.filter((asset) => asset.key.endsWith('.woff2')).map((asset) => asset.key),
+    ).toEqual(expect.arrayContaining(['a1.woff2', 'f1.woff2']));
+    expect(packaged.assets.filter((asset) => asset.key.endsWith('.woff2'))).toHaveLength(2);
   });
 
   it('leaves out the font of a language the package leaves out', () => {
@@ -124,6 +138,106 @@ describe('a package carries only the fonts its text uses', () => {
     expect(english.settings).not.toHaveProperty('customFonts');
     // forLanguages keeps a plain course as it is; the font follows the languages offered.
     expect(withUsedFonts(forLanguages(both, ['en', 'ar'])).settings.customFonts).toEqual([FLEX]);
+  });
+
+  it("carries a language's font in regular and bold, for its text and the player's bar", () => {
+    const { doc, course: authoring } = withFonts([BRAND]);
+    authoring.updateSettings({ fonts: { en: 'Brand Sans' } });
+    const course = toCourseJson(doc);
+    // The sample has no italic text, so the italic face stays out.
+    expect(
+      withUsedFonts(course).settings.customFonts?.[0]?.faces.map((face) => face.asset),
+    ).toEqual(['a1.woff2', 'a2.woff2']);
+    // Italic text anywhere brings it: the language's whole text is drawn in it.
+    const italic = withMarkFont(course, 'Raleway', { italic: true });
+    expect(withUsedFonts(italic).settings.customFonts).toEqual([BRAND]);
+  });
+
+  it('carries a font set on some words in the styles those words have', () => {
+    const { doc } = withFonts([BRAND]);
+    const course = toCourseJson(doc);
+    const faces = (marks: { bold?: true; italic?: true }) =>
+      withUsedFonts(withMarkFont(course, 'Brand Sans', marks)).settings.customFonts?.[0]?.faces.map(
+        (face) => face.asset,
+      );
+    expect(faces({ bold: true })).toEqual(['a2.woff2']);
+    expect(faces({ italic: true })).toEqual(['a3.woff2']);
+    // Bold italic: the family has no such face, so the browser makes it from the italic.
+    expect(faces({ bold: true, italic: true })).toEqual(['a3.woff2']);
+  });
+
+  it('counts a run in a table as bold too, as its header cells are', () => {
+    const course = withMarkFont(toCourseJson(withFonts([BRAND]).doc), 'Brand Sans');
+    const slide = course.slides[0];
+    if (!slide) throw new Error('no slide');
+    const [text] = slide.base.objects.filter((object) => object.type === 'text');
+    slide.base.objects = [
+      { type: 'table', cells: [text] } as unknown as (typeof slide.base.objects)[number],
+    ];
+    expect(usedFontStyles(course).get('brand sans')).toEqual([
+      { weight: 400, italic: false },
+      { weight: 700, italic: false },
+    ]);
+  });
+
+  it("picks the face a browser would, by CSS's font matching", () => {
+    const at = (weight: number, italic = false) => ({
+      asset: `${weight}${italic ? 'i' : ''}`,
+      weight,
+      ...(italic ? { italic: true as const } : {}),
+    });
+    const faces = [at(300), at(600), at(800), at(400, true)];
+    const pick = (weight: number, italic = false) => matchFace(faces, weight, italic)?.asset;
+    // 400 to 500: heavier up to 500, then lighter, then heavier.
+    expect(pick(400)).toBe('300');
+    // Above 500: heavier first.
+    expect(pick(700)).toBe('800');
+    expect(pick(900)).toBe('800');
+    // Below 400: lighter first, then heavier.
+    expect(pick(200)).toBe('300');
+    // Italic asked for: the italic face, whatever its weight; upright when there is none.
+    expect(pick(700, true)).toBe('400i');
+    expect(matchFace([at(400)], 400, true)?.asset).toBe('400');
+    // A variable face's range holds the weight.
+    expect(matchFace([{ asset: 'v', weight: 100, maxWeight: 900 }], 650, false)?.asset).toBe('v');
+  });
+});
+
+describe('fonts that make a package large', () => {
+  const big = (course: Course, bytes: Record<string, number>): Course => ({
+    ...course,
+    assets: course.assets.map((asset) =>
+      asset.key in bytes ? { ...asset, bytes: bytes[asset.key] ?? 0 } : asset,
+    ),
+  });
+
+  it('are listed, each with its size, largest first, without blocking', () => {
+    const { doc, course: authoring } = withFonts([BRAND, FLEX]);
+    authoring.updateSettings({ fonts: { en: 'Brand Sans', ar: 'Flex' } });
+    const MB = 1024 * 1024;
+    const course = big(withUsedFonts(toCourseJson(doc)), {
+      'a1.woff2': 1 * MB,
+      'a2.woff2': 1 * MB,
+      'f1.woff2': 4 * MB,
+    });
+    const issues = checkCourse(course);
+    expect(issues).toContainEqual({
+      severity: 'warning',
+      code: 'largeFonts',
+      detail: JSON.stringify([
+        ['Flex', 4 * MB],
+        ['Brand Sans', 2 * MB],
+      ]),
+    });
+    // A font over 2 MB isn't a picture.
+    expect(issues.some((issue) => issue.code === 'largePicture')).toBe(false);
+  });
+
+  it('are not mentioned up to 5 MB', () => {
+    const { doc, course: authoring } = withFonts([FLEX]);
+    authoring.updateSettings({ fonts: { ar: 'Flex' } });
+    const course = big(toCourseJson(doc), { 'f1.woff2': LARGE_FONTS_BYTES });
+    expect(checkCourse(course).some((issue) => issue.code === 'largeFonts')).toBe(false);
   });
 });
 

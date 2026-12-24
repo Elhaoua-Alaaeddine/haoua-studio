@@ -9,7 +9,9 @@ Not released yet. At release, this file is renamed to the version's number (such
 - **The course keeps its own copy.** Picking a font copies it into the course, every weight and style, so the course looks the same on a computer without it, in packages and in client copies.
 - **Real bold and italic.** Bold and italic text use the font's own bold and italic; Haoua makes them only for a font without them. Variable fonts keep all their weights.
 - **A client's brand font.** A client profile's font can come from your computer or a file, and goes into every client copy made with it.
-- **Small packages.** A package carries only the fonts its slides use, as WOFF2 with their letters unchanged. Publish lists any letters a font can't show, as before.
+- **Small packages.** A package carries only the fonts its slides use, and only the weights and styles its text needs: plain and bold text brings a font's regular and bold, not its italics. They go in as WOFF2 with their letters unchanged. Publish lists any letters a font can't show, as before.
+- **Large fonts are named.** When the fonts you added make a package more than 5 MB larger, Publish says so, with each font's size. It doesn't stop you publishing.
+- **Only pictures are called large pictures.** Before, Publish could call any file over 2 MB "a large picture", a recording or a video included.
 - **Licences are yours to check.** Haoua doesn't check a font's licence.
 - **Added languages:** the separate **Choose a font file…** button is now **Add a font file…** in the language's font menu. A font file chosen before stays until you remove it or pick another font.
 
