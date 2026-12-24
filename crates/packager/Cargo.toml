@@ -10,6 +10,9 @@ workspace = true
 [dependencies]
 haoua-errors = { version = "0.0.0", path = "../errors" }
 serde_json = "1"
+# Stage AQ (approved 24 Dec 2026): WOFF2 for the fonts an author picks. Already in the tree
+# through Tauri, at the same version.
+brotli = { version = "9", default-features = false, features = ["std"] }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 thiserror = "2"
 zip = { version = "9", default-features = false, features = ["deflate"] }

@@ -1504,6 +1504,7 @@ dependencies = [
 name = "haoua-packager"
 version = "0.0.0"
 dependencies = [
+ "brotli",
  "haoua-errors",
  "image",
  "serde_json",
