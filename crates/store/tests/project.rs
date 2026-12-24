@@ -171,3 +171,36 @@ fn offers_a_free_name_and_the_project_already_there() {
         None
     );
 }
+
+/// ADR 0061: a manifest keeps the fields a newer Haoua wrote when this version writes it.
+#[test]
+fn the_manifest_keeps_fields_it_doesnt_know() {
+    let dir = tempfile::tempdir().unwrap();
+    let project = create_project(dir.path(), &manifest("Newer")).unwrap();
+    let mut json: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&project.manifest_path).unwrap()).unwrap();
+    json["workspace"] = serde_json::json!({"team": "Elearning"});
+    fs::write(&project.manifest_path, json.to_string()).unwrap();
+
+    let opened = open_project(&project.manifest_path).unwrap();
+    assert_eq!(opened.manifest.extra["workspace"]["team"], "Elearning");
+    set_schema_version(&project.manifest_path, 2).unwrap();
+    let json: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&project.manifest_path).unwrap()).unwrap();
+    assert_eq!(json["schemaVersion"], 2);
+    assert_eq!(json["workspace"], serde_json::json!({"team": "Elearning"}));
+}
+
+/// ADR 0061: this device's file is never written again once it can be read, so a newer
+/// Haoua's fields in it stay.
+#[test]
+fn the_device_file_keeps_fields_it_doesnt_know() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = r#"{"deviceId":"devAAAAAAAAA","createdAt":"2026-12-24","label":"Laptop"}"#;
+    fs::write(dir.path().join("device.json"), text).unwrap();
+    assert_eq!(
+        ensure_device_id(dir.path(), "devBBBBBBBBB", "2026-12-25").unwrap(),
+        "devAAAAAAAAA"
+    );
+    assert_eq!(fs::read_to_string(dir.path().join("device.json")).unwrap(), text);
+}

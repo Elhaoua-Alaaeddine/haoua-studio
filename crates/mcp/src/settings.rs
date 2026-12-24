@@ -24,6 +24,9 @@ pub struct AiSettings {
     /// Each app the author answered, by the name it reports: allowed (true) or refused.
     #[serde(default)]
     pub apps: BTreeMap<String, bool>,
+    /// ADR 0061: fields a newer Haoua wrote, kept when this version writes the file again.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl AiSettings {
@@ -109,5 +112,23 @@ mod tests {
         // A damaged file reads as off.
         fs::write(&path, "{not json").unwrap();
         assert!(!load(&path).enabled);
+    }
+
+    /// ADR 0061: settings a newer Haoua wrote are kept when this version saves the file.
+    #[test]
+    fn keeps_settings_it_doesnt_know() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(FILE_NAME);
+        fs::write(
+            &path,
+            r#"{"enabled":false,"apps":{},"logging":{"level":"debug"}}"#,
+        )
+        .unwrap();
+        let mut settings = load(&path);
+        settings.enabled = true;
+        save(&path, &settings).unwrap();
+        let saved: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(saved["enabled"], true);
+        assert_eq!(saved["logging"], serde_json::json!({"level": "debug"}));
     }
 }

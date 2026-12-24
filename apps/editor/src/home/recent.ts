@@ -1,3 +1,4 @@
+import { fields, keepUnknown } from '@haoua/schema';
 import { samePath } from '../platform/paths';
 import type { ProjectInfo } from '../platform/platform';
 
@@ -15,13 +16,28 @@ const LIMIT = 12;
 /** Storage that may be missing or full: the list is a convenience, never a reason to fail. */
 type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
-export function loadRecent(storage: KeyValueStore): RecentProject[] {
+/** An entry's fields this version knows; a newer Haoua's others are kept (ADR 0061). */
+const RECENT_FIELDS = fields({ name: null, manifestPath: null, folder: null, openedAt: null });
+
+/** The list as stored, entries this version can't read included. */
+function stored(storage: KeyValueStore): unknown[] {
   try {
     const parsed = JSON.parse(storage.getItem(KEY) ?? '[]') as unknown;
-    return Array.isArray(parsed) ? parsed.filter(isRecent) : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+}
+
+export function loadRecent(storage: KeyValueStore): RecentProject[] {
+  return stored(storage).filter(isRecent);
+}
+
+/** The stored entries but `manifestPath`'s, which is returned apart, if there is one. */
+function without(storage: KeyValueStore, manifestPath: string) {
+  const all = stored(storage);
+  const mine = (each: unknown) => isRecent(each) && samePath(each.manifestPath, manifestPath);
+  return { entry: all.find(mine), others: all.filter((each) => !mine(each)) };
 }
 
 /** Puts the project at the top of the list, once. */
@@ -30,30 +46,35 @@ export function rememberProject(
   info: ProjectInfo,
   now = new Date(),
 ): RecentProject[] {
-  const entry: RecentProject = {
-    name: info.manifest.name,
-    manifestPath: info.manifestPath,
-    folder: info.root,
-    openedAt: now.toISOString(),
-  };
-  const others = loadRecent(storage).filter((p) => !samePath(p.manifestPath, info.manifestPath));
+  const { entry: before, others } = without(storage, info.manifestPath);
+  const entry: RecentProject = keepUnknown(
+    before,
+    {
+      name: info.manifest.name,
+      manifestPath: info.manifestPath,
+      folder: info.root,
+      openedAt: now.toISOString(),
+    },
+    RECENT_FIELDS,
+  );
   return save(storage, [entry, ...others].slice(0, LIMIT));
 }
 
 export function forgetProject(storage: KeyValueStore, manifestPath: string): RecentProject[] {
-  return save(
-    storage,
-    loadRecent(storage).filter((p) => !samePath(p.manifestPath, manifestPath)),
-  );
+  return save(storage, without(storage, manifestPath).others);
 }
 
-function save(storage: KeyValueStore, list: RecentProject[]): RecentProject[] {
+/**
+ * Saves the list, entries this version can't read and fields it doesn't know as they were
+ * (ADR 0061); returns the projects it lists.
+ */
+function save(storage: KeyValueStore, list: unknown[]): RecentProject[] {
   try {
     storage.setItem(KEY, JSON.stringify(list));
   } catch {
     // Storage full or blocked: the list just isn't remembered this time.
   }
-  return list;
+  return list.filter(isRecent);
 }
 
 function isRecent(value: unknown): value is RecentProject {

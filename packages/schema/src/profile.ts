@@ -22,6 +22,7 @@ import { readCustomFonts } from './language-settings';
 import { readDate } from './media';
 import { LOCAL_ORIGIN } from './origins';
 import type { YEntity } from './roots';
+import { fields, keepUnknown, listOf } from './unknown-fields';
 
 /**
  * A client profile (brand kit, stage J2, ADR 0015): what changes between clients' copies of
@@ -150,10 +151,52 @@ export function parseProfile(value: unknown): ClientProfile {
   };
 }
 
-/** What `kit.json` holds; the logos map is written by the store from the logo files. */
-export function profileJson(profile: ClientProfile): Omit<ClientProfile, 'logos'> {
+/**
+ * Every field of `kit.json` this version knows (ADR 0061): the others, written by a newer
+ * Haoua, are kept when the profile is saved again.
+ */
+const LOCALIZED = fields({ en: null, ar: null });
+export const PROFILE_FIELDS = fields({
+  formatVersion: null,
+  id: null,
+  name: null,
+  clientName: LOCALIZED,
+  version: null,
+  colours: fields(Object.fromEntries(COLOUR_ROLES.map((role) => [role, null]))),
+  fonts: LOCALIZED,
+  customFonts: listOf(
+    'family',
+    fields({
+      family: null,
+      faces: listOf('asset', fields({ asset: null, weight: null, maxWeight: null, italic: null })),
+    }),
+  ),
+  standard: null,
+  reporting: null,
+  lrs: fields({
+    endpoint: null,
+    key: null,
+    secret: null,
+    homePage: null,
+    pseudonyms: null,
+    pseudonymSecret: null,
+  }),
+  details: listOf('name', fields({ name: null, value: LOCALIZED })),
+  // Written by the store from the logo files, which keeps a newer Haoua's slots itself.
+  logos: null,
+  expiresOn: null,
+  aiAllowed: null,
+});
+
+/**
+ * What `kit.json` holds; the logos map is written by the store from the logo files. With
+ * `read`, the profile's `kit.json` as it was read: its fields this version doesn't know are
+ * kept (ADR 0061).
+ */
+export function profileJson(profile: ClientProfile, read?: unknown): Omit<ClientProfile, 'logos'> {
   const { logos: _logos, ...rest } = profile;
-  return { ...rest, formatVersion: PROFILE_FORMAT_VERSION };
+  const json = { ...rest, formatVersion: PROFILE_FORMAT_VERSION };
+  return read === undefined ? json : keepUnknown(read, json, PROFILE_FIELDS);
 }
 
 /**

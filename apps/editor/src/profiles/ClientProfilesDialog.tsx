@@ -42,7 +42,8 @@ import { STANDARD_NAMES, standardFrom } from '../publish/standards';
 import { ExpiryField } from '../settings/ExpiryField';
 import { FONTS } from '../settings/fonts';
 import { LANGUAGE_NAMES } from '../translation/gaps';
-import { type ListedProfile, logoUrl, useProfiles } from './profiles';
+import { MissingBrandFonts } from './MissingBrandFonts';
+import { brandFonts, kitFonts, type ListedProfile, logoUrl, useProfiles } from './profiles';
 
 type LogoLanguage = 'base' | 'ar';
 /** What happens to one logo when the profile is saved. */
@@ -57,6 +58,8 @@ interface Draft {
   path: string | null;
   profile: ClientProfile;
   logos: LogoChoices;
+  /** Its kit.json as read, whose fields this version doesn't know are kept (ADR 0061). */
+  read?: unknown;
 }
 
 function emptyProfile(): ClientProfile {
@@ -81,7 +84,7 @@ function draftFrom(
           : { kind: 'none' };
     }
   }
-  return { path: listed?.path ?? null, profile, logos };
+  return { path: listed?.path ?? null, profile, logos, read: listed?.kit };
 }
 
 /** A new profile from the open course: its colours, fonts, LMS standard and details. */
@@ -103,42 +106,6 @@ function fromCourse(course: CourseDoc): ClientProfile {
       .filter((detail) => detail.name !== CLIENT_NAME_DETAIL)
       .map(({ name, value }) => ({ name, value })),
   };
-}
-
-/** Stage AQ: the custom fonts a profile's fonts name, or nothing when they name none. */
-function brandFonts(
-  fonts: readonly CustomFont[],
-  named: Record<Language, string>,
-): { customFonts?: CustomFont[] } {
-  const families = new Set(LANGUAGES.map((language) => named[language].toLowerCase()));
-  const kept = fonts.filter((font) => families.has(font.family.toLowerCase()));
-  return kept.length ? { customFonts: kept } : {};
-}
-
-/**
- * A profile's brand fonts as the kit saves them: each face a file under `fonts/`, from the kit
- * it replaces or from the open project, and `kit.json` naming the entries.
- */
-function kitFonts(profile: ClientProfile): {
-  profile: ClientProfile;
-  sources: Array<{ entry: string; source: string }>;
-} {
-  const { customFonts: _all, ...rest } = profile;
-  const sources: Array<{ entry: string; source: string }> = [];
-  const kept = (brandFonts(profile.customFonts ?? [], profile.fonts).customFonts ?? []).map(
-    (font) => ({
-      ...font,
-      faces: font.faces.map((face) => {
-        if (face.asset.startsWith('fonts/')) {
-          sources.push({ entry: face.asset.slice('fonts/'.length), source: `kit:${face.asset}` });
-          return face;
-        }
-        sources.push({ entry: face.asset, source: `asset:${face.asset}` });
-        return { ...face, asset: `fonts/${face.asset}` };
-      }),
-    }),
-  );
-  return { profile: kept.length ? { ...rest, customFonts: kept } : rest, sources };
 }
 
 /**
@@ -173,7 +140,8 @@ export function ClientProfilesDialog({
     }
   };
 
-  const save = async (current: Draft) => {
+  /** `done`: what to say once saved, instead of where it was saved. */
+  const save = async (current: Draft, done?: string) => {
     const name = current.profile.name.trim();
     if (!name) {
       setStatus({ text: t('profiles.nameNeeded'), problem: true });
@@ -194,13 +162,13 @@ export function ClientProfilesDialog({
         folder: folder ?? '',
         replacing: current.path,
         fileName: name.replace(/[\\/:*?"<>|]/g, '-').replace(/[. ]+$/, '') || 'Client',
-        kit: profileJson(fonts.profile),
+        kit: profileJson(fonts.profile, current.read),
         logos,
         fonts: fonts.sources,
       });
       await reload();
       setDraft(null);
-      setStatus({ text: t('profiles.saved', { name, path }), problem: false });
+      setStatus({ text: done ?? t('profiles.saved', { name, path }), problem: false });
     } catch (problem) {
       setStatus({
         text: problem instanceof Error ? problem.message : String(problem),
@@ -292,7 +260,7 @@ export function ClientProfilesDialog({
                 inCourse={course !== null}
                 draft={draft}
                 onChange={(update) => setDraft((now) => (now ? update(now) : now))}
-                onSave={(current) => void save(current)}
+                onSave={(current, done) => save(current, done)}
               />
             ) : (
               <p className="text-muted-foreground text-sm">{t('profiles.pick')}</p>
@@ -320,7 +288,7 @@ function ProfileForm({
    * a date, lost the first when each was made from the draft as last drawn).
    */
   onChange(update: (draft: Draft) => Draft): void;
-  onSave(draft: Draft): void;
+  onSave(draft: Draft, done?: string): Promise<void> | void;
 }) {
   const { profile } = draft;
   const set = (patch: Partial<ClientProfile>) =>
@@ -372,6 +340,18 @@ function ProfileForm({
         </div>
       </fieldset>
 
+      <MissingBrandFonts
+        platform={platform}
+        profile={profile}
+        canAdd={inCourse}
+        onAdded={(updated, family) =>
+          onSave(
+            { ...draft, profile: updated },
+            t('profiles.fontBack', { family, name: updated.name || family }),
+          )
+        }
+      />
+
       <fieldset className="grid gap-3 sm:grid-cols-3">
         <legend className="mb-2 font-medium text-sm">{t('profiles.fontsAndLms')}</legend>
         {LANGUAGES.map((language) => (
@@ -395,8 +375,12 @@ function ProfileForm({
                 }
               >
                 {[
-                  ...FONTS[language],
-                  ...(profile.customFonts ?? []).map((font) => font.family),
+                  ...new Set([
+                    ...FONTS[language],
+                    ...(profile.customFonts ?? []).map((font) => font.family),
+                    // A brand font the profile lost (ADR 0061) is shown as it is named.
+                    profile.fonts[language],
+                  ]),
                 ].map((font) => (
                   <option key={font} value={font}>
                     {font}

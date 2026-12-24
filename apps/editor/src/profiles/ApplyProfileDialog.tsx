@@ -25,7 +25,14 @@ import { describeIssue } from '../publish/issues';
 import { STANDARD_NAMES } from '../publish/standards';
 import { SlideThumbnail } from '../slides/SlideThumbnail';
 import { LANGUAGE_NAMES } from '../translation/gaps';
-import { applyProfileFrom, type ListedProfile, logoUrl, useProfiles } from './profiles';
+import { MissingBrandFonts } from './MissingBrandFonts';
+import {
+  applyProfileFrom,
+  type ListedProfile,
+  logoUrl,
+  saveListedProfile,
+  useProfiles,
+} from './profiles';
 
 const CONTRAST = new Set(['lowContrast', 'lowContrastPlayer']);
 
@@ -89,8 +96,12 @@ function usePreview(listed: ListedProfile | null) {
 export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
   const editor = useEditor();
   const { platform, course, slideId, language, commit, notify } = editor;
-  const { folder, profiles, error } = useProfiles(platform);
+  const { folder, profiles, error, reload } = useProfiles(platform);
   const [chosen, setChosen] = useState<ListedProfile | null>(null);
+  // The chosen profile as saved again, its brand font put back (ADR 0061).
+  useEffect(() => {
+    setChosen((now) => (now ? (profiles.find((each) => each.path === now.path) ?? now) : now));
+  }, [profiles]);
   const [report, setReport] = useState<ApplyReport | null>(null);
   const [working, setWorking] = useState(false);
   const { preview, previewUrl } = usePreview(report ? null : chosen);
@@ -153,6 +164,18 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
               ))}
             </fieldset>
             <div className="grid min-h-0 content-start gap-3 overflow-y-auto">
+              {chosen && (
+                <MissingBrandFonts
+                  platform={platform}
+                  profile={chosen.profile}
+                  canAdd
+                  onAdded={async (updated, family) => {
+                    await saveListedProfile(platform, folder ?? '', chosen, updated);
+                    await reload();
+                    notify(t('profiles.fontBack', { family, name: updated.name || family }));
+                  }}
+                />
+              )}
               {preview && current ? (
                 <>
                   <section aria-label={t('applyProfile.previewRegion')} className="grid gap-2">

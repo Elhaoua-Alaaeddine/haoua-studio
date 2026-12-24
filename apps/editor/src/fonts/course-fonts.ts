@@ -29,6 +29,11 @@ const SHIPPED = new Set(
   ),
 );
 
+/** Whether Haoua ships a font of this family (names compared without case). */
+export function isShipped(family: string): boolean {
+  return SHIPPED.has(family.trim().toLowerCase());
+}
+
 /**
  * The fonts Haoua ships that a menu for `language` offers: an added language's Noto fonts too,
  * by its tag (`tag`: a language being added, not in the course yet).

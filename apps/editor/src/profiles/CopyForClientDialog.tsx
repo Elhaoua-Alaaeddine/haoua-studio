@@ -14,7 +14,8 @@ import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { parentFolder } from '../platform/paths';
 import { PublishLanguages, publishLanguages } from '../publish/PublishLanguages';
-import { type ListedProfile, useProfiles } from './profiles';
+import { MissingBrandFonts } from './MissingBrandFonts';
+import { type ListedProfile, saveListedProfile, useProfiles } from './profiles';
 
 /**
  * "Make a copy for a client" (stage J2, ADR 0015): a name, a folder and a client profile. The
@@ -39,8 +40,13 @@ export function CopyForClientDialog({
   const [languages, setLanguages] = useState(() => publishLanguages(current));
   // Dialects and added languages (ADR 0053): the copy's languages are chosen.
   const hasDialects = courseVariants(current).length > 0 || addedLanguages(current).length > 0;
-  const { profiles } = useProfiles(platform);
+  const { profiles, folder: profilesFolder, reload } = useProfiles(platform);
   const [chosen, setChosen] = useState<ListedProfile | null>(null);
+  const [fontBack, setFontBack] = useState<string | null>(null);
+  // The chosen profile as saved again, its brand font put back (ADR 0061).
+  useEffect(() => {
+    setChosen((now) => (now ? (profiles.find((each) => each.path === now.path) ?? now) : now));
+  }, [profiles]);
   const [name, setName] = useState('');
   const [folder, setFolder] = useState(parentFolder(project.info.root));
   const [problem, setProblem] = useState<string | null>(null);
@@ -95,6 +101,23 @@ export function CopyForClientDialog({
               </label>
             ))}
           </fieldset>
+          {chosen && (
+            <MissingBrandFonts
+              platform={platform}
+              profile={chosen.profile}
+              canAdd
+              onAdded={async (updated, family) => {
+                await saveListedProfile(platform, profilesFolder ?? '', chosen, updated);
+                await reload();
+                setFontBack(t('profiles.fontBack', { family, name: updated.name || family }));
+              }}
+            />
+          )}
+          {fontBack && (
+            <p role="status" className="text-sm">
+              {fontBack}
+            </p>
+          )}
           {hasDialects && (
             <PublishLanguages course={current} chosen={languages} onChange={setLanguages} />
           )}

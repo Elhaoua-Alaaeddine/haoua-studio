@@ -29,6 +29,9 @@ const STALE_TEMP: Duration = Duration::from_secs(24 * 60 * 60);
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct CompactionIndex {
     records: Vec<CompactionRecord>,
+    /// ADR 0061: fields a newer Haoua wrote, kept when this version writes the file again.
+    #[serde(flatten)]
+    extra: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +43,9 @@ struct CompactionRecord {
     written_at: u64,
     /// This device's log files the snapshot replaces; emptied once they are deleted.
     replaces: Vec<String>,
+    /// ADR 0061: fields a newer Haoua wrote, kept when this version writes the file again.
+    #[serde(flatten)]
+    extra: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Debug, Default, PartialEq, Eq, Serialize)]
@@ -103,6 +109,7 @@ pub fn compact(
             snapshot: hash,
             written_at: now_secs,
             replaces: replaced,
+            extra: Default::default(),
         });
     }
 

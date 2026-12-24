@@ -66,6 +66,19 @@ describe('recent projects', () => {
     expect(names[0]).toBe('Course 15');
   });
 
+  it("keeps what a newer Haoua stored: its fields, and entries it can't read (ADR 0061)", () => {
+    const storage = memoryStorage();
+    const pinned = { ...rememberProject(storage, info('One'))[0], pinned: true };
+    const cloud = { name: 'Two', cloudId: 'abc' };
+    storage.setItem('haoua.recentProjects', JSON.stringify([pinned, cloud]));
+    rememberProject(storage, info('Three'));
+    rememberProject(storage, info('One'), new Date('2026-12-25T00:00:00Z'));
+    forgetProject(storage, 'C:\\Courses\\Three\\Three.haoua');
+    const saved = JSON.parse(storage.getItem('haoua.recentProjects') ?? '') as unknown[];
+    expect(saved).toEqual([{ ...pinned, openedAt: '2026-12-25T00:00:00.000Z' }, cloud]);
+    expect(loadRecent(storage).map((p) => p.name)).toEqual(['One']);
+  });
+
   it('survives damaged or unavailable storage', () => {
     expect(loadRecent({ getItem: () => '{not json', setItem: ignore })).toEqual([]);
     const full = {

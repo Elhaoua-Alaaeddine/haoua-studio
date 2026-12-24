@@ -1,4 +1,4 @@
-import type { MediaRef } from '@haoua/course-format';
+import { type CustomFont, LANGUAGES, type Language, type MediaRef } from '@haoua/course-format';
 import {
   type ApplyReport,
   applyProfile,
@@ -8,10 +8,12 @@ import {
   type LogoSlot,
   parseProfile,
   profileFontsIn,
+  profileJson,
 } from '@haoua/schema';
 import { useCallback, useEffect, useState } from 'react';
-import { joinPath } from '../platform/paths';
-import type { Platform, ProfilesFolder } from '../platform/platform';
+import { isShipped } from '../fonts/course-fonts';
+import { fileName, joinPath } from '../platform/paths';
+import type { Platform, ProfileLogoSource, ProfilesFolder } from '../platform/platform';
 
 /**
  * Where this computer keeps its choice of the shared profiles folder (user, 29 Oct). The key
@@ -60,6 +62,8 @@ export function saveProfilesFolder(folder: string): void {
 export interface ListedProfile {
   path: string;
   profile: ClientProfile;
+  /** Its kit.json as read, for the fields this version doesn't know (ADR 0061). */
+  kit?: unknown;
 }
 
 /**
@@ -102,7 +106,7 @@ export function useProfiles(platform: Platform) {
       setProfiles(
         listing.kits.flatMap(({ path, kit }) => {
           try {
-            return [{ path, profile: parseProfile(kit) }];
+            return [{ path, profile: parseProfile(kit), kit }];
           } catch {
             return [];
           }
@@ -168,4 +172,100 @@ export async function logoUrl(platform: Platform, path: string, entry: string): 
   const bytes = await platform.profileLogo(path, entry);
   const type = entry.endsWith('.svg') ? 'image/svg+xml' : '';
   return URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], type ? { type } : {}));
+}
+/** Stage AQ: the custom fonts a profile's fonts name, or nothing when they name none. */
+export function brandFonts(
+  fonts: readonly CustomFont[],
+  named: Record<Language, string>,
+): { customFonts?: CustomFont[] } {
+  const families = new Set(LANGUAGES.map((language) => named[language].toLowerCase()));
+  const kept = fonts.filter((font) => families.has(font.family.toLowerCase()));
+  return kept.length ? { customFonts: kept } : {};
+}
+
+/**
+ * A profile's brand fonts as the kit saves them: each face a file under `fonts/`, from the kit
+ * it replaces or from the open project, and `kit.json` naming the entries.
+ */
+export function kitFonts(profile: ClientProfile): {
+  profile: ClientProfile;
+  sources: Array<{ entry: string; source: string }>;
+} {
+  const { customFonts: _all, ...rest } = profile;
+  const sources: Array<{ entry: string; source: string }> = [];
+  const kept = (brandFonts(profile.customFonts ?? [], profile.fonts).customFonts ?? []).map(
+    (font) => ({
+      ...font,
+      faces: font.faces.map((face) => {
+        if (face.asset.startsWith('fonts/')) {
+          sources.push({ entry: face.asset.slice('fonts/'.length), source: `kit:${face.asset}` });
+          return face;
+        }
+        sources.push({ entry: face.asset, source: `asset:${face.asset}` });
+        return { ...face, asset: `fonts/${face.asset}` };
+      }),
+    }),
+  );
+  return { profile: kept.length ? { ...rest, customFonts: kept } : rest, sources };
+}
+
+/**
+ * ADR 0061 (user, 24 Dec 2026): the families a profile's fonts name that it no longer carries:
+ * neither fonts Haoua ships nor its own brand fonts. 0.8.9 saved profiles without the brand
+ * fonts 0.8.10 put in them, keeping only their names.
+ */
+export function missingBrandFonts(profile: ClientProfile): string[] {
+  const own = new Set((profile.customFonts ?? []).map((font) => font.family.toLowerCase()));
+  const missing: string[] = [];
+  for (const language of LANGUAGES) {
+    const family = profile.fonts[language];
+    const key = family.toLowerCase();
+    if (!family || isShipped(family) || own.has(key)) continue;
+    if (!missing.some((each) => each.toLowerCase() === key)) missing.push(family);
+  }
+  return missing;
+}
+
+/** The profile with `font` in place of the brand font `missing` it no longer carries. */
+export function withBrandFont(
+  profile: ClientProfile,
+  missing: string,
+  font: CustomFont,
+): ClientProfile {
+  const fonts = { ...profile.fonts };
+  for (const language of LANGUAGES) {
+    if (fonts[language].toLowerCase() === missing.toLowerCase()) fonts[language] = font.family;
+  }
+  const others = (profile.customFonts ?? []).filter(
+    (each) => each.family.toLowerCase() !== font.family.toLowerCase(),
+  );
+  return { ...profile, fonts, customFonts: [...others, font] };
+}
+
+/**
+ * Saves `profile` over the listed profile's kit, its logos and brand fonts kept from the kit or
+ * taken from the open project, and the fields of its kit.json this version doesn't know.
+ */
+export async function saveListedProfile(
+  platform: Platform,
+  folder: string,
+  listed: ListedProfile,
+  profile: ClientProfile,
+): Promise<void> {
+  const logos: ProfileLogoSource[] = [];
+  for (const slot of LOGO_SLOTS) {
+    for (const language of ['base', 'ar'] as const) {
+      const entry = profile.logos[slot]?.[language];
+      if (entry) logos.push({ slot, language, source: `kit:${entry}` });
+    }
+  }
+  const fonts = kitFonts({ ...profile, version: profile.version + 1 });
+  await platform.saveProfile({
+    folder,
+    replacing: listed.path,
+    fileName: fileName(listed.path, true),
+    kit: profileJson(fonts.profile, listed.kit),
+    logos,
+    fonts: fonts.sources,
+  });
 }

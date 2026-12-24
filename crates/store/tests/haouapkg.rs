@@ -169,3 +169,25 @@ fn export_says_when_the_snapshot_is_missing() {
     ));
     assert!(!dir.path().join("x.haouapkg").exists());
 }
+
+/// ADR 0061: opened beside a project of its name, a package's manifest keeps the fields a
+/// newer Haoua wrote in it.
+#[test]
+fn a_renamed_manifest_keeps_fields_it_doesnt_know() {
+    let here = tempfile::tempdir().unwrap();
+    let (root, snapshot) = project_with_content(here.path(), "Course");
+    let manifest_path = root.join("Course.haoua");
+    let mut json: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    json["workspace"] = serde_json::json!({"team": "Elearning"});
+    fs::write(&manifest_path, json.to_string()).unwrap();
+    let package = here.path().join("Course.haouapkg");
+    export_package(&root, DEVICE, &snapshot, &package).unwrap();
+
+    let second = import_package(&package, here.path()).unwrap();
+    assert_eq!(second.manifest.name, "Course (2)");
+    let json: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&second.manifest_path).unwrap()).unwrap();
+    assert_eq!(json["name"], "Course (2)");
+    assert_eq!(json["workspace"], serde_json::json!({"team": "Elearning"}));
+}

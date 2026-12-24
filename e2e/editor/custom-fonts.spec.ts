@@ -310,3 +310,147 @@ for (const how of ['double-click', 'Shift+arrows'] as const) {
   });
 }
 
+// ADR 0061 (user, 24 Dec 2026): 0.8.9 saved client profiles without the brand fonts 0.8.10 had
+// put in them, keeping their names. Haoua says so where a profile is used, with one click to
+// put the font back: Pick it again when this computer has it, else Add a font file….
+
+interface Kits {
+  kits: Map<string, { kit: Record<string, unknown>; logos: Map<string, Uint8Array> }>;
+}
+const KIT = `${PROJECTS}\\Client profiles\\Contoso.haouakit`;
+
+/** A profile as 0.8.9 saved it: its brand font's name, without the font; and a newer field. */
+async function profileWithoutItsFont(page: Page, family: string) {
+  await page.evaluate(
+    ({ path, family }) => {
+      (window as unknown as { haouaTest: Kits }).haouaTest.kits.set(path, {
+        kit: {
+          formatVersion: 1,
+          id: 'profile0001a',
+          name: 'Contoso',
+          clientName: { en: 'Contoso', ar: 'كونتوسو' },
+          version: 2,
+          fonts: { en: family, ar: 'Cairo' },
+          icons: { set: 'contoso' },
+          logos: { partner: { base: 'logos/partner-base.png' } },
+        },
+        logos: new Map([
+          ['logos/partner-base.png', new Uint8Array([1, 2, 3])],
+          ['icons/arrow.svg', new Uint8Array([4, 5, 6])],
+        ]),
+      });
+    },
+    { path: KIT, family },
+  );
+}
+
+async function savedKit(page: Page) {
+  return page.evaluate((path) => {
+    const saved = (window as unknown as { haouaTest: Kits }).haouaTest.kits.get(path);
+    return { kit: saved?.kit, files: [...(saved?.logos.keys() ?? [])].sort() };
+  }, KIT);
+}
+
+test('a profile that lost its brand font says so; Pick it again puts it back and saves it, keeping what a newer Haoua wrote', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await profileWithoutItsFont(page, 'Arial');
+  await projectMenu(page, 'Client profiles…');
+  const profiles = page.getByRole('dialog', { name: 'Client profiles' });
+  await profiles.getByRole('button', { name: 'Contoso' }).click();
+  const note = profiles.locator('[data-missing-brand-font="Arial"]');
+  await expect(note).toContainText(
+    'Arial isn’t in this profile any more: an older version of Haoua saved the profile without it.',
+  );
+  await note.getByRole('button', { name: 'Pick it again' }).click();
+  await expect(profiles).toContainText('Arial is back in Contoso, and the profile is saved.');
+  const { kit, files } = await savedKit(page);
+  expect(kit).toMatchObject({
+    version: 3,
+    fonts: { en: 'Arial', ar: 'Cairo' },
+    customFonts: [{ family: 'Arial', faces: expect.any(Array) }],
+    icons: { set: 'contoso' },
+    logos: { partner: { base: 'logos/partner-base.png' } },
+  });
+  // Arial's four faces, and the newer Haoua's files.
+  expect(files.filter((file) => file.startsWith('fonts/'))).toHaveLength(4);
+  expect(files).toContain('icons/arrow.svg');
+  expect(files).toContain('logos/partner-base.png');
+  await profiles.getByRole('button', { name: 'Contoso' }).click();
+  await expect(profiles.locator('[data-missing-brand-font]')).toHaveCount(0);
+});
+
+test('a lost brand font this computer doesn’t have is added from a font file, when applying the profile', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await profileWithoutItsFont(page, 'Acme Display');
+  await page.evaluate((font) => {
+    (window as unknown as TestWindow).haouaTest.addFile(font, btoa('font bytes'));
+  }, `${PROJECTS}\\Acme Display.ttf`);
+  await projectMenu(page, 'Apply client profile…');
+  const dialog = page.getByRole('dialog', { name: 'Apply a client profile' });
+  await dialog.getByLabel('Contoso').check();
+  const note = dialog.locator('[data-missing-brand-font="Acme Display"]');
+  await expect(note).toContainText('Acme Display isn’t in this profile any more');
+  await expect(note.getByRole('button', { name: 'Pick it again' })).toHaveCount(0);
+  await answerDialogs(page, `${PROJECTS}\\Acme Display.ttf`);
+  await note.getByRole('button', { name: 'Add a font file…' }).click();
+  await expect(note).toHaveCount(0);
+  expect((await savedKit(page)).kit).toMatchObject({
+    fonts: { en: 'Acme Display' },
+    customFonts: [{ family: 'Acme Display' }],
+    icons: { set: 'contoso' },
+  });
+  await dialog.getByRole('button', { name: 'Apply profile' }).click();
+  await page
+    .getByRole('dialog', { name: 'Client profile applied' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+  await publish(page, 'Contoso');
+  const [course] = await published(page);
+  expect(course?.settings.fonts.en).toBe('Acme Display');
+  expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Acme Display']);
+});
+
+test('without a course open, a lost brand font is named, and the author is asked to open one', async ({
+  page,
+}) => {
+  await openEditor(page);
+  await profileWithoutItsFont(page, 'Arial');
+  await page.getByRole('button', { name: 'Client profiles', exact: true }).click();
+  const profiles = page.getByRole('dialog', { name: 'Client profiles' });
+  await profiles.getByRole('button', { name: 'Contoso' }).click();
+  const note = profiles.locator('[data-missing-brand-font="Arial"]');
+  await expect(note).toContainText('Open a course to put it back');
+  await expect(note.getByRole('button')).toHaveCount(0);
+  await expect(profiles.getByLabel('Font for English')).toHaveValue('Arial');
+});
+
+test('Make a copy for a client names a lost brand font too, and the copy gets it once put back', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await profileWithoutItsFont(page, 'Arial');
+  await projectMenu(page, 'Make a copy for a client…');
+  const copy = page.getByRole('dialog', { name: 'Make a copy for a client' });
+  await copy.getByLabel('Contoso').check();
+  const note = copy.locator('[data-missing-brand-font="Arial"]');
+  await note.getByRole('button', { name: 'Pick it again' }).click();
+  await expect(copy.getByRole('status')).toHaveText(
+    'Arial is back in Contoso, and the profile is saved.',
+  );
+  await expect(note).toHaveCount(0);
+  await copy.getByRole('button', { name: 'Make the copy' }).click();
+  await page
+    .getByRole('dialog', { name: 'Copy made for the client' })
+    .getByRole('button', { name: 'Close' })
+    .first()
+    .click();
+  await publish(page, 'Contoso');
+  const [course] = await published(page);
+  expect(course?.settings.fonts.en).toBe('Arial');
+  expect(course?.settings.customFonts?.map((font) => font.family)).toEqual(['Arial']);
+});

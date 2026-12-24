@@ -176,3 +176,25 @@ fn refuses_a_device_id_that_could_escape_the_folder() {
     let dir = tempfile::tempdir().unwrap();
     assert!(compact(dir.path(), "../escape000", b"x", &[], start()).is_err());
 }
+
+/// ADR 0061: the index keeps the fields a newer Haoua wrote in it, and in its records.
+#[test]
+fn the_index_keeps_fields_it_doesnt_know() {
+    let dir = tempfile::tempdir().unwrap();
+    write_session(dir.path(), ME, "s1", &[b"a"]);
+    compact(dir.path(), ME, b"snapshot one", &[], start()).unwrap();
+    let path = log_dir(dir.path(), ME).join("compaction.json");
+    let mut index: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    index["future"] = serde_json::json!({"kept": true});
+    index["records"][0]["note"] = serde_json::json!("from a newer Haoua");
+    fs::write(&path, serde_json::to_string(&index).unwrap()).unwrap();
+
+    write_session(dir.path(), ME, "s2", &[b"b"]);
+    compact(dir.path(), ME, b"snapshot two", &[], start() + DAY).unwrap();
+    let index: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(index["future"], serde_json::json!({"kept": true}));
+    assert_eq!(index["records"][0]["note"], "from a newer Haoua");
+    assert_eq!(index["records"].as_array().unwrap().len(), 2);
+}

@@ -30,6 +30,9 @@ pub struct ProjectManifest {
     /// ISO 8601, from the editor.
     pub created_at: String,
     pub created_with: String,
+    /// ADR 0061: fields a newer Haoua wrote, kept when this version writes the file again.
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
 }
 
 impl ProjectManifest {
@@ -42,6 +45,7 @@ impl ProjectManifest {
             schema_version,
             created_at: created_at.into(),
             created_with: concat!("Haoua Studio ", env!("CARGO_PKG_VERSION")).into(),
+            extra: Default::default(),
         }
     }
 }

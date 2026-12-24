@@ -61,6 +61,7 @@ export * from './tracking';
 export * from './translation';
 export * from './translation-table';
 export * from './undo';
+export * from './unknown-fields';
 export * from './variant-values';
 export * from './variants';
 export * from './vectors';

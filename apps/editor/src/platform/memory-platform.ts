@@ -829,6 +829,21 @@ export class MemoryPlatform implements Platform {
       }
       logos.set(`fonts/${font.entry}`, bytes.slice());
     }
+    // ADR 0061, as the store does: what a newer Haoua put in the kit stays.
+    if (old) {
+      const oldMap = (old.kit.logos ?? {}) as Record<string, Record<string, string>>;
+      const keptLogos: string[] = [];
+      for (const [slot, entries] of Object.entries(oldMap)) {
+        if (slot === 'client' || slot === 'ours' || map[slot]) continue;
+        map[slot] = entries;
+        keptLogos.push(...Object.values(entries));
+      }
+      for (const [entry, bytes] of old.logos) {
+        const top = entry.split('/')[0];
+        const unknown = (top !== 'logos' && top !== 'fonts') || keptLogos.includes(entry);
+        if (unknown && !logos.has(entry)) logos.set(entry, bytes.slice());
+      }
+    }
     this.kits.set(path, {
       kit: { ...(request.kit as Record<string, unknown>), logos: map },
       logos,

@@ -154,6 +154,59 @@ fn is_font_entry(entry: &str) -> bool {
         })
 }
 
+/// The logo slots this version saves; a newer Haoua's other slots are kept as they are.
+const LOGO_SLOTS: &[&str] = &["client", "ours"];
+
+/// ADR 0061 (user, 24 Dec 2026): from the kit being replaced, what this version doesn't know:
+/// every entry outside `kit.json`, `logos/` and `fonts/`, and the logos of slots it doesn't
+/// know, with their place in `kit.json`'s logos map. 0.8.9 dropped 0.8.10's brand fonts
+/// this way. Entries this save writes itself win.
+fn keep_unknown_entries(
+    from: &Path,
+    files: &mut Vec<(String, Vec<u8>)>,
+    logos: &mut serde_json::Map<String, Value>,
+) -> Result<()> {
+    let old = read_kit(from)?;
+    let mut kept_logos: Vec<String> = Vec::new();
+    if let Some(map) = old.get("logos").and_then(Value::as_object) {
+        for (slot, entries) in map {
+            if LOGO_SLOTS.contains(&slot.as_str()) || logos.contains_key(slot) {
+                continue;
+            }
+            logos.insert(slot.clone(), entries.clone());
+            if let Some(entries) = entries.as_object() {
+                kept_logos.extend(entries.values().filter_map(Value::as_str).map(String::from));
+            }
+        }
+    }
+    let mut zip = open_kit(from)?;
+    let names = zip
+        .file_names()
+        .map(|name| name.map(|name| name.to_string()))
+        .collect::<std::result::Result<Vec<String>, _>>()
+        .map_err(|_| damaged(from))?;
+    for name in names {
+        let top = name.split('/').next().unwrap_or_default();
+        let unknown = name != KIT_JSON
+            && !name.ends_with('/')
+            && (![LOGOS_DIR, FONTS_DIR].contains(&top) || kept_logos.contains(&name));
+        if !unknown || files.iter().any(|(each, _)| *each == name) {
+            continue;
+        }
+        let mut file = zip.by_name(&name).map_err(|_| damaged(from))?;
+        if file.size() > MAX_FONT_BYTES {
+            return Err(damaged(from));
+        }
+        let mut bytes = Vec::new();
+        (&mut file)
+            .take(MAX_FONT_BYTES)
+            .read_to_end(&mut bytes)
+            .map_err(|_| damaged(from))?;
+        files.push((name, bytes));
+    }
+    Ok(())
+}
+
 /// An entry's bytes, refused past `max`.
 fn read_entry(path: &Path, entry: &str, max: u64) -> Result<Vec<u8>> {
     let mut zip = open_kit(path)?;
@@ -300,6 +353,10 @@ pub fn save_kit_with_fonts(
         if !files.iter().any(|(name, _)| *name == entry) {
             files.push((entry, bytes));
         }
+    }
+    // ADR 0061: what a newer Haoua put in the kit this version doesn't know stays.
+    if let Some(from) = replacing.filter(|path| path.exists()) {
+        keep_unknown_entries(from, &mut files, &mut map)?;
     }
     let mut kit = kit.clone();
     if let Some(object) = kit.as_object_mut() {
@@ -550,6 +607,60 @@ mod tests {
             kit["logos"],
             json!({"client": {"ar": "logos/client-ar.svg"}})
         );
+    }
+
+    /// ADR 0061: a kit saved over one a newer Haoua wrote keeps what this version doesn't know.
+    #[test]
+    fn replacing_a_kit_keeps_entries_and_logo_slots_it_doesnt_know() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("Newer.haouakit");
+        let mut zip = ZipWriter::new(File::create(&path).unwrap());
+        let options = SimpleFileOptions::default();
+        let newer = json!({
+            "name": "Newer",
+            "logos": {
+                "client": {"base": "logos/client-base.svg"},
+                "partner": {"base": "logos/partner-base.png"}
+            }
+        });
+        for (name, bytes) in [
+            ("kit.json", serde_json::to_vec(&newer).unwrap()),
+            ("logos/client-base.svg", b"<svg/>".to_vec()),
+            ("logos/partner-base.png", b"partner".to_vec()),
+            ("icons/arrow.svg", b"<svg>arrow</svg>".to_vec()),
+            ("fonts/gone.woff2", b"wOF2 gone".to_vec()),
+        ] {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(&bytes).unwrap();
+        }
+        zip.finish().unwrap();
+
+        save_kit(
+            dir.path(),
+            Some(&path),
+            None,
+            "Newer",
+            &json!({"name": "Newer Ltd"}),
+            &[LogoSource {
+                slot: "client".into(),
+                language: "base".into(),
+                source: "kit:logos/client-base.svg".into(),
+            }],
+        )
+        .unwrap();
+        let kit = read_kit(&path).unwrap();
+        assert_eq!(kit["name"], "Newer Ltd");
+        assert_eq!(
+            kit["logos"],
+            json!({
+                "client": {"base": "logos/client-base.svg"},
+                "partner": {"base": "logos/partner-base.png"}
+            })
+        );
+        assert_eq!(read_entry(&path, "icons/arrow.svg", 100).unwrap(), b"<svg>arrow</svg>");
+        assert_eq!(read_entry(&path, "logos/partner-base.png", 100).unwrap(), b"partner");
+        // A brand font this version knows of, and the profile no longer names, goes.
+        assert!(read_entry(&path, "fonts/gone.woff2", 100).is_err());
     }
 
     #[test]

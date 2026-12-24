@@ -297,6 +297,7 @@ Players show a bar under the slide with the menu, the language switch, progress,
   - **Project › Apply client profile…** rebrands the course, with a preview first and a report after;
   - **Project › Make a copy for a client…** makes a new project for that client and leaves the original as it is.
   - **A brand font.** With a course open, a profile's fonts can come from your computer or a font file, like any font (see **Fonts** in section 4). The profile keeps its own copy, so applying it, or making a client copy, puts the font into the course, even on a computer without it.
+  - **A brand font an older Haoua dropped.** Haoua 0.8.9 saves a profile without its brand font, keeping only the font's name. Wherever you use such a profile (Client profiles, Apply client profile, Make a copy for a client), Haoua names the font. **Pick it again** copies it from your computer in one click; **Add a font file…** takes it from a file when your computer doesn't have it. Either one saves the profile with the font back in it.
   - Profiles are `.haouakit` files in the **Client profiles** folder: `Documents\Haoua Studio\Client profiles`, or a shared folder (OneDrive or SharePoint) chosen in the Client profiles dialog. A folder still called "Brand kits" from an earlier version is renamed for you the first time it is opened.
 - **Company details** (header › Variables › Company details) are values like the client's name or the IT support email. Insert one into text like a variable, or write `{ClientName}` in a title or an answer, and each client's copy fills it in.
 
