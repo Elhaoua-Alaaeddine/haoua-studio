@@ -3,7 +3,7 @@
 //! languages each family lacks letters for; and a family's faces, read whole and written as
 //! WOFF2, for a course to keep its own copy.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
@@ -47,10 +47,11 @@ pub struct InstalledFamily {
     pub missing: Vec<String>,
 }
 
-/// What this computer's font folders hold, read as it changes.
+/// What this computer's font folders hold, read as it changes. Kept in path order, so that
+/// among faces alike the same one is always taken.
 #[derive(Default)]
 pub struct FontLibrary {
-    files: HashMap<PathBuf, Entry>,
+    files: BTreeMap<PathBuf, Entry>,
 }
 
 impl FontLibrary {
@@ -302,6 +303,14 @@ mod tests {
             .find(|family| family.family == "Arial")
             .expect("Windows has Arial");
         assert!(arial.faces >= 4 && arial.missing.is_empty(), "{arial:?}");
+        // Arial Narrow, whose typographic family is Arial, is listed apart.
+        let faces = library.family_faces("Arial").unwrap();
+        let styles: Vec<&str> = faces.iter().map(|face| face.style.as_str()).collect();
+        assert!(faces.iter().all(|face| face.family == "Arial"));
+        assert!(
+            styles.iter().all(|style| !style.contains("Narrow")),
+            "{styles:?}"
+        );
         let wingdings = families.iter().find(|family| family.family == "Wingdings");
         if let Some(wingdings) = wingdings {
             assert!(wingdings.missing.contains(&"ar".to_string()));

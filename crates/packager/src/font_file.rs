@@ -244,13 +244,20 @@ fn describe(tables: &[Table]) -> Result<Face, FontError> {
             .map(|(_, bytes)| bytes.as_slice())
     };
     let name = table(b"name").ok_or(FontError::NotAFont)?;
-    let family = font_name(name, 16)
+    let os2 = table(b"OS/2");
+    // A narrow or wide face is a family of its own, by its older name ("Arial Narrow", as
+    // Windows lists it): text has no width to choose, so among the family's faces it would
+    // stand in for the regular one.
+    let normal_width = os2
+        .and_then(|os2| u16_at(os2, 6))
+        .is_none_or(|width| !(1..=9).contains(&width) || width == 5);
+    let (family_id, style_id) = if normal_width { (16, 17) } else { (1, 2) };
+    let family = font_name(name, family_id)
         .or_else(|| font_name(name, 1))
         .ok_or(FontError::NotAFont)?;
-    let style = font_name(name, 17)
+    let style = font_name(name, style_id)
         .or_else(|| font_name(name, 2))
         .unwrap_or_else(|| "Regular".into());
-    let os2 = table(b"OS/2");
     let weight = os2
         .and_then(|os2| u16_at(os2, 4))
         .filter(|weight| (1..=1000).contains(weight))
@@ -913,6 +920,27 @@ pub(crate) mod tests {
         ];
         let [face] = faces(&sfnt(TRUETYPE, &tables)).unwrap().try_into().unwrap();
         assert_eq!(face.weight_range, Some((100, 900)));
+    }
+
+    #[test]
+    fn a_narrow_face_is_a_family_of_its_own() {
+        let named = |width: u16| {
+            let mut os2 = vec![0u8; 78];
+            os2[4..6].copy_from_slice(&400u16.to_be_bytes());
+            os2[6..8].copy_from_slice(&width.to_be_bytes());
+            let names = name_table(&[
+                (1, "Brand Narrow"),
+                (2, "Regular"),
+                (16, "Brand"),
+                (17, "Narrow"),
+            ]);
+            let tables: Vec<Table> = vec![(*b"OS/2", os2), (*b"name", names)];
+            let [face] = faces(&sfnt(TRUETYPE, &tables)).unwrap().try_into().unwrap();
+            (face.family, face.style)
+        };
+        assert_eq!(named(3), ("Brand Narrow".into(), "Regular".into()));
+        // At normal width the typographic family and style are kept.
+        assert_eq!(named(5), ("Brand".into(), "Narrow".into()));
     }
 
     /// Fonts installed on this computer, read and written as a course would: Windows only.

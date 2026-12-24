@@ -24,7 +24,7 @@ The user asked (24 Dec 2026):
 ## Decision
 
 - **Fonts are read with our own code.** `crates/packager/src/font_file.rs` reads TrueType and OpenType files (.ttf, .otf), collections (.ttc, .otc) and WOFF2 files. For each face it reads:
-  - its family and style (the `name` table, typographic names first);
+  - its family and style (the `name` table, typographic names first; a narrow or wide face, such as Arial Narrow, keeps its older family name and is a family of its own, since text has no width to choose);
   - its weight, and whether it is italic (`OS/2`, else `head`);
   - a variable font's weight range (`fvar`);
   - its letters (`cmap` format 12, else 4).
