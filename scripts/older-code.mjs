@@ -14,7 +14,7 @@
 // 4. This version reads it back: everything but the rename is as it was, the snapshot the
 //    release wrote holds the course as it was, and the font file and recordings are unchanged.
 //
-//   HAOUA_OLDER_VERSION   the release, 0.8.8 by default
+//   HAOUA_OLDER_VERSION   the release, 0.8.9 by default
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -34,7 +34,7 @@ import { createViteServer } from 'vitest/node';
 import { hex, startStore, unhex } from '../e2e/older/code/store-client.mjs';
 
 const HERE = resolve(import.meta.dirname, '..');
-const VERSION = process.env.HAOUA_OLDER_VERSION ?? '0.8.8';
+const VERSION = process.env.HAOUA_OLDER_VERSION ?? '0.8.9';
 const TAG = `v${VERSION}`;
 // The long form of the temp folder (not ADMINI~1), so that Vitest finds the test by its path.
 const WORK = join(realpathSync.native(tmpdir()), 'haoua-older-code');
