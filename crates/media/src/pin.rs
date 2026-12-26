@@ -33,12 +33,10 @@ pub fn pin() -> &'static Pin {
 
 #[derive(Debug, thiserror::Error)]
 pub enum VerifyError {
-    #[error(
-        "Haoua Studio's video and sound converter is missing ({0}). Reinstall Haoua Studio, then try again."
-    )]
+    #[error("The video and sound converter is missing. Reinstall Haoua Studio.\n\n({0})")]
     Missing(String),
     #[error(
-        "Haoua Studio's video and sound converter ({0}) isn't the one Haoua Studio came with, so it won't be run. Reinstall Haoua Studio, then try again."
+        "The video and sound converter was changed. Reinstall Haoua Studio.\n\n{0} isn't the one Haoua Studio came with, so it won't be run."
     )]
     Mismatch(String),
 }

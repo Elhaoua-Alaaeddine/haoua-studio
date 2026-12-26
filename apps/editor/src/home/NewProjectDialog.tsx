@@ -5,12 +5,13 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
+import { RadioField } from '../components/ui/fields';
+import { Message, WithTip } from '../components/ui/info-tip';
 import { Input, Label } from '../components/ui/input';
 import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
@@ -143,7 +144,6 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
         <form onSubmit={submit} className="grid grid-cols-[minmax(0,1fr)] gap-5">
           <DialogHeader>
             <DialogTitle>{t('newProject.title')}</DialogTitle>
-            <DialogDescription>{t('newProject.description')}</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             <Label htmlFor={nameId}>{t('newProject.name')}</Label>
@@ -161,7 +161,9 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
             />
             {taken && (
               <div role="alert" className="grid gap-2 rounded-md border bg-muted/40 p-3 text-sm">
-                <p>{t('newProject.taken', { name: name.trim(), free: taken.free })}</p>
+                <p>
+                  <Message text={t('newProject.taken', { name: name.trim(), free: taken.free })} />
+                </p>
                 <div className="flex flex-wrap gap-2">
                   {taken.existing && props.onOpenExisting && (
                     <Button
@@ -184,7 +186,7 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
             )}
             {error && (
               <p id={errorId} role="alert" className="text-destructive text-sm">
-                {error}
+                <Message text={error} />
               </p>
             )}
           </div>
@@ -244,7 +246,9 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
             </div>
           )}
           <div className="grid gap-2">
-            <span className="font-medium text-sm">{t('newProject.location')}</span>
+            <WithTip about={t('newProject.location')} tip={t('newProject.locationHelp')}>
+              <span className="font-medium text-sm">{t('newProject.location')}</span>
+            </WithTip>
             <div className="flex min-w-0 items-center gap-2">
               <span dir="ltr" className="min-w-0 flex-1 truncate text-muted-foreground text-sm">
                 {folder}
@@ -256,13 +260,15 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
           </div>
           {props.fromOutline ? (
             <p className="rounded-md bg-accent px-3 py-2 text-sm">
-              {t(
-                `newProject.fromOutline.${props.fromOutline.slides === 1 ? 'one' : 'other'}` as const,
-                {
-                  client: props.fromOutline.client,
-                  count: props.fromOutline.slides,
-                },
-              )}
+              <Message
+                text={t(
+                  `newProject.fromOutline.${props.fromOutline.slides === 1 ? 'one' : 'other'}` as const,
+                  {
+                    client: props.fromOutline.client,
+                    count: props.fromOutline.slides,
+                  },
+                )}
+              />
             </p>
           ) : (
             <>
@@ -271,21 +277,14 @@ export function NewProjectDialog(props: NewProjectDialogProps) {
               <fieldset className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
                 <legend className="mb-2 font-medium text-sm">{t('newProject.startFrom')}</legend>
                 {(['starter', 'blank', 'script'] as const).map((option) => (
-                  <label key={option} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="project-start"
-                      className="mt-0.5 size-4 accent-primary"
-                      checked={start === option}
-                      onChange={() => setStart(option)}
-                    />
-                    <span className="grid">
-                      {t(`newProject.${option}`)}
-                      <span className="text-muted-foreground text-xs">
-                        {t(`newProject.${option}Help`)}
-                      </span>
-                    </span>
-                  </label>
+                  <RadioField
+                    key={option}
+                    name="project-start"
+                    label={t(`newProject.${option}`)}
+                    tip={t(`newProject.${option}Help`)}
+                    checked={start === option}
+                    onChange={() => setStart(option)}
+                  />
                 ))}
                 {start === 'script' && (
                   <div className="ms-6 flex min-w-0 items-center gap-2">

@@ -9,7 +9,7 @@ const stage = (page: Page) => page.locator('[role="application"]').locator('..')
 async function policySlide(page: Page) {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  await page.getByRole('button', { name: 'More slide types' }).click();
   await page.getByRole('menuitem', { name: 'Scrolling policy' }).click();
   await expect(
     page.getByRole('option', { name: 'Slide 3: Acceptable use policy' }),
@@ -49,7 +49,9 @@ test('a new panel takes what is added while it is selected; the wheel scrolls it
   await expect(page.getByText('Selected: Scrolling panel 1')).toBeAttached();
   await insert(page, 'Text box');
   await page.keyboard.press('Escape');
-  await expect(side(page).getByLabel('Sits in')).toHaveValue(/.+/);
+  await expect(side(page).getByRole('combobox', { name: 'Sits in', exact: true })).toHaveValue(
+    /.+/,
+  );
 
   // Make the text taller than the panel, so the panel has something to scroll.
   await side(page).getByLabel('Height', { exact: true }).fill('900');
@@ -62,6 +64,6 @@ test('a new panel takes what is added while it is selected; the wheel scrolls it
   await page.mouse.wheel(0, 200);
   await expect.poll(async () => (await text.boundingBox())?.y ?? before.y).toBeLessThan(before.y);
   // Out of the panel again: it is on the slide.
-  await side(page).getByLabel('Sits in').selectOption('');
+  await side(page).getByRole('combobox', { name: 'Sits in', exact: true }).selectOption('');
   await expect(stage(page).locator('.haoua-panel .haoua-text')).toHaveCount(0);
 });

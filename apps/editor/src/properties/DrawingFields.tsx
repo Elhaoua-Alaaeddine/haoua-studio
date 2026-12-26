@@ -10,6 +10,7 @@ import { useId, useState } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -63,7 +64,7 @@ export function IconFields({ object, address }: { object: IconObject; address: O
           onCommit={(colour) => colour && setFields({ colour })}
         />
       </FieldGroup>
-      <FieldGroup title={t('motion.title')}>
+      <FieldGroup title={t('motion.title')} tip={t('motion.help')}>
         <MotionRow
           label={t('motion.title')}
           presets={ICON_MOTIONS}
@@ -86,7 +87,6 @@ export function IconFields({ object, address }: { object: IconObject; address: O
             </Button>
           </div>
         )}
-        <p className="text-muted-foreground text-xs">{t('motion.help')}</p>
       </FieldGroup>
       {picking && (
         <IconPicker
@@ -121,10 +121,10 @@ export function IllustrationFields({
 }) {
   const { course, commit } = useEditor();
   return (
-    <FieldGroup title={t('motion.parts')}>
+    <FieldGroup title={t('motion.parts')} tip={t('motion.help')}>
       {object.illustration.placeholder && (
         <p className="rounded-sm bg-amber-100 px-2 py-1 text-amber-900 text-xs">
-          {t('illustrations.placeholderNote')}
+          <Message text={t('illustrations.placeholderNote')} />
         </p>
       )}
       {object.parts.length === 0 && (
@@ -139,7 +139,6 @@ export function IllustrationFields({
           onChange={(motion) => commit(() => course.setPartMotion(address, part.name, motion))}
         />
       ))}
-      <p className="text-muted-foreground text-xs">{t('motion.help')}</p>
     </FieldGroup>
   );
 }

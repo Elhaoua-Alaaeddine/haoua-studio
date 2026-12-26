@@ -58,6 +58,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
 import { copySlide, cutSlide, hasClip, paste } from '../editor/commands';
@@ -244,6 +245,7 @@ export function SlideList() {
                       <FileIcon aria-hidden="true" />
                       {t('slides.newBlank')}
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={addReveal}>
                       <MousePointerClickIcon aria-hidden="true" />
                       {t('slides.newReveal')}
@@ -261,6 +263,7 @@ export function SlideList() {
                       <ScrollTextIcon aria-hidden="true" />
                       {t('slides.newPolicy')}
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={() => addQuestion('multipleChoice')}>
                       <ListChecksIcon aria-hidden="true" />
                       {t('slides.newMultipleChoice')}
@@ -287,6 +290,7 @@ export function SlideList() {
                         {t(key)}
                       </DropdownMenuItem>
                     ))}
+                    <DropdownMenuSeparator />
                     <DropdownMenuItem onSelect={addDraw}>
                       <LibraryIcon aria-hidden="true" />
                       <span className="grid">
@@ -429,6 +433,7 @@ export function SlideList() {
                         {t('menu.moveSlideDown')}
                         <ContextMenuShortcut>{KEY_NAMES.moveDown}</ContextMenuShortcut>
                       </ContextMenuItem>
+                      {selected?.question && banks.length > 0 && <ContextMenuSeparator />}
                       {selected?.question &&
                         banks.map((bank) => (
                           <ContextMenuItem

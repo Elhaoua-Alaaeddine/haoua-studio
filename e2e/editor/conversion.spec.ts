@@ -55,9 +55,7 @@ test('a format Haoua doesn’t read is refused in words', async ({ page }) => {
   await setUp(page);
   await answerDialogs(page, 'C:\\Videos\\Clip.webm');
   await insert(page, 'Video…');
-  await expect(page.getByRole('alert')).toContainText(
-    'Haoua Studio reads MP4, MOV, AVI, WMV and MKV',
-  );
+  await expect(page.getByRole('alert')).toContainText('Use an MP4, MOV, AVI, WMV or MKV video.');
   await expect(stageVideo(page)).toHaveCount(0);
 });
 
@@ -79,17 +77,17 @@ test('the quality of recordings is the course’s, 48 kbit/s unless changed', as
   await page.getByRole('button', { name: 'Course settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Course settings' });
   await dialog.getByRole('tab', { name: 'Music and seekbar' }).click();
-  const quality = dialog.getByLabel('Quality of recordings and music added from now on');
+  const quality = dialog.getByLabel('Quality', { exact: true });
   await expect(quality).toHaveValue('48');
-  await expect(quality.locator('option:checked')).toHaveText('48 kbit/s (as our courses publish)');
-  await expect(dialog.getByLabel('Even out loudness across recordings')).toBeChecked();
+  await expect(quality.locator('option:checked')).toHaveText('48 kbit/s (usual)');
+  await expect(dialog.getByLabel('Even loudness', { exact: true })).toBeChecked();
   await quality.selectOption('64');
-  await dialog.getByLabel('Even out loudness across recordings').uncheck();
+  await dialog.getByLabel('Even loudness', { exact: true }).uncheck();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Course settings' }).click();
   await dialog.getByRole('tab', { name: 'Music and seekbar' }).click();
   await expect(quality).toHaveValue('64');
-  await expect(dialog.getByLabel('Even out loudness across recordings')).not.toBeChecked();
+  await expect(dialog.getByLabel('Even loudness', { exact: true })).not.toBeChecked();
 });
 
 test.describe('without Windows’ media encoders (Windows N without the Media Feature Pack)', () => {

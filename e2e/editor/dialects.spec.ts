@@ -1,11 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { answerDialogs, openEditor, PROJECTS, type TestWindow } from './helpers';
+import { answerDialogs, closeProject, openEditor, PROJECTS, type TestWindow } from './helpers';
 
-// Dialects (ADR 0053, 15 Dec 2026): Emirati Arabic as a variant of Arabic, added in Course
-// settings, edited with the language menu and F8, typed in Translations, compared beside its
+// Languages based on another (ADR 0053 and 0062): Emirati Arabic, based on Arabic, added in
+// Course settings, edited with the language menu and F8, typed in Translations, compared beside its
 // parent, and published in Arabic's place. Synthetic words only.
 
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Course settings' });
+const adding = (page: Page) => settings(page).getByRole('region', { name: 'Add language' });
 const menu = (page: Page) => page.getByRole('button', { name: /: editing / });
 
 interface PublishedRequest {
@@ -20,28 +21,37 @@ const published = (page: Page) =>
 
 async function addEmirati(page: Page) {
   await page.getByRole('button', { name: 'Course settings' }).click();
-  const add = settings(page).getByRole('group', { name: 'Add a dialect' });
-  await add.getByLabel('Dialect of').selectOption({ label: 'Arabic' });
-  await add.getByLabel('Dialect’s name').fill('Emirati Arabic');
-  await add.getByLabel('Code (such as ar-AE)').fill('ar-AE');
-  await add.getByLabel('Word in audio file names').fill('EMI');
-  await add.getByLabel('Name learners see').fill('العربية الإماراتية');
-  await add.getByRole('button', { name: 'Add the dialect' }).click();
-  await expect(settings(page).locator('[data-dialect="ar-ae"]')).toContainText('ar-AE');
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  const add = adding(page);
+  await add.getByLabel('Find a language', { exact: true }).fill('emirates');
+  await add.getByRole('button', { name: /^Arabic \(United Arab Emirates\)/ }).click();
+  // Picked from the list: what it is based on, its code and its file word are filled in.
+  await expect(add.getByRole('combobox', { name: 'Based on' })).toHaveValue('ar');
+  await expect(add.getByRole('textbox', { name: 'Code' })).toHaveValue('ar-AE');
+  await expect(add.getByRole('textbox', { name: 'File word' })).toHaveValue('EMI');
+  // Its direction, digits, labels and font are Arabic's, so the form doesn't ask.
+  await expect(add.getByRole('combobox')).toHaveCount(1);
+  await add.getByRole('textbox', { name: 'Name', exact: true }).fill('Emirati Arabic');
+  await add.getByRole('textbox', { name: 'Learner name' }).fill('العربية الإماراتية');
+  await add.getByRole('button', { name: 'Add language' }).click();
+  await expect(settings(page).locator('[data-course-language="ar-ae"]')).toContainText('ar-AE');
   await page.keyboard.press('Escape');
 }
 
-test('a dialect is added, edited with the language menu and F8, and typed in Translations', async ({
+test('a regional language is added from the list, edited with the language menu and F8, and typed in Translations', async ({
   page,
 }) => {
   await openEditor(page, { firstLaunch: true });
-  // A code that isn't the dialect's language is refused, in words.
+  // Custom…: a code that isn't the language it's based on is refused, in words.
   await page.getByRole('button', { name: 'Course settings' }).click();
-  const add = settings(page).getByRole('group', { name: 'Add a dialect' });
-  await add.getByLabel('Dialect’s name').fill('Emirati Arabic');
-  await add.getByLabel('Code (such as ar-AE)').fill('en-AE');
-  await add.getByRole('button', { name: 'Add the dialect' }).click();
-  await expect(add.getByRole('alert')).toContainText('A dialect of Arabic has a code starting');
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  const add = adding(page);
+  await add.getByRole('button', { name: 'Custom…' }).click();
+  await add.getByRole('textbox', { name: 'Name', exact: true }).fill('Emirati Arabic');
+  await add.getByRole('combobox', { name: 'Based on' }).selectOption({ label: 'Arabic' });
+  await add.getByRole('textbox', { name: 'Code' }).fill('en-AE');
+  await add.getByRole('button', { name: 'Add language' }).click();
+  await expect(add.getByRole('alert')).toContainText('A language based on Arabic needs a code');
   await page.keyboard.press('Escape');
 
   await addEmirati(page);
@@ -64,7 +74,7 @@ test('a dialect is added, edited with the language menu and F8, and typed in Tra
   await expect(table.getByRole('columnheader', { name: 'Emirati Arabic' })).toBeVisible();
   const title = table
     .locator('[data-translation-row="courseTitle"]')
-    .getByLabel('Course title, Emirati Arabic');
+    .getByLabel('Course title, Emirati Arabic', { exact: true });
   await expect(title).toHaveValue('');
   await expect(title).toHaveAttribute('placeholder', /.+/);
   await title.fill('أساسيات التصيد بالإماراتي');
@@ -74,13 +84,15 @@ test('a dialect is added, edited with the language menu and F8, and typed in Tra
 
   // Compare: the dialect beside its parent, any two.
   await page.getByRole('button', { name: 'Compare' }).click();
-  await expect(page.getByLabel('Language to compare with')).toHaveValue('ar');
+  await expect(page.getByLabel('Compare with', { exact: true })).toHaveValue('ar');
 
   // Publish offers one flavour of each language, and plays the dialect in Arabic's place.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
-  await expect(publish.getByRole('group', { name: 'Languages in this package' })).toBeVisible();
-  await publish.getByLabel('Which Arabic').selectOption({ label: 'Emirati Arabic' });
+  await expect(publish.getByRole('group', { name: 'Package languages' })).toBeVisible();
+  await publish
+    .getByLabel('Which Arabic', { exact: true })
+    .selectOption({ label: 'Emirati Arabic' });
   await answerDialogs(page, `${PROJECTS}\\Emirati.zip`);
   await publish.getByRole('button', { name: 'Publish…' }).click();
   await expect(publish).toBeHidden();
@@ -92,7 +104,34 @@ test('a dialect is added, edited with the language menu and F8, and typed in Tra
   expect(sent?.courseJson).not.toContain('"ar-ae"');
 });
 
-test('typing on the stage in a dialect gives it its own words, and unchanged it follows its language', async ({
+test('a course saved with a dialect opens with it as a language based on another, unchanged', async ({
+  page,
+}) => {
+  await openEditor(page, { firstLaunch: true });
+  await addEmirati(page);
+  const row = settings(page).locator('[data-course-language="ar-ae"]');
+  // Saved, closed and opened again: the file still holds it as 0.8.8 to 0.8.11 wrote it.
+  await closeProject(page);
+  await page
+    .getByRole('region', { name: 'Recent projects' })
+    .getByRole('button', { name: /Phishing/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Course settings' }).click();
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  await expect(row).toContainText('Based on Arabic');
+  await expect(row.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
+    'Emirati Arabic',
+  );
+  await expect(row.getByRole('textbox', { name: 'File word' })).toHaveValue('EMI');
+  await expect(row.getByRole('textbox', { name: 'Learner name' })).toHaveValue(
+    'العربية الإماراتية',
+  );
+  // Its direction, digits, labels and font are Arabic's: nothing to choose.
+  await expect(row.getByRole('combobox')).toHaveCount(0);
+});
+
+test('typing on the stage in a language based on another gives it its own words, and unchanged it follows its language', async ({
   page,
 }) => {
   await openEditor(page, { firstLaunch: true });
@@ -133,16 +172,14 @@ test('the Excel file has a column for the dialect, and an empty cell follows its
   const table = page.getByRole('dialog', { name: 'Translation table' });
   const title = table
     .locator('[data-translation-row="courseTitle"]')
-    .getByLabel('Course title, Emirati Arabic');
+    .getByLabel('Course title, Emirati Arabic', { exact: true });
   await title.fill('أساسيات التصيد بالإماراتي');
   await title.press('Enter');
 
   const file = `${PROJECTS}\\Phishing basics (Translations).xlsx`;
   await answerDialogs(page, file);
   await table.getByRole('button', { name: 'Export to Excel…' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
-  ).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Exported to' })).toBeVisible();
   // The dialect's column after Arabic, right to left, with only its own words.
   const sheet = await page.evaluate(
     (file) => (window as unknown as Workbooks).haouaTest.workbooks.get(file),

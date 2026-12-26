@@ -6,6 +6,7 @@ import {
 } from '@haoua/course-format';
 import { Button } from '../components/ui/button';
 import { FieldGroup, NumberField } from '../components/ui/fields';
+import { InfoTip, Message } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { describeCondition, namesFor } from '../triggers/describe';
@@ -34,10 +35,10 @@ export function GradedPanel({ slide, question }: { slide: Slide; question: Quest
 
   return (
     <div data-question-panel="" data-graded="">
-      <FieldGroup title={t('graded.title')}>
-        <p className="text-muted-foreground text-xs">{t('graded.help')}</p>
+      <FieldGroup title={t('graded.title')} tip={t('graded.help')}>
         <SelectField
           label={t('quiz.promptBox')}
+          tip={t('graded.promptHelp')}
           value={course.promptObjectId(slide.id) ?? ''}
           onChange={(value) => update({ promptObjectId: value || null })}
           options={[
@@ -45,10 +46,9 @@ export function GradedPanel({ slide, question }: { slide: Slide; question: Quest
             ...textBoxes.map((object): [string, string] => [object.id, object.name]),
           ]}
         />
-        <p className="text-muted-foreground text-xs">{t('graded.promptHelp')}</p>
       </FieldGroup>
 
-      <FieldGroup title={t('graded.rightAnswer')}>
+      <FieldGroup title={t('graded.rightAnswer')} tip={t('graded.statesHelp')}>
         <ConditionsEditor
           course={current}
           slide={slide}
@@ -63,7 +63,6 @@ export function GradedPanel({ slide, question }: { slide: Slide; question: Quest
             {t('graded.addCondition')}
           </p>
         )}
-        <p className="text-muted-foreground text-xs">{t('graded.statesHelp')}</p>
       </FieldGroup>
 
       <FieldGroup title={t('quiz.options')}>
@@ -98,7 +97,9 @@ export function GradedPanel({ slide, question }: { slide: Slide; question: Quest
           {t('quiz.reportingIds')}
         </summary>
         <div className="mt-2 grid gap-2">
-          <p className="text-muted-foreground text-xs">{t('graded.reportingHelp')}</p>
+          <p className="text-muted-foreground text-xs">
+            <Message text={t('quiz.reportingIdsNote')} />
+          </p>
           <ReportingIdField
             label={t('quiz.questionId')}
             value={question.reportingId}
@@ -117,16 +118,15 @@ export function GradedPanel({ slide, question }: { slide: Slide; question: Quest
         </div>
       </details>
 
-      <div className="grid gap-1 border-t px-3 py-3">
+      <div className="flex items-center gap-1 border-t px-3 py-3">
         <Button
           size="sm"
           variant="outline"
-          className="justify-self-start"
           onClick={() => commit(() => course.stopGrading(slide.id))}
         >
           {t('graded.stop')}
         </Button>
-        <p className="text-muted-foreground text-xs">{t('graded.stopHelp')}</p>
+        <InfoTip about={t('graded.stop')} text={t('graded.stopHelp')} />
       </div>
     </div>
   );

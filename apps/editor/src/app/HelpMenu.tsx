@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
+import { Message } from '../components/ui/info-tip';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
 import type { AvailableUpdate, Platform, UpdateStatus } from '../platform/platform';
@@ -35,7 +36,7 @@ export function forgetUpdateCheck(): void {
   found = null;
 }
 
-type Message =
+type HelpMessage =
   | { kind: 'update'; update: AvailableUpdate }
   | { kind: 'text'; title: string; text: string };
 
@@ -47,7 +48,7 @@ type Message =
 export function HelpMenu({ platform }: { platform: Platform }) {
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [available, setAvailable] = useState<AvailableUpdate | null>(null);
-  const [message, setMessage] = useState<Message | null>(null);
+  const [message, setMessage] = useState<HelpMessage | null>(null);
   const [installing, setInstalling] = useState(false);
   const [assistants, setAssistants] = useState(false);
 
@@ -195,10 +196,9 @@ export function HelpMenu({ platform }: { platform: Platform }) {
             {message.kind === 'update' ? (
               <>
                 <DialogHeader>
-                  <DialogTitle>
+                  <DialogTitle tip={t('help.updateHelp')}>
                     {t('help.updateTitle', { version: message.update.version })}
                   </DialogTitle>
-                  <DialogDescription>{t('help.updateHelp')}</DialogDescription>
                 </DialogHeader>
                 {message.update.notes && (
                   <p className="whitespace-pre-wrap text-sm">{message.update.notes}</p>
@@ -216,7 +216,9 @@ export function HelpMenu({ platform }: { platform: Platform }) {
               <>
                 <DialogHeader>
                   <DialogTitle>{message.title}</DialogTitle>
-                  <DialogDescription>{message.text}</DialogDescription>
+                  <DialogDescription>
+                    <Message text={message.text} />
+                  </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                   <Button onClick={() => setMessage(null)}>{t('common.close')}</Button>

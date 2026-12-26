@@ -23,6 +23,7 @@ import {
   timeTextToRecordings,
 } from '@haoua/schema';
 import { t } from '../i18n';
+import { joinMessages } from '../lib/message';
 import { convertWithProgress } from '../media/media-jobs';
 import { fileName, joinPath } from '../platform/paths';
 import type { Platform } from '../platform/platform';
@@ -289,9 +290,7 @@ export function describeReplaced(course: CourseDoc, replaced: ReplacedAudio): st
     : replaced.stretched
       ? t('audio.stretched')
       : '';
-  return [t('audio.replacedOne', { name: clip.name, length }), moved, stretched]
-    .filter(Boolean)
-    .join(' ');
+  return joinMessages([t('audio.replacedOne', { name: clip.name, length }), moved, stretched]);
 }
 
 /**
@@ -475,8 +474,6 @@ export async function addRecordings(
       : ready.length > 1
         ? t('audio.addedMany', { count: ready.length, at: seconds, language })
         : '';
-  const text = [done, unconverted ? t('recordings.unconverted') : '', ...problems]
-    .filter(Boolean)
-    .join(' ');
+  const text = joinMessages([done, unconverted ? t('recordings.unconverted') : '', ...problems]);
   return { text, problem: problems.length > 0 && ready.length === 0, added };
 }

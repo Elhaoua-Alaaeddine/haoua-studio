@@ -2,6 +2,7 @@ import type { CustomFont } from '@haoua/course-format';
 import type { ClientProfile } from '@haoua/schema';
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
+import { Message } from '../components/ui/info-tip';
 import { customFontOf } from '../fonts/course-fonts';
 import { useInstalledFonts } from '../fonts/FontMenu';
 import { t } from '../i18n';
@@ -73,7 +74,9 @@ export function MissingBrandFonts({
             data-missing-brand-font={family}
             className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
           >
-            <p>{t('profiles.missingFont', { family })}</p>
+            <p>
+              <Message text={t('profiles.missingFont', { family })} />
+            </p>
             {!canAdd ? (
               <p className="text-muted-foreground">{t('profiles.missingFontOpenCourse')}</p>
             ) : installed === null ? null : (
@@ -97,7 +100,7 @@ export function MissingBrandFonts({
       })}
       {problem && (
         <p role="alert" className="text-destructive text-sm">
-          {problem}
+          <Message text={problem} />
         </p>
       )}
     </div>

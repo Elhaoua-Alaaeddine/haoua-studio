@@ -16,6 +16,7 @@ import { type ObjectAddress, scriptCaptions } from '@haoua/schema';
 import { useId, useState } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup } from '../components/ui/fields';
+import { InfoTip } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -188,8 +189,21 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
         onChange={(muted) => setFields({ muted })}
       />
 
-      <fieldset className="grid gap-1.5 text-xs" data-video-captions>
-        <legend className="mb-1 text-muted-foreground">{t('video.captions')}</legend>
+      <fieldset
+        aria-label={t('video.captions')}
+        className="grid gap-1.5 text-xs"
+        data-video-captions
+      >
+        <legend className="mb-1 flex items-center gap-1 text-muted-foreground">
+          {t('video.captions')}
+          <InfoTip
+            about={t('video.captions')}
+            text={[
+              object.muted ? t('video.captionsHelpMuted') : t('video.captionsHelp'),
+              ...(scenario ? [t('video.scriptHelp')] : []),
+            ].join(' ')}
+          />
+        </legend>
         {languages.map((id) => {
           const ownCaptions = ownValue<unknown[]>(object.captions, id);
           const count = Array.isArray(ownCaptions) ? ownCaptions.length : 0;
@@ -242,10 +256,6 @@ export function VideoFields({ object, address }: { object: VideoObject; address:
             </div>
           );
         })}
-        <p className="text-muted-foreground">
-          {object.muted ? t('video.captionsHelpMuted') : t('video.captionsHelp')}
-        </p>
-        {scenario && <p className="text-muted-foreground">{t('video.scriptHelp')}</p>}
       </fieldset>
       {editing && (
         <CaptionsDialog

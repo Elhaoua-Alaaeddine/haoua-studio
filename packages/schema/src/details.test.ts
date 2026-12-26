@@ -26,7 +26,7 @@ describe('company details', () => {
   it('are named like placeholders, unique in the course, and edited per language', () => {
     const { course, client } = courseWithDetails();
     expect(() => course.addDetail('ClientName')).toThrow(/already used/);
-    expect(() => course.addDetail('Client Name')).toThrow(/starts with a letter/);
+    expect(() => course.addDetail('Client Name')).toThrow(/Start the name with a letter/);
     course.addVariable({ name: 'Score2', type: 'number' });
     expect(() => course.addDetail('Score2')).toThrow(/already used/);
     course.renameDetail(client, 'Client');

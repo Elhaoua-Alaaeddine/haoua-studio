@@ -12,12 +12,12 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
 import { CheckboxField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -206,8 +206,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
     <Dialog open onOpenChange={(open) => !open && step.kind !== 'working' && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>{t('audio.title')}</DialogTitle>
-          <DialogDescription>{t('audio.help')}</DialogDescription>
+          <DialogTitle tip={t('audio.help')}>{t('audio.title')}</DialogTitle>
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto text-sm">
           {step.kind === 'choosing' && (
@@ -221,7 +220,7 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
           )}
           {step.kind === 'problem' && (
             <p role="alert" className="text-destructive">
-              {step.message}
+              <Message text={step.message} />
             </p>
           )}
           {step.kind === 'review' && (
@@ -248,14 +247,20 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
                 })}
                 {step.result.cancelled && ` ${t('recordings.cancelled')}`}
               </p>
-              {step.result.unconverted && <p role="alert">{t('recordings.unconverted')}</p>}
+              {step.result.unconverted && (
+                <p role="alert">
+                  <Message text={t('recordings.unconverted')} />
+                </p>
+              )}
               {/* Session 3 on 0.8.6 (ADR 0052): the marks that found a pause in the voice. */}
               {step.result.snapped + step.result.unsnapped > 0 && (
                 <p data-audio-snapped>
-                  {t('audio.snapped', {
-                    snapped: step.result.snapped,
-                    count: step.result.snapped + step.result.unsnapped,
-                  })}
+                  <Message
+                    text={t('audio.snapped', {
+                      snapped: step.result.snapped,
+                      count: step.result.snapped + step.result.unsnapped,
+                    })}
+                  />
                 </p>
               )}
               {step.result.replaced.length > 0 && (
@@ -267,15 +272,19 @@ export function RecordingsDialog({ onClose }: { onClose(): void }) {
               )}
               {step.result.appended.length > 0 && (
                 <p>
-                  {t('audio.appended', {
-                    slides: step.result.appended.map((id) => slideName(id)).join(', '),
-                  })}
+                  <Message
+                    text={t('audio.appended', {
+                      slides: step.result.appended.map((id) => slideName(id)).join(', '),
+                    })}
+                  />
                 </p>
               )}
               {step.result.problems.length > 0 && (
                 <ul className="grid gap-0.5 text-destructive">
                   {step.result.problems.map((problem) => (
-                    <li key={problem}>{problem}</li>
+                    <li key={problem}>
+                      <Message text={problem} />
+                    </li>
                   ))}
                 </ul>
               )}
@@ -527,8 +536,12 @@ function Review({
           )}
         </section>
       )}
-      <CheckboxField label={t('recordings.timeText')} checked={timeText} onChange={onTimeText} />
-      <p className="text-muted-foreground text-xs">{t('audio.timeTextHelp')}</p>
+      <CheckboxField
+        label={t('recordings.timeText')}
+        tip={t('audio.timeTextHelp')}
+        checked={timeText}
+        onChange={onTimeText}
+      />
     </div>
   );
 }

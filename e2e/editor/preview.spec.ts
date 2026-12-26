@@ -116,7 +116,7 @@ test('"As a returning learner" starts again with the resume data saved so far', 
   await player(page).getByRole('button', { name: 'Next' }).click();
   await expect(preview(page)).toContainText('Slide 3: Three warning signs');
 
-  await page.getByRole('button', { name: 'As a returning learner' }).click();
+  await page.getByRole('button', { name: 'Returning learner' }).click();
   const question = player(page).getByRole('dialog', {
     name: 'Do you want to continue where you left off?',
   });

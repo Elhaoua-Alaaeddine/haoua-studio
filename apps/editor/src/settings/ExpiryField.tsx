@@ -1,6 +1,7 @@
 import { readDate } from '@haoua/schema';
 import { useId } from 'react';
 import { Button } from '../components/ui/button';
+import { WithTip } from '../components/ui/info-tip';
 import { Input } from '../components/ui/input';
 import { t } from '../i18n';
 
@@ -18,19 +19,19 @@ export function ExpiryField({
   onChange(date: string | null): void;
 }) {
   const id = useId();
-  const helpId = useId();
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-muted-foreground text-xs">
-        {t('expiry.label')}
-      </label>
+      <WithTip about={t('expiry.label')} tip={help}>
+        <label htmlFor={id} className="text-muted-foreground text-xs">
+          {t('expiry.label')}
+        </label>
+      </WithTip>
       <div className="flex items-center gap-2">
         <Input
           id={id}
           type="date"
           className="w-44"
           value={value ?? ''}
-          aria-describedby={helpId}
           onChange={(event) => {
             const date = readDate(event.target.value);
             if (date || event.target.value === '') onChange(date);
@@ -45,9 +46,6 @@ export function ExpiryField({
           </Button>
         )}
       </div>
-      <p id={helpId} className="text-muted-foreground text-xs">
-        {help}
-      </p>
     </div>
   );
 }

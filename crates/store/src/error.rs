@@ -4,7 +4,7 @@ use std::path::Path;
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum StoreError {
     #[error(
-        "\"{0}\" can't be used as a name. Avoid \\ / : * ? \" < > | and names that end with a dot or space."
+        "\"{0}\" can't be used as a name.\n\nAvoid \\ / : * ? \" < > | and names that end with a dot or space."
     )]
     InvalidName(String),
     #[error(
@@ -12,7 +12,7 @@ pub enum StoreError {
     )]
     AlreadyExists(String),
     #[error(
-        "{0} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export."
+        "{0} is not a Haoua Studio project, or it is damaged.\n\nOpen the .haoua file inside a project folder, or a .haouapkg export."
     )]
     NotAProject(String),
     #[error(
@@ -20,11 +20,11 @@ pub enum StoreError {
     )]
     NewerFormat,
     #[error(
-        "{0} is not a client profile, or it is damaged. If it is in a synced folder, wait for it to finish syncing."
+        "{0} is not a client profile, or it is damaged.\n\nIf it is in a synced folder, wait for it to finish syncing."
     )]
     NotAKit(String),
     #[error(
-        "Haoua Studio can't use .{0} files. Save the file as PNG, JPEG, GIF, WebP or SVG and import it again."
+        "Haoua Studio can't use .{0} files.\n\nSave the file as PNG, JPEG, GIF, WebP or SVG and import it again."
     )]
     UnsupportedFile(String),
     #[error("Haoua Studio could not {action} {path}. {reason}")]

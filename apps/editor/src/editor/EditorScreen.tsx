@@ -29,11 +29,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { FIND_EVENT, type FindFocus } from '../find/FindPanel';
 import { t } from '../i18n';
 import { LayersPanel } from '../layers/LayersPanel';
@@ -475,7 +475,7 @@ export function EditorScreen({
         <div aria-live="off" className="contents">
           {failing && saveError && (
             <div role="alert" className="border-b bg-destructive/10 px-4 py-2 text-sm">
-              {saveError}
+              <Message text={saveError} />
             </div>
           )}
           {notice && (
@@ -488,7 +488,7 @@ export function EditorScreen({
               }
             >
               <span dir="auto" className="me-auto">
-                {notice.text}
+                <Message text={notice.text} />
               </span>
               {notice.action && (
                 <Button
@@ -575,8 +575,9 @@ export function EditorScreen({
         <Dialog open onOpenChange={(open) => !open && setCopyReport(null)}>
           <DialogContent className="max-h-[90vh] max-w-3xl grid-rows-[auto_minmax(0,1fr)_auto]">
             <DialogHeader>
-              <DialogTitle>{t('copyForClient.reportTitle')}</DialogTitle>
-              <DialogDescription>{t('copyForClient.reportHelp')}</DialogDescription>
+              <DialogTitle tip={t('copyForClient.reportHelp')}>
+                {t('copyForClient.reportTitle')}
+              </DialogTitle>
             </DialogHeader>
             <ProfileReport report={copyReport} onGoTo={() => setCopyReport(null)} />
             <DialogFooter>

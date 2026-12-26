@@ -127,16 +127,16 @@ export function languageProblem(
   const tag = language.tag.trim();
   if (!language.name.trim()) return 'Give the language a name, such as "Urdu".';
   if (!LANGUAGE_TAG.test(tag)) {
-    return 'Give a language code such as ur, hi or fil: two or three letters, then a region or script if needed (pt-BR, zh-Hans).';
+    return 'Give a language code such as ur, hi or fil.\n\nTwo or three letters, then a region or script if needed (pt-BR, zh-Hans).';
   }
   if (
     isBaseLanguage(languageIdOf(tag)) ||
     ['en', 'ar'].includes(languageIdOf(tag).split('-')[0] ?? '')
   ) {
-    return 'English and Arabic are already course languages. For a regional English or Arabic, add a dialect instead.';
+    return 'Choose what it’s based on: English or Arabic.\n\nA regional English or Arabic, such as ar-AE, uses that language’s words until it has its own.';
   }
   if (taken.includes(languageIdOf(tag))) {
-    return `The course already has a language or dialect with the code ${tag}.`;
+    return `The course already has a language with the code ${tag}.`;
   }
   if (!(DIGIT_SYSTEMS as readonly string[]).includes(language.digits)) {
     return 'Choose the digits learners read numbers in.';

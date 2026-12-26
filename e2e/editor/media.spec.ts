@@ -25,17 +25,19 @@ test('the course gets one music track, a seekbar setting and a last day', async 
   await media.getByRole('button', { name: 'Choose music…' }).click();
   // Converted on the way in (stage Z): AAC in an M4A, its loudness evened out.
   await expect(media.locator('[data-music-file]')).toHaveText('Theme.m4a');
-  await expect(media.getByLabel('Lower the music while a voiceover plays')).toBeChecked();
-  await expect(media.getByLabel('Music volume')).toHaveValue('40');
+  await expect(media.getByLabel('Lower during voiceovers', { exact: true })).toBeChecked();
+  await expect(media.getByLabel('Music volume', { exact: true })).toHaveValue('40');
 
   const seekbar = media.getByLabel('Seekbar', { exact: true });
   await expect(seekbar).toHaveValue('afterPlayed');
   await seekbar.selectOption('free');
 
   await media.getByRole('tab', { name: 'General' }).click();
-  const last = media.getByLabel('Last day the course can be taken');
+  const last = media.getByLabel('Last day', { exact: true });
   await last.fill('2027-06-30');
-  await expect(media.getByText(/checked against the learner’s device clock/)).toBeVisible();
+  await expect(media.getByRole('button', { name: 'About Last day' })).toHaveAccessibleDescription(
+    /checked against the learner’s device clock/,
+  );
   // Spelled out, whatever order Windows shows the date in (stage AC).
   await expect(media.locator('[data-long-date]')).toHaveText('30 June 2027');
   await page.keyboard.press('Escape');
@@ -56,7 +58,7 @@ test('the course gets one music track, a seekbar setting and a last day', async 
   await expect(again.locator('[data-music-file]')).toHaveCount(0);
   await again.getByRole('tab', { name: 'General' }).click();
   await again.getByRole('button', { name: 'No expiry' }).click();
-  await expect(again.getByLabel('Last day the course can be taken')).toHaveValue('');
+  await expect(again.getByLabel('Last day', { exact: true })).toHaveValue('');
 });
 
 test('a client profile can carry the contract end', async ({ page }) => {
@@ -68,8 +70,10 @@ test('a client profile can carry the contract end', async ({ page }) => {
     .getByRole('button', { name: /^New profile/ })
     .first()
     .click();
-  const last = dialog.getByLabel('Last day the course can be taken');
+  const last = dialog.getByLabel('Last day', { exact: true });
   await last.fill('2027-12-31');
   await expect(last).toHaveValue('2027-12-31');
-  await expect(dialog.getByText(/Usually when the client’s contract ends/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'About Last day' })).toHaveAccessibleDescription(
+    /Usually when the client’s contract ends/,
+  );
 });

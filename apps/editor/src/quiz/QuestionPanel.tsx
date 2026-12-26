@@ -1,8 +1,8 @@
 import { type Question, rightChoiceIds, type Slide } from '@haoua/course-format';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useId } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { textIn, textLanguages } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -40,8 +40,6 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
   const textBoxes = slide.base.objects.filter((object) => object.type === 'text');
   const update = (patch: Parameters<typeof course.updateQuestion>[1]) =>
     commit(() => course.updateQuestion(slide.id, patch));
-  const shuffleHelp = useId();
-  const marksHelp = useId();
 
   return (
     <div data-question-panel="">
@@ -56,6 +54,7 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
       >
         <SelectField
           label={t('quiz.promptBox')}
+          tip={t('quiz.promptHelp')}
           value={course.promptObjectId(slide.id) ?? ''}
           onChange={(value) => update({ promptObjectId: value || null })}
           options={[
@@ -63,24 +62,21 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
             ...textBoxes.map((object): [string, string] => [object.id, object.name]),
           ]}
         />
-        <p className="text-muted-foreground text-xs">{t('quiz.promptHelp')}</p>
         {!trueFalse && (
-          <>
-            <SelectField
-              label={t('quiz.answers')}
-              value={question.type}
-              onChange={(value) =>
-                commit(() =>
-                  course.setQuestionType(slide.id, value as 'multipleChoice' | 'multipleResponse'),
-                )
-              }
-              options={[
-                ['multipleChoice', t('quiz.oneRight')],
-                ['multipleResponse', t('quiz.severalRight')],
-              ]}
-            />
-            {several && <p className="text-muted-foreground text-xs">{t('quiz.severalHelp')}</p>}
-          </>
+          <SelectField
+            label={t('quiz.answers')}
+            tip={several ? t('quiz.severalHelp') : undefined}
+            value={question.type}
+            onChange={(value) =>
+              commit(() =>
+                course.setQuestionType(slide.id, value as 'multipleChoice' | 'multipleResponse'),
+              )
+            }
+            options={[
+              ['multipleChoice', t('quiz.oneRight')],
+              ['multipleResponse', t('quiz.severalRight')],
+            ]}
+          />
         )}
       </FieldGroup>
 
@@ -115,27 +111,19 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
 
       <FieldGroup title={t('quiz.options')}>
         {!trueFalse && (
-          <>
-            <CheckboxField
-              label={t('quiz.shuffle')}
-              checked={question.shuffle}
-              describedBy={shuffleHelp}
-              onChange={(shuffle) => update({ shuffle })}
-            />
-            <p id={shuffleHelp} className="text-muted-foreground text-xs">
-              {t('quiz.shuffleHelp')}
-            </p>
-          </>
+          <CheckboxField
+            label={t('quiz.shuffle')}
+            checked={question.shuffle}
+            tip={t('quiz.shuffleHelp')}
+            onChange={(shuffle) => update({ shuffle })}
+          />
         )}
         <CheckboxField
           label={t('quiz.showResultOnChoices')}
           checked={question.showResultOnChoices}
-          describedBy={marksHelp}
+          tip={t('quiz.showResultOnChoicesHelp')}
           onChange={(showResultOnChoices) => update({ showResultOnChoices })}
         />
-        <p id={marksHelp} className="text-muted-foreground text-xs">
-          {t('quiz.showResultOnChoicesHelp')}
-        </p>
         <NumberField
           label={t('quiz.points')}
           value={question.points}
@@ -145,7 +133,7 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
         />
       </FieldGroup>
 
-      <FieldGroup title={t('quiz.feedback')}>
+      <FieldGroup title={t('quiz.feedback')} tip={t('quiz.feedbackHelp')}>
         {(['correctLayerId', 'incorrectLayerId'] as const).map((which) => (
           <SelectField
             key={which}
@@ -160,7 +148,6 @@ function ChoiceQuestion({ slide, question }: { slide: Slide; question: Question 
             ]}
           />
         ))}
-        <p className="text-muted-foreground text-xs">{t('quiz.feedbackHelp')}</p>
       </FieldGroup>
 
       <ReportingIds slideId={slide.id} question={question} />
@@ -286,7 +273,9 @@ function ReportingIds({ slideId, question }: { slideId: string; question: Questi
         {t('quiz.reportingIds')}
       </summary>
       <div className="mt-2 grid gap-2">
-        <p className="text-muted-foreground text-xs">{t('quiz.reportingIdsHelp')}</p>
+        <p className="text-muted-foreground text-xs">
+          <Message text={t('quiz.reportingIdsNote')} />
+        </p>
         <ReportingIdField
           label={t('quiz.questionId')}
           value={question.reportingId}

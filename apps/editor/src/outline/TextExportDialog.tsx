@@ -3,11 +3,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
@@ -44,16 +44,15 @@ export function TextExportDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] sm:max-w-3xl grid-rows-[auto_auto_minmax(0,1fr)_auto]">
         <DialogHeader>
-          <DialogTitle>{t(kind === 'outline' ? 'outline.exportTitle' : 'guide.title')}</DialogTitle>
-          <DialogDescription>
-            {t(kind === 'outline' ? 'outline.exportHelp' : 'guide.help')}
-          </DialogDescription>
+          <DialogTitle tip={t(kind === 'outline' ? 'outline.exportHelp' : 'guide.help')}>
+            {t(kind === 'outline' ? 'outline.exportTitle' : 'guide.title')}
+          </DialogTitle>
         </DialogHeader>
         <p
           role="note"
           className="rounded-md border border-amber-500/50 bg-amber-500/10 p-2 text-sm"
         >
-          {t('outline.confidential')}
+          <Message text={t('outline.confidential')} />
         </p>
         <textarea
           readOnly

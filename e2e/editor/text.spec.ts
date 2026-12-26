@@ -50,7 +50,10 @@ test('formatting from the keyboard and the toolbar reaches the slide', async ({ 
   await expect(editor(page)).toBeFocused();
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Control+b');
-  await page.getByRole('button', { name: 'Centre' }).click();
+  await page
+    .getByRole('toolbar', { name: 'Text formatting' })
+    .getByRole('button', { name: 'Align centre' })
+    .click();
   await expect(page.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
 
@@ -135,10 +138,10 @@ test('Ctrl+K links the selected words; the stage shows the link, and Publish che
   const address = page.getByRole('textbox', { name: 'Address', exact: true });
   await expect(address).toBeFocused();
   await address.fill('javascript:alert(1)');
-  await expect(page.getByRole('alert')).toContainText('Use a web address starting https://');
+  await expect(page.getByRole('alert')).toContainText('Start with https://');
   await expect(page.getByRole('button', { name: 'Link', exact: true }).last()).toBeDisabled();
   await address.fill('http://example.com/policy');
-  await expect(page.getByRole('status').filter({ hasText: 'isn’t secure' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Not secure' })).toBeVisible();
   await address.fill('https://example.com/policy');
   await address.press('Enter');
   await expect(page.getByRole('button', { name: 'Link', exact: true }).first()).toHaveAttribute(
@@ -155,5 +158,5 @@ test('Ctrl+K links the selected words; the stage shows the link, and Publish che
 
   // English has a link and Arabic doesn't: Publish says so.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(page.getByRole('dialog')).toContainText('has fewer links in Arabic than in English');
+  await expect(page.getByRole('dialog')).toContainText('has fewer links in Arabic than English');
 });

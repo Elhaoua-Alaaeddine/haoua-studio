@@ -36,7 +36,7 @@ pub fn save(path: &Path, contents: &str, kind: &str) -> Result<String, String> {
     }
     fs::write(&output, contents).map_err(|error| {
         format!(
-            "The file could not be saved to {}. Choose another folder, then try again. ({error})",
+            "The file could not be saved to {}. Choose another folder.\n\n({error})",
             output.display()
         )
     })?;
@@ -63,7 +63,7 @@ pub fn read(path: &Path) -> Result<String, String> {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("json"));
     if !is_json {
         return Err(format!(
-            "Haoua Studio can’t read {name} as an outline. Choose the outline’s .json file."
+            "Haoua Studio can’t read {name} as an outline.\n\nChoose the outline’s .json file."
         ));
     }
     let missing = || {

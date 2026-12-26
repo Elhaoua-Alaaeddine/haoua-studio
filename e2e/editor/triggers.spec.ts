@@ -46,12 +46,14 @@ test('a trigger is built from dropdowns, starting from the selected object', asy
   );
 
   await side(page).getByLabel('Action 1', { exact: true }).selectOption('jumpToSlide');
-  await side(page).getByLabel('Slide for action 1').selectOption({ label: 'slide 5, Your result' });
-  await side(page).getByRole('button', { name: 'Add a condition' }).click();
+  await side(page)
+    .getByLabel('Slide for action 1', { exact: true })
+    .selectOption({ label: 'slide 5, Your result' });
+  await side(page).getByRole('button', { name: 'Add condition' }).click();
   await expect(opened(page)).toHaveText(
     'When the learner clicks Why button, go to slide 5, Your result, only if Score is at least 80.',
   );
-  await side(page).getByRole('button', { name: 'Then do something else' }).click();
+  await side(page).getByRole('button', { name: 'Add action' }).click();
   await side(page).getByLabel('Action 2', { exact: true }).selectOption('submitAnswer');
   await expect(opened(page)).toContainText('go to slide 5, Your result, then submit the answer');
 });

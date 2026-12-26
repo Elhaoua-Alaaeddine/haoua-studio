@@ -46,7 +46,7 @@ async function scriptedCourse(page: Page) {
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: /^Import 1 slide/ })
     .click();
   await page
@@ -74,7 +74,7 @@ test('export, check, build and review: only the script’s words reach the slide
 }) => {
   await scriptedCourse(page);
   await menu(page, 'Export as outline…');
-  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  const exportDialog = page.getByRole('dialog', { name: 'Course outline' });
   await expect(exportDialog).toContainText('Paste only what your company allows');
   const exported = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
     slides: ExportedSlide[];
@@ -121,8 +121,8 @@ test('export, check, build and review: only the script’s words reach the slide
   const reply = `Here is the outline:\n\`\`\`json\n${JSON.stringify(exported, null, 2)}\n\`\`\``;
 
   await menu(page, 'Import outline…');
-  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
-  await dialog.getByLabel('The outline').fill(reply);
+  const dialog = page.getByRole('dialog', { name: 'Import outline' });
+  await dialog.getByLabel('The outline', { exact: true }).fill(reply);
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog.getByRole('status')).toHaveText('Ready to build 1 slide.');
   // Session 3 (ADR 0048): words not in the script are a change the author approves, each one.
@@ -132,12 +132,12 @@ test('export, check, build and review: only the script’s words reach the slide
   );
   // Session 3 (ADR 0049): the Arabic typed without diacritics differs from the script's exact
   // words; the script's are kept unless the author chooses the outline's.
-  const differences = dialog.getByRole('region', { name: /^Words that differ from the script/ });
+  const differences = dialog.getByRole('region', { name: /^Different words/ });
   const point = differences.getByRole('group', { name: 'Slide 2, point 1 (Arabic)' });
-  await expect(point.getByRole('radio', { name: /Keep the script's words/ })).toBeChecked();
+  await expect(point.getByRole('radio', { name: /^Script’s words/ })).toBeChecked();
   await expect(point).toContainText('استخدمْ اثنَي عشرَ حرفاً على الأقلّ.');
   await expect(point).toContainText('استخدم اثني عشر حرفا على الاقل.');
-  await dialog.getByRole('button', { name: 'Copy the messages for the assistant' }).click();
+  await dialog.getByRole('button', { name: 'Copy messages' }).click();
   const messages = await page.evaluate(() => navigator.clipboard.readText());
   expect(messages).toMatch(
     /^Change only what these messages say\. Keep every other line exactly as it was, including every id, script and title\.\r?\n\r?\nThese are changes beyond the defaults\./,
@@ -147,15 +147,15 @@ test('export, check, build and review: only the script’s words reach the slide
   await expect(build).toBeDisabled();
   await expect(build).toHaveAttribute(
     'title',
-    'Tick each change, and choose each right answer, first.',
+    'Tick each change and choose each right answer first',
   );
   await changes.getByRole('checkbox', { name: /\(English\): "Change it every week\."/ }).check();
   await expect(build).toBeDisabled();
   await changes.getByRole('checkbox', { name: /\(Arabic\)/ }).check();
 
   await build.click();
-  const review = page.getByRole('dialog', { name: 'Check the text against the script' });
-  await expect(review).toContainText('Not from the script: approved');
+  const review = page.getByRole('dialog', { name: 'Review the text' });
+  await expect(review).toContainText('Not from script');
   // Approved before Build, it is already accepted here (Session 3 on 0.8.3).
   await expect(review.getByRole('status')).toHaveText(/^1 of \d+ accepted$/);
   // The Arabic on the slide is the script's, diacritics and all.
@@ -164,7 +164,7 @@ test('export, check, build and review: only the script’s words reach the slide
   ).toHaveCount(1);
   await review.getByRole('button', { name: 'Accept all' }).click();
   await expect(review.getByRole('status')).toContainText('accepted');
-  await review.getByRole('button', { name: 'Open on the slide' }).first().click();
+  await review.getByRole('button', { name: 'Open on slide' }).first().click();
   await expect(review).toBeHidden();
 
   const stage = page.locator('.haoua-editor-stage');
@@ -186,34 +186,32 @@ test('export, check, build and review: only the script’s words reach the slide
 test('an outline with problems builds nothing, and says what to fix', async ({ page }) => {
   await scriptedCourse(page);
   await menu(page, 'Import outline…');
-  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  const dialog = page.getByRole('dialog', { name: 'Import outline' });
   await dialog
-    .getByLabel('The outline')
+    .getByLabel('The outline', { exact: true })
     .fill('{"format":"haoua-outline","version":1,"slides":[{"layout":"title-points"}]}');
   await dialog.getByRole('button', { name: 'Check' }).click();
-  await expect(dialog.getByRole('alert')).toContainText(
-    'Haoua can’t build this outline yet: 1 problem.',
-  );
+  await expect(dialog.getByRole('alert')).toContainText('1 problem to fix.');
   await expect(dialog).toContainText(
     'None of the outline\'s slides has an "id" from this course, so Haoua can\'t tell which slide of the script each is.',
   );
   await expect(dialog.getByRole('button', { name: /^Build/ })).toBeDisabled();
   await dialog.getByRole('button', { name: 'Back' }).click();
-  await dialog.getByLabel('The outline').fill('not json');
+  await dialog.getByLabel('The outline', { exact: true }).fill('not json');
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog).toContainText("The outline isn't valid JSON");
   await dialog.getByRole('button', { name: 'Close' }).first().click();
 
   // Session 3: an outline that changes nothing says so, in words.
   await menu(page, 'Export as outline…');
-  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  const exportDialog = page.getByRole('dialog', { name: 'Course outline' });
   const exported = await exportDialog.getByRole('textbox').inputValue();
   await exportDialog.getByRole('button', { name: 'Close' }).first().click();
   await menu(page, 'Import outline…');
-  await dialog.getByLabel('The outline').fill(exported);
+  await dialog.getByLabel('The outline', { exact: true }).fill(exported);
   await dialog.getByRole('button', { name: 'Check' }).click();
   await expect(dialog.getByRole('status')).toHaveText(
-    'Nothing to build: the outline leaves every slide as it is.',
+    'Nothing to build: the outline changes no slide.',
   );
   await expect(dialog.getByRole('button', { name: /^Build/ })).toBeDisabled();
 });
@@ -227,13 +225,13 @@ test('Open a file… uses the app’s own open dialog (stage AC)', async ({ page
     { path, outline },
   );
   await menu(page, 'Import outline…');
-  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
+  const dialog = page.getByRole('dialog', { name: 'Import outline' });
   await answerDialogs(page, path);
-  await dialog.getByRole('button', { name: 'Open a file…' }).click();
-  await expect(dialog.getByLabel('The outline')).toHaveValue(outline);
+  await dialog.getByRole('button', { name: 'Open file…' }).click();
+  await expect(dialog.getByLabel('The outline', { exact: true })).toHaveValue(outline);
   // Anything but an outline's .json is refused, with a reason.
   await answerDialogs(page, `${PROJECTS}\\notes.txt`);
-  await dialog.getByRole('button', { name: 'Open a file…' }).click();
+  await dialog.getByRole('button', { name: 'Open file…' }).click();
   await expect(page.getByText(/can’t read notes\.txt as an outline/)).toBeVisible();
 });
 
@@ -248,7 +246,7 @@ test('the AI authoring guide, with the confidentiality note, saved as Markdown',
   expect(guide).toContain('1. **Copy on-screen text from the script, word for word.**');
   const file = `${PROJECTS}\\Passwords - AI authoring guide.md`;
   await answerDialogs(page, file);
-  await dialog.getByRole('button', { name: 'Save as a file…' }).click();
+  await dialog.getByRole('button', { name: 'Save as…' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved the guide' })).toBeVisible();
   const saved = await page.evaluate(
     (path) => (window as unknown as Texts).haouaTest.texts.get(path),
@@ -281,7 +279,7 @@ test('an outline’s question: confirmed by the author, built in place from the 
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: /^Import 1 slide/ })
     .click();
   await page
@@ -291,7 +289,7 @@ test('an outline’s question: confirmed by the author, built in place from the 
     .click();
   const exported = async () => {
     await menu(page, 'Export as outline…');
-    const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+    const exportDialog = page.getByRole('dialog', { name: 'Course outline' });
     const value = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
       slides: ExportedSlide[];
     };
@@ -319,8 +317,8 @@ test('an outline’s question: confirmed by the author, built in place from the 
     ],
   };
   await menu(page, 'Import outline…');
-  const dialog = page.getByRole('dialog', { name: 'Import an outline' });
-  await dialog.getByLabel('The outline').fill(JSON.stringify(outline));
+  const dialog = page.getByRole('dialog', { name: 'Import outline' });
+  await dialog.getByLabel('The outline', { exact: true }).fill(JSON.stringify(outline));
   await dialog.getByRole('button', { name: 'Check' }).click();
   // Making a question is a change the author approves; Haoua asks for the right answer.
   const changes = dialog.getByRole('region', { name: 'Changes to approve (1)' });
@@ -337,7 +335,7 @@ test('an outline’s question: confirmed by the author, built in place from the 
   await expect(build).toBeDisabled();
   await question.getByRole('radio', { name: /Nobody/ }).check();
   await build.click();
-  const review = page.getByRole('dialog', { name: 'Check the text against the script' });
+  const review = page.getByRole('dialog', { name: 'Review the text' });
   await review.getByRole('button', { name: 'Close' }).last().click();
   // The same slide, a question now, exported in full with the script's words on it.
   const after = await exported();
@@ -361,7 +359,7 @@ test('long points fit their layout in both languages, and what can’t fit is sa
 }) => {
   await scriptedCourse(page);
   await menu(page, 'Export as outline…');
-  const exportDialog = page.getByRole('dialog', { name: 'The course as an outline' });
+  const exportDialog = page.getByRole('dialog', { name: 'Course outline' });
   const exported = JSON.parse(await exportDialog.getByRole('textbox').inputValue()) as {
     slides: ExportedSlide[];
   };
@@ -382,8 +380,8 @@ test('long points fit their layout in both languages, and what can’t fit is sa
   });
   const build = async (outline: unknown) => {
     await menu(page, 'Import outline…');
-    const dialog = page.getByRole('dialog', { name: 'Import an outline' });
-    await dialog.getByLabel('The outline').fill(JSON.stringify(outline));
+    const dialog = page.getByRole('dialog', { name: 'Import outline' });
+    await dialog.getByLabel('The outline', { exact: true }).fill(JSON.stringify(outline));
     await dialog.getByRole('button', { name: 'Check' }).click();
     return dialog;
   };
@@ -392,7 +390,7 @@ test('long points fit their layout in both languages, and what can’t fit is sa
   for (const box of await dialog.getByRole('checkbox').all()) await box.check();
   await dialog.getByRole('button', { name: 'Build 1 slide' }).click();
   await page
-    .getByRole('dialog', { name: 'Check the text against the script' })
+    .getByRole('dialog', { name: 'Review the text' })
     .getByRole('button', { name: 'Close' })
     .last()
     .click();

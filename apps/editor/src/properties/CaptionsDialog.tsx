@@ -6,11 +6,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { joinPath } from '../platform/paths';
@@ -128,8 +128,7 @@ export function CaptionsDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{t('captions.help')}</DialogDescription>
+          <DialogTitle tip={t('captions.help')}>{title}</DialogTitle>
         </DialogHeader>
         <div className="grid min-h-0 content-start gap-3 overflow-y-auto text-sm">
           {videoUrl ? (
@@ -262,7 +261,7 @@ export function CaptionsDialog({
             <ul role="alert" className="grid list-disc gap-1 ps-5 text-destructive">
               {problems.map((problem) => (
                 <li key={`${problem.kind}-${problem.index}`}>
-                  {t(`captions.problem.${problem.kind}`, { n: problem.index + 1 })}
+                  <Message text={t(`captions.problem.${problem.kind}`, { n: problem.index + 1 })} />
                 </li>
               ))}
             </ul>

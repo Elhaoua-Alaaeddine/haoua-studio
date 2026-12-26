@@ -25,7 +25,7 @@ impl std::fmt::Display for FontError {
         match self {
             FontError::NotAFont => write!(
                 f,
-                "This file isn’t a font Haoua can read. Choose a .ttf, .otf, .ttc, .woff or .woff2 file."
+                "This file isn’t a font Haoua can read.\n\nChoose a .ttf, .otf, .ttc, .woff or .woff2 file."
             ),
             FontError::NeedsUnpacking => write!(f, "This WOFF file has to be unpacked first."),
             FontError::Unsupported(what) => write!(f, "Haoua doesn’t support {what}."),

@@ -18,8 +18,8 @@ test('a line path is added, dragged on the stage, started by a trigger, shown on
 }) => {
   await rectangleOnSlide3(page);
   const paths = side(page).getByRole('group', { name: 'Motion paths' });
-  await paths.getByRole('button', { name: 'Add a line' }).click();
-  const across = paths.getByLabel('Across (to the right in English)');
+  await paths.getByRole('button', { name: 'Add line' }).click();
+  const across = paths.getByLabel('Across', { exact: true });
   await expect(across).toHaveValue('300');
 
   // Drag its end 100 screen pixels down: the path now goes down too.
@@ -40,7 +40,7 @@ test('a line path is added, dragged on the stage, started by a trigger, shown on
   await expect(page.getByText('Selected: Rectangle 1')).toBeAttached();
 
   // An arc gets a curve handle too.
-  await paths.getByRole('button', { name: 'Add an arc' }).click();
+  await paths.getByRole('button', { name: 'Add arc' }).click();
   await expect(page.locator('[data-path-bend]')).toHaveCount(1);
   await expect(page.locator('[data-path-end]')).toHaveCount(2);
 
@@ -63,12 +63,12 @@ test('a trigger can move an object along a path on a click', async ({ page }) =>
   await rectangleOnSlide3(page);
   await side(page)
     .getByRole('group', { name: 'Motion paths' })
-    .getByRole('button', { name: 'Add an arc' })
+    .getByRole('button', { name: 'Add arc' })
     .click();
   await side(page).getByRole('tab', { name: 'Triggers' }).click();
   await side(page).getByRole('button', { name: 'Add a trigger to the slide' }).click();
   await side(page).getByLabel('Action 1', { exact: true }).selectOption('movePath');
-  await expect(side(page).getByLabel('Path for action 1')).toHaveValue(/.+/);
+  await expect(side(page).getByLabel('Path for action 1', { exact: true })).toHaveValue(/.+/);
   await expect(side(page).locator('button[aria-expanded="true"]')).toHaveText(
     'When the learner clicks Rectangle 1, move Rectangle 1 along Arc 1.',
   );
@@ -93,10 +93,10 @@ test('more entrance effects, with directions only where they have one', async ({
 test('a slide can fade in', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
-  const transition = side(page).getByLabel('Transition into this slide');
+  const transition = side(page).getByRole('combobox', { name: 'Slide transition', exact: true });
   await expect(transition).toHaveValue('none');
   await transition.selectOption('fade');
-  await expect(side(page).getByLabel('How long the fade takes')).toHaveValue('0.5');
+  await expect(side(page).getByLabel('Fade duration', { exact: true })).toHaveValue('0.5');
   await transition.selectOption('none');
-  await expect(side(page).getByLabel('How long the fade takes')).toHaveCount(0);
+  await expect(side(page).getByLabel('Fade duration', { exact: true })).toHaveCount(0);
 });

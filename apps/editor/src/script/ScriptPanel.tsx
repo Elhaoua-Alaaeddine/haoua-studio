@@ -22,9 +22,11 @@ import {
 import { GripVerticalIcon, PencilIcon, PlusIcon, SplitIcon, Trash2Icon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t, tCount } from '../i18n';
+import { joinMessages } from '../lib/message';
 import { outlineAssets, outlineContext } from '../outline/outline';
 import { fitButtons } from '../text/fit';
 import { languageName } from '../translation/LanguageToggle';
@@ -110,7 +112,7 @@ export function ScriptPanel() {
     if (!('outline' in reveal)) return;
     const plan = planOutline(reveal.outline, await outlineContext(course));
     if (plan.problems.length) {
-      notify(plan.problems.map((problem) => problem.text).join(' '), 'problem');
+      notify(joinMessages(plan.problems.map((problem) => problem.text)), 'problem');
       return;
     }
     const assets = await outlineAssets(plan, { current, assetUrl });
@@ -144,7 +146,9 @@ export function ScriptPanel() {
           data-no-break-spaces={noBreak}
           className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
         >
-          <p>{tCount('script.noBreak', noBreak)}</p>
+          <p>
+            <Message text={tCount('script.noBreak', noBreak)} />
+          </p>
           <Button
             size="sm"
             variant="outline"
@@ -163,7 +167,9 @@ export function ScriptPanel() {
           role="note"
           className="grid gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
         >
-          <p>{t('script.unpaired')}</p>
+          <p>
+            <Message text={t('script.unpaired')} />
+          </p>
           <Button
             size="sm"
             variant="outline"
@@ -176,7 +182,9 @@ export function ScriptPanel() {
         </div>
       )}
       {segments.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('script.empty')}</p>
+        <p className="text-muted-foreground text-sm">
+          <Message text={t('script.empty')} />
+        </p>
       ) : (
         <ol className="grid gap-2">
           {segments.map((segment) => (

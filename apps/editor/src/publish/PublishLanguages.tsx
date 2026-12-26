@@ -7,7 +7,7 @@ import {
   languageOf,
 } from '@haoua/course-format';
 import { defaultPublishLanguages } from '@haoua/schema';
-import { useId } from 'react';
+import { InfoTip } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 import { languageName } from '../translation/LanguageToggle';
@@ -50,7 +50,6 @@ export function PublishLanguages({
   chosen: readonly LanguageId[];
   onChange(chosen: LanguageId[]): void;
 }) {
-  const id = useId();
   const variants = courseVariants(course);
   const flavour = (language: LanguageId) =>
     chosen.find((each) => languageOf(course, each) === language);
@@ -66,8 +65,11 @@ export function PublishLanguages({
     if (next.length) onChange(next);
   };
   return (
-    <fieldset className="grid gap-2 rounded-md border p-3" aria-describedby={`${id}-help`}>
-      <legend className="px-1 font-medium text-sm">{t('publish.languages')}</legend>
+    <fieldset aria-label={t('publish.languages')} className="grid gap-2 rounded-md border p-3">
+      <legend className="flex items-center gap-1 px-1 font-medium text-sm">
+        {t('publish.languages')}
+        <InfoTip about={t('publish.languages')} text={t('publish.languagesHelp')} />
+      </legend>
       {offerable(course).map((language) => {
         const own = variants.filter((variant) => variant.parent === language);
         const current = flavour(language);
@@ -103,9 +105,6 @@ export function PublishLanguages({
           </div>
         );
       })}
-      <p id={`${id}-help`} className="text-muted-foreground text-xs">
-        {t('publish.languagesHelp')}
-      </p>
     </fieldset>
   );
 }

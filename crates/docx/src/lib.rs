@@ -97,12 +97,10 @@ pub enum DocxError {
     #[error("The file could not be read. {}", haoua_errors::io_reason(.0))]
     Io(#[from] std::io::Error),
     #[error(
-        "This file is not a Word document (.docx). If it is an older .doc file, open it in Word and save it as .docx first."
+        "This file is not a Word document (.docx).\n\nIf it is an older .doc file, open it in Word and save it as .docx first."
     )]
     NotDocument,
-    #[error(
-        "Part of the document could not be read. Open it in Word, save it again, then import it again."
-    )]
+    #[error("Part of the document could not be read. Save it again in Word.")]
     Damaged(String),
 }
 

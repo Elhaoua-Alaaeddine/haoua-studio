@@ -1,11 +1,5 @@
 import { useMemo } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { ILLUSTRATIONS, illustrationContent, type LibraryIllustration } from './library';
@@ -32,8 +26,7 @@ export function IllustrationPicker({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('illustrations.title')}</DialogTitle>
-          <DialogDescription>{t('illustrations.help')}</DialogDescription>
+          <DialogTitle tip={t('illustrations.help')}>{t('illustrations.title')}</DialogTitle>
         </DialogHeader>
         <ul
           className="grid max-h-[60vh] grid-cols-2 gap-3 overflow-y-auto p-0.5 sm:grid-cols-3"
@@ -66,7 +59,6 @@ export function IllustrationPicker({
             </li>
           ))}
         </ul>
-        <p className="text-muted-foreground text-xs">{t('illustrations.comingSoon')}</p>
       </DialogContent>
     </Dialog>
   );

@@ -1,6 +1,7 @@
 import { REPORTING_ID_MAX, type ReportingIdProblem, reportingIdProblem } from '@haoua/schema';
 import { useId, useState } from 'react';
 import { TextField } from '../components/ui/fields';
+import { WithTip } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -11,13 +12,16 @@ export function SelectField(props: {
   value: string;
   options: Array<[string, string]>;
   onChange(value: string): void;
+  tip?: string | undefined;
 }) {
   const id = useId();
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-muted-foreground text-xs">
-        {props.label}
-      </label>
+      <WithTip about={props.label} tip={props.tip}>
+        <label htmlFor={id} className="text-muted-foreground text-xs">
+          {props.label}
+        </label>
+      </WithTip>
       <NativeSelect
         id={id}
         value={props.value}

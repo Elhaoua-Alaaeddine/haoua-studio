@@ -26,6 +26,7 @@ import {
 import { Popover } from 'radix-ui';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { ROLE_NAMES } from '../components/ColourRoleField';
+import { skipTips } from '../components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu';
+import { Message, WithTip } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
@@ -330,7 +332,6 @@ function LinkMenu({
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(href);
   const fieldId = useId();
-  const helpId = useId();
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener(EDIT_LINK_EVENT, show);
@@ -366,6 +367,7 @@ function LinkMenu({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
+          onOpenAutoFocus={skipTips}
           align="start"
           sideOffset={4}
           aria-label={t('text.link')}
@@ -387,20 +389,18 @@ function LinkMenu({
                 apply();
               }}
             >
-              <label htmlFor={fieldId} className="text-muted-foreground text-xs">
-                {t('text.linkAddress')}
-              </label>
+              <WithTip about={t('text.linkAddress')} tip={t('text.linkHelp')}>
+                <label htmlFor={fieldId} className="text-muted-foreground text-xs">
+                  {t('text.linkAddress')}
+                </label>
+              </WithTip>
               <input
                 id={fieldId}
                 dir="ltr"
                 value={draft}
-                aria-describedby={helpId}
                 onChange={(event) => setDraft(event.target.value)}
                 className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
               />
-              <p id={helpId} className="text-muted-foreground text-xs">
-                {t('text.linkHelp')}
-              </p>
               {draft.trim() !== '' && problem && (
                 <p
                   role={problem === 'insecure' ? 'status' : 'alert'}
@@ -409,7 +409,7 @@ function LinkMenu({
                     problem === 'insecure' ? 'text-muted-foreground' : 'text-destructive',
                   )}
                 >
-                  {t(`text.linkProblem.${problem}`)}
+                  <Message text={t(`text.linkProblem.${problem}`)} />
                 </p>
               )}
               <div className="flex justify-end gap-2">

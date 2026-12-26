@@ -2,7 +2,8 @@ import { newPseudonymSecret, pseudonym } from '@haoua/lms';
 import { type LrsSettings, lrsProblems } from '@haoua/schema';
 import { useId, useState } from 'react';
 import { CopyButton } from '../components/CopyButton';
-import { TextField } from '../components/ui/fields';
+import { CheckboxField, TextField } from '../components/ui/fields';
+import { InfoTip, WithTip } from '../components/ui/info-tip';
 import { t } from '../i18n';
 
 const EMPTY: LrsSettings = {
@@ -29,15 +30,14 @@ export function LrsFields({
   onChange(lrs: LrsSettings): void;
 }) {
   const lrs = value ?? EMPTY;
-  const helpId = useId();
   const problems = value ? lrsProblems(value) : [];
   const set = (patch: Partial<LrsSettings>) => onChange({ ...lrs, ...patch });
   return (
-    <fieldset className="grid gap-2" aria-describedby={helpId}>
-      <legend className="mb-1 text-sm">{t('lrs.title')}</legend>
-      <p id={helpId} className="text-muted-foreground text-xs">
-        {t('lrs.help')}
-      </p>
+    <fieldset aria-label={t('lrs.title')} className="grid gap-2">
+      <legend className="mb-1 flex items-center gap-1 font-medium text-sm">
+        {t('lrs.title')}
+        <InfoTip about={t('lrs.title')} text={t('lrs.help')} />
+      </legend>
       <TextField
         label={t('lrs.endpoint')}
         dir="ltr"
@@ -64,24 +64,14 @@ export function LrsFields({
           ))}
         </ul>
       )}
-      <label className="mt-1 flex items-start gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="mt-0.5 size-4 accent-primary"
-          checked={lrs.pseudonyms}
-          onChange={(event) =>
-            set({
-              pseudonyms: event.target.checked,
-              pseudonymSecret: lrs.pseudonymSecret || newPseudonymSecret(),
-            })
-          }
-        />
-        <span className="grid gap-1">
-          {t('lrs.pseudonyms')}
-          <span className="text-muted-foreground text-xs">{t('lrs.pseudonymsHelp')}</span>
-          <span className="text-muted-foreground text-xs">{t('lrs.pseudonymsMatching')}</span>
-        </span>
-      </label>
+      <CheckboxField
+        label={t('lrs.pseudonyms')}
+        tip={t('lrs.pseudonymsHelp')}
+        checked={lrs.pseudonyms}
+        onChange={(pseudonyms) =>
+          set({ pseudonyms, pseudonymSecret: lrs.pseudonymSecret || newPseudonymSecret() })
+        }
+      />
       {lrs.pseudonyms && lrs.pseudonymSecret && <FindPseudonyms secret={lrs.pseudonymSecret} />}
     </fieldset>
   );
@@ -93,7 +83,6 @@ export function LrsFields({
  */
 function FindPseudonyms({ secret }: { secret: string }) {
   const inputId = useId();
-  const helpId = useId();
   const [ids, setIds] = useState('');
   const learners = [
     ...new Set(
@@ -106,18 +95,16 @@ function FindPseudonyms({ secret }: { secret: string }) {
   const table = learners.map((learner) => `${learner.id},${learner.pseudonym}`).join('\n');
   return (
     <div className="grid gap-1 rounded-md border p-2">
-      <label htmlFor={inputId} className="text-sm">
-        {t('lrs.findTitle')}
-      </label>
-      <p id={helpId} className="text-muted-foreground text-xs">
-        {t('lrs.findHelp')}
-      </p>
+      <WithTip about={t('lrs.findTitle')} tip={t('lrs.findHelp')}>
+        <label htmlFor={inputId} className="text-sm">
+          {t('lrs.findTitle')}
+        </label>
+      </WithTip>
       <textarea
         id={inputId}
         dir="ltr"
         rows={3}
         value={ids}
-        aria-describedby={helpId}
         onChange={(event) => {
           setIds(event.target.value);
         }}

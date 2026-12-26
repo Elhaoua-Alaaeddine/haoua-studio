@@ -37,7 +37,7 @@ async function course(page: Page) {
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: /^Import 2 slides/ })
     .click();
   await page
@@ -77,18 +77,20 @@ test('loosely named files: reviewed, assigned, placed in order, replaced and imp
   const row = (name: string) => dialog.locator(`[data-audio-row="${name}"]`);
   // Read from the names: slide, language and order, numbered files first.
   await expect(
-    row('slide1 eng voice 1.wav').getByLabel('Place of slide1 eng voice 1.wav on its slide'),
+    row('slide1 eng voice 1.wav').getByLabel('Place of slide1 eng voice 1.wav on its slide', {
+      exact: true,
+    }),
   ).toHaveValue('1');
   await expect(row('Slide 1 - ENG - voice 2.wav').getByLabel(/^Place of/)).toHaveValue('2');
   await expect(row('SLIDE 2_ARB.wav').getByLabel(/^Language of/)).toHaveValue('ar');
   // One it couldn't match, to assign; and slides with audio in one language only.
   await expect(dialog).toContainText('Files to assign (1)');
-  await expect(dialog).toContainText('Audio in only one language');
+  await expect(dialog).toContainText('One language only');
   await row('opening - eng.wav')
-    .getByLabel('Slide for opening - eng.wav')
+    .getByLabel('Slide for opening - eng.wav', { exact: true })
     .selectOption({ label: '3. Clear desk (Slide 2)' });
   await dialog.getByRole('button', { name: 'Place 4 files' }).click();
-  await expect(dialog.getByRole('status')).toContainText('4 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('4 placed');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
 
   // Slide 1, English: one after the other, in the order shown.
@@ -128,16 +130,16 @@ test('loosely named files: reviewed, assigned, placed in order, replaced and imp
   await retake.click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Edit captions…' }).click();
   const captions = page.getByRole('dialog', { name: 'Captions of “retake.m4a”' });
-  await expect(captions.getByLabel('Caption 1’s words, one or two rows')).toHaveValue(
-    'Lock your screen when you leave.',
-  );
+  await expect(
+    captions.getByLabel('Caption 1’s words, one or two rows', { exact: true }),
+  ).toHaveValue('Lock your screen when you leave.');
   await captions.getByRole('button', { name: 'Cancel' }).click();
 
   // Importing again: only the changed file is offered, and the corrected match is remembered.
   await addFiles(page, { 'SLIDE 2_ARB.wav': testClip(2.5, 'tone') });
   const again = await openImport(page);
   const rowAgain = (name: string) => again.locator(`[data-audio-row="${name}"]`);
-  await expect(rowAgain('SLIDE 2_ARB.wav')).toContainText('Changed since it was imported');
+  await expect(rowAgain('SLIDE 2_ARB.wav')).toContainText('Changed: replaces its recording');
   await expect(rowAgain('slide1 eng voice 1.wav')).toContainText('Unchanged');
   await expect(rowAgain('opening - eng.wav')).toContainText('Unchanged');
   await again.getByRole('button', { name: 'Place 1 file' }).click();
@@ -158,10 +160,10 @@ test('a reveal’s own recording goes to its layer, and next time it goes there 
   const dialog = await openImport(page);
   const why = dialog.locator('[data-audio-row="Slide 2 - ENG - why.wav"]');
   await why
-    .getByLabel('Where Slide 2 - ENG - why.wav plays on its slide')
+    .getByLabel('Where Slide 2 - ENG - why.wav plays on its slide', { exact: true })
     .selectOption({ label: 'The layer “Layer 1”' });
   await dialog.getByRole('button', { name: 'Place 2 files' }).click();
-  await expect(dialog.getByRole('status')).toContainText('2 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('2 placed');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
   // On the layer's own timeline.
   await page
@@ -178,7 +180,7 @@ test('a reveal’s own recording goes to its layer, and next time it goes there 
   const again = await openImport(page);
   const arabic = again.locator('[data-audio-row="slide 2 - arb - why.wav"]');
   await expect(arabic.getByLabel(/^Where slide 2 - arb - why\.wav plays/)).toHaveValue(/.+/);
-  await expect(arabic).toContainText('As you set it last time');
+  await expect(arabic).toContainText('As last time');
 });
 
 test('a file left out of the import stays out next time, until it is brought back', async ({
@@ -199,26 +201,26 @@ test('a file left out of the import stays out next time, until it is brought bac
   await expect(dialog.locator('[data-audio-row="mystery.wav"]')).toHaveCount(0);
   await expect(dialog).not.toContainText('Files to assign');
   await dialog.getByRole('button', { name: 'Place 1 file' }).click();
-  await expect(dialog.getByRole('status')).toContainText('1 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('1 placed');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
 
-  // Next time they aren't offered; Show removed files lists them, and one comes back.
+  // Next time they aren't offered; Show removed lists them, and one comes back.
   const again = await openImport(page);
   await expect(again.locator('[data-audio-row="Slide 1 - ENG - old take.wav"]')).toHaveCount(0);
   await expect(again.locator('[data-audio-row="Slide 1 - ENG.wav"]')).toContainText('Unchanged');
-  await again.getByLabel('Show removed files (2)').check();
+  await again.getByLabel('Show removed (2)', { exact: true }).check();
   await again.getByRole('button', { name: 'Bring back mystery.wav' }).click();
   await expect(again).toContainText('Files to assign (1)');
   // Nothing to place: Save remembers it.
   await again.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Removed files are remembered' }),
+    page.getByRole('status').filter({ hasText: 'these files won’t be offered again' }),
   ).toBeVisible();
 
   const third = await openImport(page);
   await expect(third.locator('[data-audio-row="mystery.wav"]')).toBeVisible();
   await expect(third.locator('[data-audio-row="Slide 1 - ENG - old take.wav"]')).toHaveCount(0);
-  await expect(third.getByLabel('Show removed files (1)')).toBeVisible();
+  await expect(third.getByLabel('Show removed (1)', { exact: true })).toBeVisible();
 });
 
 test('an older version of a file is removed for the newer, and can be brought back (Session 3 on 0.8.6)', async ({
@@ -232,14 +234,14 @@ test('an older version of a file is removed for the newer, and can be brought ba
   const dialog = await openImport(page);
   await expect(dialog.locator('[data-audio-row="Slide 1 - ARB.wav"]')).toHaveCount(0);
   await expect(dialog.locator('[data-audio-row="Slide 1 - ARB - v2.wav"]')).toBeVisible();
-  await dialog.getByLabel('Show removed files (1)').check();
+  await dialog.getByLabel('Show removed (1)', { exact: true }).check();
   await expect(dialog.locator('[data-audio-removed="Slide 1 - ARB.wav"]')).toContainText(
-    'Older version, replaced by Slide 1 - ARB - v2.wav',
+    'Replaced by Slide 1 - ARB - v2.wav',
   );
   await dialog.getByRole('button', { name: 'Bring back Slide 1 - ARB.wav' }).click();
   await expect(dialog.locator('[data-audio-row="Slide 1 - ARB.wav"]')).toBeVisible();
   await dialog.getByRole('button', { name: 'Place 2 files' }).click();
-  await expect(dialog.getByRole('status')).toContainText('2 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('2 placed');
 });
 
 test('Add audio… puts a file at the playhead, in the language shown; a sound dropped on the timeline too', async ({
@@ -319,7 +321,7 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: 'Import 1 slide' })
     .click();
   await page
@@ -340,7 +342,7 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   const dialog = await openImport(page);
   await dialog.getByRole('button', { name: 'Place 1 file' }).click();
   await expect(dialog.locator('[data-audio-snapped]')).toContainText(
-    '2 of 2 script parts start at a pause in the voice',
+    '2 of 2 script parts start at a pause',
   );
   await dialog.getByRole('button', { name: 'Close' }).first().click();
 
@@ -414,9 +416,10 @@ test('marks snap to the pauses; a recording is cut, moved to a reveal, joined an
   await answerDialogs(page, `${FOLDER}\\take 2.wav`);
   await part(1, 2).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Replace audio…' }).click();
+  // Every cut found a pause: it asks to check none.
   await expect(
-    page.getByRole('status').filter({ hasText: 'cut at the same places in the new file' }),
-  ).toContainText('each at a pause');
+    page.getByRole('status').filter({ hasText: 'Its parts were cut at the same places.' }),
+  ).not.toContainText('Check where');
   await expect(recording('take 2.m4a, part 1 of 2')).toHaveAttribute(
     'aria-valuetext',
     'From 0.0 s to 4.2 s',
@@ -473,7 +476,7 @@ test('S splits only the recording shown under the playhead, and types normally i
 
   // In a text box inside the timeline, S is a letter: a cue point named "sales".
   await timeline(page).getByRole('button', { name: 'Cue point' }).click();
-  const cueName = timeline(page).getByLabel('Cue point’s name');
+  const cueName = timeline(page).getByLabel('Cue point’s name', { exact: true });
   await cueName.fill('');
   await cueName.pressSequentially('sales');
   await cueName.press('Enter');
@@ -505,7 +508,7 @@ test('a click on the ruler, an empty track or a recording gives the timeline the
   // The keyboard starts in a text box outside the timeline, which must not get the S.
   const title = page
     .getByRole('complementary', { name: 'Properties' })
-    .getByLabel('Title in English');
+    .getByLabel('Title in English', { exact: true });
   const before = await title.inputValue();
   const typeInTitle = async () => {
     await title.click();

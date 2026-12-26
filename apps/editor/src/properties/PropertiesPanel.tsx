@@ -25,6 +25,7 @@ import { useId, useMemo } from 'react';
 import { ColourRoleField } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
+import { InfoTip, Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { courseIn, textIn, textLanguages } from '../editor/edited-language';
 import { editedSlide } from '../editor/edited-slide';
@@ -85,8 +86,8 @@ export function PropertiesPanel() {
     <div className="flex flex-col pb-4">
       {selected.length === 0 &&
         (slide.id === BACKGROUND_ID ? (
-          <FieldGroup title={t('background.title')}>
-            <p className="text-muted-foreground text-xs">{t('background.help')}</p>
+          <FieldGroup title={t('background.title')} tip={t('background.help')}>
+            <p className="text-muted-foreground text-xs">{t('background.note')}</p>
           </FieldGroup>
         ) : layer.id === slide.base.id ? (
           <SlideProperties slideId={slide.id} />
@@ -118,17 +119,17 @@ function SlideProperties({ slideId }: { slideId: string }) {
   if (!slide) return null;
   return (
     <FieldGroup title={t('props.slide')}>
-      {textLanguages(current).map(({ id: language, name, dir }) => (
+      {textLanguages(current).map(({ id: language, name, dir }, index) => (
         <TextField
           key={language}
           label={t('props.slideTitle', { language: name })}
+          tip={index === 0 ? t('props.slideHelp') : undefined}
           value={textIn(slide.title, language, '')}
           lang={language}
           dir={dir}
           onCommit={(title) => commit(() => course.setSlideTitle(slideId, language, title))}
         />
       ))}
-      <p className="text-muted-foreground text-xs">{t('props.slideHelp')}</p>
       <SlideLayoutField slideId={slideId} />
       <CheckboxField
         label={t('background.hide')}
@@ -139,11 +140,10 @@ function SlideProperties({ slideId }: { slideId: string }) {
       <NavigationFields slide={slide} />
       {slide.scenarioVideo && <ScenarioVideoFields slideId={slideId} />}
       {slide.kind === 'content' && (
-        <div className="grid gap-1 border-t pt-3">
+        <div className="flex items-center gap-1 border-t pt-3">
           <Button
             size="sm"
             variant="outline"
-            className="justify-self-start"
             onClick={() => {
               commit(() => course.makeGraded(slideId));
               setSideTab('quiz');
@@ -151,7 +151,7 @@ function SlideProperties({ slideId }: { slideId: string }) {
           >
             {t('graded.make')}
           </Button>
-          <p className="text-muted-foreground text-xs">{t('graded.makeHelp')}</p>
+          <InfoTip about={t('graded.make')} text={t('graded.makeHelp')} />
         </div>
       )}
     </FieldGroup>
@@ -217,7 +217,7 @@ function LayerSettings({ slideId, layerId }: { slideId: string; layerId: string 
   const set = (settings: Parameters<typeof course.setLayerSettings>[2]) =>
     commit(() => course.setLayerSettings(slideId, layerId, settings));
   return (
-    <FieldGroup title={t('layerSettings.title')}>
+    <FieldGroup title={t('layerSettings.title')} tip={t('layerSettings.help')}>
       <CheckboxField
         label={t('layerSettings.hideOthers')}
         checked={layer.hideOthers === true}
@@ -233,7 +233,6 @@ function LayerSettings({ slideId, layerId }: { slideId: string; layerId: string 
         checked={layer.pauseSlide === true}
         onChange={(pauseSlide) => set({ pauseSlide })}
       />
-      <p className="text-muted-foreground text-xs">{t('layerSettings.help')}</p>
     </FieldGroup>
   );
 }
@@ -277,13 +276,10 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
   const { course, current, language, textLanguage, commit } = useEditor();
   // Added languages (ADR 0053): a text size of its own, as some scripts need more room.
   const ownSize = isAddedLanguage(current, textLanguage);
-  const decorativeHelp = useId();
-  const tabHelp = useId();
   const logoId = useId();
   const rect = resolveGeometry(object.geometry, language);
   const own = Object.keys(object.geometry[language] ?? {}) as Array<keyof Rect>;
   const languageName = t(LANGUAGE_NAMES[language]);
-  const otherName = t(LANGUAGE_NAMES[LANGUAGES.find((l) => l !== language) ?? language]);
   const setFields = (fields: Parameters<typeof course.setObjectFields>[1]) =>
     commit(() => course.setObjectFields(address, fields));
   const setStyle = (patch: Parameters<typeof course.setStyle>[1]) =>
@@ -298,6 +294,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       <FieldGroup title={t(TYPE_NAMES[object.type])}>
         <TextField
           label={t('props.name')}
+          tip={t('props.nameHelp')}
           value={object.name}
           onCommit={(name) => setFields({ name })}
         />
@@ -360,13 +357,16 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
         />
         <p className="text-muted-foreground text-xs">
           {own.length > 0
-            ? t('props.ownLayoutOn', { language: languageName, other: otherName })
-            : t('props.ownLayoutOff', { other: otherName })}
+            ? t('props.ownLayoutOn', { language: languageName })
+            : t('props.ownLayoutOff')}
         </p>
       </FieldGroup>
 
       {style && (
-        <FieldGroup title={t('props.look')}>
+        <FieldGroup
+          title={t('props.look')}
+          tip={object.type === 'panel' ? t('panel.help') : undefined}
+        >
           {(object.type === 'shape' || object.type === 'hotspot') && (
             <ShapeKindField value={object.shape} onChange={(shape) => setFields({ shape })} />
           )}
@@ -465,9 +465,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
               </>
             )}
           </div>
-          {object.type === 'panel' ? (
-            <p className="text-muted-foreground text-xs">{t('panel.help')}</p>
-          ) : (
+          {object.type !== 'panel' && (
             <VerticalAlignField
               value={style.verticalAlign}
               onChange={(verticalAlign) => setStyle({ verticalAlign })}
@@ -489,7 +487,9 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       )}
 
       {object.type === 'group' && (
-        <p className="px-3 text-muted-foreground text-xs">{t('group.help')}</p>
+        <p className="px-3 text-muted-foreground text-xs">
+          <Message text={t('group.note')} />
+        </p>
       )}
       <FieldGroup title={t('props.accessibility')} hidden={object.type === 'group'}>
         {LANGUAGES.map((lang: Language) => (
@@ -501,19 +501,15 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
             lang={lang}
             dir={lang === 'ar' ? 'rtl' : 'ltr'}
             disabled={object.decorative}
-            describedBy={object.decorative ? decorativeHelp : undefined}
             onCommit={(text) => commit(() => course.setAltText(address, lang, text))}
           />
         ))}
         <CheckboxField
           label={t('props.decorative')}
           checked={object.decorative}
-          describedBy={decorativeHelp}
+          tip={t('props.decorativeHelp')}
           onChange={(decorative) => setFields({ decorative })}
         />
-        <p id={decorativeHelp} className="text-muted-foreground text-xs">
-          {t('props.decorativeHelp')}
-        </p>
         <NumberField
           label={t('props.tabOrder')}
           optional
@@ -521,12 +517,9 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
           max={999}
           placeholder={t('props.tabAuto')}
           value={object.tabOrder}
-          describedBy={tabHelp}
+          tip={t('props.tabHelp')}
           onCommit={(tabOrder) => setFields({ tabOrder })}
         />
-        <p id={tabHelp} className="text-muted-foreground text-xs">
-          {t('props.tabHelp')}
-        </p>
       </FieldGroup>
 
       <AnimationFields object={object} address={address} />
@@ -537,6 +530,7 @@ function ObjectProperties({ slide, object, address }: ObjectPropertiesProps) {
       <FieldGroup title={t('props.visibility')}>
         <CheckboxField
           label={t('props.hiddenAtStart')}
+          tip={t('props.hiddenAtStartHelp')}
           checked={object.hiddenAtStart}
           onChange={(hiddenAtStart) => setFields({ hiddenAtStart })}
         />
@@ -563,10 +557,12 @@ function ContrastWarning({ slide, objectId }: { slide: Slide; objectId: string }
     >
       <TriangleAlertIcon aria-hidden className="mt-px size-3.5 shrink-0" />
       <span>
-        {t('props.lowContrast', {
-          ratio: `${found.ratio.toFixed(1)}:1`,
-          minimum: `${MIN_CONTRAST}:1`,
-        })}
+        <Message
+          text={t('props.lowContrast', {
+            ratio: `${found.ratio.toFixed(1)}:1`,
+            minimum: `${MIN_CONTRAST}:1`,
+          })}
+        />
       </span>
     </p>
   );
@@ -669,10 +665,20 @@ function OverflowWarning({
             language's words are only shrunk: moving them would split its layout's too. */}
         {object.type !== 'button' && !added && (
           <>
-            <Button size="sm" variant="outline" onClick={() => run('reveal')}>
+            <Button
+              size="sm"
+              variant="outline"
+              title={t('overflow.revealHint')}
+              onClick={() => run('reveal')}
+            >
               {t('overflow.reveal')}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => run('slide')}>
+            <Button
+              size="sm"
+              variant="outline"
+              title={t('overflow.newSlideHint')}
+              onClick={() => run('slide')}
+            >
               {t('overflow.newSlide')}
             </Button>
           </>

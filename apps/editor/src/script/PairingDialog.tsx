@@ -5,7 +5,6 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -43,8 +42,7 @@ export function PairingDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{t('pairing.title')}</DialogTitle>
-          <DialogDescription>{t('pairing.help')}</DialogDescription>
+          <DialogTitle tip={t('pairing.help')}>{t('pairing.title')}</DialogTitle>
         </DialogHeader>
         <div className="grid min-h-0 grid-cols-2 gap-4 overflow-y-auto">
           {LANGUAGES.map((language) => (

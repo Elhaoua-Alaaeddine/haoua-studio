@@ -8,6 +8,11 @@ const slides = (page: Page) =>
   page.locator(
     '[role="listbox"][aria-label="Slides in course order"] [role="option"]:not([data-background])',
   );
+/** The questions a result slide scores, ticked in its Result tab. */
+const scored = (page: Page) =>
+  page
+    .locator('[data-result-panel]')
+    .getByRole('checkbox', { name: /^Slide \d+: /, checked: true });
 const form = (page: Page) => page.locator('[data-question-panel]');
 const choice = (page: Page, letter: string) =>
   form(page).getByRole('group', { name: `Choice ${letter}` });
@@ -15,7 +20,7 @@ const player = (page: Page) => page.frameLocator('iframe[title="Course preview"]
 const log = (page: Page) => page.getByRole('complementary', { name: 'LMS log' });
 
 async function newSlide(page: Page, kind: string) {
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  await page.getByRole('button', { name: 'More slide types' }).click();
   await page.getByRole('menuitem', { name: kind }).click();
   await expect(page.getByRole('menu')).toHaveCount(0);
 }
@@ -31,7 +36,7 @@ test('a multiple-choice question: write the choices in both languages and pick t
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'Multiple choice question');
+  await newSlide(page, 'Multiple choice');
   // After the sample's question, with the next reporting ID, open on its form.
   await expect(slides(page)).toHaveCount(6);
   await expect(slides(page).nth(4)).toHaveAttribute('aria-selected', 'true');
@@ -46,10 +51,10 @@ test('a multiple-choice question: write the choices in both languages and pick t
   );
   await expect(form(page)).toContainText('Pick the right answer');
 
-  await type(choice(page, 'A').getByLabel('Text in English'), 'Delete it');
-  await type(choice(page, 'A').getByLabel('Text in Arabic'), 'احذفها');
-  await type(choice(page, 'B').getByLabel('Text in English'), 'Report it');
-  await type(choice(page, 'B').getByLabel('Text in Arabic'), 'أبلغ عنها');
+  await type(choice(page, 'A').getByLabel('Text in English', { exact: true }), 'Delete it');
+  await type(choice(page, 'A').getByLabel('Text in Arabic', { exact: true }), 'احذفها');
+  await type(choice(page, 'B').getByLabel('Text in English', { exact: true }), 'Report it');
+  await type(choice(page, 'B').getByLabel('Text in Arabic', { exact: true }), 'أبلغ عنها');
   await choice(page, 'B').getByRole('radio', { name: 'Right answer' }).check();
   await expect(form(page)).not.toContainText('Pick the right answer');
   // Two choices are enough: delete C and D.
@@ -75,16 +80,18 @@ test('a multiple response question: tick the right answers; all of them are need
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'Multiple response question');
-  await expect(form(page)).toContainText('Multiple response question');
-  await expect(form(page).getByLabel('Right answers')).toHaveValue('multipleResponse');
+  await newSlide(page, 'Multiple response');
+  await expect(form(page)).toContainText('Multiple response');
+  await expect(form(page).getByLabel('Right answers', { exact: true })).toHaveValue(
+    'multipleResponse',
+  );
   await expect(form(page)).toContainText('Tick the right answers');
   for (const [letter, en] of [
     ['A', 'Check the sender'],
     ['B', 'Click the link'],
     ['C', 'Report it'],
   ] as const) {
-    await type(choice(page, letter).getByLabel('Text in English'), en);
+    await type(choice(page, letter).getByLabel('Text in English', { exact: true }), en);
   }
   await choice(page, 'D').getByRole('button', { name: 'Delete Choice D' }).click();
   await choice(page, 'A').getByRole('checkbox', { name: 'Right answer' }).check();
@@ -104,9 +111,9 @@ test('a multiple choice question becomes multiple response, keeping its right an
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'Multiple choice question');
+  await newSlide(page, 'Multiple choice');
   await choice(page, 'B').getByRole('radio', { name: 'Right answer' }).check();
-  await form(page).getByLabel('Right answers').selectOption('multipleResponse');
+  await form(page).getByLabel('Right answers', { exact: true }).selectOption('multipleResponse');
   await expect(choice(page, 'B').getByRole('checkbox', { name: 'Right answer' })).toBeChecked();
   await expect(choice(page, 'A').getByRole('checkbox', { name: 'Right answer' })).not.toBeChecked();
 });
@@ -114,15 +121,17 @@ test('a multiple choice question becomes multiple response, keeping its right an
 test('a true/false question keeps True and False, reported as true and false', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'True/false question');
-  await expect(form(page)).toContainText('True/false question');
-  await expect(choice(page, 'A').getByLabel('Text in English')).toHaveValue('True');
-  await expect(choice(page, 'B').getByLabel('Text in Arabic')).toHaveValue('خطأ');
-  await expect(form(page).getByRole('button', { name: 'Add a choice' })).toHaveCount(0);
-  await expect(form(page).getByLabel('Shuffle the choices')).toHaveCount(0);
-  await form(page).getByText('Reporting IDs (advanced)').click();
-  await expect(form(page).getByLabel('Choice A ID')).toHaveValue('true');
-  await expect(form(page).getByLabel('Choice A ID')).toBeDisabled();
+  await newSlide(page, 'True/false');
+  await expect(form(page)).toContainText('True/false');
+  await expect(choice(page, 'A').getByLabel('Text in English', { exact: true })).toHaveValue(
+    'True',
+  );
+  await expect(choice(page, 'B').getByLabel('Text in Arabic', { exact: true })).toHaveValue('خطأ');
+  await expect(form(page).getByRole('button', { name: 'Add choice' })).toHaveCount(0);
+  await expect(form(page).getByLabel('Shuffle choices', { exact: true })).toHaveCount(0);
+  await form(page).getByText('Reporting IDs').click();
+  await expect(form(page).getByLabel('Choice A ID', { exact: true })).toHaveValue('true');
+  await expect(form(page).getByLabel('Choice A ID', { exact: true })).toBeDisabled();
 });
 
 test('reporting IDs: renaming the question carries its choices; bad IDs are explained', async ({
@@ -131,26 +140,26 @@ test('reporting IDs: renaming the question carries its choices; bad IDs are expl
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
   await page.getByRole('tab', { name: 'Question', exact: true }).click();
-  await form(page).getByText('Reporting IDs (advanced)').click();
-  const questionId = form(page).getByLabel('Question ID');
+  await form(page).getByText('Reporting IDs').click();
+  const questionId = form(page).getByLabel('Question ID', { exact: true });
   await expect(questionId).toHaveValue('Q01');
 
   await type(questionId, 'سؤال');
-  await expect(form(page).getByRole('alert')).toContainText('Use only letters A to Z');
+  await expect(form(page).getByRole('alert')).toContainText('Use only A to Z');
   await type(questionId, 'PHISH-01');
   await expect(form(page).getByRole('alert')).toHaveCount(0);
-  await expect(form(page).getByLabel('Choice C ID')).toHaveValue('PHISH-01_C');
+  await expect(form(page).getByLabel('Choice C ID', { exact: true })).toHaveValue('PHISH-01_C');
 
-  await type(form(page).getByLabel('Choice A ID'), 'PHISH-01_C');
-  await expect(form(page).getByRole('alert')).toContainText('already uses this ID');
+  await type(form(page).getByLabel('Choice A ID', { exact: true }), 'PHISH-01_C');
+  await expect(form(page).getByRole('alert')).toContainText('uses this ID');
 });
 
 test('a new question’s ID gets a label from its English text, once', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'Multiple choice question');
-  await form(page).getByText('Reporting IDs (advanced)').click();
-  const questionId = form(page).getByLabel('Question ID');
+  await newSlide(page, 'Multiple choice');
+  await form(page).getByText('Reporting IDs').click();
+  const questionId = form(page).getByLabel('Question ID', { exact: true });
   await expect(questionId).toHaveValue('Q02');
 
   // Write the question in its box on the stage, then leave the box.
@@ -162,7 +171,7 @@ test('a new question’s ID gets a label from its English text, once', async ({ 
   await page.keyboard.type('You receive an email from Technical support. What do you do?');
   await page.keyboard.press('Escape');
   await expect(questionId).toHaveValue('Q02_receive_email_technical');
-  await expect(form(page).getByLabel('Choice A ID')).toHaveValue('Q02_A');
+  await expect(form(page).getByLabel('Choice A ID', { exact: true })).toHaveValue('Q02_A');
 
   // Changing the text later keeps the ID.
   await page.mouse.dblclick(stage.x + 300 * scale, stage.y + 120 * scale);
@@ -179,7 +188,7 @@ test('feedback layers are picked from the slide, and a deleted one is forgotten'
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
   await page.getByRole('tab', { name: 'Question', exact: true }).click();
-  const whenRight = form(page).getByLabel('When the answer is right, show');
+  const whenRight = form(page).getByLabel('If right, show', { exact: true });
   await expect(whenRight.locator('option:checked')).toHaveText('Correct');
   await page.getByRole('option', { name: /^Correct,/ }).click();
   await page.getByRole('button', { name: 'Delete layer' }).click();
@@ -193,10 +202,10 @@ test('a result slide: its questions, its pass mark and its layers', async ({ pag
   await slides(page).nth(4).click();
   await page.getByRole('tab', { name: 'Result' }).click();
   const panel = page.locator('[data-result-panel]');
-  await expect(panel).toContainText('Questions it scores: 1.');
+  await expect(scored(page)).toHaveCount(1);
   await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).toBeChecked();
   await expect(
-    panel.getByLabel('When the learner fails, show').locator('option:checked'),
+    panel.getByLabel('If failed, show', { exact: true }).locator('option:checked'),
   ).toHaveText('Failed');
 
   // Delete it, and a new one can be added, with the Passed and Failed layers made for it.
@@ -210,7 +219,7 @@ test('a result slide: its questions, its pass mark and its layers', async ({ pag
   await expect(
     page
       .locator('[data-result-panel]')
-      .getByLabel('When the learner passes, show')
+      .getByLabel('If passed, show', { exact: true })
       .locator('option:checked'),
   ).toHaveText('Passed');
   await expect(page.locator('.haoua-editor-stage')).toContainText('Your score:');
@@ -222,37 +231,35 @@ test('several result slides: each scores its own questions, and one reports to t
   await openEditor(page, { firstLaunch: true });
   // A question and a result slide of its own before the sample's question.
   await slides(page).nth(2).click();
-  await newSlide(page, 'True/false question');
+  await newSlide(page, 'True/false');
   await newSlide(page, 'Result slide');
   await expect(slides(page)).toHaveCount(7);
   const panel = page.locator('[data-result-panel]');
   await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).toBeChecked();
   await expect(panel.getByRole('checkbox', { name: /^Slide 6: / })).not.toBeChecked();
-  await expect(panel).toContainText('another result slide reports to the LMS');
+  await expect(panel).toContainText('Doesn’t report to the LMS.');
 
   // The last one scores only the question after the new result slide.
   await slides(page).nth(6).click();
   await page.getByRole('tab', { name: 'Result' }).click();
   await expect(panel.getByRole('checkbox', { name: /^Slide 4: / })).not.toBeChecked();
   await expect(panel.getByRole('checkbox', { name: /^Slide 6: / })).toBeChecked();
-  await expect(panel).toContainText('Its result goes to the LMS');
+  await expect(panel).toContainText('Reports to the LMS.');
   // A chosen set, and back to the default.
   await panel.getByRole('checkbox', { name: /^Slide 4: / }).check();
-  await expect(panel).toContainText('Questions it scores: 2.');
-  await panel
-    .getByRole('button', { name: 'Score the questions since the last result slide' })
-    .click();
-  await expect(panel).toContainText('Questions it scores: 1.');
+  await expect(scored(page)).toHaveCount(2);
+  await panel.getByRole('button', { name: 'Reset to default' }).click();
+  await expect(scored(page)).toHaveCount(1);
 
   // Course settings choose which result reports.
   await page.getByRole('button', { name: 'Course settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Course settings' });
   await settings.getByRole('tab', { name: 'Quiz' }).click();
-  const reported = settings.getByLabel('Result reported to the LMS');
-  await expect(reported.locator('option:checked')).toHaveText('The last result slide');
+  const reported = settings.getByLabel('Reported result', { exact: true });
+  await expect(reported.locator('option:checked')).toHaveText('Last result slide');
   await reported.selectOption({ label: 'Slide 5: Your result' });
   await page.keyboard.press('Escape');
-  await expect(panel).toContainText('another result slide reports to the LMS');
+  await expect(panel).toContainText('Doesn’t report to the LMS.');
 });
 
 test('Review quiz on a result slide goes through the answers, right ones marked', async ({
@@ -292,15 +299,19 @@ test('a graded slide: any slide scored by conditions, reported by the ones that 
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(2).click();
   await page.getByRole('tab', { name: 'Properties' }).click();
-  await page.getByRole('button', { name: 'Grade this slide as a question' }).click();
+  await page.getByRole('button', { name: 'Grade as question', exact: true }).click();
   const graded = page.locator('[data-graded]');
   await expect(graded).toContainText('Graded slide');
-  await expect(graded).toContainText('Add a condition');
-  await graded.getByRole('button', { name: 'Add a condition' }).click();
-  await graded.getByLabel('What condition 1 tests').selectOption({ label: 'Sender hotspot' });
-  await graded.getByLabel('Value for condition 1').selectOption({ label: 'Visited' });
-  await expect(graded).not.toContainText('Add a condition:');
-  await graded.getByText('Reporting IDs (advanced)').click();
+  await expect(graded).toContainText('Add condition');
+  await graded.getByRole('button', { name: 'Add condition' }).click();
+  await graded
+    .getByLabel('What condition 1 tests', { exact: true })
+    .selectOption({ label: 'Sender hotspot' });
+  await graded
+    .getByLabel('Value for condition 1', { exact: true })
+    .selectOption({ label: 'Visited' });
+  await expect(graded).not.toContainText('Add a condition,');
+  await graded.getByText('Reporting IDs').click();
   await expect(graded.locator('[data-condition-ids]')).toContainText('Q02_1');
 
   // Next grades the slide before going on.
@@ -311,7 +322,7 @@ test('a graded slide: any slide scored by conditions, reported by the ones that 
   await page.getByRole('button', { name: 'Close preview' }).click();
 
   // And back to a plain slide.
-  await graded.getByRole('button', { name: 'Stop grading this slide' }).click();
+  await graded.getByRole('button', { name: 'Stop grading', exact: true }).click();
   await expect(page.getByRole('tab', { name: 'Question', exact: true })).toHaveCount(0);
 });
 
@@ -321,7 +332,10 @@ test('attempts allowed: after the last failed attempt, no Try again (Phase 5)', 
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(4).click();
   await page.getByRole('tab', { name: 'Result', exact: true }).click();
-  await page.locator('[data-result-panel]').getByLabel('Attempts allowed').selectOption('1');
+  await page
+    .locator('[data-result-panel]')
+    .getByLabel('Attempts allowed', { exact: true })
+    .selectOption('1');
 
   await slides(page).nth(3).click();
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
@@ -344,15 +358,15 @@ test('a time limit without more time needs a reason in both languages (Phase 5)'
   await slides(page).nth(4).click();
   await page.getByRole('tab', { name: 'Result', exact: true }).click();
   const panel = page.locator('[data-result-panel]');
-  await panel.getByLabel('This quiz has a time limit').check();
-  await expect(panel.getByLabel('Minutes')).toHaveValue('10');
-  await expect(panel.getByLabel('Let learners ask for more time')).toBeChecked();
-  await panel.getByLabel('Let learners ask for more time').uncheck();
-  await type(panel.getByLabel('Why it can’t be extended, in English'), 'It is a timed test.');
+  await panel.getByLabel('Limit the time', { exact: true }).check();
+  await expect(panel.getByLabel('Minutes', { exact: true })).toHaveValue('10');
+  await expect(panel.getByLabel('Offer more time', { exact: true })).toBeChecked();
+  await panel.getByLabel('Offer more time', { exact: true }).uncheck();
+  await type(panel.getByLabel('Reason, in English', { exact: true }), 'It is a timed test.');
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const errors = page.getByRole('dialog').locator('[data-issues="error"]');
-  await expect(errors).toContainText('doesn’t say why in Arabic');
+  await expect(errors).toContainText('say in Arabic why time can’t be extended');
 });
 
 test('a drag and drop question: places and items in the Question tab, answered by keyboard (Phase 5)', async ({
@@ -360,25 +374,25 @@ test('a drag and drop question: places and items in the Question tab, answered b
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await newSlide(page, 'Drag and drop question');
+  await newSlide(page, 'Drag and drop');
   const panel = form(page);
-  await expect(panel).toContainText('Drag and drop question');
+  await expect(panel).toContainText('Drag and drop');
   const place = (n: number) => panel.getByRole('group', { name: `Place ${n}` });
   const item = (n: number) => panel.getByRole('group', { name: `Item ${n}` });
-  await type(place(1).getByLabel('Text in English'), 'Report');
-  await type(place(1).getByLabel('Text in Arabic'), 'إبلاغ');
-  await type(place(2).getByLabel('Text in English'), 'Delete');
-  await type(place(2).getByLabel('Text in Arabic'), 'حذف');
+  await type(place(1).getByLabel('Text in English', { exact: true }), 'Report');
+  await type(place(1).getByLabel('Text in Arabic', { exact: true }), 'إبلاغ');
+  await type(place(2).getByLabel('Text in English', { exact: true }), 'Delete');
+  await type(place(2).getByLabel('Text in Arabic', { exact: true }), 'حذف');
   for (const [n, en, ar] of [
     [1, 'Prize email', 'رسالة جائزة'],
     [2, 'Invoice from a stranger', 'فاتورة من مجهول'],
     [3, 'Team lunch', 'غداء الفريق'],
   ] as const) {
-    await type(item(n).getByLabel('Text in English'), en);
-    await type(item(n).getByLabel('Text in Arabic'), ar);
+    await type(item(n).getByLabel('Text in English', { exact: true }), en);
+    await type(item(n).getByLabel('Text in Arabic', { exact: true }), ar);
   }
-  await item(1).getByLabel('Goes in').selectOption({ label: 'Report' });
-  await item(2).getByLabel('Goes in').selectOption({ label: 'Report' });
+  await item(1).getByLabel('Goes in', { exact: true }).selectOption({ label: 'Report' });
+  await item(2).getByLabel('Goes in', { exact: true }).selectOption({ label: 'Report' });
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   const frame = player(page);

@@ -3,7 +3,6 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -23,7 +22,6 @@ export function ShortcutsDialog() {
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t('keys.title')}</DialogTitle>
-          <DialogDescription>{t('keys.description')}</DialogDescription>
         </DialogHeader>
         <div className="grid gap-5 sm:grid-cols-2">
           {SHORTCUT_LIST.map(({ area, items }) => (

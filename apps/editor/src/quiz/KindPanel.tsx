@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { CheckboxField, FieldGroup, NumberField, TextField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { textIn, textLanguages } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -59,9 +60,10 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
 
   return (
     <div data-question-panel="" data-kind={type}>
-      <FieldGroup title={t(TITLES[type])}>
+      <FieldGroup title={t(TITLES[type])} tip={t(`kind.${type}Help`)}>
         <SelectField
           label={t('quiz.promptBox')}
+          tip={t('quiz.promptHelp')}
           value={course.promptObjectId(slide.id) ?? ''}
           onChange={(value) => update({ promptObjectId: value || null })}
           options={[
@@ -69,7 +71,6 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
             ...textBoxes.map((object): [string, string] => [object.id, object.name]),
           ]}
         />
-        <p className="text-muted-foreground text-xs">{t('quiz.promptHelp')}</p>
         {type === 'matching' && (
           <SelectField
             label={t('kind.matchBy')}
@@ -81,7 +82,6 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
             ]}
           />
         )}
-        <p className="text-muted-foreground text-xs">{t(`kind.${type}Help`)}</p>
       </FieldGroup>
 
       {hasTargets && (
@@ -241,7 +241,7 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
       )}
 
       {type === 'textEntry' && (
-        <FieldGroup title={t('kind.rightAnswers')}>
+        <FieldGroup title={t('kind.rightAnswers')} tip={t('kind.answersHelp')}>
           {textLanguages(current).map(({ id: language, name, dir }) => (
             <TextField
               key={language}
@@ -265,9 +265,9 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
               }
             />
           ))}
-          <p className="text-muted-foreground text-xs">{t('kind.answersHelp')}</p>
           <CheckboxField
             label={t('kind.exact')}
+            tip={t('kind.exactHelp')}
             checked={question.exact === true}
             onChange={(exact) => update({ exact })}
           />
@@ -275,7 +275,7 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
       )}
 
       {type === 'numeric' && (
-        <FieldGroup title={t('kind.rightNumber')}>
+        <FieldGroup title={t('kind.rightNumber')} tip={t('kind.numericRangeHelp')}>
           {(['from', 'to'] as const).map((end) => (
             <TextField
               key={end}
@@ -293,13 +293,13 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
               }}
             />
           ))}
-          <p className="text-muted-foreground text-xs">{t('kind.numericRangeHelp')}</p>
         </FieldGroup>
       )}
 
       <FieldGroup title={t('quiz.options')}>
         <CheckboxField
           label={t('quiz.showResultOnChoices')}
+          tip={t('quiz.showResultOnChoicesHelp')}
           checked={question.showResultOnChoices}
           onChange={(showResultOnChoices) => update({ showResultOnChoices })}
         />
@@ -312,7 +312,7 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
         />
       </FieldGroup>
 
-      <FieldGroup title={t('quiz.feedback')}>
+      <FieldGroup title={t('quiz.feedback')} tip={t('quiz.feedbackHelp')}>
         {(['correctLayerId', 'incorrectLayerId'] as const).map((which) => (
           <SelectField
             key={which}
@@ -327,7 +327,6 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
             ]}
           />
         ))}
-        <p className="text-muted-foreground text-xs">{t('quiz.feedbackHelp')}</p>
       </FieldGroup>
 
       <details className="border-t px-3 py-3">
@@ -335,7 +334,9 @@ export function KindPanel({ slide, question }: { slide: Slide; question: Questio
           {t('quiz.reportingIds')}
         </summary>
         <div className="mt-2 grid gap-2">
-          <p className="text-muted-foreground text-xs">{t('quiz.reportingIdsHelp')}</p>
+          <p className="text-muted-foreground text-xs">
+            <Message text={t('quiz.reportingIdsNote')} />
+          </p>
           <ReportingIdField
             label={t('quiz.questionId')}
             value={question.reportingId}

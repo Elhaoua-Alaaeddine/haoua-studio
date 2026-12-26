@@ -3,6 +3,7 @@ import { convertPlaceholders, type Detail, LOCAL_ORIGIN } from '@haoua/schema';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { InfoTip, Message } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { LANGUAGE_NAMES } from '../translation/gaps';
@@ -30,9 +31,10 @@ export function CompanyDetails() {
 
   return (
     <section className="grid gap-3">
-      <p className="text-muted-foreground text-sm">{t('details.description')}</p>
       {details.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t('details.empty')}</p>
+        <p className="text-muted-foreground text-sm">
+          <Message text={t('details.empty')} />
+        </p>
       ) : (
         <table className="w-full text-sm">
           <thead>
@@ -60,10 +62,13 @@ export function CompanyDetails() {
           </tbody>
         </table>
       )}
-      <Button size="sm" variant="outline" className="justify-self-start" onClick={add}>
-        <PlusIcon aria-hidden="true" />
-        {t('details.add')}
-      </Button>
+      <div className="flex items-center gap-1">
+        <Button size="sm" variant="outline" onClick={add}>
+          <PlusIcon aria-hidden="true" />
+          {t('details.add')}
+        </Button>
+        <InfoTip about={t('details.tab')} text={t('details.help')} />
+      </div>
     </section>
   );
 }
@@ -130,7 +135,7 @@ function DetailRow({
         />
         {problem && (
           <p id={errorId} role="alert" className="mt-1 text-destructive text-xs">
-            {problem}
+            <Message text={problem} />
           </p>
         )}
       </td>

@@ -41,6 +41,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
+import { CheckboxField, RadioField } from '../components/ui/fields';
+import { InfoTip, Message, SectionHeading } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { regularFace } from '../fonts/course-fonts';
 import { t } from '../i18n';
@@ -77,9 +79,7 @@ export function PublishDialog() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const standardHelp = useId();
   const domainId = useId();
-  const domainHelp = useId();
   const [domainText, setDomainText] = useState('');
   const [domainProblem, setDomainProblem] = useState(false);
   const settings = open ? course.publishSettings() : DEFAULT_PUBLISH;
@@ -296,86 +296,68 @@ export function PublishDialog() {
 
         <details className="rounded-md border p-3">
           <summary className="cursor-pointer text-sm font-medium">{t('publish.advanced')}</summary>
-          <fieldset className="mt-3 grid gap-2" aria-describedby={standardHelp}>
-            <legend className="mb-1 text-sm">{t('publish.standard')}</legend>
+          <fieldset className="mt-3 grid gap-2" aria-label={t('publish.standard')}>
+            <legend className="mb-1 flex items-center gap-1 font-medium text-sm">
+              {t('publish.standard')}
+              <InfoTip about={t('publish.standard')} text={t('publish.standardHelp')} />
+            </legend>
             {PUBLISH_STANDARDS.map((option) => (
-              <label key={option} className="flex items-start gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="publish-standard"
-                  className="mt-0.5 size-4 accent-primary"
-                  checked={standard === option}
-                  onChange={() => course.setPublishStandard(option)}
-                />
-                <span className="grid">
-                  {t(STANDARD_NAMES[option])}
-                  <span className="text-muted-foreground text-xs">{t(STANDARD_HELP[option])}</span>
-                </span>
-              </label>
+              <RadioField
+                key={option}
+                name="publish-standard"
+                label={t(STANDARD_NAMES[option])}
+                tip={t(STANDARD_HELP[option])}
+                checked={standard === option}
+                onChange={() => course.setPublishStandard(option)}
+              />
             ))}
-            <p id={standardHelp} className="text-muted-foreground text-xs">
-              {t('publish.standardHelp')}
-            </p>
           </fieldset>
           {standard === 'cmi5' && (
-            <fieldset className="mt-3 grid gap-2">
-              <legend className="mb-1 text-sm">{t('reporting.title')}</legend>
+            <fieldset className="mt-3 grid gap-2 border-t pt-3">
+              <legend className="float-start mb-1 w-full font-medium text-sm">
+                {t('reporting.title')}
+              </legend>
               {(['standard', 'detailed'] as const).map((level) => (
-                <label key={level} className="flex items-start gap-2 text-sm">
-                  <input
-                    type="radio"
-                    name="publish-level"
-                    className="mt-0.5 size-4 accent-primary"
-                    checked={settings.level === level}
-                    onChange={() => editor.commit(() => course.setPublishSettings({ level }))}
-                  />
-                  <span className="grid">
-                    {t(LEVEL_NAMES[level])}
-                    <span className="text-muted-foreground text-xs">{t(LEVEL_HELP[level])}</span>
-                  </span>
-                </label>
+                <RadioField
+                  key={level}
+                  name="publish-level"
+                  label={t(LEVEL_NAMES[level])}
+                  tip={t(LEVEL_HELP[level])}
+                  checked={settings.level === level}
+                  onChange={() => editor.commit(() => course.setPublishSettings({ level }))}
+                />
               ))}
             </fieldset>
           )}
-          {standard === 'cmi5' && (
-            <label className="mt-3 flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-0.5 size-4 accent-primary"
+          <div className="mt-3 grid gap-2 border-t pt-3">
+            {standard === 'cmi5' && (
+              <CheckboxField
+                label={t('publish.newWindow')}
+                tip={t('publish.newWindowHelp')}
                 checked={settings.newWindow}
-                onChange={(event) =>
-                  editor.commit(() =>
-                    course.setPublishSettings({ newWindow: event.target.checked }),
-                  )
+                onChange={(newWindow) =>
+                  editor.commit(() => course.setPublishSettings({ newWindow }))
                 }
               />
-              <span className="grid">
-                {t('publish.newWindow')}
-                <span className="text-muted-foreground text-xs">{t('publish.newWindowHelp')}</span>
-              </span>
-            </label>
-          )}
-          <label className="mt-3 flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-0.5 size-4 accent-primary"
+            )}
+            <CheckboxField
+              label={t('publish.sendToLrs')}
+              tip={t('publish.sendToLrsHelp')}
               checked={settings.sendToLrs}
-              onChange={(event) =>
-                editor.commit(() => course.setPublishSettings({ sendToLrs: event.target.checked }))
+              onChange={(sendToLrs) =>
+                editor.commit(() => course.setPublishSettings({ sendToLrs }))
               }
             />
-            <span className="grid">
-              {t('publish.sendToLrs')}
-              <span className="text-muted-foreground text-xs">{t('publish.sendToLrsHelp')}</span>
-            </span>
-          </label>
+          </div>
           {settings.sendToLrs &&
             (client?.lrs ? (
               <p className="mt-2 text-muted-foreground text-xs">
-                {t('publish.lrsFromProfile', {
-                  client: client.name,
-                  endpoint: client.lrs.endpoint,
-                })}
+                <Message
+                  text={t('publish.lrsFromProfile', {
+                    client: client.name,
+                    endpoint: client.lrs.endpoint,
+                  })}
+                />
               </p>
             ) : (
               <div className="mt-3">
@@ -400,13 +382,17 @@ export function PublishDialog() {
                 (client?.lrs ?? settings.lrs)?.pseudonyms ? IDENTITY.lrsPseudonym : IDENTITY.lrs,
                 ...LRS_SENDS,
               ].map((key) => (
-                <li key={key}>{t(key)}</li>
+                <li key={key}>
+                  <Message text={t(key)} />
+                </li>
               ))}
             </ul>
             <p className="mt-1 font-medium text-xs">{t('reporting.neverTitle')}</p>
             <ul className="list-disc ps-5 text-muted-foreground text-xs">
               {NEVER_SENT.map((key) => (
-                <li key={key}>{t(key)}</li>
+                <li key={key}>
+                  <Message text={t(key)} />
+                </li>
               ))}
             </ul>
           </section>
@@ -423,13 +409,17 @@ export function PublishDialog() {
             </h3>
             <ul className="list-disc ps-5">
               {[IDENTITY.cmi5, ...SENDS[settings.level]].map((key) => (
-                <li key={key}>{t(key)}</li>
+                <li key={key}>
+                  <Message text={t(key)} />
+                </li>
               ))}
             </ul>
             <p className="mt-1 font-medium text-xs">{t('reporting.neverTitle')}</p>
             <ul className="list-disc ps-5 text-muted-foreground text-xs">
               {NEVER_SENT.map((key) => (
-                <li key={key}>{t(key)}</li>
+                <li key={key}>
+                  <Message text={t(key)} />
+                </li>
               ))}
             </ul>
           </section>
@@ -440,12 +430,9 @@ export function PublishDialog() {
             aria-labelledby={`${contactId}-title`}
             className="grid gap-2 rounded-md border border-warning p-3"
           >
-            <h3 id={`${contactId}-title`} className="font-semibold text-sm">
+            <SectionHeading id={`${contactId}-title`} tip={t('publish.contactHelp')}>
               {t('publish.contactTitle')}
-            </h3>
-            <p id={`${contactId}-help`} className="text-muted-foreground text-xs">
-              {t('publish.contactHelp')}
-            </p>
+            </SectionHeading>
             <div className="flex items-center gap-2">
               <label htmlFor={contactId} className="text-sm">
                 {t('publish.contactLabel')}
@@ -455,7 +442,6 @@ export function PublishDialog() {
                 dir="auto"
                 className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
                 placeholder={t('publish.contactPlaceholder')}
-                aria-describedby={`${contactId}-help`}
                 value={contactText}
                 onChange={(event) => setContactText(event.target.value)}
                 onKeyDown={(event) => {
@@ -474,12 +460,9 @@ export function PublishDialog() {
             aria-labelledby={`${domainId}-title`}
             className="grid gap-2 rounded-md border border-warning p-3"
           >
-            <h3 id={`${domainId}-title`} className="font-semibold text-sm">
+            <SectionHeading id={`${domainId}-title`} tip={t('publish.domainHelp')}>
               {t('publish.domainTitle')}
-            </h3>
-            <p id={domainHelp} className="text-muted-foreground text-xs">
-              {t('publish.domainHelp')}
-            </p>
+            </SectionHeading>
             <div className="flex items-center gap-2">
               <label htmlFor={domainId} className="text-sm">
                 {t('publish.domainLabel')}
@@ -489,7 +472,6 @@ export function PublishDialog() {
                 dir="ltr"
                 className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
                 placeholder={t('publish.domainPlaceholder')}
-                aria-describedby={domainHelp}
                 aria-invalid={domainProblem}
                 value={domainText}
                 onChange={(event) => setDomainText(event.target.value)}
@@ -511,7 +493,7 @@ export function PublishDialog() {
 
         {problem && (
           <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm">
-            {problem}
+            <Message text={problem} />
           </p>
         )}
 
@@ -567,7 +549,7 @@ function IssueList(props: {
               }
             />
             <span dir="auto" className="min-w-0 flex-1">
-              {item.text}
+              <Message text={item.text} />
             </span>
             {item.fix && (
               <Button

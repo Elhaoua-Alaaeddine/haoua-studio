@@ -81,7 +81,7 @@ describe('added languages in the course file', () => {
       'Give a language code such as ur',
     );
     expect(() => addLanguage(doc, { ...URDU, tag: 'ar-SA' })).toThrow(
-      'English and Arabic are already course languages',
+      'Choose what it’s based on: English or Arabic.',
     );
     expect(() => addLanguage(doc, { ...URDU, name: ' ' })).toThrow('Give the language a name');
     addLanguage(doc, URDU);
@@ -98,12 +98,12 @@ describe('added languages in the course file', () => {
     expect(ownValue(json.slides.find((each) => each.id === slideId)?.title, 'ur')).toBe('پاس ورڈ');
   });
 
-  it("can have dialects of their own, whose code starts with the language's", () => {
+  it("can have others based on them, whose code starts with the language's", () => {
     const { course: doc } = course();
     addLanguage(doc, URDU);
     expect(() =>
       doc.addVariant({ parent: 'ur', tag: 'hi-IN', name: 'Indian Urdu', fileWord: 'URI' }),
-    ).toThrow('A dialect of Urdu has a code starting with "ur-"');
+    ).toThrow('A language based on Urdu needs a code starting "ur-"');
     expect(
       doc.addVariant({ parent: 'ur', tag: 'ur-IN', name: 'Indian Urdu', fileWord: 'URI' }),
     ).toBe('ur-in');

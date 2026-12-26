@@ -38,11 +38,11 @@ async function openAssistants(page: Page) {
 async function turnOn(page: Page) {
   const dialog = await openAssistants(page);
   // It stays off until the warning is confirmed.
-  await dialog.getByRole('switch', { name: 'Let AI apps on this PC use Haoua' }).click();
-  const warning = page.getByRole('dialog', { name: 'Before you let AI apps use Haoua' });
+  await dialog.getByRole('switch', { name: 'Allow AI apps' }).click();
+  const warning = page.getByRole('dialog', { name: 'Before you allow AI apps' });
   await expect(warning).toContainText('sends what it reads to its AI service');
   await expect(warning.getByRole('button', { name: 'Turn on' })).toBeDisabled();
-  await warning.getByLabel('I understand').check();
+  await warning.getByLabel('I understand', { exact: true }).check();
   await warning.getByRole('button', { name: 'Turn on' }).click();
   await expect(dialog.getByRole('switch')).toBeChecked();
   return dialog;
@@ -57,8 +57,8 @@ test('off until turned on behind the warning; each app asks once, and can be rem
   const dialog = await turnOn(page);
   // Setting apps up: each asks the author in that app.
   await dialog.getByRole('button', { name: 'Add to Claude Desktop' }).click();
-  await expect(dialog.getByRole('status')).toContainText('Claude Desktop is asking you');
-  await dialog.getByRole('button', { name: 'Copy setup for another app' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Confirm the install in Claude Desktop.');
+  await dialog.getByRole('button', { name: 'Copy setup' }).click();
   await expect(dialog).toContainText('--mcp');
   expect(await page.evaluate(() => (window as unknown as AiWindow).haouaTest.aiSetUp)).toEqual([
     'claude',
@@ -67,7 +67,7 @@ test('off until turned on behind the warning; each app asks once, and can be rem
 
   // A new app asks once, by the name it reports.
   const answer = request(page, 'get_authoring_guide');
-  const ask = page.getByRole('dialog', { name: 'Allow “Test app” to use Haoua Studio?' });
+  const ask = page.getByRole('dialog', { name: 'Allow “Test app” to use Haoua?' });
   await expect(ask).toContainText('It can never publish');
   await ask.getByRole('button', { name: 'Allow', exact: true }).click();
   const guide = await answer;
@@ -114,7 +114,7 @@ test('an outline is built only after the author reviews it in Haoua', async ({ p
   unbuilt.slides.find((s: { id: string }) => s.id === slide.id).kind = 'question';
   const fix = await request(page, 'import_outline', { outline: JSON.stringify(unbuilt) });
   expect(fix.text).toContain('"kind" is "question", but the slide has no question marked');
-  await expect(page.getByRole('dialog', { name: 'Import an outline' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Import outline' })).toHaveCount(0);
   // Words not from the script are changes the author approves: the check lists them.
   const invented = structuredClone(outline);
   invented.slides.find((s: { id: string }) => s.id === slide.id).title.en = 'Never trust anyone.';
@@ -124,7 +124,7 @@ test('an outline is built only after the author reviews it in Haoua', async ({ p
 
   // A good outline opens Haoua's own review; nothing changes until the author builds.
   const answer = request(page, 'import_outline', { outline: JSON.stringify(outline) });
-  const review = page.getByRole('dialog', { name: 'Import an outline' });
+  const review = page.getByRole('dialog', { name: 'Import outline' });
   await expect(review).toContainText('From Test app');
   await review.getByRole('button', { name: /^Build/ }).click();
   const built = await answer;
@@ -162,10 +162,10 @@ test('a new project from an outline goes through New project, then the review', 
   };
   const answer = request(page, 'new_project_from_outline', { outline: JSON.stringify(outline) });
   const dialog = page.getByRole('dialog', { name: 'New project' });
-  await expect(dialog).toContainText('From Test app’s outline: 1 slide');
-  await expect(dialog.getByLabel('Project name')).toHaveValue('Desk habits');
+  await expect(dialog).toContainText('1 slide from Test app’s outline.');
+  await expect(dialog.getByLabel('Project name', { exact: true })).toHaveValue('Desk habits');
   await dialog.getByRole('button', { name: 'Create' }).click();
-  const review = page.getByRole('dialog', { name: 'Import an outline' });
+  const review = page.getByRole('dialog', { name: 'Import outline' });
   await expect(review).toContainText('From Test app');
   await review.getByRole('button', { name: /^Build/ }).click();
   expect((await answer).text).toContain('Slides built: 1');
@@ -179,15 +179,15 @@ test('a client profile can rule AI assistants out of its courses', async ({ page
   await page.getByRole('button', { name: 'Client profiles' }).click();
   const profiles = page.getByRole('dialog', { name: 'Client profiles' });
   await profiles.getByRole('button', { name: 'New profile' }).click();
-  await expect(profiles.getByLabel('AI assistants allowed')).toBeChecked();
+  await expect(profiles.getByLabel('Allow AI assistants', { exact: true })).toBeChecked();
 });
 
 test('the outline import dialog leads to AI assistants', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Import outline…' }).click();
-  const importing = page.getByRole('dialog', { name: 'Import an outline' });
-  await importing.getByRole('button', { name: 'Use an AI app on this PC…' }).click();
+  const importing = page.getByRole('dialog', { name: 'Import outline' });
+  await importing.getByRole('button', { name: 'Use an AI app…' }).click();
   const assistants = page.getByRole('dialog', { name: 'AI assistants' });
   await expect(assistants.getByRole('switch')).toBeVisible();
   // Closing it goes back to the outline, still open.

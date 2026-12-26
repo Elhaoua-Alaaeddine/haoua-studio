@@ -42,7 +42,10 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
     );
   return (
     <div data-result-panel="">
-      <FieldGroup title={t('quiz.resultSlide')}>
+      <FieldGroup
+        title={t('quiz.resultSlide')}
+        tip={t(reported ? 'quiz.resultHelp' : 'quiz.resultHelpNotReported')}
+      >
         <p className="text-sm">
           {t('quiz.resultSummary', { questions: counted, passMark: passMarkPercent })}
         </p>
@@ -58,6 +61,7 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
       <FieldGroup title={t('quiz.limits')}>
         <SelectField
           label={t('quiz.attempts')}
+          tip={t(allowRetry ? 'quiz.attemptsHelp' : 'quiz.attemptsNoRetryHelp')}
           value={String(result.attempts ?? '')}
           onChange={(value) =>
             commit(() =>
@@ -72,12 +76,9 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
             ]),
           ]}
         />
-        <p className="text-muted-foreground text-xs">
-          {t(allowRetry ? 'quiz.attemptsHelp' : 'quiz.attemptsNoRetry')}
-        </p>
       </FieldGroup>
       <TimeLimitFields slide={slide} result={result} />
-      <FieldGroup title={t('quiz.scoredQuestions')}>
+      <FieldGroup title={t('quiz.scoredQuestions')} tip={t('quiz.defaultQuestionsHelp')}>
         {questions.length === 0 && (
           <p className="text-muted-foreground text-xs">{t('quiz.noQuestionsYet')}</p>
         )}
@@ -93,7 +94,7 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
             onChange={(on) => choose(question.id, on)}
           />
         ))}
-        {result.questions ? (
+        {result.questions && (
           <Button
             size="sm"
             variant="outline"
@@ -102,8 +103,6 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
           >
             {t('quiz.defaultQuestions')}
           </Button>
-        ) : (
-          <p className="text-muted-foreground text-xs">{t('quiz.defaultQuestionsHelp')}</p>
         )}
       </FieldGroup>
       <FieldGroup title={t('quiz.feedback')}>
@@ -121,9 +120,6 @@ export function ResultPanel({ slide, result }: { slide: Slide; result: ResultSet
             ]}
           />
         ))}
-        <p className="text-muted-foreground text-xs">
-          {t(reported ? 'quiz.resultHelp' : 'quiz.resultHelpNotReported')}
-        </p>
       </FieldGroup>
     </div>
   );
@@ -143,6 +139,7 @@ function TimeLimitFields({ slide, result }: { slide: Slide; result: ResultSettin
     <FieldGroup title={t('quiz.timeLimitTitle')}>
       <CheckboxField
         label={t('quiz.timeLimit')}
+        tip={t('quiz.timeLimitHelp')}
         checked={!!limit}
         onChange={(on) => set(on ? { minutes: 10, moreTime: true } : null)}
       />
@@ -157,12 +154,10 @@ function TimeLimitFields({ slide, result }: { slide: Slide; result: ResultSettin
           />
           <CheckboxField
             label={t('quiz.moreTime')}
+            tip={t(limit.moreTime ? 'quiz.moreTimeHelp' : 'quiz.noMoreTimeHelp')}
             checked={limit.moreTime}
             onChange={(moreTime) => set({ ...limit, moreTime })}
           />
-          <p className="text-muted-foreground text-xs">
-            {t(limit.moreTime ? 'quiz.moreTimeHelp' : 'quiz.noMoreTimeHelp')}
-          </p>
           {!limit.moreTime &&
             courseLanguages(current).map((language) => (
               <TextField
@@ -182,7 +177,6 @@ function TimeLimitFields({ slide, result }: { slide: Slide; result: ResultSettin
                 }
               />
             ))}
-          <p className="text-muted-foreground text-xs">{t('quiz.timeLimitHelp')}</p>
         </>
       )}
     </FieldGroup>

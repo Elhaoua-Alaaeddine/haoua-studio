@@ -35,7 +35,7 @@ test('the sample publishes in one click, SCORM 2004 by default; 1.2 is remembere
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(dialog(page)).toContainText('A SCORM 2004 (4th edition) package');
+  await expect(dialog(page)).toContainText('SCORM 2004 (4th edition) package');
   await expect(dialog(page).locator('[data-issues="error"]')).toHaveCount(0);
   await answerDialogs(page, `${PROJECTS}\\Phishing basics (SCORM 2004).zip`);
   await dialog(page).getByRole('button', { name: 'Publish…' }).click();
@@ -52,7 +52,7 @@ test('the sample publishes in one click, SCORM 2004 by default; 1.2 is remembere
   await dialog(page)
     .getByRole('radio', { name: /^SCORM 1\.2/ })
     .check();
-  await expect(dialog(page)).toContainText('A SCORM 1.2 package');
+  await expect(dialog(page)).toContainText('SCORM 1.2 package');
   await answerDialogs(page, `${PROJECTS}\\Phishing basics (SCORM 1.2)`);
   await dialog(page).getByRole('button', { name: 'Publish…' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Published to' })).toContainText(
@@ -61,7 +61,7 @@ test('the sample publishes in one click, SCORM 2004 by default; 1.2 is remembere
   expect((await published(page))[1]?.standard).toBe('scorm12');
   // Remembered with the course.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(dialog(page)).toContainText('A SCORM 1.2 package');
+  await expect(dialog(page)).toContainText('SCORM 1.2 package');
 });
 
 test('a question without its text or right answer blocks publishing; Fix goes to it', async ({
@@ -69,16 +69,16 @@ test('a question without its text or right answer blocks publishing; Fix goes to
 }) => {
   await openEditor(page, { firstLaunch: true });
   await slides(page).nth(3).click();
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
-  await page.getByRole('menuitem', { name: 'Multiple choice question' }).click();
+  await page.getByRole('button', { name: 'More slide types' }).click();
+  await page.getByRole('menuitem', { name: 'Multiple choice' }).click();
   await page.getByRole('tab', { name: 'Properties' }).click();
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const errors = dialog(page).locator('[data-issues="error"]');
   await expect(errors).toContainText('Fix before publishing (6)');
-  await expect(errors).toContainText('The question on slide 5 has no text in either language.');
-  await expect(errors).toContainText('The question on slide 5 has no right answer.');
-  await expect(errors).toContainText('Answer A on slide 5 is empty in both languages.');
+  await expect(errors).toContainText('Slide 5: the question has no text.');
+  await expect(errors).toContainText('Slide 5: the question has no right answer.');
+  await expect(errors).toContainText('Slide 5: answer A is empty.');
   await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
 
   await errors
@@ -107,8 +107,8 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const errors = dialog(page).locator('[data-issues="error"]');
-  const row = errors.getByRole('listitem').filter({ hasText: '“Text box 1” on slide 2' });
-  await expect(row).toContainText('has no Arabic text yet. Translate it before publishing.');
+  const row = errors.getByRole('listitem').filter({ hasText: '“Text box 1” (slide 2)' });
+  await expect(row).toContainText('has no Arabic text.');
   await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
   await row.getByRole('button', { name: 'Fix' }).click();
   const table = page.getByRole('dialog', { name: 'Translation table' });
@@ -129,7 +129,10 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 
   // Set to English only, the course isn't asked for Arabic, and the language controls go.
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await page.getByLabel('Languages', { exact: true }).selectOption({ label: 'English only' });
+  await page.getByRole('tab', { name: 'Languages' }).click();
+  await page
+    .getByRole('combobox', { name: 'Main languages' })
+    .selectOption({ label: 'English only' });
   await page.keyboard.press('Escape');
   await expect(languageMenu(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Compare' })).toHaveCount(0);
@@ -140,16 +143,14 @@ test('text missing in Arabic blocks Publish; Fix opens the translation table at 
 test('a new starter course waits for the template’s notes to be replaced', async ({ page }) => {
   await openEditor(page);
   await page.getByRole('button', { name: 'New project…' }).click();
-  await page.getByLabel('Project name').fill('Password safety');
+  await page.getByLabel('Project name', { exact: true }).fill('Password safety');
   await page.getByRole('button', { name: 'Create' }).click();
   await expect(slides(page)).toHaveCount(6);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const errors = dialog(page).locator('[data-issues="error"]');
-  const note = errors
-    .getByRole('listitem')
-    .filter({ hasText: '“Write the course title” in English' });
-  await expect(note).toContainText('That is the template’s note to you');
-  await expect(errors).toContainText('“اكتب عنوان الدورة” in Arabic');
+  const note = errors.getByRole('listitem').filter({ hasText: '“Write the course title”' });
+  await expect(note).toContainText('still has the template’s text in English');
+  await expect(errors).toContainText('“اكتب عنوان الدورة”');
   await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
 
   await note.getByRole('button', { name: 'Fix' }).click();
@@ -171,7 +172,7 @@ test('a trigger left pointing at a deleted layer: Fix selects its button and ope
   const row = dialog(page)
     .locator('[data-issues="error"]')
     .getByRole('listitem')
-    .filter({ hasText: 'points at something deleted: a layer' });
+    .filter({ hasText: 'a trigger points at something deleted' });
   await row.getByRole('button', { name: 'Fix' }).click();
   await expect(page.getByText('Selected: Why button')).toBeAttached();
   await expect(page.getByRole('tab', { name: 'Triggers' })).toHaveAttribute(
@@ -187,20 +188,18 @@ test('cmi5 is a third standard: it asks for the company’s domain, then publish
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await dialog(page).getByText('Advanced').click();
   await dialog(page).getByRole('radio', { name: /^cmi5/ }).check();
-  await expect(dialog(page)).toContainText('A cmi5 package');
+  await expect(dialog(page)).toContainText('cmi5 package');
   // The domain the activity IDs are on: asked for, and Publish waits for it.
-  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
+  const domain = dialog(page).getByRole('region', { name: 'Web domain' });
   await expect(domain).toBeVisible();
   await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
-  await domain.getByLabel('Domain').fill('not a domain');
+  await domain.getByLabel('Domain', { exact: true }).fill('not a domain');
   await domain.getByRole('button', { name: 'Save' }).click();
   await expect(domain.getByRole('alert')).toContainText('training.example.com');
-  await domain.getByLabel('Domain').fill('https://Training.Example.com/');
+  await domain.getByLabel('Domain', { exact: true }).fill('https://Training.Example.com/');
   await domain.getByRole('button', { name: 'Save' }).click();
   await expect(domain).toHaveCount(0);
-  await dialog(page)
-    .getByRole('checkbox', { name: /Opens in a new window/ })
-    .check();
+  await dialog(page).getByRole('checkbox', { name: 'New window' }).check();
 
   await answerDialogs(page, `${PROJECTS}Phishing basics (cmi5).zip`);
   await dialog(page).getByRole('button', { name: 'Publish…' }).click();
@@ -235,22 +234,22 @@ test('a cmi5 course says what it sends about learners; Detailed is a choice with
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await dialog(page).getByText('Advanced').click();
   await dialog(page).getByRole('radio', { name: /^cmi5/ }).check();
-  const sends = dialog(page).getByRole('region', { name: 'What this sends about each learner' });
+  const sends = dialog(page).getByRole('region', { name: 'Sent about each learner' });
   await expect(sends).toContainText('Each quiz answer');
-  await expect(sends).toContainText('Never sent, at either level');
-  await expect(sends).toContainText('Names or email addresses');
+  await expect(sends).toContainText('Never sent');
+  await expect(sends).toContainText('Names or emails');
   await expect(sends).not.toContainText('Each slide they saw');
 
   await dialog(page)
     .getByRole('radio', { name: /^Detailed/ })
     .check();
-  await expect(sends).toContainText('Detailed reporting is on');
-  await expect(sends).toContainText('Each slide they saw, and how long they spent on it');
+  await expect(sends).toContainText('Detailed: sent about each learner');
+  await expect(sends).toContainText('Each slide they saw, and for how long');
   await expect(sends).toContainText('Each option they chose in a scenario');
   await expect(sends).toContainText('How much of each video they watched');
 
-  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
-  await domain.getByLabel('Domain').fill('training.example.com');
+  const domain = dialog(page).getByRole('region', { name: 'Web domain' });
+  await domain.getByLabel('Domain', { exact: true }).fill('training.example.com');
   await domain.getByRole('button', { name: 'Save' }).click();
   await answerDialogs(page, `${PROJECTS}Phishing basics (cmi5).zip`);
   await dialog(page).getByRole('button', { name: 'Publish…' }).click();
@@ -265,33 +264,35 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await dialog(page).getByText('Advanced').click();
-  await dialog(page)
-    .getByRole('checkbox', { name: /Also send detailed tracking to an LRS/ })
-    .check();
+  await dialog(page).getByRole('checkbox', { name: 'Send to LRS' }).check();
   // What it sends about learners, and the LRS this course has no profile for.
-  const sends = dialog(page).getByRole('region', { name: /Detailed tracking to the LRS sends/ });
+  const sends = dialog(page).getByRole('region', { name: 'Sent to the LRS about each learner' });
   await expect(sends).toContainText('Each slide they saw');
-  await expect(sends).toContainText('Copies of whether they completed the course');
-  await expect(sends).not.toContainText('When each visit started');
-  await expect(sends).toContainText('Names or email addresses');
+  await expect(sends).toContainText('Copies of completion');
+  await expect(sends).not.toContainText('Start, end and length of each visit');
+  await expect(sends).toContainText('Names or emails');
   // Who the learner is, exactly: the LMS's learner ID, a Moodle username, maybe an email.
-  await expect(sends).toContainText('the learner ID the LMS gives the course');
+  await expect(sends).toContainText('their learner ID in the LMS');
   await expect(sends).toContainText('which is an email address where usernames are emails');
-  const fields = dialog(page).getByRole('group', { name: 'LRS for detailed tracking' });
-  await fields.getByLabel('LRS address (xAPI)').fill('http://lrs.client.example/xapi/');
-  await fields.getByLabel('Write-only key').fill('write-only-key');
-  await fields.getByLabel('Its secret').fill('its-secret');
+  const fields = dialog(page).getByRole('group', { name: 'LRS' });
+  await fields
+    .getByLabel('LRS address (xAPI)', { exact: true })
+    .fill('http://lrs.client.example/xapi/');
+  await fields.getByLabel('Write-only key', { exact: true }).fill('write-only-key');
+  await fields.getByLabel('Key secret', { exact: true }).fill('its-secret');
   await fields.getByLabel(/LMS address/).fill('https://lms.client.example');
-  await fields.getByLabel('Write-only key').click();
+  await fields.getByLabel('Write-only key', { exact: true }).click();
   await expect(fields.getByRole('alert')).toContainText('must start with https://');
   await expect(dialog(page).getByRole('button', { name: 'Publish…' })).toBeDisabled();
-  await fields.getByLabel('LRS address (xAPI)').fill('https://lrs.client.example/xapi/');
-  await fields.getByLabel('Write-only key').click();
+  await fields
+    .getByLabel('LRS address (xAPI)', { exact: true })
+    .fill('https://lrs.client.example/xapi/');
+  await fields.getByLabel('Write-only key', { exact: true }).click();
   await expect(fields.getByRole('alert')).toHaveCount(0);
 
   // Pseudonyms instead of learner IDs, and finding an employee's to match records back.
-  await fields.getByRole('checkbox', { name: /Send pseudonyms instead of learner IDs/ }).check();
-  await expect(sends).toContainText('as a pseudonym made from the learner ID');
+  await fields.getByRole('checkbox', { name: 'Send pseudonyms' }).check();
+  await expect(sends).toContainText('as a pseudonym only');
   const find = fields.getByLabel('Find pseudonyms', { exact: true });
   await find.fill('sara.ali@client.example\nomar@client.example\nsara.ali@client.example');
   const table = fields.getByRole('table', { name: 'Learner IDs and their pseudonyms' });
@@ -300,14 +301,14 @@ test('detailed tracking to an LRS with a SCORM package: its settings, then the t
   await expect(table.getByRole('cell').nth(1)).toHaveText(/^[0-9a-f]{32}$/);
   // Copy says it worked on the button itself.
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await fields.getByRole('button', { name: 'Copy as a table' }).click();
+  await fields.getByRole('button', { name: 'Copy table' }).click();
   await expect(fields.getByRole('button', { name: 'Copied ✓' })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
     /^sara\.ali@client\.example,[0-9a-f]{32}\r?\nomar@client\.example,[0-9a-f]{32}$/,
   );
 
-  const domain = dialog(page).getByRole('region', { name: 'Your company’s web domain' });
-  await domain.getByLabel('Domain').fill('training.example.com');
+  const domain = dialog(page).getByRole('region', { name: 'Web domain' });
+  await domain.getByLabel('Domain', { exact: true }).fill('training.example.com');
   await domain.getByRole('button', { name: 'Save' }).click();
   await answerDialogs(page, `${PROJECTS}Phishing basics (SCORM 2004).zip`);
   await dialog(page).getByRole('button', { name: 'Publish…' }).click();
@@ -330,14 +331,14 @@ test('Publish asks whom learners contact about accessibility when the course has
 }) => {
   await openEditor(page);
   await page.getByRole('button', { name: 'New project…' }).click();
-  await page.getByLabel('Project name').fill('Contact check');
+  await page.getByLabel('Project name', { exact: true }).fill('Contact check');
   await page.getByRole('button', { name: 'Create' }).click();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const ask = dialog(page).getByRole('region', {
-    name: 'Whom learners contact about accessibility',
+    name: 'Accessibility contact',
   });
   await expect(ask).toBeVisible();
-  await ask.getByLabel('Contact').fill('help@training.example');
+  await ask.getByLabel('Contact', { exact: true }).fill('help@training.example');
   await ask.getByRole('button', { name: 'Save' }).click();
   await expect(ask).toBeHidden();
 });

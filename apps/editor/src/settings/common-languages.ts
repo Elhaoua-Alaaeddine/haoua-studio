@@ -47,6 +47,33 @@ const COMMON: ReadonlyArray<readonly [code: string, fileWord: string]> = [
   ['he', 'HEB'],
 ];
 
+/**
+ * Regional versions of a language (ADR 0062), such as Arabic (United Arab Emirates): offered
+ * with the common languages, and based on their language when the course has it.
+ */
+const REGIONAL: ReadonlyArray<readonly [code: string, fileWord: string]> = [
+  ['ar-AE', 'EMI'],
+  ['ar-SA', 'KSA'],
+  ['ar-QA', 'QAT'],
+  ['ar-KW', 'KUW'],
+  ['ar-BH', 'BAH'],
+  ['ar-OM', 'OMA'],
+  ['ar-EG', 'EGY'],
+  ['ar-JO', 'JOR'],
+  ['ar-LB', 'LEB'],
+  ['ar-IQ', 'IRQ'],
+  ['ar-MA', 'MOR'],
+  ['en-GB', 'GBR'],
+  ['en-US', 'USA'],
+  ['en-IN', 'INE'],
+  ['en-AU', 'AUS'],
+  ['ur-IN', 'URI'],
+  ['fr-CA', 'FRC'],
+  ['es-MX', 'MEX'],
+  ['pt-BR', 'BRA'],
+  ['zh-Hant', 'CHT'],
+];
+
 /** Right-to-left scripts, for a browser that can't say a language's direction. */
 const RIGHT_TO_LEFT = new Set([
   'ar',
@@ -72,10 +99,17 @@ export interface LanguageSuggestion {
   fileWord: string;
 }
 
+/** "Arabic (United Arab Emirates)" for a region, "Simplified Chinese" for a script. */
+const namesIn = (locale: string, tag: string) =>
+  new Intl.DisplayNames([locale], {
+    type: 'language',
+    languageDisplay: /-[a-z]{2}$/i.test(tag) ? 'standard' : 'dialect',
+  });
+
 /** A language's name in English, from the browser; the code when it doesn't know it. */
 export function englishName(tag: string): string {
   try {
-    return new Intl.DisplayNames(['en'], { type: 'language' }).of(tag) ?? tag;
+    return namesIn('en', tag).of(tag) ?? tag;
   } catch {
     return tag;
   }
@@ -84,7 +118,7 @@ export function englishName(tag: string): string {
 /** A language's name in itself, capitalised where its script has capitals: "Français". */
 export function ownName(tag: string): string {
   try {
-    const name = new Intl.DisplayNames([tag], { type: 'language' }).of(tag) ?? '';
+    const name = namesIn(tag, tag).of(tag) ?? '';
     if (!name || name === tag) return '';
     return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
   } catch {
@@ -132,11 +166,29 @@ export function suggestionFor(tag: string, fileWord = ''): LanguageSuggestion {
   };
 }
 
-/** The common languages, as adding one offers them, but those the course already has. */
+/**
+ * The common languages and the regional ones, as adding one offers them, but those the course
+ * already has. A regional English or Arabic is offered only when the course has that language,
+ * as it is always based on it.
+ */
 export function commonLanguages(taken: readonly string[]): LanguageSuggestion[] {
   const ids = new Set(taken.map((id) => id.toLowerCase()));
-  return COMMON.filter(([code]) => !ids.has(code.toLowerCase())).map(([code, word]) =>
-    suggestionFor(code, word),
+  const regional = REGIONAL.filter(
+    ([code]) => !/^(ar|en)-/.test(code) || regionalParent(code, taken) !== null,
+  );
+  return [...COMMON, ...regional]
+    .filter(([code]) => !ids.has(code.toLowerCase()))
+    .map(([code, word]) => suggestionFor(code, word));
+}
+
+/** The course language a code is a regional version of: `ar` for `ar-AE`; null for none. */
+export function regionalParent(tag: string, languages: readonly string[]): string | null {
+  const code = tag.trim().toLowerCase();
+  return (
+    languages
+      .filter((id) => code.startsWith(`${id.toLowerCase()}-`) && code.length > id.length + 1)
+      // zh-hant-HK is a version of zh-hant before zh.
+      .sort((a, b) => b.length - a.length)[0] ?? null
   );
 }
 

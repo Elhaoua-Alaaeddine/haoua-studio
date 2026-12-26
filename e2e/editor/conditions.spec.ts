@@ -18,23 +18,31 @@ test('a condition tests an object’s state, and several need all or any of them
   page,
 }) => {
   await openTrigger(page, /^When the learner clicks Next/);
-  await side(page).getByRole('button', { name: 'Add a condition' }).click();
-  await side(page).getByLabel('What condition 1 tests').selectOption({ label: 'Why button' });
-  await expect(side(page).getByLabel('Comparison for condition 1')).toHaveValue('is');
-  await expect(side(page).getByLabel('Value for condition 1')).toHaveValue('visited');
+  await side(page).getByRole('button', { name: 'Add condition' }).click();
+  await side(page)
+    .getByLabel('What condition 1 tests', { exact: true })
+    .selectOption({ label: 'Why button' });
+  await expect(side(page).getByLabel('Comparison for condition 1', { exact: true })).toHaveValue(
+    'is',
+  );
+  await expect(side(page).getByLabel('Value for condition 1', { exact: true })).toHaveValue(
+    'visited',
+  );
   await expect(opened(page)).toHaveText(
     'When the learner clicks Next, go to the next slide, only if Why button is Visited.',
   );
 
-  await side(page).getByRole('button', { name: 'Add a condition' }).click();
-  await side(page).getByLabel('What condition 2 tests').selectOption({ label: 'SawSenderTip' });
-  await side(page).getByLabel('Value for condition 2').selectOption('true');
-  const match = side(page).getByLabel('Which conditions must hold');
+  await side(page).getByRole('button', { name: 'Add condition' }).click();
+  await side(page)
+    .getByLabel('What condition 2 tests', { exact: true })
+    .selectOption({ label: 'SawSenderTip' });
+  await side(page).getByLabel('Value for condition 2', { exact: true }).selectOption('true');
+  const match = side(page).getByLabel('Which conditions must hold', { exact: true });
   await expect(match).toHaveValue('all');
   await expect(opened(page)).toContainText('only if Why button is Visited and SawSenderTip is');
   await match.selectOption('any');
   await expect(opened(page)).toContainText('only if Why button is Visited or SawSenderTip is');
-  await side(page).getByLabel('Comparison for condition 1').selectOption('isNot');
+  await side(page).getByLabel('Comparison for condition 1', { exact: true }).selectOption('isNot');
   await expect(opened(page)).toContainText('Why button is not Visited');
 });
 
@@ -51,8 +59,8 @@ test('click to reveal can keep Next waiting until every point has been opened', 
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
-  await page.getByRole('menuitem', { name: /^Click to reveal, Next after every point/ }).click();
+  await page.getByRole('button', { name: 'More slide types' }).click();
+  await page.getByRole('menuitem', { name: /^Reveal all first/ }).click();
   await side(page).getByRole('tab', { name: 'Triggers' }).click();
   await expect(
     side(page).getByText(

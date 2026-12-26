@@ -12,6 +12,7 @@ import { HistoryIcon, PencilIcon, RotateCcwIcon, SkipBackIcon, XIcon } from 'luc
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { Message, SectionHeading } from '../components/ui/info-tip';
 import { courseLanguageIds, textIn } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -314,7 +315,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
               />
             ) : (
               <p className="flex min-w-0 flex-1 items-center justify-center p-6 text-muted-foreground">
-                {t('preview.unavailable')}
+                <Message text={t('preview.unavailable')} />
               </p>
             )}
             <aside
@@ -322,10 +323,9 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
               className="flex w-80 shrink-0 flex-col border-s bg-muted/40"
             >
               <div className="flex flex-col gap-2 border-b p-3">
-                <h3 id={logHeading} className="font-semibold text-sm">
+                <SectionHeading id={logHeading} tip={t('preview.logHelp')}>
                   {t('preview.log')}
-                </h3>
-                <p className="text-muted-foreground text-xs">{t('preview.logHelp')}</p>
+                </SectionHeading>
                 <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
                   <dt className="text-muted-foreground">{t('preview.status')}</dt>
                   <dd data-preview="status">
@@ -347,7 +347,7 @@ export function PreviewDialog({ start, onClose }: PreviewDialogProps) {
                 </dl>
                 {tooLong && (
                   <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm">
-                    {t('preview.resumeTooLong')}
+                    <Message text={t('preview.resumeTooLong')} />
                   </p>
                 )}
               </div>

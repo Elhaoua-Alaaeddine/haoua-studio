@@ -28,9 +28,9 @@ describe('ErrorBoundary', () => {
       );
     });
     const alert = host.querySelector('[role="alert"]');
-    expect(alert?.textContent).toContain('Haoua Studio ran into a problem it didn’t expect');
-    expect(alert?.textContent).toContain('Your work is saved as you go');
-    expect(host.querySelector('button')?.textContent).toBe('Reopen the window');
+    expect(alert?.textContent).toContain('Haoua Studio ran into a problem');
+    expect(alert?.textContent).toContain('Your work is saved');
+    expect(host.querySelector('button')?.textContent).toBe('Reopen window');
     const details = host.querySelector('details');
     expect(details?.open).toBe(false);
     expect(details?.textContent).toContain('Error: the stage lost its slide');

@@ -57,9 +57,7 @@ test('Ctrl+G groups; a click picks the group, a double-click its member; draggin
   await page.locator('[role="application"]').focus();
   await page.keyboard.press('Control+g');
   await expect(status(page)).toHaveText('Selected: Group 1');
-  await expect(
-    page.getByText('Its objects move, resize, show, hide and animate together'),
-  ).toBeVisible();
+  await expect(page.getByText('Its objects act as one.')).toBeVisible();
 
   // A click on a member picks the group; dragging it moves both members.
   const before = await object(page, ellipse).boundingBox();
@@ -98,5 +96,5 @@ test('one object alone can’t be grouped: the editor says why', async ({ page }
   await twoShapes(page);
   await page.locator('[role="application"]').focus();
   await page.keyboard.press('Control+g');
-  await expect(page.getByText('Select at least two objects to group them.')).toBeVisible();
+  await expect(page.getByText('Select at least two objects to group.')).toBeVisible();
 });

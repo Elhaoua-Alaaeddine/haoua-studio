@@ -14,11 +14,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
 import { describeIssue } from '../publish/issues';
@@ -129,12 +129,15 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>{t(report ? 'applyProfile.reportTitle' : 'applyProfile.title')}</DialogTitle>
-          <DialogDescription>
-            {report
-              ? t('applyProfile.reportHelp')
-              : t('applyProfile.help', { folder: folder ?? '' })}
-          </DialogDescription>
+          <DialogTitle
+            tip={
+              report
+                ? t('applyProfile.reportHelp')
+                : t('applyProfile.help', { folder: folder ?? '' })
+            }
+          >
+            {t(report ? 'applyProfile.reportTitle' : 'applyProfile.title')}
+          </DialogTitle>
         </DialogHeader>
         {report ? (
           <ProfileReport report={report} onGoTo={onClose} />
@@ -144,11 +147,13 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
               <legend className="mb-2 font-medium text-sm">{t('applyProfile.choose')}</legend>
               {error && (
                 <p role="alert" className="text-destructive text-sm">
-                  {error}
+                  <Message text={error} />
                 </p>
               )}
               {profiles.length === 0 && (
-                <p className="text-muted-foreground text-sm">{t('profiles.empty')}</p>
+                <p className="text-muted-foreground text-sm">
+                  <Message text={t('profiles.empty')} />
+                </p>
               )}
               {profiles.map((listed) => (
                 <label key={listed.path} className="flex items-center gap-2 text-sm">
@@ -213,11 +218,15 @@ export function ApplyProfileDialog({ onClose }: { onClose(): void }) {
                       role="note"
                       className="grid gap-1 rounded-md border border-amber-500/50 bg-amber-500/10 p-3 text-sm"
                     >
-                      <p>{t('applyProfile.contrast', { count: contrast.length })}</p>
+                      <p>
+                        <Message text={t('applyProfile.contrast', { count: contrast.length })} />
+                      </p>
                       <ul className="list-disc ps-5">
                         {contrast.map((issue, index) => (
                           // biome-ignore lint/suspicious/noArrayIndexKey: issues have no identity of their own
-                          <li key={index}>{describeIssue(preview, issue).text}</li>
+                          <li key={index}>
+                            <Message text={describeIssue(preview, issue).text} />
+                          </li>
                         ))}
                       </ul>
                     </div>
@@ -258,7 +267,11 @@ export function ProfileReport({ report, onGoTo }: { report: ApplyReport; onGoTo(
   const contrast = checkCourse(publishable).filter((issue) => CONTRAST.has(issue.code));
   const missing = details.filter((detail) => report.missing.includes(detail.name));
   const line = (key: Parameters<typeof t>[0], names: string[]) =>
-    names.length > 0 && <li>{t(key, { names: names.join(', ') })}</li>;
+    names.length > 0 && (
+      <li>
+        <Message text={t(key, { names: names.join(', ') })} />
+      </li>
+    );
 
   return (
     <div className="grid min-h-0 content-start gap-4 overflow-y-auto text-sm">
@@ -309,7 +322,9 @@ export function ProfileReport({ report, onGoTo }: { report: ApplyReport; onGoTo(
               return (
                 // biome-ignore lint/suspicious/noArrayIndexKey: issues have no identity of their own
                 <li key={index} className="flex items-start justify-between gap-3">
-                  <span>{text}</span>
+                  <span>
+                    <Message text={text} />
+                  </span>
                   {fix && (
                     <Button
                       size="sm"

@@ -36,7 +36,7 @@ pub fn read(path: &Path) -> Result<Document, String> {
         .is_some_and(|ext| ext.eq_ignore_ascii_case("docx"));
     if !docx {
         return Err(
-            "Choose a Word document (.docx). An older .doc file must be saved as .docx in Word first."
+            "Choose a Word document (.docx).\n\nAn older .doc file must be saved as .docx in Word first."
                 .into(),
         );
     }

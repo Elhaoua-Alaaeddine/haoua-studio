@@ -9,7 +9,6 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -62,8 +61,7 @@ export function DialectScriptDialog({ onClose }: { onClose(): void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{t('dialectScript.title')}</DialogTitle>
-          <DialogDescription>{t('dialectScript.help')}</DialogDescription>
+          <DialogTitle tip={t('dialectScript.help')}>{t('dialectScript.title')}</DialogTitle>
         </DialogHeader>
         {step.kind === 'choose' && (
           <div className="grid gap-2">

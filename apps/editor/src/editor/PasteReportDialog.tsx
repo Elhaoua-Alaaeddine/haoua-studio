@@ -3,11 +3,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message, SectionHeading } from '../components/ui/info-tip';
 import { t } from '../i18n';
 import { describeAction, describeCondition, describeTrigger, namesFor } from '../triggers/describe';
 import { onPasteReport, type PasteOutcome } from './commands';
@@ -61,38 +61,37 @@ export function PasteReportDialog() {
     <Dialog open onOpenChange={(open) => !open && setOutcome(null)}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-paste-report="">
         <DialogHeader>
-          <DialogTitle>{t('paste.title')}</DialogTitle>
-          <DialogDescription>
-            {t(fromElsewhere ? 'paste.fromElsewhere' : 'paste.here')}
-          </DialogDescription>
+          <DialogTitle tip={fromElsewhere ? t('paste.fromElsewhereHelp') : undefined}>
+            {t('paste.title')}
+          </DialogTitle>
         </DialogHeader>
         {merged.length > 0 && (
           <section className="grid gap-1">
-            <h3 className="font-medium text-sm">{t('paste.mergedTitle')}</h3>
+            <SectionHeading>{t('paste.mergedTitle')}</SectionHeading>
             <ul className="list-disc ps-5 text-sm">
               {merged.map((line) => (
-                <li key={line}>{line}</li>
+                <li key={line}>
+                  <Message text={line} />
+                </li>
               ))}
             </ul>
           </section>
         )}
         {dropped.length > 0 && (
           <section className="grid gap-1" data-dropped="">
-            <h3 className="font-medium text-sm">{t('paste.droppedTitle')}</h3>
+            <SectionHeading tip={t('paste.droppedHelp')}>{t('paste.droppedTitle')}</SectionHeading>
             <ul className="list-disc ps-5 text-sm">
               {dropped.map((line, index) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the same line can repeat
                 <li key={index}>{line}</li>
               ))}
             </ul>
-            <p className="text-muted-foreground text-xs">{t('paste.droppedHelp')}</p>
           </section>
         )}
         {missingFiles.length > 0 && (
           <section className="grid gap-1">
-            <h3 className="font-medium text-sm">{t('paste.filesTitle')}</h3>
+            <SectionHeading tip={t('paste.filesHelp')}>{t('paste.filesTitle')}</SectionHeading>
             <p className="text-sm">{list(missingFiles)}</p>
-            <p className="text-muted-foreground text-xs">{t('paste.filesHelp')}</p>
           </section>
         )}
         <DialogFooter>

@@ -58,7 +58,7 @@ test('align to the start lines up left edges in English and right edges in Arabi
   const [a, b] = await shapes(page, ['100', '500']);
   if (!a || !b) throw new Error('two shapes');
   await selectAll(page, [a, b]);
-  await page.getByRole('button', { name: /^Align to the start/ }).click();
+  await page.getByRole('button', { name: /^Align start/ }).click();
   await expect
     .poll(async () => Math.round(await left(page, b)))
     .toBe(Math.round(await left(page, a)));
@@ -68,7 +68,7 @@ test('align to the start lines up left edges in English and right edges in Arabi
   await page.keyboard.press('F8');
   await expect(page.getByText(/^Selected:/)).toContainText('Rectangle 2');
   await expect(page.getByRole('button', { name: /^Distribute across/ })).toBeDisabled();
-  await page.getByRole('button', { name: /^Align to the start/ }).click();
+  await page.getByRole('button', { name: /^Align start/ }).click();
   await expect
     .poll(async () => Math.round(await right(page, b)))
     .toBe(Math.round(await right(page, a)));

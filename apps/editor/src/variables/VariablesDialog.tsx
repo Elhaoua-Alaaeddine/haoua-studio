@@ -5,11 +5,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
+import { Message, SectionHeading } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
@@ -50,8 +50,7 @@ export function VariablesDialog() {
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('variables.title')}</DialogTitle>
-          <DialogDescription>{t('variables.description')}</DialogDescription>
+          <DialogTitle tip={t('variables.help')}>{t('variables.title')}</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="variables" className="grid gap-3">
           <TabsList>
@@ -92,12 +91,16 @@ export function VariablesDialog() {
               {t('variables.add')}
             </Button>
             <section className="grid gap-1 border-t pt-3 text-sm">
-              <h3 className="font-medium text-xs text-muted-foreground uppercase tracking-wide">
-                {t('variables.builtIn')}
-              </h3>
-              <p>{t('variables.builtInScore')}</p>
-              <p>{t('variables.builtInProgress')}</p>
-              <p>{t('variables.builtInLanguage')}</p>
+              <SectionHeading>{t('variables.builtIn')}</SectionHeading>
+              <p>
+                <Message text={t('variables.builtInScore')} />
+              </p>
+              <p>
+                <Message text={t('variables.builtInProgress')} />
+              </p>
+              <p>
+                <Message text={t('variables.builtInLanguage')} />
+              </p>
             </section>
           </TabsContent>
         </Tabs>
@@ -147,7 +150,7 @@ function VariableRow({ variable, autoFocus }: { variable: Variable; autoFocus: b
         />
         {problem && (
           <p id={errorId} role="alert" className="mt-1 text-destructive text-xs">
-            {problem}
+            <Message text={problem} />
           </p>
         )}
       </td>

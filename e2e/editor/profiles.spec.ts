@@ -31,13 +31,13 @@ async function makeContoso(page: Page) {
   const dialog = profilesDialog(page);
   await expect(dialog).toContainText(`${PROJECTS}\\Client profiles`);
   await dialog.getByRole('button', { name: 'New profile' }).click();
-  await dialog.getByLabel('Profile name').fill('Contoso');
-  await dialog.getByLabel('Client’s name in English').fill('Contoso');
-  await dialog.getByLabel('Client’s name in Arabic').fill('كونتوسو');
-  await dialog.getByLabel('Client’s name in Arabic').blur();
-  await dialog.getByLabel('Primary').fill('#0f766e');
-  await dialog.getByRole('button', { name: 'Add a company detail' }).click();
-  await dialog.getByLabel('Name (written {Name})').fill('ITSupportEmail');
+  await dialog.getByLabel('Profile name', { exact: true }).fill('Contoso');
+  await dialog.getByLabel('English client name', { exact: true }).fill('Contoso');
+  await dialog.getByLabel('Arabic client name', { exact: true }).fill('كونتوسو');
+  await dialog.getByLabel('Arabic client name', { exact: true }).blur();
+  await dialog.getByLabel('Primary', { exact: true }).fill('#0f766e');
+  await dialog.getByRole('button', { name: 'Add detail' }).click();
+  await dialog.getByLabel('Name', { exact: true }).fill('ITSupportEmail');
   await dialog.getByLabel('English', { exact: true }).fill('it@contoso.com');
   await dialog.getByLabel('Arabic', { exact: true }).fill('it@contoso.com');
   await answerDialogs(page, `${PROJECTS}\\contoso-logo.png`);
@@ -66,15 +66,17 @@ test('a profile is made, previewed and applied in one step, filling logo slots a
   await insert(page, 'Client logo');
   await page.getByRole('button', { name: 'Course settings' }).click();
   const settings = page.getByRole('dialog', { name: 'Course settings' });
-  await settings.getByLabel('Course title in English').fill('{ClientName} Phishing basics');
-  await settings.getByLabel('Course title in English').press('Enter');
+  await settings
+    .getByLabel('English course title', { exact: true })
+    .fill('{ClientName} Phishing basics');
+  await settings.getByLabel('English course title', { exact: true }).press('Enter');
   await page.keyboard.press('Escape');
 
   const pictures = page.locator('.haoua-editor-stage img');
   const before = await pictures.count();
   await projectMenu(page, 'Apply client profile…');
-  const apply = page.getByRole('dialog', { name: 'Apply a client profile' });
-  await apply.getByLabel('Contoso').check();
+  const apply = page.getByRole('dialog', { name: 'Apply client profile' });
+  await apply.getByLabel('Contoso', { exact: true }).check();
   await expect(apply.getByRole('region', { name: 'The course with this profile' })).toBeVisible();
   await expect(apply).toContainText('LMS standard: SCORM 2004');
   await apply.getByRole('button', { name: 'Apply profile' }).click();
@@ -121,23 +123,23 @@ test('a copy for a client is a new project with the profile applied, asking for 
   await page.getByRole('button', { name: 'Variables' }).click();
   const variables = page.getByRole('dialog', { name: 'Variables' });
   await variables.getByRole('tab', { name: 'Company details' }).click();
-  await variables.getByRole('button', { name: 'Add a company detail' }).click();
-  await variables.getByLabel('Name of Detail2').fill('PolicyName');
-  await variables.getByLabel('Name of Detail2').press('Enter');
+  await variables.getByRole('button', { name: 'Add detail' }).click();
+  await variables.getByLabel('Name of Detail2', { exact: true }).fill('PolicyName');
+  await variables.getByLabel('Name of Detail2', { exact: true }).press('Enter');
   await page.keyboard.press('Escape');
 
-  await projectMenu(page, 'Make a copy for a client…');
-  const copy = page.getByRole('dialog', { name: 'Make a copy for a client' });
-  await copy.getByLabel('Contoso').check();
-  await expect(copy.getByLabel('Name of the copy')).toHaveValue(
+  await projectMenu(page, 'Copy for a client…');
+  const copy = page.getByRole('dialog', { name: 'Copy for a client' });
+  await copy.getByLabel('Contoso', { exact: true }).check();
+  await expect(copy.getByLabel('Copy’s name', { exact: true })).toHaveValue(
     'Contoso - Phishing basics (sample)',
   );
-  await copy.getByRole('button', { name: 'Make the copy' }).click();
+  await copy.getByRole('button', { name: 'Make copy' }).click();
 
-  const report = page.getByRole('dialog', { name: 'Copy made for the client' });
+  const report = page.getByRole('dialog', { name: 'Copy made' });
   await expect(report).toContainText('Still to fill');
-  await report.getByLabel('PolicyName in English').fill('Acceptable use');
-  await report.getByLabel('PolicyName in English').blur();
+  await report.getByLabel('PolicyName in English', { exact: true }).fill('Acceptable use');
+  await report.getByLabel('PolicyName in English', { exact: true }).blur();
   await report.getByRole('button', { name: 'Close' }).first().click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Contoso - Phishing basics (sample)',
@@ -148,8 +150,8 @@ test('a profile made from this course carries the course’s logos', async ({ pa
   await openEditor(page, { firstLaunch: true });
   await makeContoso(page);
   await projectMenu(page, 'Apply client profile…');
-  const apply = page.getByRole('dialog', { name: 'Apply a client profile' });
-  await apply.getByLabel('Contoso').check();
+  const apply = page.getByRole('dialog', { name: 'Apply client profile' });
+  await apply.getByLabel('Contoso', { exact: true }).check();
   await apply.getByRole('button', { name: 'Apply profile' }).click();
   await page
     .getByRole('dialog', { name: 'Client profile applied' })
@@ -159,11 +161,11 @@ test('a profile made from this course carries the course’s logos', async ({ pa
 
   await projectMenu(page, 'Client profiles…');
   const dialog = profilesDialog(page);
-  await dialog.getByRole('button', { name: 'New from this course' }).click();
-  await expect(dialog.getByLabel('Client’s name in English')).toHaveValue('Contoso');
-  await expect(dialog.getByLabel('Client’s name in Arabic')).toHaveValue('كونتوسو');
+  await dialog.getByRole('button', { name: 'New from course' }).click();
+  await expect(dialog.getByLabel('English client name', { exact: true })).toHaveValue('Contoso');
+  await expect(dialog.getByLabel('Arabic client name', { exact: true })).toHaveValue('كونتوسو');
   await expect(dialog.locator('img')).toHaveCount(1);
-  await dialog.getByLabel('Profile name').fill('Contoso again');
+  await dialog.getByLabel('Profile name', { exact: true }).fill('Contoso again');
   await dialog.getByRole('button', { name: 'Save profile' }).click();
   await expect(dialog).toContainText('Contoso again is saved');
   const logos = await page.evaluate(() => {

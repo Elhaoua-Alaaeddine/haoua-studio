@@ -60,7 +60,7 @@ describe('script segments', () => {
     expect(course.segments(slide).every((segment) => segment.listed)).toBe(true);
     const [first] = course.segments(slide);
     expect(() => course.setSegmentCode(first?.id as string, 'Intro_01')).toThrow(
-      /recording list sent to the studio/,
+      /stays: the recording list has it/,
     );
     // Paired again with a new first part and the third part's words changed: the second keeps
     // S01_02, wherever it now is; the changed one and the new one get new codes.

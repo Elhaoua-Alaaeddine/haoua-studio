@@ -15,7 +15,7 @@ pub enum PathError {
     #[error("\"{0}\" points outside the project folder, so Haoua Studio will not open it.")]
     OutsideProject(String),
     #[error(
-        "\"{0}\" uses a character or name that Windows does not allow in file names. Rename it and try again."
+        "\"{0}\" uses a character or name that Windows does not allow in file names.\n\nRename it and try again."
     )]
     InvalidName(String),
     #[error("The project folder {0} could not be found. It may have been moved or renamed.")]

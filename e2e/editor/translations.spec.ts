@@ -47,21 +47,21 @@ test('every text in both languages; titles are edited here, slide text on the sl
   const table = dialog(page).getByRole('table');
   await expect(table.getByRole('rowheader', { name: 'Course title' })).toBeVisible();
   await expect(table.getByRole('rowheader', { name: 'Slide 4 · Answer C' })).toBeVisible();
-  await page.getByLabel('Only texts missing a language').check();
-  await expect(dialog(page)).toContainText('Every text is in both languages.');
-  await page.getByLabel('Only texts missing a language').uncheck();
+  await page.getByLabel('Missing only', { exact: true }).check();
+  await expect(dialog(page)).toContainText('Nothing is missing.');
+  await page.getByLabel('Missing only', { exact: true }).uncheck();
 
   // Empty the Arabic course title: the row says it's missing, and the filter finds it.
-  const arabicTitle = dialog(page).getByLabel('Course title, Arabic');
+  const arabicTitle = dialog(page).getByLabel('Course title, Arabic', { exact: true });
   await arabicTitle.fill('');
   await arabicTitle.press('Enter');
-  await page.getByLabel('Only texts missing a language').check();
+  await page.getByLabel('Missing only', { exact: true }).check();
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await expect(table.locator('tbody tr')).toContainText('Missing');
   await arabicTitle.fill('أساسيات التصيّد');
   await arabicTitle.press('Enter');
-  await expect(dialog(page)).toContainText('Every text is in both languages.');
-  await page.getByLabel('Only texts missing a language').uncheck();
+  await expect(dialog(page)).toContainText('Nothing is missing.');
+  await page.getByLabel('Missing only', { exact: true }).uncheck();
 
   // Slide text opens on its slide, in the language chosen.
   await dialog(page)
@@ -81,9 +81,7 @@ test('export for a translator, review their changes, import them in one undo ste
   await openTable(page);
   await answerDialogs(page, FILE);
   await dialog(page).getByRole('button', { name: 'Export to Excel…' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
-  ).toContainText(FILE);
+  await expect(page.getByRole('status').filter({ hasText: 'Exported to' })).toContainText(FILE);
 
   // The translator rewrites the Arabic body with a bold word, and breaks a variable.
   await translate(page, 'Slide 2 · Body', 'Arabic', [
@@ -98,12 +96,12 @@ test('export for a translator, review their changes, import them in one undo ste
   await expect(review(page).getByRole('region', { name: 'Changes (1)' })).toContainText('نص جديد');
   await expect(
     review(page).getByRole('region', {
-      name: /the variables differ from the other language \(1\)/,
+      name: 'Variables differ (1)',
     }),
   ).toContainText('Slide 5 · Score');
 
   // Back: nothing changed.
-  await review(page).getByRole('button', { name: 'Back to the table' }).click();
+  await review(page).getByRole('button', { name: 'Back to table' }).click();
   const body = dialog(page).getByRole('button', {
     name: 'Edit on the slide, in Arabic: Slide 2 · Body',
   });
@@ -136,7 +134,7 @@ test('a workbook that wasn’t exported from Haoua is explained', async ({ page 
   }, FILE);
   await answerDialogs(page, FILE);
   await dialog(page).getByRole('button', { name: 'Import from Excel…' }).click();
-  await expect(dialog(page).getByRole('alert')).toContainText('its Key column is missing');
+  await expect(dialog(page).getByRole('alert')).toContainText('Its Key column is missing');
 });
 
 /** The text of one cell of the exported workbook, as the translator would see it. */
@@ -158,9 +156,7 @@ test('the summary shows formatting as the stage draws it, and says when only for
   await openTable(page);
   await answerDialogs(page, FILE);
   await dialog(page).getByRole('button', { name: 'Export to Excel…' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
-  ).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Exported to' })).toBeVisible();
 
   // Formatting only: the same words, the first one made bold, in both languages.
   for (const language of ['English', 'Arabic'] as const) {

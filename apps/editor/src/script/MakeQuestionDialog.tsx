@@ -10,11 +10,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -76,12 +76,13 @@ export function MakeQuestionDialog({ onClose }: { onClose(): void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{t('makeQuestion.title')}</DialogTitle>
-          <DialogDescription>{t('makeQuestion.help')}</DialogDescription>
+          <DialogTitle tip={t('makeQuestion.help')}>{t('makeQuestion.title')}</DialogTitle>
         </DialogHeader>
         <div className="grid min-h-0 content-start gap-4 overflow-y-auto text-sm">
           {'problem' in made ? (
-            <p role="alert">{t(`makeQuestion.problem.${made.problem}`)}</p>
+            <p role="alert">
+              <Message text={t(`makeQuestion.problem.${made.problem}`)} />
+            </p>
           ) : (
             <>
               <div className="grid gap-1">
@@ -173,7 +174,9 @@ export function MakeQuestionDialog({ onClose }: { onClose(): void }) {
               {plan && plan.problems.length > 0 && (
                 <ul role="alert" className="grid list-disc gap-1 ps-5 text-destructive">
                   {plan.problems.map((problem) => (
-                    <li key={problem.text}>{problem.text}</li>
+                    <li key={problem.text}>
+                      <Message text={problem.text} />
+                    </li>
                   ))}
                 </ul>
               )}
@@ -181,7 +184,7 @@ export function MakeQuestionDialog({ onClose }: { onClose(): void }) {
                 <ul className="grid list-disc gap-1 ps-5">
                   {plan.misses.map((miss) => (
                     <li key={miss.text} dir="auto">
-                      {miss.text}
+                      <Message text={miss.text} />
                     </li>
                   ))}
                 </ul>

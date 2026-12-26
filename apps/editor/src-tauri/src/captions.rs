@@ -24,7 +24,7 @@ pub fn read(path: &Path) -> Result<String, String> {
         .to_ascii_lowercase();
     if extension != "vtt" && extension != "srt" {
         return Err(format!(
-            "Haoua Studio can’t read {name} as captions. Use a WebVTT (.vtt) or SubRip (.srt) file."
+            "Haoua Studio can’t read {name} as captions.\n\nUse a WebVTT (.vtt) or SubRip (.srt) file."
         ));
     }
     let size = fs::metadata(path)
@@ -36,7 +36,7 @@ pub fn read(path: &Path) -> Result<String, String> {
         .len();
     if size > MAX_BYTES {
         return Err(format!(
-            "{name} is too large to be a caption file. Choose the .vtt or .srt file, not the video."
+            "{name} is too large to be a caption file.\n\nChoose the .vtt or .srt file, not the video."
         ));
     }
     let bytes = fs::read(path).map_err(|_| {
@@ -44,7 +44,7 @@ pub fn read(path: &Path) -> Result<String, String> {
     })?;
     decode(&bytes).ok_or_else(|| {
         format!(
-            "{name} isn’t saved as Unicode text, so its letters can’t be read reliably. Open it in Notepad, choose Save as, set Encoding to UTF-8, then import it again."
+            "{name} isn’t saved as Unicode text.\n\nIts letters can’t be read reliably. Open it in Notepad, choose Save as, set Encoding to UTF-8, then import it again."
         )
     })
 }

@@ -29,7 +29,7 @@ pub fn projects_folder(app: AppHandle) -> Result<String, String> {
     };
     fs::create_dir_all(&folder).map_err(|error| {
         format!(
-            "Haoua Studio could not create the folder {} ({error}). Choose another folder.",
+            "Haoua Studio could not create the folder {}. Choose another folder.\n\n({error})",
             folder.display()
         )
     })?;

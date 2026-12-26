@@ -84,18 +84,18 @@ export function variantProblem(
   parentName?: string,
 ): string | null {
   const tag = variant.tag.trim();
-  if (!variant.name.trim()) return 'Give the dialect a name, such as "Emirati Arabic".';
+  if (!variant.name.trim()) return 'Give the language a name, such as "Emirati Arabic".';
   if (!VARIANT_TAG.test(tag)) {
-    return `Give a language code such as ${variant.parent}-AE: the language, a hyphen, then the region or dialect.`;
+    return `Give a language code such as ${variant.parent}-AE.\n\nThe language, a hyphen, then the region.`;
   }
   if (!variantIdOf(tag).startsWith(`${variant.parent}-`)) {
     const name =
       parentName ??
       (variant.parent === 'ar' ? 'Arabic' : variant.parent === 'en' ? 'English' : variant.parent);
-    return `A dialect of ${name} has a code starting with "${variant.parent}-", such as ${variant.parent}-AE.`;
+    return `A language based on ${name} needs a code starting "${variant.parent}-".\n\nSuch as ${variant.parent}-AE. For any other code, choose None under Based on.`;
   }
   if (existing.some((other) => other.id === variantIdOf(tag))) {
-    return `The course already has a dialect with the code ${tag}.`;
+    return `The course already has a language with the code ${tag}.`;
   }
   return null;
 }

@@ -127,13 +127,13 @@ test('deleting every slide leaves a hint on what to do next', async ({ page }) =
   await expect(page.getByRole('complementary', { name: 'Slides' })).toContainText(
     'Add one with New slide (Ctrl+M)',
   );
-  await expect(page.getByText('Add a slide to start building your course.')).toBeVisible();
+  await expect(page.getByText('Add a slide to start.')).toBeVisible();
 });
 
 test('Click to reveal adds a slide whose buttons each open their own layer', async ({ page }) => {
   await openSample(page);
   await slideOptions(page).nth(1).click();
-  await page.getByRole('button', { name: 'More kinds of slide' }).click();
+  await page.getByRole('button', { name: 'More slide types' }).click();
   await page.getByRole('menuitem', { name: 'Click to reveal', exact: true }).click();
   await expect.poll(async () => (await names(page))[2]).toBe('Slide 3: Key points');
   await expect(slideOptions(page).nth(2)).toHaveAttribute('aria-selected', 'true');
@@ -165,7 +165,7 @@ test('the course background is pinned above the slides and reached with the arro
   await expect(background).toBeFocused();
   await expect(background).toHaveAttribute('aria-selected', 'true');
   await expect(
-    page.getByText('Editing the course background: changes appear on every slide'),
+    page.getByText('Editing the course background: it shows on every slide'),
   ).toBeVisible();
   // It can't be moved, copied or deleted.
   await page.keyboard.press('Delete');

@@ -106,7 +106,7 @@ function tryCreateProject(target: Page | Frame, parent: string, name: string) {
 test('the preview frame cannot call any app command; the editor window can', async () => {
   const editor = await editorWindow(browser);
   // A fresh WebView2 profile opens the sample on first launch; otherwise open it from home.
-  const sample = editor.getByRole('button', { name: 'Open the sample course' });
+  const sample = editor.getByRole('button', { name: 'Open sample course' });
   const slide3 = editor.getByRole('option', { name: /^Slide 3:/ });
   // Earlier tests create projects through app commands, which makes the last of them the
   // project the app has open, whatever the window shows. So the sample is opened here, from

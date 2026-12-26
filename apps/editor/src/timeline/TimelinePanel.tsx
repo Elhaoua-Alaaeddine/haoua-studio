@@ -33,9 +33,11 @@ import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
+  ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from '../components/ui/context-menu';
+import { InfoTip } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { isSplitKey, isTyping, SPLIT_KEYS } from '../editor/shortcuts';
 import { t } from '../i18n';
@@ -908,9 +910,7 @@ export function TimelinePanel() {
           {t('timeline.endLabel', { end: seconds(durationMs) })}
         </span>
         {/* One line, so a narrow timeline (150% scaling) keeps its rows (stage AC). */}
-        <span className="min-w-0 truncate text-muted-foreground" title={t('timeline.help')}>
-          {t('timeline.help')}
-        </span>
+        <InfoTip about={t('timeline.title')} text={t('timeline.help')} />
       </div>
       {(() => {
         const clip = clips.find((candidate) => candidate.id === captioning);
@@ -1151,6 +1151,7 @@ function ClipBar({
       <ContextMenuContent>
         <ContextMenuItem onSelect={onReplace}>{t('audio.replace')}</ContextMenuItem>
         <ContextMenuItem onSelect={onCaptions}>{t('audio.editCaptions')}</ContextMenuItem>
+        <ContextMenuSeparator />
         <ContextMenuItem onSelect={onSplitHere}>
           {t('audio.splitHere')}
           <ContextMenuShortcut>{SPLIT_KEYS}</ContextMenuShortcut>
@@ -1162,6 +1163,7 @@ function ClipBar({
         <ContextMenuItem onSelect={onJoin} disabled={!canJoin}>
           {t('audio.join')}
         </ContextMenuItem>
+        <ContextMenuSeparator />
         <ContextMenuItem onSelect={onRemove}>{t('audio.remove')}</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>

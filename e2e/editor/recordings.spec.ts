@@ -50,7 +50,7 @@ async function scriptedSlide(page: Page) {
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: /^Import 1 slide/ })
     .click();
   await page
@@ -62,9 +62,7 @@ async function scriptedSlide(page: Page) {
   await page.getByRole('tab', { name: 'Script' }).click();
   const script = page.getByRole('region', { name: 'The slide’s script' });
   await script.getByRole('button', { name: 'Put S01_01 on the slide' }).click();
-  await script
-    .getByRole('button', { name: 'Add S01_02 as the next point of the selected text box' })
-    .click();
+  await script.getByRole('button', { name: 'Add S01_02 to the selected text box' }).click();
 }
 
 async function addRecordings(page: Page, files: Record<string, ReturnType<typeof testClip>>) {
@@ -83,10 +81,10 @@ test('the recording list names every file the studio should record', async ({ pa
   const file = `${PROJECTS}\\Passwords - recording list.xlsx`;
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, file);
-  await page.getByRole('menuitem', { name: 'Export recording list (optional)…' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Saved the recording list' }),
-  ).toContainText('2 segments');
+  await page.getByRole('menuitem', { name: 'Export recording list…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Recording list saved' })).toContainText(
+    '2 segments',
+  );
   const rows = await page.evaluate(
     (path) =>
       (window as unknown as Workbooks).haouaTest.workbooks
@@ -108,9 +106,9 @@ test('the recording list names every file the studio should record', async ({ pa
   // Stage AD: the studio names its files by these codes now, so they stay.
   const script = page.getByRole('region', { name: 'The slide’s script' });
   await script.getByRole('button', { name: 'Edit S01_01' }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit this part of the script' });
+  const edit = page.getByRole('dialog', { name: 'Edit part' });
   await expect(edit.getByLabel(/^Code/)).toHaveAttribute('readonly', '');
-  await expect(edit).toContainText('the recording list sent to the studio names its files');
+  await expect(edit).toContainText('Fixed by the recording list.');
 });
 
 test('a folder of recordings: what matched, what didn’t, then the text follows the audio', async ({
@@ -130,20 +128,18 @@ test('a folder of recordings: what matched, what didn’t, then the text follows
   const dialog = page.getByRole('dialog', { name: 'Import audio' });
   // Files named by our codes still go to their parts (stage AF keeps the recording list's names).
   const review = dialog.locator('[data-audio-review]');
-  await expect(review.locator('[data-audio-row="S01_01_en.wav"]')).toContainText(
-    'Named by our code: S01_01',
-  );
+  await expect(review.locator('[data-audio-row="S01_01_en.wav"]')).toContainText('By code: S01_01');
   await expect(review.locator('[data-audio-row="S01_ar.wav"]')).toContainText(
-    'Named by our code: S01_01, S01_02',
+    'By code: S01_01, S01_02',
   );
   await expect(dialog).toContainText('Files to assign (2)');
   await expect(dialog.locator('[data-audio-row="notes.wav"]')).toBeVisible();
-  await expect(dialog.getByLabel('Time each slide’s text to its recordings')).toBeChecked();
+  await expect(dialog.getByLabel('Time text to recordings', { exact: true })).toBeChecked();
   await dialog.getByRole('button', { name: 'Place 3 files' }).click();
   await expect(dialog.getByRole('status')).toContainText(
-    '3 recordings placed and 0 replaced; 1 text boxes timed to them.',
+    '3 placed, 0 replaced, 1 text boxes timed.',
   );
-  await expect(dialog).not.toContainText('still have no recording');
+  await expect(dialog).not.toContainText('Still without a recording');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
 
   // English: two clips one after the other; the box starts with the first.
@@ -161,7 +157,7 @@ test('a folder of recordings: what matched, what didn’t, then the text follows
   await side.getByRole('tab', { name: 'Properties' }).click();
   // The label wraps the list, so its name includes the choice.
   await expect(side.getByRole('combobox', { name: /^Starts/ })).toHaveValue('S01_01');
-  await expect(side.getByLabel('Each point when its segment is heard')).toBeChecked();
+  await expect(side.getByLabel('Follow the recording', { exact: true })).toBeChecked();
 
   // A clip moves with the keyboard.
   await second.focus();
@@ -193,7 +189,7 @@ test('a recording comes off the slide with Delete, and undo brings it back', asy
   await page.getByRole('menuitem', { name: 'Import audio…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Import audio' });
   await dialog.getByRole('button', { name: 'Place 1 file' }).click();
-  await expect(dialog).toContainText('segments still have no recording in one language');
+  await expect(dialog).toContainText('Still without a recording');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
   const clip = timeline(page).getByRole('slider', { name: 'Recording “S01_01_en.m4a”' });
   await clip.focus();
@@ -211,7 +207,9 @@ test('a revealed layer has its own narration, which plays on its timeline', asyn
   await name.fill('Lock it');
   await name.press('Enter');
   const script = page.getByRole('region', { name: 'The slide’s script' });
-  await script.getByLabel('Where S01_02 is heard').selectOption({ label: 'The layer “Lock it”' });
+  await script
+    .getByLabel('Where S01_02 is heard', { exact: true })
+    .selectOption({ label: 'The layer “Lock it”' });
   await addRecordings(page, {
     'S01_01_en.wav': testClip(2),
     'S01_02_en.wav': testClip(1.5),
@@ -264,9 +262,9 @@ test('Cancel during the import stops it; the recordings converted by then are pl
   await page.evaluate(() => (window as unknown as Converting).haouaTest.finishConversions());
   await expect(dialog.locator('[data-media-progress]')).toContainText('(2 of 2)');
   await dialog.getByRole('button', { name: 'Cancel converting S01_02_en.wav' }).click();
-  await expect(dialog.getByRole('status')).toContainText('1 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('1 placed');
   await expect(dialog.getByRole('status')).toContainText(
-    'Cancelled. The recordings converted by then were placed.',
+    'Cancelled. Recordings already converted were placed.',
   );
 });
 
@@ -288,7 +286,7 @@ test('without Windows’ media encoders the recordings still go in, and the auth
   await page.getByRole('menuitem', { name: 'Import audio…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Import audio' });
   await dialog.getByRole('button', { name: 'Place 2 files' }).click();
-  await expect(dialog.getByRole('status')).toContainText('2 recordings placed');
+  await expect(dialog.getByRole('status')).toContainText('2 placed');
   await expect(dialog.getByRole('alert')).toContainText('Media Feature Pack');
   await expect(dialog.getByRole('alert')).toContainText('Settings › System › Optional features');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
@@ -298,7 +296,7 @@ test('without Windows’ media encoders the recordings still go in, and the auth
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
   await expect(publish.locator('[data-issues="warning"]')).toContainText(
-    '“S01_01_en.wav” went in as it came',
+    '“S01_01_en.wav” wasn’t converted',
   );
   await page.keyboard.press('Escape');
 

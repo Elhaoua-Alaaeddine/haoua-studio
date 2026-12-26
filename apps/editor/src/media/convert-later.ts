@@ -1,5 +1,6 @@
 import type { CourseDoc } from '@haoua/schema';
 import { t } from '../i18n';
+import { joinMessages } from '../lib/message';
 import { MediaCancelled, type Platform } from '../platform/platform';
 import { convertWithProgress } from './media-jobs';
 
@@ -62,7 +63,7 @@ export async function convertUnconverted(
       );
     }
   }
-  if (problems.length) return { text: problems.join(' '), tone: 'problem' };
+  if (problems.length) return { text: joinMessages(problems), tone: 'problem' };
   if (converted === 0) return null;
   return { text: t('media.convertedLater', { count: converted }), tone: 'info' };
 }

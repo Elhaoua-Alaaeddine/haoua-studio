@@ -23,7 +23,7 @@ test('the first launch opens the sample course, which is then in the recent list
 test('an empty recent list says what to do next', async ({ page }) => {
   await openEditor(page);
   await expect(page.getByRole('region', { name: 'Recent projects' })).toContainText(
-    'Start with New project, or open the sample course',
+    'Start with New project, or open the sample.',
   );
 });
 
@@ -37,7 +37,7 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await answerDialogs(page, 'D:\\Team\\Courses');
   await dialog.getByRole('button', { name: 'Change…' }).click();
   await expect(dialog).toContainText('D:\\Team\\Courses');
-  await dialog.getByLabel('Project name').fill('التصيّد الاحتيالي');
+  await dialog.getByLabel('Project name', { exact: true }).fill('التصيّد الاحتيالي');
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name: 'التصيّد الاحتيالي' })).toBeVisible();
 
@@ -45,12 +45,12 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await page.getByRole('button', { name: 'New project…' }).click();
   await answerDialogs(page, 'D:\\Team\\Courses');
   await dialog.getByRole('button', { name: 'Change…' }).click();
-  await dialog.getByLabel('Project name').fill('التصيّد الاحتيالي');
+  await dialog.getByLabel('Project name', { exact: true }).fill('التصيّد الاحتيالي');
   await dialog.getByRole('button', { name: 'Create' }).click();
   // Stage AJ: the name is taken, so New project offers the free name or the project there.
   const taken = dialog.getByRole('alert');
   await expect(taken).toContainText(
-    'This folder already has “التصيّد الاحتيالي”. Open it, or make this project as “التصيّد الاحتيالي 2”: its course title stays “التصيّد الاحتيالي”.',
+    '“التصيّد الاحتيالي” is already in this folder. Open it, or make this project as “التصيّد الاحتيالي 2”.',
   );
   await taken.getByRole('button', { name: 'Make it as “التصيّد الاحتيالي 2”' }).click();
   await expect(page.getByRole('heading', { name: 'التصيّد الاحتيالي 2' })).toBeVisible();
@@ -59,7 +59,7 @@ test('a new project goes to Documents\\Haoua Studio, or the folder the author pi
   await page.getByRole('button', { name: 'New project…' }).click();
   await answerDialogs(page, 'D:\\Team\\Courses');
   await dialog.getByRole('button', { name: 'Change…' }).click();
-  await dialog.getByLabel('Project name').fill('التصيّد الاحتيالي');
+  await dialog.getByLabel('Project name', { exact: true }).fill('التصيّد الاحتيالي');
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(
     dialog.getByRole('button', { name: 'Make it as “التصيّد الاحتيالي 3”' }),
@@ -74,13 +74,13 @@ test('Project › Export as single file, then opening it next to its project mak
 }) => {
   await openEditor(page);
   await page.getByRole('button', { name: 'New project…' }).click();
-  await page.getByLabel('Project name').fill('Course');
+  await page.getByLabel('Project name', { exact: true }).fill('Course');
   await page.getByRole('button', { name: 'Create' }).click();
   // The dialog suggests Documents\Haoua Studio\Course.haouapkg; the author keeps the name.
   await answerDialogs(page, `${PROJECTS}\\Course`);
   await page.getByRole('button', { name: 'Project', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export as single file…' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved as one file' })).toContainText(
+  await page.getByRole('menuitem', { name: 'Export single file…' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Exported to' })).toContainText(
     `${PROJECTS}\\Course.haouapkg`,
   );
   await closeProject(page);
@@ -119,7 +119,7 @@ test('a recent project that is gone says so and can be removed from the list', a
 
 test('a project file from Explorer opens straight away', async ({ page }) => {
   await openEditor(page);
-  await page.getByRole('button', { name: 'Open the sample course' }).click();
+  await page.getByRole('button', { name: 'Open sample course' }).click();
   await closeProject(page);
   await page.evaluate(
     (path) => (window as unknown as TestWindow).haouaTest.launchWith(path),
@@ -137,7 +137,7 @@ test('a new project starts from the security-awareness starter, or blank', async
   await page.getByRole('button', { name: 'New project…' }).click();
   const dialog = page.getByRole('dialog', { name: 'New project' });
   await expect(dialog.getByRole('radio', { name: /Security-awareness starter/ })).toBeChecked();
-  await dialog.getByLabel('Project name').fill('Password safety');
+  await dialog.getByLabel('Project name', { exact: true }).fill('Password safety');
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(slides).toHaveCount(6);
   await expect(slides.first()).toContainText('Choose your language');
@@ -145,7 +145,7 @@ test('a new project starts from the security-awareness starter, or blank', async
 
   await closeProject(page);
   await page.getByRole('button', { name: 'New project…' }).click();
-  await dialog.getByLabel('Project name').fill('Blank one');
+  await dialog.getByLabel('Project name', { exact: true }).fill('Blank one');
   await dialog.getByRole('radio', { name: /Blank course/ }).check();
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(slides).toHaveCount(1);

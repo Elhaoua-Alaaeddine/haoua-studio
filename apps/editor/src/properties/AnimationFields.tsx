@@ -18,6 +18,7 @@ import { CheckboxField, FieldGroup, NumberField } from '../components/ui/fields'
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { SelectField } from '../quiz/quiz-fields';
 
 const DIRECTIONS: AnimationDirection[] = ['start', 'end', 'top', 'bottom'];
 /** A split opens sideways (`start`) or up and down (`top`), the same in both languages. */
@@ -46,7 +47,6 @@ export function AnimationFields({
 }) {
   const { course, commit, slideId, current } = useEditor();
   const presetId = useId();
-  const startsId = useId();
   // Re-read with the course: the slide's script, and whether it has recordings.
   void current;
   const segments = slideId ? course.segments(slideId) : [];
@@ -79,29 +79,24 @@ export function AnimationFields({
       </label>
       {segments.length > 0 && (
         <div className="grid gap-2">
-          <label htmlFor={startsId} className="grid gap-1 text-xs">
-            <span className="text-muted-foreground">{t('timing.startsWith')}</span>
-            <NativeSelect
-              id={startsId}
-              value={tied?.segment ?? ''}
-              onChange={(event) => {
-                const segment = event.target.value;
-                commit(() =>
-                  course.setStartsWith(address, segment ? { segment, offsetMs: 0 } : null),
-                );
-              }}
-            >
-              <option value="">{t('timing.ownTime')}</option>
-              {segments.map((segment) => (
-                <option key={segment.id} value={segment.code}>
-                  {t('timing.segment', {
-                    code: segment.code,
-                    text: plainText(segment.text.en || segment.text.ar).slice(0, 40),
-                  })}
-                </option>
-              ))}
-            </NativeSelect>
-          </label>
+          <SelectField
+            label={t('timing.startsWith')}
+            tip={t('timing.help')}
+            value={tied?.segment ?? ''}
+            onChange={(segment) =>
+              commit(() => course.setStartsWith(address, segment ? { segment, offsetMs: 0 } : null))
+            }
+            options={[
+              ['', t('timing.ownTime')],
+              ...segments.map((segment): [string, string] => [
+                segment.code,
+                t('timing.segment', {
+                  code: segment.code,
+                  text: plainText(segment.text.en || segment.text.ar).slice(0, 40),
+                }),
+              ]),
+            ]}
+          />
           {tied && (
             <NumberField
               label={t('timing.offset')}
@@ -120,7 +115,6 @@ export function AnimationFields({
               }
             />
           )}
-          <p className="text-muted-foreground text-xs">{t('timing.help')}</p>
         </div>
       )}
       {(['entrance', 'exit'] as const).map((kind) => (
@@ -251,6 +245,7 @@ function AnimationRow({
           {spec.byParagraph && hasScript && (
             <CheckboxField
               label={t('timing.bySegment')}
+              tip={t('timing.bySegmentHelp')}
               checked={!!spec.byParagraph.bySegment}
               onChange={(on) => {
                 const { bySegment: _bySegment, ...parts } = spec.byParagraph ?? { stepMs: 700 };

@@ -37,7 +37,7 @@ const english = Array.from({ length: 14 }, (_, index) => `Line ${index + 1} of t
 test('English that runs past its box is outlined, named, and shrinks to fit', async ({ page }) => {
   await longBox(page, english.slice(0, 6));
   await expect(outlined(page)).toHaveCount(1);
-  await expect(warning(page)).toContainText('This text doesn’t fit its box in English.');
+  await expect(warning(page)).toContainText('Text doesn’t fit its box in English.');
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const rows = publish(page).locator('[data-issues="warning"]').getByRole('listitem');
@@ -74,8 +74,8 @@ test('Arabic is measured on its own', async ({ page }) => {
 
 test('what doesn’t fit moves to a reveal with a More button', async ({ page }) => {
   await longBox(page, english);
-  await warning(page).getByRole('button', { name: 'Move the rest to a reveal' }).click();
-  await expect(page.getByText(/a “More” button on the slide opens/)).toBeVisible();
+  await warning(page).getByRole('button', { name: 'Move to reveal' }).click();
+  await expect(page.getByText('The rest is on a layer that a “More” button opens.')).toBeVisible();
   const layers = page.getByRole('listbox', { name: 'Layers of this slide, top first' });
   await expect(layers.getByRole('option', { name: /^More/ })).toHaveCount(1);
   await expect(outlined(page)).toHaveCount(0);
@@ -92,7 +92,7 @@ test('a list is split item by item, and the box ends above the More button (stag
   // The box on the slide itself: the layer's panel text comes after it.
   const box = stage.locator('.haoua-object', { has: page.locator('li') }).first();
   await expect(box.locator('li')).toHaveCount(english.length);
-  await warning(page).getByRole('button', { name: 'Move the rest to a reveal' }).click();
+  await warning(page).getByRole('button', { name: 'Move to reveal' }).click();
   await expect(outlined(page)).toHaveCount(0);
   // Some items stay in the box; the rest are on the layer.
   const kept = await box.locator('li').count();
@@ -108,10 +108,8 @@ test('a list is split item by item, and the box ends above the More button (stag
 test('what doesn’t fit moves to a copy of the slide right after it', async ({ page }) => {
   await longBox(page, english);
   const before = await slides(page).count();
-  await warning(page).getByRole('button', { name: 'Move the rest to a new slide' }).click();
-  await expect(
-    page.getByText('What didn’t fit is on a copy of the slide, right after it.'),
-  ).toBeVisible();
+  await warning(page).getByRole('button', { name: 'Move to slide' }).click();
+  await expect(page.getByText('The rest is on a copy of the slide, right after it.')).toBeVisible();
   await expect(slides(page)).toHaveCount(before + 1);
   await expect(slides(page).nth(2)).toHaveAttribute('aria-selected', 'true');
   const stage = page.locator('[role="application"]').locator('..');

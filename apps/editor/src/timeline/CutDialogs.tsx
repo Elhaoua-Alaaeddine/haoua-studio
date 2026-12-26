@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { CheckboxField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { t } from '../i18n';
 
@@ -39,8 +40,14 @@ export function SplitDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{t('cut.title', { name })}</DialogTitle>
-          <DialogDescription>{cuts.length ? t('cut.help') : t('cut.noPauses')}</DialogDescription>
+          <DialogTitle tip={cuts.length ? t('cut.help') : undefined}>
+            {t('cut.title', { name })}
+          </DialogTitle>
+          {cuts.length === 0 && (
+            <DialogDescription>
+              <Message text={t('cut.noPauses')} />
+            </DialogDescription>
+          )}
         </DialogHeader>
         {cuts.length > 0 && (
           <div className="grid max-h-72 gap-2 overflow-y-auto" data-cut-points>
@@ -104,8 +111,7 @@ export function MoveToLayerDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('cut.moveTitle', { name })}</DialogTitle>
-          <DialogDescription>{t('cut.moveHelp')}</DialogDescription>
+          <DialogTitle tip={t('cut.moveHelp')}>{t('cut.moveTitle', { name })}</DialogTitle>
         </DialogHeader>
         <NativeSelect
           aria-label={t('cut.layer')}

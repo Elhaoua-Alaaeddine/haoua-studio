@@ -48,7 +48,7 @@ test('a "Brand kits" folder becomes "Client profiles", and the author is told on
   await page.getByRole('button', { name: 'Client profiles' }).click();
   await expect(dialog(page)).toContainText(NEW);
   await expect(dialog(page).getByRole('status')).toContainText(
-    'The “Brand kits” folder is now called “Client profiles”.',
+    'The “Brand kits” folder is now “Client profiles”.',
   );
   await expect(
     dialog(page).getByRole('navigation', { name: 'Client profiles in this folder' }),

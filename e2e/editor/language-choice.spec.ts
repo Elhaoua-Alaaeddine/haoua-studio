@@ -21,7 +21,7 @@ const LANGUAGES = [
 ];
 
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Course settings' });
-const adding = (page: Page) => settings(page).getByRole('group', { name: 'Add a language' });
+const adding = (page: Page) => settings(page).getByRole('region', { name: 'Add language' });
 const drawn = (page: Page, text: string) =>
   page.locator('[role="application"]').locator('..').locator('.haoua-object', { hasText: text });
 
@@ -74,10 +74,11 @@ test('six languages on the language choice slide: the title and buttons fit, apa
   await page.getByRole('option', { name: /^Slide 1:/ }).click();
   for (const language of LANGUAGES) {
     await page.getByRole('button', { name: 'Course settings' }).click();
-    await adding(page).getByLabel('Find a language').fill(language.find);
+    await settings(page).getByRole('tab', { name: 'Languages' }).click();
+    await adding(page).getByLabel('Find a language', { exact: true }).fill(language.find);
     await adding(page).getByRole('button', { name: language.name }).first().click();
-    await adding(page).getByRole('button', { name: 'Add the language' }).click();
-    await expect(settings(page).locator(`[data-added-language="${language.id}"]`)).toBeVisible();
+    await adding(page).getByRole('button', { name: 'Add language' }).click();
+    await expect(settings(page).locator(`[data-course-language="${language.id}"]`)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(settings(page)).toBeHidden();
     // Now edited in the language just added: its title line, typed on the stage.
@@ -124,10 +125,10 @@ test('six languages on the language choice slide: the title and buttons fit, apa
   // player draws it in each language.
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
-  const offered = publish.getByRole('group', { name: 'Languages in this package' });
+  const offered = publish.getByRole('group', { name: 'Package languages' });
   for (const name of [/^English/, /^Arabic/, /^Urdu/, /^Hindi/, /^French/, /Chinese/]) {
     await expect(offered.getByLabel(name)).toBeChecked();
   }
-  await expect(publish).toContainText('Slide 2 has no Urdu title yet.');
-  await expect(publish).not.toContainText('on slide 1');
+  await expect(publish).toContainText('Slide 2: the title has no Urdu.');
+  await expect(publish).not.toContainText(/[Ss]lide 1\b/);
 });

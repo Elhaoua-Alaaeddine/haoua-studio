@@ -59,6 +59,7 @@ import { t } from '../i18n';
 import { insertFiles } from '../insert/insert-files';
 import { placeAddedVideo } from '../insert/place-added-video';
 import { StageToolbar } from '../insert/StageToolbar';
+import { joinMessages } from '../lib/message';
 import { withProgress } from '../lib/progress';
 import { isSoundFile } from '../recordings/recordings';
 import { putSegmentOnSlide } from '../script/put-on-slide';
@@ -500,7 +501,7 @@ export function Stage() {
       // A video never covers text (decision 61).
       for (const id of videos) placeAddedVideo(editor, slide.id, layerId, id);
       if (added.length) select(added);
-      if (problems.length) notify(problems.join(' '), 'problem');
+      if (problems.length) notify(joinMessages(problems), 'problem');
     };
   });
 

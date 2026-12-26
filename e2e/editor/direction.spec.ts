@@ -45,7 +45,7 @@ test('the course default per language applies to boxes without their own', async
   await dialog.getByRole('tab', { name: 'Text' }).click();
   await dialog
     .getByRole('region', { name: 'Text direction' })
-    .getByLabel('English')
+    .getByLabel('English', { exact: true })
     .selectOption('rtl');
   await page.keyboard.press('Escape');
   await expect(body(page)).toHaveAttribute('dir', 'rtl');

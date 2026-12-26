@@ -10,7 +10,7 @@ import {
 } from './helpers';
 
 // Added languages (ADR 0053, stage AO, 22 Dec 2026): Urdu added from the list of common
-// languages in Course settings › Languages and dialects, edited in the Arabic layout with its
+// languages in Course settings › Languages, edited in the Arabic layout with its
 // own words only, given a font file, and removed again in one undo step. Synthetic words only.
 
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Course settings' });
@@ -22,27 +22,28 @@ async function editIn(page: Page, name: RegExp) {
   await page.getByRole('menuitem', { name }).click();
   await expect(page.getByRole('menu')).toHaveCount(0);
 }
-const adding = (page: Page) => settings(page).getByRole('group', { name: 'Add a language' });
+const adding = (page: Page) => settings(page).getByRole('region', { name: 'Add language' });
 
 /** `font`: the font to choose, '' for the course font; else the one it starts with. */
 async function addUrdu(page: Page, font?: string) {
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await adding(page).getByLabel('Find a language').fill('urd');
-  await adding(page).getByRole('button', { name: /^Urdu/ }).click();
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  await adding(page).getByLabel('Find a language', { exact: true }).fill('urd');
+  await adding(page)
+    .getByRole('button', { name: /^Urdu اردو/ })
+    .click();
   // The list filled everything in, and all of it can still be changed.
-  await expect(adding(page).getByLabel('Code (such as ur or zh-Hans)')).toHaveValue('ur');
-  await expect(adding(page).getByLabel('Name learners see')).toHaveValue('اردو');
-  await expect(adding(page).getByLabel('Direction')).toHaveValue('rtl');
-  await expect(adding(page).getByLabel('Word in audio file names')).toHaveValue('URD');
-  await expect(adding(page).getByLabel('Player buttons and labels in')).toHaveValue('en');
+  await expect(adding(page).getByRole('textbox', { name: 'Code' })).toHaveValue('ur');
+  await expect(adding(page).getByRole('textbox', { name: 'Learner name' })).toHaveValue('اردو');
+  await expect(adding(page).getByRole('combobox', { name: 'Direction' })).toHaveValue('rtl');
+  await expect(adding(page).getByRole('textbox', { name: 'File word' })).toHaveValue('URD');
+  await expect(adding(page).getByRole('combobox', { name: 'Player labels' })).toHaveValue('en');
   // Stage AP: Urdu starts in Noto Nastaliq Urdu, with Noto Sans Arabic its plain choice.
   const fontSelect = adding(page).getByLabel('Font', { exact: true });
   await expect(fontSelect).toHaveValue('Noto Nastaliq Urdu');
   // Stage AQ: the font menu, the course font for its layout first, then the course's fonts
   // with Urdu's own leading, then this computer's (ADR 0060).
-  await expect(fontSelect.locator('option').first()).toHaveText(
-    'The course font for its layout: Tajawal',
-  );
+  await expect(fontSelect.locator('option').first()).toHaveText('Course font: Tajawal');
   await expect(
     fontSelect.locator('optgroup[label="Course fonts"] option').filter({ hasText: /^Noto/ }),
   ).toHaveText(['Noto Nastaliq Urdu (Nastaliq)', 'Noto Sans Arabic (plain)']);
@@ -50,8 +51,8 @@ async function addUrdu(page: Page, font?: string) {
     'Noto Nastaliq Urdu (Nastaliq)',
   );
   if (font !== undefined) await fontSelect.selectOption(font);
-  await adding(page).getByRole('button', { name: 'Add the language' }).click();
-  await expect(settings(page).locator('[data-added-language="ur"]')).toContainText('ur');
+  await adding(page).getByRole('button', { name: 'Add language' }).click();
+  await expect(settings(page).locator('[data-course-language="ur"]')).toContainText('ur');
   await page.keyboard.press('Escape');
 }
 
@@ -188,8 +189,9 @@ test('a language is added from the list, edited in its layout with its own words
   expect(lineHeight).toBeCloseTo(2.4, 1);
   // The plain choice draws it in Noto Sans Arabic, with the usual lines.
   await page.getByRole('button', { name: 'Course settings' }).click();
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
   await settings(page)
-    .locator('[data-added-language="ur"]')
+    .locator('[data-course-language="ur"]')
     .getByLabel('Font', { exact: true })
     .selectOption('Noto Sans Arabic');
   await page.keyboard.press('Escape');
@@ -202,18 +204,15 @@ test('a language is added from the list, edited in its layout with its own words
   // Compare shows Urdu beside Arabic.
   await editIn(page, /^Urdu/);
   await page.getByRole('button', { name: 'Compare' }).click();
-  await expect(page.getByLabel('Language to compare with')).toHaveValue('en');
-  await page.getByLabel('Language to compare with').selectOption({ label: 'Arabic' });
+  await expect(page.getByLabel('Compare with', { exact: true })).toHaveValue('en');
+  await page.getByLabel('Compare with', { exact: true }).selectOption({ label: 'Arabic' });
   await page.getByRole('button', { name: 'Compare' }).click();
 
   // Removed with its words and button, and back again with one undo.
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await settings(page)
-    .getByRole('button', {
-      name: 'Remove the language Urdu, with its own words, recordings and dialects',
-    })
-    .click();
-  await expect(settings(page).locator('[data-added-language]')).toHaveCount(0);
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  await settings(page).getByRole('button', { name: 'Remove Urdu' }).click();
+  await expect(settings(page).locator('[data-course-language="ur"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveAccessibleName(/editing (English|Arabic)$/);
   await page.keyboard.press('Control+z');
@@ -223,31 +222,37 @@ test('a language is added from the list, edited in its layout with its own words
   await expect(drawn('اردو الفاظ')).toHaveCount(1);
 });
 
-test('a language typed in by hand is checked, and a dialect of it can be added', async ({
-  page,
-}) => {
+test('a language typed in by hand is checked, and another can be based on it', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await adding(page).getByRole('button', { name: 'Other…' }).click();
-  await adding(page).getByLabel('Language’s name').fill('Saudi Arabic');
-  await adding(page).getByLabel('Code (such as ur or zh-Hans)').fill('ar-SA');
-  await adding(page).getByRole('button', { name: 'Add the language' }).click();
-  // Arabic's own regional form is a dialect, not a language.
-  await expect(adding(page).getByRole('alert')).toBeVisible();
-  await adding(page).getByLabel('Language’s name').fill('Pashto');
-  await adding(page).getByLabel('Code (such as ur or zh-Hans)').fill('ps');
-  await adding(page).getByLabel('Direction').selectOption('rtl');
-  await adding(page).getByRole('button', { name: 'Add the language' }).click();
-  await expect(settings(page).locator('[data-added-language="ps"]')).toBeVisible();
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  await adding(page).getByRole('button', { name: 'Custom…' }).click();
+  await adding(page).getByRole('textbox', { name: 'Name', exact: true }).fill('Saudi Arabic');
+  await adding(page).getByRole('textbox', { name: 'Code' }).fill('ar-SA');
+  await expect(adding(page).getByRole('combobox', { name: 'Based on' })).toHaveValue('ar');
+  await adding(page).getByRole('combobox', { name: 'Based on' }).selectOption('');
+  await adding(page).getByRole('button', { name: 'Add language' }).click();
+  // Regional Arabic is based on Arabic, filled in from the code; without it, it's refused.
+  const basedOn = adding(page).getByRole('combobox', { name: 'Based on' });
+  await expect(basedOn).toHaveValue('');
+  await expect(adding(page).getByRole('alert')).toContainText('Choose what it’s based on');
+  await adding(page).getByRole('textbox', { name: 'Name', exact: true }).fill('Pashto');
+  await adding(page).getByRole('textbox', { name: 'Code' }).fill('ps');
+  await adding(page).getByRole('combobox', { name: 'Direction' }).selectOption('rtl');
+  await adding(page).getByRole('button', { name: 'Add language' }).click();
+  await expect(settings(page).locator('[data-course-language="ps"]')).toBeVisible();
 
-  // A dialect of Pashto: its language is on the list of parents.
-  const dialect = settings(page).getByRole('group', { name: 'Add a dialect' });
-  await dialect.getByLabel('Dialect of').selectOption({ label: 'Pashto' });
-  await dialect.getByLabel('Dialect’s name').fill('Afghan Pashto');
-  await dialect.getByLabel('Code (such as ar-AE)').fill('ps-AF');
-  await dialect.getByLabel('Word in audio file names').fill('PSA');
-  await dialect.getByRole('button', { name: 'Add the dialect' }).click();
-  await expect(settings(page).locator('[data-dialect="ps-af"]')).toContainText('ps-AF');
+  // One based on Pashto: added languages are on the list too.
+  await adding(page).getByRole('button', { name: 'Custom…' }).click();
+  await adding(page).getByRole('textbox', { name: 'Name', exact: true }).fill('Afghan Pashto');
+  await adding(page).getByRole('textbox', { name: 'Code' }).fill('ps-AF');
+  await expect(basedOn).toHaveValue('ps');
+  await adding(page).getByRole('textbox', { name: 'File word' }).fill('PSA');
+  await adding(page).getByRole('button', { name: 'Add language' }).click();
+  await expect(settings(page).locator('[data-course-language="ps-af"]')).toContainText('ps-AF');
+  await expect(settings(page).locator('[data-course-language="ps-af"]')).toContainText(
+    'Based on Pashto',
+  );
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveAccessibleName(/editing Afghan Pashto$/);
   await expect(menu(page)).toHaveText(/PS-AF/);
@@ -264,10 +269,11 @@ test('a language gets a font file, which the stage uses', async ({ page }) => {
     font,
   );
   await page.getByRole('button', { name: 'Course settings' }).click();
-  const urdu = settings(page).locator('[data-added-language="ur"]');
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
+  const urdu = settings(page).locator('[data-course-language="ur"]');
   const menu = urdu.locator('select[data-font-menu="ur"]');
   await answerDialogs(page, font);
-  await menu.selectOption({ label: 'Add a font file…' });
+  await menu.selectOption({ label: 'Add font file…' });
   await expect(menu).toHaveValue('Nastaliq');
   await expect
     .poll(() => page.locator('style[data-haoua-fonts]').evaluate((style) => style.textContent))
@@ -305,11 +311,11 @@ test('an added language has its own video and captions, which Publish checks (st
   const file = panel.locator('[data-video-file]');
   const list = panel.locator('[data-video-captions]');
   // Edited in Urdu, the video is the shared one; Urdu has no captions of its own.
-  await expect(file).toContainText('The same video in every language');
+  await expect(file).toContainText('Same in every language');
   await expect(list.locator('[data-captions-language="ur"]')).toHaveText(/Urdu: none yet/);
   await answerDialogs(page, urduVideo);
-  await file.getByRole('button', { name: 'Add a version for Urdu…' }).click();
-  await expect(file).toContainText('Urdu has its own video');
+  await file.getByRole('button', { name: 'Add Urdu version…' }).click();
+  await expect(file).toContainText('Urdu’s own video');
   await expect(file).toContainText('Welcome-ur.mp4');
   await answerDialogs(page, captions);
   await list.getByRole('button', { name: 'Import… Urdu captions' }).click();
@@ -317,18 +323,18 @@ test('an added language has its own video and captions, which Publish checks (st
   // English and Arabic still play the shared file.
   await editIn(page, /^English/);
   await expect(file).toContainText('Welcome.mp4');
-  await expect(file).toContainText('The same video in every language');
+  await expect(file).toContainText('Same in every language');
 
   // Publish asks for English and Arabic captions, not Urdu's, which it has.
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(publish).toContainText('has sound but no English captions');
-  await expect(publish).toContainText('has sound but no Arabic captions');
+  await expect(publish).toContainText('has no English captions');
+  await expect(publish).toContainText('has no Arabic captions');
   await expect(publish).not.toContainText('no Urdu captions');
   await page.keyboard.press('Escape');
   await list.getByRole('button', { name: 'Remove Urdu captions' }).click();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(publish).toContainText('has sound but no Urdu captions');
+  await expect(publish).toContainText('has no Urdu captions');
 });
 
 test('an added language has its own column in Translations, and its own table words', async ({
@@ -365,7 +371,7 @@ test('an added language has its own column in Translations, and its own table wo
     'true',
   );
   const row = table.locator('[data-translation-row="courseTitle"]');
-  const title = row.getByLabel('Course title, Urdu');
+  const title = row.getByLabel('Course title, Urdu', { exact: true });
   await expect(title).toHaveValue('');
   await expect(title).not.toHaveAttribute('placeholder', /.+/);
   await expect(row.locator('[data-language="ur"]')).toHaveAttribute('data-missing', 'true');
@@ -433,7 +439,7 @@ test('an added language’s words come from its column in the script, or a scrip
   await answerDialogs(page, main);
   await projectMenu(page, 'Import script…');
   await page
-    .getByRole('dialog', { name: 'Import a Word script' })
+    .getByRole('dialog', { name: 'Import script' })
     .getByRole('button', { name: /^Import 2 slides/ })
     .click();
   await page
@@ -455,12 +461,12 @@ test('an added language’s words come from its column in the script, or a scrip
     [[p('Slide 2: Clear desk')], [p('سلائیڈ 2: صاف میز')]],
     [[p('Put papers away at night.')], [p('رات کو کاغذات رکھ دیں۔')]],
   ]);
-  await projectMenu(page, 'Import a language’s script…');
-  const dialog = page.getByRole('dialog', { name: 'Import a language’s script' });
-  await dialog.getByLabel('Language or dialect').selectOption({ label: 'Urdu' });
+  await projectMenu(page, 'Import language script…');
+  const dialog = page.getByRole('dialog', { name: 'Import language script' });
+  await dialog.getByLabel('Language', { exact: true }).selectOption({ label: 'Urdu' });
   await answerDialogs(page, own);
-  await dialog.getByRole('button', { name: 'Choose the script…' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('1 slides matched: 1 parts get its words.');
+  await dialog.getByRole('button', { name: 'Choose script…' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('1 slides and 1 parts matched.');
   await dialog.getByRole('button', { name: 'Import', exact: true }).click();
   await expect(dialog.getByRole('status')).toContainText('1 parts');
   await dialog.getByRole('button', { name: 'Close' }).first().click();
@@ -476,10 +482,8 @@ test('an added language’s words come from its column in the script, or a scrip
   };
   const list = `${PROJECTS}\\Desk - recording list.xlsx`;
   await answerDialogs(page, list);
-  await projectMenu(page, 'Export recording list (optional)…');
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Saved the recording list' }),
-  ).toBeVisible();
+  await projectMenu(page, 'Export recording list…');
+  await expect(page.getByRole('status').filter({ hasText: 'Recording list saved' })).toBeVisible();
   const rows = await page.evaluate(
     (path) =>
       (window as unknown as Workbooks).haouaTest.workbooks
@@ -503,7 +507,9 @@ test('an added language’s words come from its column in the script, or a scrip
   await answerDialogs(page, 'C:\\Users\\Author\\Documents\\Desk audio');
   await projectMenu(page, 'Import audio…');
   const audio = page.getByRole('dialog', { name: 'Import audio' });
-  await expect(audio.getByLabel('Language of Slide 1 - URD.wav')).toHaveValue('ur');
+  await expect(audio.getByLabel('Language of Slide 1 - URD.wav', { exact: true })).toHaveValue(
+    'ur',
+  );
   await page.keyboard.press('Escape');
 });
 
@@ -516,13 +522,13 @@ test('Publish offers the added language, checks its words and letters, and packa
   await addUrdu(page, '');
   const publish = page.getByRole('dialog', { name: 'Publish for LMS' });
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  const languages = publish.getByRole('group', { name: 'Languages in this package' });
-  await expect(languages.getByLabel('Urdu')).toBeChecked();
+  const languages = publish.getByRole('group', { name: 'Package languages' });
+  await expect(languages.getByLabel('Urdu', { exact: true })).toBeChecked();
   // Its words are missing, never borrowed from Arabic.
-  await expect(publish).toContainText('The course title has no Urdu version yet.');
+  await expect(publish).toContainText('The course title has no Urdu.');
   // The language choice slide's title asks once for its Urdu line (ADR 0059).
-  await expect(publish).toContainText('“Title” on slide 1 has no Urdu text yet.');
-  await expect(publish).not.toContainText('Slide 1 has no Urdu title yet.');
+  await expect(publish).toContainText('“Title” (slide 1) has no Urdu text.');
+  await expect(publish).not.toContainText('Slide 1: the title has no Urdu.');
   await page.keyboard.press('Escape');
 
   // A translator fills its column in the Excel file: Arabic's words, and a title of its own
@@ -537,9 +543,7 @@ test('Publish offers the added language, checks its words and letters, and packa
   const file = `${PROJECTS}\\Phishing basics (Translations).xlsx`;
   await answerDialogs(page, file);
   await table.getByRole('button', { name: 'Export to Excel…' }).click();
-  await expect(
-    page.getByRole('status').filter({ hasText: 'Translation table saved' }),
-  ).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Exported to' })).toBeVisible();
   await page.evaluate((file) => {
     const book = (window as unknown as Books).haouaTest.workbooks.get(file);
     if (!book) throw new Error('not exported');
@@ -561,24 +565,23 @@ test('Publish offers the added language, checks its words and letters, and packa
   // Nothing missing now; the letters no font in the package has are named (ADR 0056).
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(publish).not.toContainText('no Urdu');
-  await expect(publish).toContainText(
-    'These letters in the Urdu text aren’t in Tajawal or any other font this package carries: ٹ',
-  );
+  await expect(publish).toContainText('Some Urdu letters may show as empty boxes: ٹ');
   // The language choice slide names Arabic in its own script: not a letter English lacks.
-  await expect(publish).not.toContainText('in the English text');
+  await expect(publish).not.toContainText('Some English letters');
   // In Noto Nastaliq Urdu, every letter is there.
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Course settings' }).click();
+  await settings(page).getByRole('tab', { name: 'Languages' }).click();
   await settings(page)
-    .locator('[data-added-language="ur"]')
+    .locator('[data-course-language="ur"]')
     .getByLabel('Font', { exact: true })
     .selectOption('Noto Nastaliq Urdu');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
-  await expect(publish).toContainText('Languages in this package');
-  await expect(publish).not.toContainText('These letters in the');
+  await expect(publish).toContainText('Package languages');
+  await expect(publish).not.toContainText('letters may show as empty boxes');
   // The language choice slide's title, now three lines, still fits its box (ADR 0059).
-  await expect(publish).not.toContainText('“Title” on slide 1 doesn’t fit');
+  await expect(publish).not.toContainText('“Title” (slide 1) doesn’t fit');
   // Warnings don't stop Publish: the package offers all three, Urdu under its own code.
   await answerDialogs(page, `${PROJECTS}\\Urdu.zip`);
   await publish.getByRole('button', { name: 'Publish…' }).click();

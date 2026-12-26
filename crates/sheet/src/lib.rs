@@ -76,9 +76,7 @@ pub enum SheetError {
     NotWorkbook,
     #[error("The workbook has no sheet named \"{0}\".")]
     NoSheet(String),
-    #[error(
-        "Part of the workbook could not be read. Open it in Excel, save it again, then import it again."
-    )]
+    #[error("Part of the workbook could not be read. Save it again in Excel.")]
     Damaged(String),
     #[error(
         "The workbook could not be written ({0}). Try again; if it keeps happening, restart Haoua Studio."

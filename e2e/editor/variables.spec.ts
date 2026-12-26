@@ -14,9 +14,11 @@ async function openVariables(page: Page) {
 test('add, name, type and give a starting value; a clash is explained', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await openVariables(page);
-  await expect(dialog(page).getByLabel('Name of SawSenderTip')).toHaveValue('SawSenderTip');
-  await dialog(page).getByRole('button', { name: 'Add a variable' }).click();
-  const name = dialog(page).getByLabel('Name of Variable 2');
+  await expect(dialog(page).getByLabel('Name of SawSenderTip', { exact: true })).toHaveValue(
+    'SawSenderTip',
+  );
+  await dialog(page).getByRole('button', { name: 'Add variable' }).click();
+  const name = dialog(page).getByLabel('Name of Variable 2', { exact: true });
   await expect(name).toBeFocused();
   await name.fill('sawsendertip');
   await name.press('Enter');
@@ -25,8 +27,8 @@ test('add, name, type and give a starting value; a clash is explained', async ({
   );
   await name.fill('Attempts');
   await name.press('Enter');
-  await dialog(page).getByLabel('Type of Attempts').selectOption('number');
-  const start = dialog(page).getByLabel('Starting value of Attempts');
+  await dialog(page).getByLabel('Type of Attempts', { exact: true }).selectOption('number');
+  const start = dialog(page).getByLabel('Starting value of Attempts', { exact: true });
   await start.fill('3');
   await start.press('Enter');
   await expect(start).toHaveValue('3');
@@ -35,12 +37,12 @@ test('add, name, type and give a starting value; a clash is explained', async ({
 test('a variable inserted into text shows its value on the stage', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await openVariables(page);
-  await dialog(page).getByRole('button', { name: 'Add a variable' }).click();
-  await dialog(page).getByLabel('Name of Variable 2').fill('Attempts');
-  await dialog(page).getByLabel('Name of Variable 2').press('Enter');
-  await dialog(page).getByLabel('Type of Attempts').selectOption('number');
-  await dialog(page).getByLabel('Starting value of Attempts').fill('3');
-  await dialog(page).getByLabel('Starting value of Attempts').press('Enter');
+  await dialog(page).getByRole('button', { name: 'Add variable' }).click();
+  await dialog(page).getByLabel('Name of Variable 2', { exact: true }).fill('Attempts');
+  await dialog(page).getByLabel('Name of Variable 2', { exact: true }).press('Enter');
+  await dialog(page).getByLabel('Type of Attempts', { exact: true }).selectOption('number');
+  await dialog(page).getByLabel('Starting value of Attempts', { exact: true }).fill('3');
+  await dialog(page).getByLabel('Starting value of Attempts', { exact: true }).press('Enter');
   await page.keyboard.press('Escape');
 
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
@@ -67,7 +69,7 @@ test('a variable inserted into text shows its value on the stage', async ({ page
 test('triggers follow a rename, and show a deleted variable as such', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await openVariables(page);
-  const name = dialog(page).getByLabel('Name of SawSenderTip');
+  const name = dialog(page).getByLabel('Name of SawSenderTip', { exact: true });
   await name.fill('OpenedTip');
   await name.press('Enter');
   await page.keyboard.press('Escape');

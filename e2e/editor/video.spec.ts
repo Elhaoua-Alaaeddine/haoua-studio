@@ -73,14 +73,14 @@ test('a video is added from a file, with its length, a poster frame and room on 
   await openSlide3WithVideo(page);
   await expect(panel(page)).toContainText('Video');
   await expect(panel(page).locator('[data-video-file]')).toContainText('Welcome.mp4 (0:03)');
-  await expect(panel(page).locator('[data-video-file]')).toContainText(
-    'The same video in both languages',
-  );
+  await expect(panel(page).locator('[data-video-file]')).toContainText('Same in both languages');
   // Its own first frames as a picture, so the slide shows something before it plays.
   await expect(stageVideo(page)).toHaveAttribute('poster', /^blob:/);
   await expect(stageVideo(page)).not.toHaveAttribute('controls', '');
-  await expect(panel(page).getByLabel('Plays')).toHaveValue('timeline');
-  await expect(panel(page).getByLabel('Play without sound')).not.toBeChecked();
+  await expect(panel(page).getByRole('combobox', { name: 'Plays', exact: true })).toHaveValue(
+    'timeline',
+  );
+  await expect(panel(page).getByLabel('No sound', { exact: true })).not.toBeChecked();
   // 160 by 90 arrives at its own size.
   await expect(panel(page).getByLabel('Width', { exact: true })).toHaveValue('160');
   await expect(panel(page).getByLabel('Height', { exact: true })).toHaveValue('90');
@@ -154,21 +154,23 @@ test('each caption’s start and end can be adjusted, and the captions exported 
   await expect(captions).toContainText('Arabic: 2 captions');
   await captions.getByRole('button', { name: 'Edit… Arabic captions' }).click();
   const dialog = page.getByRole('dialog', { name: 'Arabic captions' });
-  await expect(dialog.getByLabel('Caption 2’s words, one or two rows')).toHaveValue('لنبدأ.');
+  await expect(
+    dialog.getByLabel('Caption 2’s words, one or two rows', { exact: true }),
+  ).toHaveValue('لنبدأ.');
   // An end before its start can't be saved.
-  await dialog.getByLabel('Caption 1 ends at (seconds)').fill('0');
+  await dialog.getByLabel('Caption 1 ends at (seconds)', { exact: true }).fill('0');
   await expect(dialog.getByRole('alert')).toContainText('Caption 1 ends before it starts.');
   await expect(dialog.getByRole('button', { name: 'Save captions' })).toBeDisabled();
-  await dialog.getByLabel('Caption 1 ends at (seconds)').fill('1.2');
-  await dialog.getByLabel('Caption 2 starts at (seconds)').fill('1.2');
+  await dialog.getByLabel('Caption 1 ends at (seconds)', { exact: true }).fill('1.2');
+  await dialog.getByLabel('Caption 2 starts at (seconds)', { exact: true }).fill('1.2');
   await expect(dialog).not.toContainText('ends before it starts');
   await expect(dialog.getByRole('button', { name: 'Save captions' })).toBeEnabled();
   // Saved as SubRip for the video team.
   const file = `${PROJECTS}\\Welcome.ar`;
   await answerDialogs(page, file);
-  await dialog.getByRole('button', { name: 'Export as .srt…' }).click();
+  await dialog.getByRole('button', { name: 'Export .srt…' }).click();
   // The notice, behind the open dialog (which hides the page's roles from the accessibility tree).
-  await expect(page.getByText('The captions are saved as')).toBeAttached();
+  await expect(page.getByText('Captions saved to')).toBeAttached();
   const srt = await page.evaluate(
     (path) =>
       (
@@ -187,15 +189,15 @@ test('Arabic can have its own version, and go back to the shared one', async ({ 
   await openSlide3WithVideo(page);
   await page.keyboard.press('F8');
   const file = panel(page).locator('[data-video-file]');
-  await expect(file).toContainText('The same video in both languages');
+  await expect(file).toContainText('Same in both languages');
   await answerDialogs(page, VIDEO_AR);
-  await file.getByRole('button', { name: 'Add a version for Arabic…' }).click();
-  await expect(file).toContainText('Arabic has its own video');
+  await file.getByRole('button', { name: 'Add Arabic version…' }).click();
+  await expect(file).toContainText('Arabic’s own video');
   await expect(file).toContainText('Welcome-ar.mp4');
   await page.keyboard.press('F8');
   await expect(file).toContainText('Welcome.mp4');
   await page.keyboard.press('F8');
-  await file.getByRole('button', { name: 'Use the shared video in Arabic' }).click();
+  await file.getByRole('button', { name: 'Use shared video' }).click();
   await expect(file).toContainText('Welcome.mp4');
 });
 
@@ -205,26 +207,26 @@ test('the check before publishing asks for captions, per language, unless it pla
   await openSlide3WithVideo(page);
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const publish = page.getByRole('dialog');
-  await expect(publish).toContainText('has sound but no English captions');
-  await expect(publish).toContainText('has sound but no Arabic captions');
-  await expect(publish).toContainText('“Welcome” on slide 3 has no alt text');
+  await expect(publish).toContainText('has no English captions');
+  await expect(publish).toContainText('has no Arabic captions');
+  await expect(publish).toContainText('“Welcome” (slide 3) has no alt text');
   await page.keyboard.press('Escape');
 
-  await panel(page).getByLabel('Play without sound').check();
+  await panel(page).getByLabel('No sound', { exact: true }).check();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toContainText('captions');
 });
 
 test('a trigger can play and stop a video that waits for it', async ({ page }) => {
   await openSlide3WithVideo(page);
-  await panel(page).getByLabel('Plays').selectOption('trigger');
+  await panel(page).getByRole('combobox', { name: 'Plays', exact: true }).selectOption('trigger');
   const side = page.getByRole('complementary', { name: 'Properties and triggers' });
   await side.getByRole('tab', { name: 'Triggers' }).click();
   await side.getByRole('button', { name: 'Add a trigger to the slide' }).click();
   await side.getByLabel('Action 1', { exact: true }).selectOption('playMedia');
-  await expect(side.getByLabel('Action 1: which video')).toHaveValue(/.+/);
+  await expect(side.getByLabel('Video for action 1', { exact: true })).toHaveValue(/.+/);
   await expect(side.locator('button[aria-expanded="true"]')).toContainText('play Welcome');
-  await side.getByRole('button', { name: 'Then do something else' }).click();
+  await side.getByRole('button', { name: 'Add action' }).click();
   await side.getByLabel('Action 2', { exact: true }).selectOption('stopMedia');
   await expect(side.locator('button[aria-expanded="true"]')).toContainText('stop Welcome');
 
@@ -282,14 +284,14 @@ test('on a layout without a picture place, the slide changes layout so the video
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
   await page.getByRole('tab', { name: 'Properties' }).click();
-  const layout = page.getByLabel('Layout');
+  const layout = page.getByRole('combobox', { name: 'Layout', exact: true });
   await layout.selectOption({ label: 'Title and text' });
   await addFiles(page);
   await answerDialogs(page, VIDEO);
   await insert(page, 'Video…');
   await expect(stageVideo(page)).toHaveCount(1);
   const note = page.getByRole('status').filter({ hasText: 'Layout changed to' });
-  await expect(note).toContainText('“Title, points and an illustration”');
+  await expect(note).toContainText('“Title, points, illustration”');
   // The video and the slide's text don't meet, in English and in Arabic.
   const stage = page.locator('[role="application"]').locator('..');
   const apart = async () => {
@@ -314,5 +316,7 @@ test('on a layout without a picture place, the slide changes layout so the video
   await note.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('tab', { name: 'Properties' }).click();
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
-  await expect(page.getByLabel('Layout')).toHaveValue('titleAndBody');
+  await expect(page.getByRole('combobox', { name: 'Layout', exact: true })).toHaveValue(
+    'titleAndBody',
+  );
 });

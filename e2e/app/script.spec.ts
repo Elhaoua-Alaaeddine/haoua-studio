@@ -25,7 +25,7 @@ test('the editor may read a Word script and save the script template', async () 
   expect(notWord).toEqual({
     ok: false,
     value:
-      'Choose a Word document (.docx). An older .doc file must be saved as .docx in Word first.',
+      'Choose a Word document (.docx).\n\nAn older .doc file must be saved as .docx in Word first.',
   });
   const missing = await command(editor, 'read_script', { path: `${projects}\\missing.docx` });
   expect(missing.ok).toBe(false);
@@ -53,6 +53,6 @@ test('the editor may save an outline and read it back from the open dialog (stag
   const notOutline = await command(editor, 'read_outline_file', { path: `${projects}/notes.txt` });
   expect(notOutline).toEqual({
     ok: false,
-    value: 'Haoua Studio can’t read notes.txt as an outline. Choose the outline’s .json file.',
+    value: 'Haoua Studio can’t read notes.txt as an outline.\n\nChoose the outline’s .json file.',
   });
 });

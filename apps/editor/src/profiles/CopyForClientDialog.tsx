@@ -4,11 +4,11 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { Input, Label } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -80,13 +80,14 @@ export function CopyForClientDialog({
       <DialogContent>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t('copyForClient.title')}</DialogTitle>
-            <DialogDescription>{t('copyForClient.help')}</DialogDescription>
+            <DialogTitle tip={t('copyForClient.help')}>{t('copyForClient.title')}</DialogTitle>
           </DialogHeader>
           <fieldset className="grid gap-1">
             <legend className="mb-2 font-medium text-sm">{t('applyProfile.choose')}</legend>
             {profiles.length === 0 && (
-              <p className="text-muted-foreground text-sm">{t('profiles.empty')}</p>
+              <p className="text-muted-foreground text-sm">
+                <Message text={t('profiles.empty')} />
+              </p>
             )}
             {profiles.map((listed) => (
               <label key={listed.path} className="flex items-center gap-2 text-sm">
@@ -115,7 +116,7 @@ export function CopyForClientDialog({
           )}
           {fontBack && (
             <p role="status" className="text-sm">
-              {fontBack}
+              <Message text={fontBack} />
             </p>
           )}
           {hasDialects && (
@@ -136,7 +137,7 @@ export function CopyForClientDialog({
             />
             {problem && (
               <p id={ids.problem} role="alert" className="text-destructive text-sm">
-                {problem}
+                <Message text={problem} />
               </p>
             )}
           </div>

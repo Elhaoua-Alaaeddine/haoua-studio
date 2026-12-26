@@ -29,11 +29,23 @@ function withEmirati() {
 }
 
 describe('dialects in the course file', () => {
+  // ADR 0062 changed how one is added, not what the course file holds: courses with dialects
+  // from 0.8.8 to 0.8.11 open as they were, and those versions open a course made now.
+  it('are stored as they have been since 0.8.8', () => {
+    const { doc } = withEmirati();
+    const { settings } = toCourseJson(doc);
+    expect(settings.variants).toEqual([
+      { id: 'ar-ae', parent: 'ar', tag: 'ar-AE', name: 'Emirati Arabic', fileWord: 'EMI' },
+    ]);
+    expect(settings.languageNames).toEqual({ 'ar-ae': 'العربية الإماراتية' });
+    expect(settings.addedLanguages).toBeUndefined();
+  });
+
   it('are variants of English or Arabic, with a code that starts with their language', () => {
     const { course } = newTestCourse();
     expect(() =>
       course.addVariant({ parent: 'ar', tag: 'en-AE', name: 'Emirati', fileWord: 'EMI' }),
-    ).toThrow('A dialect of Arabic has a code starting with "ar-"');
+    ).toThrow('A language based on Arabic needs a code starting "ar-"');
     expect(() =>
       course.addVariant({ parent: 'ar', tag: 'Emirati', name: 'Emirati', fileWord: 'EMI' }),
     ).toThrow('Give a language code such as ar-AE');
@@ -41,7 +53,7 @@ describe('dialects in the course file', () => {
     expect(id).toBe('ar-ae');
     expect(() =>
       course.addVariant({ parent: 'ar', tag: 'AR-ae', name: 'Again', fileWord: 'X' }),
-    ).toThrow('already has a dialect with the code');
+    ).toThrow('already has a language with the code');
     expect(course.variants()).toEqual([
       { id: 'ar-ae', parent: 'ar', tag: 'ar-AE', name: 'Emirati', fileWord: 'EMI' },
     ]);

@@ -59,7 +59,10 @@ export function AlignFields({ selected }: { selected: readonly CourseObject[] })
   );
   const few = selected.length < 3;
   return (
-    <FieldGroup title={t(selected.length > 1 ? 'align.titleMany' : 'align.titleOne')}>
+    <FieldGroup
+      title={t(selected.length > 1 ? 'align.titleMany' : 'align.titleOne')}
+      tip={t(selected.length > 1 ? 'align.manyHelp' : 'align.oneHelp')}
+    >
       <fieldset className="flex flex-wrap gap-1">
         <legend className="sr-only">{t('align.title')}</legend>
         {button(
@@ -101,9 +104,6 @@ export function AlignFields({ selected }: { selected: readonly CourseObject[] })
           few,
         )}
       </fieldset>
-      <p className="text-muted-foreground text-xs">
-        {t(selected.length > 1 ? 'align.helpMany' : 'align.helpOne')}
-      </p>
     </FieldGroup>
   );
 }

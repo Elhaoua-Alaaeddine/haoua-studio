@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 pub const ENCODER_FILES: [&str; 3] = ["mfplat.dll", "mfh264enc.dll", "mfAACEnc.dll"];
 
 /// What the author reads when the encoders are missing.
-pub const INSTALL_MEDIA_FEATURE_PACK: &str = "Windows' media encoders aren't installed on this computer, so Haoua Studio can't convert video or sound. This happens on Windows N editions. To add them, open Settings › System › Optional features (Settings › Apps › Optional features on Windows 10), choose Add a feature or View features, install the Media Feature Pack, then restart the computer.";
+pub const INSTALL_MEDIA_FEATURE_PACK: &str = "Can't convert it: Windows' media encoders aren't installed.\n\nThis happens on Windows N editions. To add them, open Settings › System › Optional features (Settings › Apps › Optional features on Windows 10), choose Add a feature or View features, install the Media Feature Pack, then restart the computer.";
 
 /// Windows' system folder (`%SystemRoot%\System32`).
 #[must_use]

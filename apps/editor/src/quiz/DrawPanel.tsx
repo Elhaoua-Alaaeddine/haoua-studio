@@ -25,7 +25,7 @@ export function DrawPanel({ slide, draw }: { slide: Slide; draw: QuestionDraw })
   const unused = banks.filter((bank) => !draw.from.some((part) => part.bankId === bank.id));
   return (
     <div data-draw-panel="">
-      <FieldGroup title={t('draw.title')}>
+      <FieldGroup title={t('draw.title')} tip={t('draw.help')}>
         <p className="text-sm">
           {t(drawSize(current, draw) === 1 ? 'draw.summary.one' : 'draw.summary.other', {
             count: drawSize(current, draw),
@@ -97,7 +97,6 @@ export function DrawPanel({ slide, draw }: { slide: Slide; draw: QuestionDraw })
           checked={draw.shuffle}
           onChange={(shuffle) => set({ shuffle })}
         />
-        <p className="text-muted-foreground text-xs">{t('draw.help')}</p>
       </FieldGroup>
     </div>
   );

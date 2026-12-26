@@ -143,7 +143,7 @@ describe('ProjectSession', () => {
     failing.failWrites = true;
     new CourseDoc(retried.doc, { newId: sequentialIds('r') }).addSlide({ title: { en: 'Kept' } });
     expect(await retried.flush()).toBe(false);
-    expect(errors[0]).toMatch(/could not be saved yet \(The disk is full\.\)/);
+    expect(errors[0]).toMatch(/not saved yet.*\n\nThe disk is full\./);
     expect(retried.hasUnsavedChanges).toBe(true);
     failing.failWrites = false;
     await vi.advanceTimersByTimeAsync(5000);
@@ -211,7 +211,7 @@ describe('project data frames', () => {
       updates: [],
       notes: [],
     });
-    expect(() => decodeProjectContents(whole.slice(0, 6))).toThrow(/could not be read completely/);
+    expect(() => decodeProjectContents(whole.slice(0, 6))).toThrow(/could not be read/);
   });
 });
 

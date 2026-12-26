@@ -57,12 +57,14 @@ test('the animation painter gives the entrance; Escape puts a painter down', asy
   const [source, target] = await two(page);
   await click(page, source);
   const entrance = page.getByRole('group', { name: 'Entrance' });
-  await entrance.getByLabel('Effect').selectOption('fly');
+  await entrance.getByRole('combobox', { name: 'Effect', exact: true }).selectOption('fly');
   await page.getByRole('button', { name: 'Animation painter' }).click();
   await click(page, target);
-  await expect(page.getByRole('group', { name: 'Entrance' }).getByLabel('Effect')).toHaveValue(
-    'fly',
-  );
+  await expect(
+    page
+      .getByRole('group', { name: 'Entrance' })
+      .getByRole('combobox', { name: 'Effect', exact: true }),
+  ).toHaveValue('fly');
 
   await click(page, source);
   await page.getByRole('button', { name: 'Animation painter' }).dblclick();

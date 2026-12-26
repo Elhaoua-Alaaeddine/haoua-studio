@@ -1,9 +1,9 @@
 import type { PlayerButton, Slide } from '@haoua/course-format';
-import { useId } from 'react';
 import { CheckboxField } from '../components/ui/fields';
-import { NativeSelect } from '../components/ui/native-select';
+import { InfoTip } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
+import { SelectField } from '../quiz/quiz-fields';
 
 const BUTTONS: Array<[PlayerButton, Parameters<typeof t>[0]]> = [
   ['previous', 'navigation.hidePrevious'],
@@ -18,38 +18,34 @@ const BUTTONS: Array<[PlayerButton, Parameters<typeof t>[0]]> = [
  */
 export function NavigationFields({ slide }: { slide: Slide }) {
   const { course, commit } = useEditor();
-  const revisitId = useId();
-  const helpId = useId();
-  const scenarioHelp = useId();
   const hidden = slide.hideButtons ?? [];
   return (
-    <fieldset className="grid gap-2 border-t pt-3" data-navigation="">
-      <legend className="mb-1 font-medium text-xs">{t('navigation.title')}</legend>
-      <div className="grid gap-1">
-        <label htmlFor={revisitId} className="text-muted-foreground text-xs">
-          {t('navigation.revisit')}
-        </label>
-        <NativeSelect
-          id={revisitId}
-          className="w-full min-w-0"
-          aria-describedby={helpId}
-          value={slide.revisit ?? ''}
-          onChange={(event) =>
-            commit(() =>
-              course.setSlideNavigation(slide.id, {
-                revisit: (event.target.value || null) as 'resume' | 'reset' | null,
-              }),
-            )
-          }
-        >
-          <option value="">{t('navigation.revisitAuto')}</option>
-          <option value="resume">{t('navigation.revisitResume')}</option>
-          <option value="reset">{t('navigation.revisitReset')}</option>
-        </NativeSelect>
-        <p id={helpId} className="text-muted-foreground text-xs">
-          {t('navigation.revisitHelp')}
-        </p>
-      </div>
+    <fieldset
+      aria-label={t('navigation.title')}
+      className="grid gap-2 border-t pt-3"
+      data-navigation=""
+    >
+      <legend className="mb-1 flex items-center gap-1 font-medium text-xs">
+        {t('navigation.title')}
+        <InfoTip about={t('navigation.title')} text={t('navigation.buttonsHelp')} />
+      </legend>
+      <SelectField
+        label={t('navigation.revisit')}
+        tip={t('navigation.revisitHelp')}
+        value={slide.revisit ?? ''}
+        onChange={(value) =>
+          commit(() =>
+            course.setSlideNavigation(slide.id, {
+              revisit: (value || null) as 'resume' | 'reset' | null,
+            }),
+          )
+        }
+        options={[
+          ['', t('navigation.revisitAuto')],
+          ['resume', t('navigation.revisitResume')],
+          ['reset', t('navigation.revisitReset')],
+        ]}
+      />
       {BUTTONS.map(([button, label]) => (
         <CheckboxField
           key={button}
@@ -71,16 +67,12 @@ export function NavigationFields({ slide }: { slide: Slide }) {
           commit(() => course.setSlideNavigation(slide.id, { hideFromMenu }))
         }
       />
-      <p className="text-muted-foreground text-xs">{t('navigation.buttonsHelp')}</p>
       <CheckboxField
         label={t('navigation.scenario')}
-        describedBy={scenarioHelp}
+        tip={t('navigation.scenarioHelp')}
         checked={slide.scenario === true}
         onChange={(on) => commit(() => course.setSlideScenario(slide.id, on))}
       />
-      <p id={scenarioHelp} className="text-muted-foreground text-xs">
-        {t('navigation.scenarioHelp')}
-      </p>
     </fieldset>
   );
 }

@@ -50,6 +50,7 @@ test('the editor: slides, stage, layers, timeline and each side tab', async ({ p
 test('the dialogs authors use most', async ({ page }) => {
   await openEditor(page, { firstLaunch: true });
   await dialog(page, 'Course settings', 'course settings', [
+    'Languages',
     'Text',
     'Colours',
     'Quiz',

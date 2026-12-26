@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message, SectionHeading } from '../components/ui/info-tip';
 import { useEditor } from '../editor/editor-context';
 import { t, tCount } from '../i18n';
 import { fitButtons } from '../text/fit';
@@ -184,14 +185,14 @@ export function OutlineImportDialog({
     <Dialog open onOpenChange={(open) => !open && close()}>
       <DialogContent className="max-h-[90vh] sm:max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle
+            tip={t(step.kind === 'review' ? 'outline.reviewHelp' : 'outline.importHelp')}
+          >
             {t(step.kind === 'review' ? 'outline.reviewTitle' : 'outline.importTitle')}
           </DialogTitle>
-          <DialogDescription>
-            {fromApp && step.kind !== 'review'
-              ? t('ai.reviewFrom', { client: fromApp.client })
-              : t(step.kind === 'review' ? 'outline.reviewHelp' : 'outline.importHelp')}
-          </DialogDescription>
+          {fromApp && step.kind !== 'review' && (
+            <DialogDescription>{t('ai.reviewFrom', { client: fromApp.client })}</DialogDescription>
+          )}
         </DialogHeader>
         <div className="min-h-0 overflow-y-auto text-sm">
           {step.kind === 'enter' && (
@@ -338,24 +339,26 @@ export function OutlineImportDialog({
 
 function Messages({
   title,
+  tip,
   items,
   tone,
 }: {
   title: string;
+  tip?: string;
   items: OutlineMessage[];
   tone: 'problem' | 'miss' | 'note';
 }) {
   if (!items.length) return null;
   return (
     <section className="grid gap-1">
-      <h3 className={tone === 'problem' ? 'font-medium text-destructive' : 'font-medium'}>
+      <SectionHeading tip={tip} className={tone === 'problem' ? 'text-destructive' : undefined}>
         {title}
-      </h3>
+      </SectionHeading>
       <ul className="grid list-disc gap-1 ps-5">
         {items.map((item, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: messages have no other identity
           <li key={index} dir="auto">
-            {item.text}
+            <Message text={item.text} />
           </li>
         ))}
       </ul>
@@ -416,19 +419,25 @@ function Checked({
         <p role="status">{tCount('outline.ready', buildCount(plan))}</p>
       ) : (
         // Session 3, finding 1: never "Ready to build 0 slides" and nothing else.
-        <p role="status">{t(plan.misses.length ? 'outline.nothingBut' : 'outline.nothing')}</p>
+        <p role="status">
+          <Message text={t(plan.misses.length ? 'outline.nothingBut' : 'outline.nothing')} />
+        </p>
       )}
       <Messages title={t('outline.problems')} items={plan.problems} tone="problem" />
       <Messages title={t('outline.misses')} items={plan.misses} tone="miss" />
       <Messages title={t('outline.warnings')} items={plan.warnings} tone="miss" />
       <Messages title={t('outline.notes')} items={plan.notes} tone="note" />
-      <Messages title={t('outline.courseAfter')} items={plan.course ?? []} tone="miss" />
+      <Messages
+        title={t('outline.courseAfter')}
+        tip={t('outline.courseAfterHelp')}
+        items={plan.course ?? []}
+        tone="miss"
+      />
       {open && plan.changes.length > 0 && (
         <section aria-labelledby="outline-changes" className="grid gap-2">
-          <h3 id="outline-changes" className="font-medium">
+          <SectionHeading id="outline-changes" tip={t('outline.changesHelp')}>
             {t('outline.changesTitle', { count: plan.changes.length })}
-          </h3>
-          <p className="text-muted-foreground">{t('outline.changesHelp')}</p>
+          </SectionHeading>
           <ul className="grid gap-1.5">
             {plan.changes.map((change) => (
               <li key={change.key}>
@@ -451,10 +460,9 @@ function Checked({
       )}
       {open && plan.differences.length > 0 && (
         <section aria-labelledby="outline-differences" className="grid gap-2">
-          <h3 id="outline-differences" className="font-medium">
+          <SectionHeading id="outline-differences" tip={t('outline.differencesHelp')}>
             {t('outline.differencesTitle', { count: plan.differences.length })}
-          </h3>
-          <p className="text-muted-foreground">{t('outline.differencesHelp')}</p>
+          </SectionHeading>
           <ul className="grid gap-1.5">
             {plan.differences.map((difference) => (
               <li key={difference.key}>
@@ -493,10 +501,9 @@ function Checked({
       )}
       {choosing.length > 0 && (
         <section aria-labelledby="outline-rights" className="grid gap-2">
-          <h3 id="outline-rights" className="font-medium">
+          <SectionHeading id="outline-rights" tip={t('outline.chooseHelp')}>
             {t('outline.chooseTitle')}
-          </h3>
-          <p className="text-muted-foreground">{t('outline.chooseHelp')}</p>
+          </SectionHeading>
           {choosing.map((slide) =>
             slide.question ? (
               <ChooseRight

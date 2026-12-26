@@ -1,6 +1,7 @@
 import { parseNumber } from '@haoua/course-format';
 import { type ComponentProps, type KeyboardEvent, useEffect, useId, useState } from 'react';
 import { cn } from '../../lib/utils';
+import { InfoTip, WithTip } from './info-tip';
 import { fieldDirection } from './input';
 
 const FIELD =
@@ -20,6 +21,8 @@ interface NumberFieldProps {
   placeholder?: string | undefined;
   disabled?: boolean | undefined;
   describedBy?: string | undefined;
+  /** What doesn't fit in the label, behind an ⓘ beside it. */
+  tip?: string | undefined;
 }
 
 /**
@@ -64,9 +67,11 @@ export function NumberField(props: NumberFieldProps) {
 
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-muted-foreground text-xs">
-        {props.label}
-      </label>
+      <WithTip about={props.label} tip={props.tip}>
+        <label htmlFor={id} className="text-muted-foreground text-xs">
+          {props.label}
+        </label>
+      </WithTip>
       <div className="flex items-center gap-1">
         <input
           id={id}
@@ -98,6 +103,8 @@ interface TextFieldProps {
   describedBy?: string | undefined;
   /** What the field means when empty, such as a built-in name. */
   placeholder?: string | undefined;
+  /** What doesn't fit in the label, behind an ⓘ beside it. */
+  tip?: string | undefined;
 }
 
 /** Text the author types, saved on leaving the field (or Enter for a single line). */
@@ -122,9 +129,11 @@ export function TextField(props: TextFieldProps) {
   };
   return (
     <div className="grid gap-1">
-      <label htmlFor={id} className="text-muted-foreground text-xs">
-        {props.label}
-      </label>
+      <WithTip about={props.label} tip={props.tip}>
+        <label htmlFor={id} className="text-muted-foreground text-xs">
+          {props.label}
+        </label>
+      </WithTip>
       {props.multiline ? (
         <textarea {...shared} rows={2} className={cn(FIELD, 'h-auto resize-y py-1')} />
       ) : (
@@ -184,6 +193,8 @@ interface CheckboxFieldProps {
   onChange(checked: boolean): void;
   disabled?: boolean | undefined;
   describedBy?: string | undefined;
+  /** What doesn't fit in the label, behind an ⓘ beside it. */
+  tip?: string | undefined;
 }
 
 export function CheckboxField({
@@ -192,6 +203,7 @@ export function CheckboxField({
   onChange,
   disabled,
   describedBy,
+  tip,
 }: CheckboxFieldProps) {
   const id = useId();
   return (
@@ -208,6 +220,40 @@ export function CheckboxField({
       <label htmlFor={id} className="text-sm">
         {label}
       </label>
+      {tip && <InfoTip about={label} text={tip} className="-ms-1" />}
+    </div>
+  );
+}
+
+/** One of several choices, with its ⓘ. */
+export function RadioField({
+  name,
+  label,
+  checked,
+  onChange,
+  tip,
+}: {
+  name: string;
+  label: string;
+  checked: boolean;
+  onChange(): void;
+  tip?: string | undefined;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        id={id}
+        type="radio"
+        name={name}
+        checked={checked}
+        onChange={onChange}
+        className="size-4 accent-primary"
+      />
+      <label htmlFor={id} className="text-sm">
+        {label}
+      </label>
+      {tip && <InfoTip about={label} text={tip} className="-ms-1" />}
     </div>
   );
 }
@@ -215,14 +261,21 @@ export function CheckboxField({
 /** A titled group of fields. */
 export function FieldGroup({
   title,
+  tip,
   children,
   className,
   ...props
-}: ComponentProps<'fieldset'> & { title: string }) {
+}: ComponentProps<'fieldset'> & { title: string; tip?: string | undefined }) {
   return (
-    <fieldset className={cn('grid gap-2 border-t px-3 py-3', className)} {...props}>
-      <legend className="float-start mb-1 w-full font-medium text-xs uppercase tracking-wide text-muted-foreground">
+    <fieldset
+      className={cn('grid gap-2 border-t px-3 py-3', className)}
+      // The ⓘ in the legend isn't part of the group's name.
+      {...(tip ? { 'aria-label': title } : {})}
+      {...props}
+    >
+      <legend className="float-start mb-1 flex w-full items-center gap-1 font-medium text-muted-foreground text-xs uppercase tracking-wide">
         {title}
+        {tip && <InfoTip about={title} text={tip} />}
       </legend>
       {children}
     </fieldset>

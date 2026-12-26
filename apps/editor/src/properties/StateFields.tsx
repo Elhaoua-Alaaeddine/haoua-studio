@@ -42,7 +42,7 @@ export function StateFields({ object, address }: { object: CourseObject; address
   }, [object.id, state, setStatePreview]);
 
   return (
-    <FieldGroup title={t('states.title')}>
+    <FieldGroup title={t('states.title')} tip={t(`states.help.${state}`)}>
       <label htmlFor={stateId} className="grid gap-1 text-xs">
         <span className="text-muted-foreground">{t('states.state')}</span>
         <NativeSelect
@@ -59,7 +59,6 @@ export function StateFields({ object, address }: { object: CourseObject; address
         </NativeSelect>
       </label>
       {state !== 'normal' && <StateLookFields object={object} address={address} state={state} />}
-      <p className="text-muted-foreground text-xs">{t(`states.help.${state}`)}</p>
     </FieldGroup>
   );
 }

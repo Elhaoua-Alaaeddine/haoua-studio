@@ -10,6 +10,7 @@ import {
 import { HelpMenu } from '../app/HelpMenu';
 import type { NewProjectExtras } from '../app/projects';
 import { Button } from '../components/ui/button';
+import { Message } from '../components/ui/info-tip';
 import { t } from '../i18n';
 import { useSlowBusy } from '../lib/progress';
 import type { Platform } from '../platform/platform';
@@ -106,7 +107,9 @@ export function HomeScreen(props: HomeScreenProps) {
           role="alert"
           className="flex items-start justify-between gap-4 rounded-md border border-destructive/40 bg-destructive/5 p-4 text-sm"
         >
-          <p>{error.message}</p>
+          <p>
+            <Message text={error.message} />
+          </p>
           {error.recent && (
             <Button
               size="sm"
@@ -125,7 +128,7 @@ export function HomeScreen(props: HomeScreenProps) {
         </h2>
         {recent.length === 0 ? (
           <p className="rounded-md border border-dashed p-6 text-muted-foreground text-sm">
-            {t('home.recentEmpty')}
+            <Message text={t('home.recentEmpty')} />
           </p>
         ) : (
           <ul className="flex flex-col divide-y rounded-md border">

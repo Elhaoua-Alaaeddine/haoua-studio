@@ -115,7 +115,7 @@ export class MemoryPlatform implements Platform {
     const clean = name.trim();
     if (!clean || /[<>:"|?*\\/]/.test(clean) || /[. ]$/.test(clean)) {
       throw new Error(
-        `"${name}" can't be used as a name. Avoid \\ / : * ? " < > | and names that end with a dot or space.`,
+        `"${name}" can't be used as a name.\n\nAvoid \\ / : * ? " < > | and names that end with a dot or space.`,
       );
     }
     if (this.find(joinPath(parent, clean))) {
@@ -147,7 +147,7 @@ export class MemoryPlatform implements Platform {
     const project = this.projects.find((p) => samePath(p.info.manifestPath, manifestPath));
     if (!project) {
       throw new Error(
-        `${manifestPath} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export.`,
+        `${manifestPath} is not a Haoua Studio project, or it is damaged.\n\nOpen the .haoua file inside a project folder, or a .haouapkg export.`,
       );
     }
     this.open = project;
@@ -158,7 +158,7 @@ export class MemoryPlatform implements Platform {
     const saved = [...this.packages].find(([path]) => samePath(path, packagePath))?.[1];
     if (!saved) {
       throw new Error(
-        `${packagePath} is not a Haoua Studio project, or it is damaged. Open the .haoua file inside a project folder, or a .haouapkg export.`,
+        `${packagePath} is not a Haoua Studio project, or it is damaged.\n\nOpen the .haoua file inside a project folder, or a .haouapkg export.`,
       );
     }
     const base = saved.info.manifest.name;
@@ -218,7 +218,7 @@ export class MemoryPlatform implements Platform {
   async checkForUpdate(): Promise<AvailableUpdate | null> {
     if (!this.updates.enabled) {
       throw new Error(
-        'Updates are off in this version of Haoua Studio. Ask whoever gave you Haoua Studio for the newest installer.',
+        'Updates are off in this version of Haoua Studio.\n\nAsk whoever gave you Haoua Studio for the newest installer.',
       );
     }
     return this.updates.available;
@@ -366,7 +366,7 @@ export class MemoryPlatform implements Platform {
     if (!bytes) throw new Error(`Haoua Studio could not open ${path}.`);
     if (new TextDecoder().decode(bytes).includes('not a font')) {
       throw new Error(
-        'This file isn’t a font Haoua can read. Choose a .ttf, .otf, .ttc, .woff or .woff2 file.',
+        'This file isn’t a font Haoua can read.\n\nChoose a .ttf, .otf, .ttc, .woff or .woff2 file.',
       );
     }
     const family = fileName(path).replace(/\.[^.]+$/, '');
@@ -405,13 +405,13 @@ export class MemoryPlatform implements Platform {
       const accepted = video ? ['mov', 'avi', 'wmv', 'mkv'] : ['wav', 'mp3', 'm4a'];
       if (!accepted.includes(ext)) {
         throw new Error(
-          "Haoua Studio couldn't read this file. It may be damaged, or not a video or sound file.",
+          "Haoua Studio couldn't read this file.\n\nIt may be damaged, or not a video or sound file.",
         );
       }
       if (this.encodersMissing && video) {
         // As the app says it (crates/media, INSTALL_MEDIA_FEATURE_PACK).
         throw new Error(
-          "Windows' media encoders aren't installed on this computer, so Haoua Studio can't convert video or sound. This happens on Windows N editions. To add them, open Settings › System › Optional features (Settings › Apps › Optional features on Windows 10), choose Add a feature or View features, install the Media Feature Pack, then restart the computer.",
+          "Can't convert it: Windows' media encoders aren't installed.\n\nThis happens on Windows N editions. To add them, open Settings › System › Optional features (Settings › Apps › Optional features on Windows 10), choose Add a feature or View features, install the Media Feature Pack, then restart the computer.",
         );
       }
       if (this.encodersMissing) {
@@ -484,7 +484,7 @@ export class MemoryPlatform implements Platform {
     const bytes = [...this.files].find(([name]) => samePath(name, path))?.[1];
     if (!/\.json$/i.test(path)) {
       throw new Error(
-        `Haoua Studio can’t read ${fileName(path)} as an outline. Choose the outline’s .json file.`,
+        `Haoua Studio can’t read ${fileName(path)} as an outline.\n\nChoose the outline’s .json file.`,
       );
     }
     if (!bytes) {
@@ -503,7 +503,7 @@ export class MemoryPlatform implements Platform {
     const bytes = [...this.files].find(([name]) => samePath(name, path))?.[1];
     if (!bytes || !/\.(vtt|srt)$/i.test(path)) {
       throw new Error(
-        `Haoua Studio can’t read ${fileName(path)} as captions. Use a WebVTT (.vtt) or SubRip (.srt) file.`,
+        `Haoua Studio can’t read ${fileName(path)} as captions.\n\nUse a WebVTT (.vtt) or SubRip (.srt) file.`,
       );
     }
     return new TextDecoder('utf-8').decode(bytes);
@@ -599,7 +599,7 @@ export class MemoryPlatform implements Platform {
   async readScript(path: string): Promise<WordDocument> {
     if (!path.toLowerCase().endsWith('.docx')) {
       throw new Error(
-        'Choose a Word document (.docx). An older .doc file must be saved as .docx in Word first.',
+        'Choose a Word document (.docx).\n\nAn older .doc file must be saved as .docx in Word first.',
       );
     }
     const script = [...this.scripts].find(([saved]) => samePath(saved, path))?.[1];

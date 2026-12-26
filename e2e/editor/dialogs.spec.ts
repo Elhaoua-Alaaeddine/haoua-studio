@@ -78,7 +78,7 @@ for (const scale of SCALES) {
     test('the home screen’s dialogs fit', async ({ page }) => {
       await openEditor(page);
       await page.getByRole('button', { name: 'New project…' }).click();
-      await page.getByRole('radio', { name: /A Word script/ }).check();
+      await page.getByRole('radio', { name: /^Word script/ }).check();
       // A long folder path, as on a real PC, truncates instead of widening the dialog.
       await answerDialogs(
         page,
@@ -91,7 +91,7 @@ for (const scale of SCALES) {
         page,
         String.raw`C:\Scripts\Client_Programme_Script_Awareness_Module_Browser_Extensions_and_Plugins_v12.docx`,
       );
-      await page.getByRole('button', { name: 'Choose the script…' }).click();
+      await page.getByRole('button', { name: 'Choose script…' }).click();
       await expect(page.getByText(/Plugins_v12\.docx$/)).toBeVisible();
       await fits(page, 'New project');
       await close(page);
@@ -133,22 +133,24 @@ for (const scale of SCALES) {
           await close(page);
         };
         await project('AI authoring guide…', 'AI authoring guide');
-        await project('Export as outline…', 'The course as an outline');
-        await project('Import outline…', 'Import an outline');
+        await project('Export as outline…', 'Course outline');
+        await project('Import outline…', 'Import outline');
 
         // A client profile, then applying it.
         await page.getByRole('button', { name: 'Project', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Client profiles…' }).click();
         const profiles = page.getByRole('dialog', { name: 'Client profiles' });
         await profiles.getByRole('button', { name: 'New profile' }).click();
-        await profiles.getByLabel('Profile name').fill('A client with a rather long name');
+        await profiles
+          .getByLabel('Profile name', { exact: true })
+          .fill('A client with a rather long name');
         await profiles.getByRole('button', { name: 'Save profile' }).click();
         await fits(page, 'Client profiles');
         await close(page);
         await page.getByRole('button', { name: 'Project', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Apply client profile…' }).click();
         await page.getByRole('dialog').getByRole('radio').first().check();
-        await fits(page, 'Apply a client profile');
+        await fits(page, 'Apply client profile');
         await close(page);
 
         // A script to import, with a slide whose languages don't pair (the pairing dialog).
@@ -178,7 +180,7 @@ for (const scale of SCALES) {
         await page.getByRole('button', { name: 'Project', exact: true }).click();
         await answerDialogs(page, script);
         await page.getByRole('menuitem', { name: 'Import script…' }).click();
-        await fits(page, 'Import a Word script');
+        await fits(page, 'Import script');
         await page
           .getByRole('dialog')
           .getByRole('button', { name: /^Import 1 slide/ })
@@ -193,7 +195,7 @@ for (const scale of SCALES) {
         await page.getByRole('tab', { name: 'Script' }).click();
         await page
           .getByRole('region', { name: 'The slide’s script' })
-          .getByRole('button', { name: 'Split into parts again…' })
+          .getByRole('button', { name: 'Split again…' })
           .click();
         await fits(page, 'Pair the script');
         await close(page);

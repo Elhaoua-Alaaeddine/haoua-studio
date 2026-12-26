@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { type SideTab, useEditor } from '../editor/editor-context';
 import { t, tCount } from '../i18n';
 import { withProgress } from '../lib/progress';
@@ -249,7 +250,9 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
               key={index}
               className="flex items-start justify-between gap-3 text-sm"
             >
-              <span dir="auto">{describeIssue(issue, plan)}</span>
+              <span dir="auto">
+                <Message text={describeIssue(issue, plan)} />
+              </span>
               {slideIds && 'slide' in issue && (
                 <Button
                   size="sm"
@@ -278,10 +281,12 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
     ).length;
     return (
       <p className="text-sm">
-        {t(`import.answers.${questions.length === 1 ? 'one' : 'other'}` as const, {
-          found,
-          count: questions.length,
-        })}
+        <Message
+          text={t(`import.answers.${questions.length === 1 ? 'one' : 'other'}` as const, {
+            found,
+            count: questions.length,
+          })}
+        />
       </p>
     );
   };
@@ -292,16 +297,12 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>
+          <DialogTitle tip={t(step.kind === 'report' ? 'import.reportHelp' : 'import.help')}>
             {t(step.kind === 'report' ? 'import.reportTitle' : 'import.title')}
           </DialogTitle>
-          <DialogDescription>
-            {step.kind === 'plan'
-              ? t('import.from', { file: fileName(step.path) })
-              : step.kind === 'report'
-                ? t('import.reportHelp')
-                : t('import.help')}
-          </DialogDescription>
+          {step.kind === 'plan' && (
+            <DialogDescription>{t('import.from', { file: fileName(step.path) })}</DialogDescription>
+          )}
         </DialogHeader>
         {step.kind === 'reading' && (
           <p role="status" className="text-sm">
@@ -310,7 +311,7 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
         )}
         {step.kind === 'problem' && (
           <p role="alert" className="text-destructive text-sm">
-            {step.message}
+            <Message text={step.message} />
           </p>
         )}
         {(step.kind === 'plan' || step.kind === 'report') && (
@@ -318,9 +319,13 @@ export function ScriptImportDialog({ path, onClose }: { path: string | null; onC
             <p className="text-sm">{counts(step.plan)}</p>
             {/* Session 3 on 0.8.6 (ADR 0052): no-break spaces between words made ordinary. */}
             {(step.plan.spaces ?? 0) > 0 && (
-              <p className="text-sm">{tCount('import.spaces', step.plan.spaces ?? 0)}</p>
+              <p className="text-sm">
+                <Message text={tCount('import.spaces', step.plan.spaces ?? 0)} />
+              </p>
             )}
-            <p className="text-sm">{t(step.plan.marked ? 'import.marked' : 'import.shape')}</p>
+            <p className="text-sm">
+              <Message text={t(step.plan.marked ? 'import.marked' : 'import.shape')} />
+            </p>
             {answers(step.plan)}
             {step.plan.passMark !== null && (
               <p className="text-sm">{t('import.passMark', { mark: step.plan.passMark })}</p>

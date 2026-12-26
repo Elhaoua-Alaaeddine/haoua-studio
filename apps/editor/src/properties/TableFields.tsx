@@ -15,7 +15,7 @@ export function TableFields({ object, address }: { object: TableObject; address:
   const palette = course.palette();
   const total = object.columns.reduce((sum, column) => sum + column.width, 0) || 1;
   return (
-    <FieldGroup title={t('table.title')}>
+    <FieldGroup title={t('table.title')} tip={t('table.help')}>
       <div className="grid grid-cols-2 gap-2">
         <NumberField
           label={t('table.rows')}
@@ -78,7 +78,6 @@ export function TableFields({ object, address }: { object: TableObject; address:
           />
         ))}
       </div>
-      <p className="text-muted-foreground text-xs">{t('table.help')}</p>
     </FieldGroup>
   );
 }

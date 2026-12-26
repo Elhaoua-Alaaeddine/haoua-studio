@@ -1,12 +1,6 @@
 import type { IconGlyph } from '@haoua/course-format';
 import { type KeyboardEvent, useEffect, useId, useMemo, useState } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { Input, Label } from '../components/ui/input';
 import { t } from '../i18n';
 import {
@@ -86,8 +80,7 @@ export function IconPicker({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>{t('icons.help')}</DialogDescription>
+          <DialogTitle tip={t('icons.help')}>{title}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid min-w-48 flex-1 gap-1">

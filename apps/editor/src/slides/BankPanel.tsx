@@ -11,6 +11,7 @@ import {
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { TextField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { copyBank, hasBankClip, hasClip, paste } from '../editor/commands';
 import { textIn } from '../editor/edited-language';
 import { useEditor } from '../editor/editor-context';
@@ -51,7 +52,11 @@ export function BankPanel() {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-2">
-        {banks.length === 0 && <p className="text-muted-foreground text-sm">{t('banks.empty')}</p>}
+        {banks.length === 0 && (
+          <p className="text-muted-foreground text-sm">
+            <Message text={t('banks.empty')} />
+          </p>
+        )}
         {banks.map((bank) => (
           <BankSection
             key={bank.id}

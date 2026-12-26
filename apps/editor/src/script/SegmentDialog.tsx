@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message, WithTip } from '../components/ui/info-tip';
 import { Input, Label } from '../components/ui/input';
 import { t } from '../i18n';
 import { isFormatted } from './ScriptPanel';
@@ -66,13 +67,15 @@ export function SegmentDialog({
       <DialogContent>
         <form onSubmit={submit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{t(segment ? 'script.editTitle' : 'script.addTitle')}</DialogTitle>
-            <DialogDescription>
-              {t(formatted ? 'script.editFormatted' : 'script.editHelp')}
-            </DialogDescription>
+            <DialogTitle tip={t('script.editHelp')}>
+              {t(segment ? 'script.editTitle' : 'script.addTitle')}
+            </DialogTitle>
+            {formatted && <DialogDescription>{t('script.editFormatted')}</DialogDescription>}
           </DialogHeader>
           <div className="grid gap-2">
-            <Label htmlFor={ids.code}>{t('script.code')}</Label>
+            <WithTip about={t('script.code')} tip={t('script.codeHelp')}>
+              <Label htmlFor={ids.code}>{t('script.code')}</Label>
+            </WithTip>
             <Input
               id={ids.code}
               dir="ltr"
@@ -89,12 +92,12 @@ export function SegmentDialog({
             />
             {segment?.listed && !problem && (
               <p id={ids.listed} className="text-muted-foreground text-xs">
-                {t('script.codeListed')}
+                <Message text={t('script.codeListed')} />
               </p>
             )}
             {problem && (
               <p id={ids.problem} role="alert" className="text-destructive text-sm">
-                {problem}
+                <Message text={problem} />
               </p>
             )}
           </div>

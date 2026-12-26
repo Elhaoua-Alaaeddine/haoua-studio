@@ -1,6 +1,5 @@
 import {
   COLOUR_ROLES,
-  type CourseLanguages,
   courseLanguages,
   DEFAULT_PLAYER_LABELS,
   LANGUAGES,
@@ -18,24 +17,24 @@ import { Button } from '../components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
 import { CheckboxField, ColorField, NumberField, TextField } from '../components/ui/fields';
+import { InfoTip, SectionHeading, WithTip } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { useEditor } from '../editor/editor-context';
 import { FontMenu } from '../fonts/FontMenu';
-import { t } from '../i18n';
+import { type StringKey, t } from '../i18n';
 import { MediaProgress } from '../media/MediaProgress';
 import { convertWithProgress } from '../media/media-jobs';
 import { MediaCancelled } from '../platform/platform';
 import { SelectField } from '../quiz/quiz-fields';
 import { LANGUAGE_NAMES } from '../translation/gaps';
-import { DialectSettings } from './DialectSettings';
 import { ExpiryField } from './ExpiryField';
+import { LanguageSettings } from './LanguageSettings';
 
 const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   controls: 'labels.controls',
@@ -97,6 +96,60 @@ const LABEL_NAMES: Record<PlayerLabel, Parameters<typeof t>[0]> = {
   movedTo: 'labels.movedTo',
 };
 
+/** What each label is for, where its name doesn't say it all. */
+const LABEL_TIPS: Partial<Record<PlayerLabel, StringKey>> = {
+  controls: 'labelTips.controlsHelp',
+  progress: 'labelTips.progressHelp',
+  slideOf: 'labelTips.slideOfHelp',
+  languageName: 'labelTips.languageNameHelp',
+  resumeTitle: 'labelTips.resumeTitleHelp',
+  answerCorrect: 'labelTips.answerCorrectHelp',
+  answerIncorrect: 'labelTips.answerIncorrectHelp',
+  start: 'labelTips.startHelp',
+  captions: 'labelTips.captionsHelp',
+  visited: 'labelTips.visitedHelp',
+  muteMusic: 'labelTips.muteMusicHelp',
+  volume: 'labelTips.volumeHelp',
+  seekbar: 'labelTips.seekbarHelp',
+  pause: 'labelTips.pauseHelp',
+  play: 'labelTips.playHelp',
+  expired: 'labelTips.expiredHelp',
+  reviewCorrect: 'labelTips.reviewCorrectHelp',
+  reviewIncorrect: 'labelTips.reviewIncorrectHelp',
+  reviewUnanswered: 'labelTips.reviewUnansweredHelp',
+  exitCourse: 'labelTips.exitCourseHelp',
+  opensInNewWindow: 'labelTips.opensInNewWindowHelp',
+  noAttemptsLeft: 'labelTips.noAttemptsLeftHelp',
+  timeLeft: 'labelTips.timeLeftHelp',
+  fiveMinutesLeft: 'labelTips.fiveMinutesLeftHelp',
+  oneMinuteLeft: 'labelTips.oneMinuteLeftHelp',
+  timeUp: 'labelTips.timeUpHelp',
+  moreTimeTitle: 'labelTips.moreTimeTitleHelp',
+  moreTimeText: 'labelTips.moreTimeTextHelp',
+  moreTimeYes: 'labelTips.moreTimeYesHelp',
+  moreTimeNo: 'labelTips.moreTimeNoHelp',
+  accessibility: 'labelTips.accessibilityHelp',
+  statementAim: 'labelTips.statementAimHelp',
+  statementKeyboard: 'labelTips.statementKeyboardHelp',
+  statementCaptions: 'labelTips.statementCaptionsHelp',
+  statementLanguage: 'labelTips.statementLanguageHelp',
+  statementZoom: 'labelTips.statementZoomHelp',
+  statementTimed: 'labelTips.statementTimedHelp',
+  statementNotExtended: 'labelTips.statementNotExtendedHelp',
+  statementContact: 'labelTips.statementContactHelp',
+  close: 'labelTips.closeHelp',
+  yourAdministrator: 'labelTips.yourAdministratorHelp',
+  chooseOption: 'labelTips.chooseOptionHelp',
+  typeNumber: 'labelTips.typeNumberHelp',
+  yourAnswer: 'labelTips.yourAnswerHelp',
+  itemsToPlace: 'labelTips.itemsToPlaceHelp',
+  pickedUp: 'labelTips.pickedUpHelp',
+  placedIn: 'labelTips.placedInHelp',
+  putBack: 'labelTips.putBackHelp',
+  pickedUpInOrder: 'labelTips.pickedUpInOrderHelp',
+  movedTo: 'labelTips.movedToHelp',
+};
+
 /** Course-wide settings. Every change applies at once and can be undone. */
 export function CourseSettingsDialog() {
   return (
@@ -106,14 +159,14 @@ export function CourseSettingsDialog() {
           {t('settings.open')}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>{t('settings.title')}</DialogTitle>
-          <DialogDescription>{t('settings.description')}</DialogDescription>
+          <DialogTitle tip={t('settings.titleHelp')}>{t('settings.title')}</DialogTitle>
         </DialogHeader>
         <Tabs defaultValue="general" className="grid gap-3">
           <TabsList>
             <TabsTrigger value="general">{t('settings.general')}</TabsTrigger>
+            <TabsTrigger value="languages">{t('settings.languagesTab')}</TabsTrigger>
             <TabsTrigger value="text">{t('settings.text')}</TabsTrigger>
             <TabsTrigger value="colours">{t('settings.colours')}</TabsTrigger>
             <TabsTrigger value="quiz">{t('settings.quiz')}</TabsTrigger>
@@ -123,6 +176,9 @@ export function CourseSettingsDialog() {
           </TabsList>
           <TabsContent value="general">
             <GeneralSettings />
+          </TabsContent>
+          <TabsContent value="languages">
+            <LanguageSettings />
           </TabsContent>
           <TabsContent value="text">
             <TextSettings />
@@ -149,34 +205,11 @@ export function CourseSettingsDialog() {
 }
 
 function GeneralSettings() {
-  const { current, course, commit, setLanguage } = useEditor();
-  const id = useId();
-  const languagesId = useId();
+  const { current, course, commit } = useEditor();
   const { settings } = current;
   const languages = courseLanguages(current);
   return (
     <div className="grid gap-4">
-      <div className="grid gap-1">
-        <label htmlFor={languagesId} className="text-muted-foreground text-xs">
-          {t('settings.languages')}
-        </label>
-        <NativeSelect
-          id={languagesId}
-          value={settings.languages ?? 'both'}
-          onChange={(event) => {
-            const value = event.target.value as CourseLanguages;
-            commit(() => course.updateSettings({ languages: value }));
-            // A one-language course is edited in its language.
-            if (value !== 'both') setLanguage(value);
-          }}
-        >
-          <option value="both">{t('settings.languagesBoth')}</option>
-          <option value="en">{t('settings.languagesEnglish')}</option>
-          <option value="ar">{t('settings.languagesArabic')}</option>
-        </NativeSelect>
-        <p className="text-muted-foreground text-xs">{t('settings.languagesHelp')}</p>
-      </div>
-      <DialectSettings />
       {languages.map((language) => (
         <TextField
           key={language}
@@ -188,31 +221,20 @@ function GeneralSettings() {
         />
       ))}
       {languages.length > 1 && (
-        <div className="grid gap-1">
-          <label htmlFor={id} className="text-muted-foreground text-xs">
-            {t('settings.defaultLanguage')}
-          </label>
-          <NativeSelect
-            id={id}
-            value={settings.defaultLanguage}
-            onChange={(event) =>
-              commit(() =>
-                course.updateSettings({ defaultLanguage: event.target.value as Language }),
-              )
-            }
-          >
-            {LANGUAGES.map((language) => (
-              <option key={language} value={language}>
-                {t(LANGUAGE_NAMES[language])}
-              </option>
-            ))}
-          </NativeSelect>
-          <p className="text-muted-foreground text-xs">{t('settings.defaultLanguageHelp')}</p>
-        </div>
+        <SelectField
+          label={t('settings.defaultLanguage')}
+          tip={t('settings.defaultLanguageHelp')}
+          value={settings.defaultLanguage}
+          onChange={(value) =>
+            commit(() => course.updateSettings({ defaultLanguage: value as Language }))
+          }
+          options={LANGUAGES.map((language) => [language, t(LANGUAGE_NAMES[language])])}
+        />
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 border-t pt-4">
         <NumberField
           label={t('settings.stageWidth')}
+          tip={t('settings.stageHelp')}
           unit="px"
           min={320}
           max={3840}
@@ -232,12 +254,13 @@ function GeneralSettings() {
           }
         />
       </div>
-      <p className="text-muted-foreground text-xs">{t('settings.stageHelp')}</p>
-      <ExpiryField
-        value={settings.expiresOn}
-        help={t('expiry.courseHelp')}
-        onChange={(date) => commit(() => course.setExpiresOn(date))}
-      />
+      <div className="border-t pt-4">
+        <ExpiryField
+          value={settings.expiresOn}
+          help={t('expiry.courseHelp')}
+          onChange={(date) => commit(() => course.setExpiresOn(date))}
+        />
+      </div>
     </div>
   );
 }
@@ -295,8 +318,7 @@ function MediaSettings() {
   return (
     <div className="grid gap-4">
       <section className="grid gap-2">
-        <h3 className="font-medium text-sm">{t('music.title')}</h3>
-        <p className="text-muted-foreground text-xs">{t('music.help')}</p>
+        <SectionHeading tip={t('music.help')}>{t('music.title')}</SectionHeading>
         {music && (
           <p className="text-sm" data-music-file>
             {file ?? music.asset}
@@ -334,10 +356,12 @@ function MediaSettings() {
       </section>
       <MediaProgress place="dialog" />
       <AudioImportSettings />
-      <section className="grid gap-2 border-t pt-3">
-        <label htmlFor={seekbarId} className="font-medium text-sm">
-          {t('seekbar.title')}
-        </label>
+      <section className="grid gap-2 border-t pt-4">
+        <WithTip about={t('seekbar.title')} tip={t('seekbar.help')}>
+          <label htmlFor={seekbarId} className="font-semibold text-sm">
+            {t('seekbar.title')}
+          </label>
+        </WithTip>
         <NativeSelect
           id={seekbarId}
           value={player.seekbar ?? 'afterPlayed'}
@@ -352,7 +376,6 @@ function MediaSettings() {
           <option value="afterPlayed">{t('seekbar.afterPlayed')}</option>
           <option value="free">{t('seekbar.free')}</option>
         </NativeSelect>
-        <p className="text-muted-foreground text-xs">{t('seekbar.help')}</p>
       </section>
     </div>
   );
@@ -365,32 +388,25 @@ function MediaSettings() {
  */
 function AudioImportSettings() {
   const { course, commit } = useEditor();
-  const bitrateId = useId();
   const settings = course.audioImport();
   return (
-    <section className="grid gap-2 border-t pt-3" data-audio-import>
-      <label htmlFor={bitrateId} className="font-medium text-sm">
-        {t('audioImport.bitrate')}
-      </label>
-      <NativeSelect
-        id={bitrateId}
+    <section className="grid gap-2 border-t pt-4" data-audio-import>
+      <SectionHeading>{t('audioImport.title')}</SectionHeading>
+      <SelectField
+        label={t('audioImport.bitrate')}
+        tip={t('audioImport.help')}
         value={String(settings.kbps)}
-        onChange={(event) =>
-          commit(() => course.setAudioImport({ kbps: Number(event.target.value) }))
-        }
-      >
-        {AUDIO_BITRATES.map((kbps) => (
-          <option key={kbps} value={kbps}>
-            {t(kbps === 48 ? 'audioImport.kbpsUsual' : 'audioImport.kbps', { kbps })}
-          </option>
-        ))}
-      </NativeSelect>
+        onChange={(value) => commit(() => course.setAudioImport({ kbps: Number(value) }))}
+        options={AUDIO_BITRATES.map((kbps) => [
+          String(kbps),
+          t(kbps === 48 ? 'audioImport.kbpsUsual' : 'audioImport.kbps', { kbps }),
+        ])}
+      />
       <CheckboxField
         label={t('audioImport.evenLoudness')}
         checked={settings.evenLoudness}
         onChange={(evenLoudness) => commit(() => course.setAudioImport({ evenLoudness }))}
       />
-      <p className="text-muted-foreground text-xs">{t('audioImport.help')}</p>
     </section>
   );
 }
@@ -398,23 +414,18 @@ function AudioImportSettings() {
 function TextSettings() {
   const { current, course, commit } = useEditor();
   const base = useId();
-  const numeralsHelp = useId();
   const { settings } = current;
   return (
     <div className="grid gap-4">
       <section className="grid gap-2" aria-labelledby={`${base}-direction`}>
-        <h3 id={`${base}-direction`} className="font-medium text-sm">
+        <SectionHeading id={`${base}-direction`} tip={t('settings.directionHelp')}>
           {t('settings.direction')}
-        </h3>
-        <p id={`${base}-direction-help`} className="text-muted-foreground text-xs">
-          {t('settings.directionHelp')}
-        </p>
+        </SectionHeading>
         {LANGUAGES.map((language) => (
           <div key={language} className="flex items-center justify-between gap-4 text-sm">
             <label htmlFor={`${base}-${language}`}>{t(LANGUAGE_NAMES[language])}</label>
             <NativeSelect
               id={`${base}-${language}`}
-              aria-describedby={`${base}-direction-help`}
               value={settings.textDirection[language]}
               onChange={(event) =>
                 commit(() =>
@@ -430,10 +441,10 @@ function TextSettings() {
           </div>
         ))}
       </section>
-      <section className="grid gap-2" aria-labelledby={`${base}-fonts`}>
-        <h3 id={`${base}-fonts`} className="font-medium text-sm">
+      <section className="grid gap-2 border-t pt-4" aria-labelledby={`${base}-fonts`}>
+        <SectionHeading id={`${base}-fonts`} tip={t('settings.fontsHelp')}>
           {t('settings.fonts')}
-        </h3>
+        </SectionHeading>
         {LANGUAGES.map((language) => (
           <div key={language} className="flex items-center justify-between gap-4 text-sm">
             <label htmlFor={`${base}-font-${language}`}>{t(LANGUAGE_NAMES[language])}</label>
@@ -447,21 +458,15 @@ function TextSettings() {
             />
           </div>
         ))}
-        <p className="text-muted-foreground text-xs">{t('settings.fontsHelp')}</p>
       </section>
-      <section className="grid gap-2" aria-labelledby={`${base}-numerals`}>
-        <h3 id={`${base}-numerals`} className="font-medium text-sm">
-          {t('settings.numerals')}
-        </h3>
+      <section className="grid gap-2 border-t pt-4" aria-labelledby={`${base}-numerals`}>
+        <SectionHeading id={`${base}-numerals`}>{t('settings.numerals')}</SectionHeading>
         <CheckboxField
           label={t('settings.arabicIndic')}
           checked={settings.numerals === 'arab'}
-          describedBy={numeralsHelp}
+          tip={t('settings.numeralsHelp')}
           onChange={(on) => commit(() => course.updateSettings({ numerals: on ? 'arab' : 'latn' }))}
         />
-        <p id={numeralsHelp} className="text-muted-foreground text-xs">
-          {t('settings.numeralsHelp')}
-        </p>
       </section>
     </div>
   );
@@ -486,23 +491,23 @@ function QuizSettings() {
       />
       <CheckboxField
         label={t('settings.allowRetry')}
+        tip={t('settings.allowRetryHelp')}
         checked={quiz.allowRetry}
         onChange={(allowRetry) => commit(() => course.updateSettings({ quiz: { allowRetry } }))}
       />
-      <div className="grid gap-1">
-        <CheckboxField
-          label={t('settings.reviewShowsAnswers')}
-          checked={quiz.reviewShowsAnswers !== false}
-          onChange={(reviewShowsAnswers) =>
-            commit(() => course.updateSettings({ quiz: { reviewShowsAnswers } }))
-          }
-        />
-        <p className="text-muted-foreground text-xs">{t('settings.reviewHelp')}</p>
-      </div>
+      <CheckboxField
+        label={t('settings.reviewShowsAnswers')}
+        tip={t('settings.reviewHelp')}
+        checked={quiz.reviewShowsAnswers !== false}
+        onChange={(reviewShowsAnswers) =>
+          commit(() => course.updateSettings({ quiz: { reviewShowsAnswers } }))
+        }
+      />
       {results.length > 1 && (
-        <div className="grid gap-1">
+        <div className="border-t pt-4">
           <SelectField
             label={t('settings.reportedResult')}
+            tip={t('settings.reportedResultHelp')}
             value={quiz.reportedResultId ?? ''}
             onChange={(value) => commit(() => course.setReportedResult(value || null))}
             options={[
@@ -516,7 +521,6 @@ function QuizSettings() {
               ]),
             ]}
           />
-          <p className="text-muted-foreground text-xs">{t('settings.reportedResultHelp')}</p>
         </div>
       )}
     </div>
@@ -557,34 +561,42 @@ function PlayerSettings() {
     <div className="grid gap-3">
       <ColourRoleField
         label={t('settings.accent')}
+        tip={t('settings.accentHelp')}
         value={storedPlayer?.accent ?? roleColour('primary')}
         palette={course.palette()}
         onCommit={(accent) => set({ accent: accent ?? roleColour('primary') })}
       />
-      <p className="-mt-2 text-muted-foreground text-xs">{t('settings.accentHelp')}</p>
-      <CheckboxField
-        label={t('settings.showMenu')}
-        checked={player.showMenu}
-        onChange={(showMenu) => set({ showMenu })}
-      />
-      <CheckboxField
-        label={t('settings.showProgress')}
-        checked={player.showProgress}
-        onChange={(showProgress) => set({ showProgress })}
-      />
-      <CheckboxField
-        label={t('settings.restricted')}
-        checked={player.restrictedNavigation}
-        onChange={(restrictedNavigation) => set({ restrictedNavigation })}
-      />
-      <CheckboxField
-        label={t('settings.resumePrompt')}
-        checked={player.resumePrompt}
-        onChange={(resumePrompt) => set({ resumePrompt })}
-      />
-      <div className="grid gap-2 border-t pt-3">
-        <h3 className="font-medium text-sm">{t('settings.logo')}</h3>
-        <p className="text-muted-foreground text-xs">{t('settings.logoHelp')}</p>
+      <div className="grid gap-3 border-t pt-4">
+        <SectionHeading>{t('settings.show')}</SectionHeading>
+        <CheckboxField
+          label={t('settings.showMenu')}
+          checked={player.showMenu}
+          onChange={(showMenu) => set({ showMenu })}
+        />
+        <CheckboxField
+          label={t('settings.showProgress')}
+          tip={t('settings.showProgressHelp')}
+          checked={player.showProgress}
+          onChange={(showProgress) => set({ showProgress })}
+        />
+      </div>
+      <div className="grid gap-3 border-t pt-4">
+        <SectionHeading>{t('settings.navigation')}</SectionHeading>
+        <CheckboxField
+          label={t('settings.restricted')}
+          tip={t('settings.restrictedHelp')}
+          checked={player.restrictedNavigation}
+          onChange={(restrictedNavigation) => set({ restrictedNavigation })}
+        />
+        <CheckboxField
+          label={t('settings.resumePrompt')}
+          tip={t('settings.resumePromptHelp')}
+          checked={player.resumePrompt}
+          onChange={(resumePrompt) => set({ resumePrompt })}
+        />
+      </div>
+      <div className="grid gap-2 border-t pt-4">
+        <SectionHeading tip={t('settings.logoHelp')}>{t('settings.logo')}</SectionHeading>
         {logoKey && (
           <img
             src={assetUrl(logoKey)}
@@ -611,11 +623,12 @@ function LabelSettings() {
   const { current, course, commit } = useEditor();
   return (
     <div className="grid gap-3">
-      <p className="text-muted-foreground text-xs">{t('settings.labelsHelp')}</p>
+      <p className="text-muted-foreground text-xs">{t('settings.labelsNote')}</p>
       {PLAYER_LABEL_KEYS.map((key) => (
-        <fieldset key={key} className="grid gap-2 border-t pt-2">
-          <legend className="float-start mb-1 w-full font-medium text-sm">
+        <fieldset key={key} aria-label={t(LABEL_NAMES[key])} className="grid gap-2 border-t pt-2">
+          <legend className="float-start mb-1 flex w-full items-center gap-1 font-medium text-sm">
             {t(LABEL_NAMES[key])}
+            {LABEL_TIPS[key] && <InfoTip about={t(LABEL_NAMES[key])} text={t(LABEL_TIPS[key])} />}
           </legend>
           <div className="grid grid-cols-2 gap-2">
             {LANGUAGES.map((language) => (
@@ -685,7 +698,7 @@ function ColourSettings() {
   const palette = course.palette();
   return (
     <div className="grid gap-3">
-      <p className="text-muted-foreground text-xs">{t('settings.coloursHelp')}</p>
+      <SectionHeading tip={t('settings.coloursHelp')}>{t('settings.coloursTitle')}</SectionHeading>
       <div className="grid grid-cols-2 gap-3">
         {COLOUR_ROLES.map((role) => (
           <ColorField

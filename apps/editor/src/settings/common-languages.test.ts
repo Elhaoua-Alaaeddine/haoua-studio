@@ -5,6 +5,7 @@ import {
   englishName,
   matchesSearch,
   ownName,
+  regionalParent,
   suggestionFor,
 } from './common-languages';
 
@@ -53,5 +54,32 @@ describe('the common languages', () => {
     expect(matchesSearch(hindi, 'urdu')).toBe(false);
     expect(englishName('ml')).toBe('Malayalam');
     expect(ownName('ta')).toBe('தமிழ்');
+  });
+
+  // ADR 0062: a regional version of a course language is based on it.
+  it('offer regional ones, English and Arabic’s only where the course has that language', () => {
+    const tags = (taken: string[]) => commonLanguages(taken).map((language) => language.tag);
+    expect(tags(['en', 'ar'])).toEqual(expect.arrayContaining(['ar-AE', 'en-GB', 'pt-BR']));
+    expect(tags(['en'])).not.toContain('ar-AE');
+    expect(tags(['en', 'ar', 'ar-ae'])).not.toContain('ar-AE');
+    expect(suggestionFor('ar-AE', 'EMI')).toMatchObject({
+      name: 'Arabic (United Arab Emirates)',
+      direction: 'rtl',
+      fileWord: 'EMI',
+    });
+    const emirati = suggestionFor('ar-AE', 'EMI');
+    expect(matchesSearch(emirati, 'emirates')).toBe(true);
+    expect(matchesSearch(emirati, 'arabic')).toBe(true);
+  });
+
+  it('know which course language a regional one is a version of', () => {
+    expect(regionalParent('ar-AE', ['en', 'ar'])).toBe('ar');
+    expect(regionalParent(' UR-in ', ['en', 'ar', 'ur'])).toBe('ur');
+    expect(regionalParent('ur-IN', ['en', 'ar'])).toBeNull();
+    expect(regionalParent('ar', ['en', 'ar'])).toBeNull();
+    expect(regionalParent('ar-', ['en', 'ar'])).toBeNull();
+    // Arakanese isn't Arabic.
+    expect(regionalParent('arq', ['en', 'ar'])).toBeNull();
+    expect(regionalParent('zh-Hant-HK', ['zh', 'zh-hant'])).toBe('zh-hant');
   });
 });

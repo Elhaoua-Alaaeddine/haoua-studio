@@ -38,7 +38,10 @@ export function EmphasisFields({
   void object;
 
   return (
-    <FieldGroup title={t('emphasis.title')}>
+    <FieldGroup
+      title={t('emphasis.title')}
+      tip={emphasis?.effect === 'colourPulse' ? t('emphasis.colourHelp') : t('emphasis.help')}
+    >
       <label htmlFor={effectId} className="grid gap-1 text-xs">
         <span className="text-muted-foreground">{t('emphasis.effect')}</span>
         <NativeSelect
@@ -118,9 +121,6 @@ export function EmphasisFields({
               onCommit={(colour) => colour && set({ ...emphasis, colour })}
             />
           )}
-          <p className="text-muted-foreground text-xs">
-            {emphasis.effect === 'colourPulse' ? t('emphasis.helpColour') : t('emphasis.help')}
-          </p>
         </>
       )}
     </FieldGroup>

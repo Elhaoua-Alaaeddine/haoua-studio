@@ -63,7 +63,7 @@ test('a font from this computer, picked in the toolbar, is copied into the cours
   await expect(options(menu, 'On this computer')).toContainText(['Arial']);
   await menu.selectOption({ label: 'Arial' });
   await expect(
-    page.getByRole('status').filter({ hasText: 'Arial is now one of the course’s fonts' }),
+    page.getByRole('status').filter({ hasText: 'Arial is now in the course.' }),
   ).toBeVisible();
   // Every face, so bold and italic text use Arial's own.
   const rules = page.locator('style[data-haoua-fonts]');
@@ -175,15 +175,15 @@ test('Add a font file… copies the file’s font into the course; a file that i
   const english = settings.locator('select[data-font-menu="en"]');
 
   await answerDialogs(page, `${PROJECTS}\\Notes.ttf`);
-  await english.selectOption({ label: 'Add a font file…' });
+  await english.selectOption({ label: 'Add font file…' });
   await expect(page.getByText('This file isn’t a font Haoua can read')).toBeVisible();
   await expect(english).toHaveValue('Raleway');
 
   await answerDialogs(page, `${PROJECTS}\\Brand Sans.ttf`);
-  await english.selectOption({ label: 'Add a font file…' });
+  await english.selectOption({ label: 'Add font file…' });
   await expect(english).toHaveValue('Brand Sans');
   await expect(
-    page.getByRole('status').filter({ hasText: 'Added Brand Sans to the course’s fonts' }),
+    page.getByRole('status').filter({ hasText: 'Brand Sans added to the course.' }),
   ).toBeVisible();
 });
 
@@ -192,9 +192,13 @@ test('a client profile’s brand font goes into its client copies', async ({ pag
   await projectMenu(page, 'Client profiles…');
   const profiles = page.getByRole('dialog', { name: 'Client profiles' });
   await profiles.getByRole('button', { name: 'New profile' }).click();
-  await profiles.getByLabel('Profile name').fill('Contoso');
-  await profiles.getByLabel('Font for English').selectOption({ label: 'Georgia' });
-  await expect(profiles.getByLabel('Font for English')).toHaveValue('Georgia');
+  await profiles.getByLabel('Profile name', { exact: true }).fill('Contoso');
+  await profiles
+    .getByRole('combobox', { name: 'English font', exact: true })
+    .selectOption({ label: 'Georgia' });
+  await expect(profiles.getByRole('combobox', { name: 'English font', exact: true })).toHaveValue(
+    'Georgia',
+  );
   await profiles.getByRole('button', { name: 'Save profile' }).click();
   await expect(profiles).toContainText('Contoso is saved');
   const kit = await page.evaluate(() => {
@@ -214,12 +218,12 @@ test('a client profile’s brand font goes into its client copies', async ({ pag
   expect(kit.files).toEqual([expect.stringMatching(/^fonts\/.+\.woff2$/)]);
   await page.keyboard.press('Escape');
 
-  await projectMenu(page, 'Make a copy for a client…');
-  const copy = page.getByRole('dialog', { name: 'Make a copy for a client' });
-  await copy.getByLabel('Contoso').check();
-  await copy.getByRole('button', { name: 'Make the copy' }).click();
+  await projectMenu(page, 'Copy for a client…');
+  const copy = page.getByRole('dialog', { name: 'Copy for a client' });
+  await copy.getByLabel('Contoso', { exact: true }).check();
+  await copy.getByRole('button', { name: 'Make copy' }).click();
   await page
-    .getByRole('dialog', { name: 'Copy made for the client' })
+    .getByRole('dialog', { name: 'Copy made' })
     .getByRole('button', { name: 'Close' })
     .first()
     .click();
@@ -246,17 +250,14 @@ test('Publish says when the fonts added make the package over 5 MB larger, each 
   await settings.getByRole('tab', { name: 'Text' }).click();
   const english = settings.locator('select[data-font-menu="en"]');
   await answerDialogs(page, `${PROJECTS}\\Big Sans.ttf`);
-  await english.selectOption({ label: 'Add a font file…' });
+  await english.selectOption({ label: 'Add font file…' });
   await expect(english).toHaveValue('Big Sans');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Publish for LMS' });
-  await expect(
-    dialog.getByText(
-      'The fonts you added make this package 6.0 MB larger, so the course takes longer to open: Big Sans (6.0 MB).',
-    ),
-  ).toBeVisible();
+  await expect(dialog.getByText('Added fonts make the package 6.0 MB larger.')).toBeVisible();
+  await expect(dialog).toContainText('Big Sans (6.0 MB)');
   // Not a picture, and not in the way.
   await expect(dialog.getByText('The picture “Big Sans Regular.woff2”')).toHaveCount(0);
   await answerDialogs(page, `${PROJECTS}\\Big.zip`);
@@ -360,11 +361,9 @@ test('a profile that lost its brand font says so; Pick it again puts it back and
   const profiles = page.getByRole('dialog', { name: 'Client profiles' });
   await profiles.getByRole('button', { name: 'Contoso' }).click();
   const note = profiles.locator('[data-missing-brand-font="Arial"]');
-  await expect(note).toContainText(
-    'Arial isn’t in this profile any more: an older version of Haoua saved the profile without it.',
-  );
+  await expect(note).toContainText('Arial is missing from this profile. Add it again.');
   await note.getByRole('button', { name: 'Pick it again' }).click();
-  await expect(profiles).toContainText('Arial is back in Contoso, and the profile is saved.');
+  await expect(profiles).toContainText('Arial is back in Contoso, and saved.');
   const { kit, files } = await savedKit(page);
   expect(kit).toMatchObject({
     version: 3,
@@ -390,13 +389,13 @@ test('a lost brand font this computer doesn’t have is added from a font file, 
     (window as unknown as TestWindow).haouaTest.addFile(font, btoa('font bytes'));
   }, `${PROJECTS}\\Acme Display.ttf`);
   await projectMenu(page, 'Apply client profile…');
-  const dialog = page.getByRole('dialog', { name: 'Apply a client profile' });
-  await dialog.getByLabel('Contoso').check();
+  const dialog = page.getByRole('dialog', { name: 'Apply client profile' });
+  await dialog.getByLabel('Contoso', { exact: true }).check();
   const note = dialog.locator('[data-missing-brand-font="Acme Display"]');
-  await expect(note).toContainText('Acme Display isn’t in this profile any more');
+  await expect(note).toContainText('Acme Display is missing from this profile.');
   await expect(note.getByRole('button', { name: 'Pick it again' })).toHaveCount(0);
   await answerDialogs(page, `${PROJECTS}\\Acme Display.ttf`);
-  await note.getByRole('button', { name: 'Add a font file…' }).click();
+  await note.getByRole('button', { name: 'Add font file…' }).click();
   await expect(note).toHaveCount(0);
   expect((await savedKit(page)).kit).toMatchObject({
     fonts: { en: 'Acme Display' },
@@ -424,9 +423,12 @@ test('without a course open, a lost brand font is named, and the author is asked
   const profiles = page.getByRole('dialog', { name: 'Client profiles' });
   await profiles.getByRole('button', { name: 'Contoso' }).click();
   const note = profiles.locator('[data-missing-brand-font="Arial"]');
-  await expect(note).toContainText('Open a course to put it back');
-  await expect(note.getByRole('button')).toHaveCount(0);
-  await expect(profiles.getByLabel('Font for English')).toHaveValue('Arial');
+  await expect(note).toContainText('Open a course first, then add it here.');
+  // Nothing to press but the ⓘ.
+  await expect(note.getByRole('button')).toHaveText([/^An older version of Haoua/]);
+  await expect(profiles.getByRole('combobox', { name: 'English font', exact: true })).toHaveValue(
+    'Arial',
+  );
 });
 
 test('Make a copy for a client names a lost brand font too, and the copy gets it once put back', async ({
@@ -434,18 +436,16 @@ test('Make a copy for a client names a lost brand font too, and the copy gets it
 }) => {
   await openEditor(page, { firstLaunch: true });
   await profileWithoutItsFont(page, 'Arial');
-  await projectMenu(page, 'Make a copy for a client…');
-  const copy = page.getByRole('dialog', { name: 'Make a copy for a client' });
-  await copy.getByLabel('Contoso').check();
+  await projectMenu(page, 'Copy for a client…');
+  const copy = page.getByRole('dialog', { name: 'Copy for a client' });
+  await copy.getByLabel('Contoso', { exact: true }).check();
   const note = copy.locator('[data-missing-brand-font="Arial"]');
   await note.getByRole('button', { name: 'Pick it again' }).click();
-  await expect(copy.getByRole('status')).toHaveText(
-    'Arial is back in Contoso, and the profile is saved.',
-  );
+  await expect(copy.getByRole('status')).toHaveText('Arial is back in Contoso, and saved.');
   await expect(note).toHaveCount(0);
-  await copy.getByRole('button', { name: 'Make the copy' }).click();
+  await copy.getByRole('button', { name: 'Make copy' }).click();
   await page
-    .getByRole('dialog', { name: 'Copy made for the client' })
+    .getByRole('dialog', { name: 'Copy made' })
     .getByRole('button', { name: 'Close' })
     .first()
     .click();

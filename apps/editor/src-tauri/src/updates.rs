@@ -47,7 +47,7 @@ pub struct AvailableUpdate {
     notes: Option<String>,
 }
 
-const OFF: &str = "Updates are off in this version of Haoua Studio. Ask whoever gave you Haoua Studio for the newest installer.";
+const OFF: &str = "Updates are off in this version of Haoua Studio.\n\nAsk whoever gave you Haoua Studio for the newest installer.";
 
 /// This build's version, and whether it checks for updates.
 #[tauri::command]
@@ -96,9 +96,7 @@ pub async fn install_update(app: AppHandle, updates: State<'_, Updates>) -> Resu
 }
 
 fn plain(error: impl std::fmt::Display) -> String {
-    format!(
-        "Haoua Studio could not check for updates. Check the internet connection, then try again. ({error})"
-    )
+    format!("Haoua Studio could not check for updates. Check the internet connection.\n\n({error})")
 }
 
 #[cfg(test)]

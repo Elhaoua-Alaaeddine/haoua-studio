@@ -19,29 +19,33 @@ async function selectWhyButton(page: Page) {
 test('an emphasis is chosen in Properties, with its time, length and repeats', async ({ page }) => {
   await selectWhyButton(page);
   const panel = page.getByRole('complementary', { name: 'Properties' });
-  const effect = panel.getByLabel('Effect while it shows');
+  const effect = panel.getByRole('combobox', { name: 'Effect while it shows', exact: true });
   await expect(effect).toHaveValue('');
   await effect.selectOption('colourPulse');
-  await expect(panel.getByLabel('Plays')).toHaveValue('timeline');
-  await expect(panel.getByRole('textbox', { name: 'After it appears' })).toHaveValue('1');
-  await expect(panel.getByLabel('Length')).toHaveValue('1.2');
-  await expect(panel.getByLabel('Times')).toHaveValue('2');
-  await expect(panel.getByText('never faster than twice a second')).toBeVisible();
+  await expect(panel.getByRole('combobox', { name: 'Plays', exact: true })).toHaveValue('timeline');
+  await expect(panel.getByRole('textbox', { name: 'Delay' })).toHaveValue('1');
+  await expect(panel.getByLabel('Length', { exact: true })).toHaveValue('1.2');
+  await expect(panel.getByLabel('Times', { exact: true })).toHaveValue('2');
+  await expect(panel.getByRole('button', { name: 'About Emphasis' })).toHaveAccessibleDescription(
+    /never faster than twice a second/,
+  );
   // Kept within its limits: under half a second becomes half a second.
-  await panel.getByLabel('Length').fill('0.1');
-  await panel.getByLabel('Length').press('Enter');
-  await expect(panel.getByLabel('Length')).toHaveValue('0.5');
+  await panel.getByLabel('Length', { exact: true }).fill('0.1');
+  await panel.getByLabel('Length', { exact: true }).press('Enter');
+  await expect(panel.getByLabel('Length', { exact: true })).toHaveValue('0.5');
   expect(describe(await axe(page))).toEqual([]);
   await effect.selectOption('');
-  await expect(panel.getByLabel('Plays')).toHaveCount(0);
+  await expect(panel.getByRole('combobox', { name: 'Plays', exact: true })).toHaveCount(0);
 });
 
 test('a trigger emphasises an object that waits for one', async ({ page }) => {
   await selectWhyButton(page);
   const panel = page.getByRole('complementary', { name: 'Properties' });
-  await panel.getByLabel('Effect while it shows').selectOption('teeter');
-  await panel.getByLabel('Plays').selectOption('trigger');
-  await expect(panel.getByRole('textbox', { name: 'After it appears' })).toHaveCount(0);
+  await panel
+    .getByRole('combobox', { name: 'Effect while it shows', exact: true })
+    .selectOption('teeter');
+  await panel.getByRole('combobox', { name: 'Plays', exact: true }).selectOption('trigger');
+  await expect(panel.getByRole('textbox', { name: 'Delay' })).toHaveCount(0);
   await side(page).getByRole('tab', { name: 'Triggers' }).click();
   await side(page).getByRole('button', { name: 'Add a trigger to the slide' }).click();
   await side(page).getByLabel('Action 1', { exact: true }).selectOption('emphasise');

@@ -38,6 +38,7 @@ import { IconPicker } from '../icons/IconPicker';
 import { iconTitle } from '../icons/icons';
 import { IllustrationPicker } from '../illustrations/IllustrationPicker';
 import { illustrationContent } from '../illustrations/library';
+import { joinMessages } from '../lib/message';
 import { withProgress } from '../lib/progress';
 import { rounded } from '../stage/geometry';
 import { fullPicture } from '../stage/pictures';
@@ -224,7 +225,7 @@ export function StageToolbar({ cropping, onCrop, onTextAdded }: StageToolbarProp
       if (layerId === slide.base.id) commit(() => refitLayout(course, slide.id));
       select(added);
     }
-    if (problems.length) notify(problems.join(' '), 'problem');
+    if (problems.length) notify(joinMessages(problems), 'problem');
   };
 
   const addVideo = async () => {

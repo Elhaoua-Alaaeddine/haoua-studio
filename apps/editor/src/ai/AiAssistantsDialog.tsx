@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '../components/ui/dialog';
 import { CheckboxField } from '../components/ui/fields';
+import { InfoTip, Message, SectionHeading } from '../components/ui/info-tip';
 import { t } from '../i18n';
 import type { AiSettings, Platform } from '../platform/platform';
 
@@ -26,7 +27,6 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
   const [setup, setSetup] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const switchId = useId();
-  const helpId = useId();
 
   useEffect(() => {
     void platform.aiSettings().then(setSettings);
@@ -50,18 +50,16 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t('ai.title')}</DialogTitle>
-          <DialogDescription>{t('ai.description')}</DialogDescription>
+          <DialogTitle tip={t('ai.descriptionHelp')}>{t('ai.title')}</DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-1">
+        <div className="flex items-center gap-1">
           <label htmlFor={switchId} className="flex items-center gap-2 font-medium text-sm">
             <input
               id={switchId}
               type="checkbox"
               role="switch"
               aria-checked={settings?.enabled ?? false}
-              aria-describedby={helpId}
               className="size-4 accent-primary"
               checked={settings?.enabled ?? false}
               disabled={!settings}
@@ -76,15 +74,11 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
             />
             {t('ai.enable')}
           </label>
-          <p id={helpId} className="text-muted-foreground text-xs">
-            {t('ai.enableHelp')}
-          </p>
+          <InfoTip about={t('ai.enable')} text={t('ai.enableHelp')} />
         </div>
 
-        <section className="grid gap-2" aria-labelledby={`${switchId}-setup`}>
-          <h3 id={`${switchId}-setup`} className="font-medium text-sm">
-            {t('ai.setupTitle')}
-          </h3>
+        <section className="grid gap-2 border-t pt-3" aria-labelledby={`${switchId}-setup`}>
+          <SectionHeading id={`${switchId}-setup`}>{t('ai.setupTitle')}</SectionHeading>
           <div className="flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -117,7 +111,9 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
           </div>
           {setup && (
             <div className="grid gap-1 text-xs">
-              <p>{t('ai.setupOtherHelp')}</p>
+              <p>
+                <Message text={t('ai.setupOther')} />
+              </p>
               <pre dir="ltr" className="overflow-x-auto rounded-md bg-muted p-2">
                 {setup}
               </pre>
@@ -125,10 +121,10 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
           )}
         </section>
 
-        <section className="grid gap-2" aria-labelledby={`${switchId}-apps`}>
-          <h3 id={`${switchId}-apps`} className="font-medium text-sm">
+        <section className="grid gap-2 border-t pt-3" aria-labelledby={`${switchId}-apps`}>
+          <SectionHeading id={`${switchId}-apps`} tip={t('ai.appsHelp')}>
             {t('ai.appsTitle')}
-          </h3>
+          </SectionHeading>
           {apps.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('ai.appsEmpty')}</p>
           ) : (
@@ -153,12 +149,11 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
               ))}
             </ul>
           )}
-          <p className="text-muted-foreground text-xs">{t('ai.appsHelp')}</p>
         </section>
 
         {message && (
           <p role="status" className="text-sm">
-            {message}
+            <Message text={message} />
           </p>
         )}
 
@@ -171,12 +166,20 @@ export function AiAssistantsDialog({ platform, onClose }: { platform: Platform; 
             <DialogContent className="sm:max-w-lg">
               <DialogHeader>
                 <DialogTitle>{t('ai.warningTitle')}</DialogTitle>
-                <DialogDescription>{t('ai.warningReads')}</DialogDescription>
+                <DialogDescription>
+                  <Message text={t('ai.warningReads')} />
+                </DialogDescription>
               </DialogHeader>
               <ul className="grid list-disc gap-1 ps-5 text-sm">
-                <li>{t('ai.warningApproved')}</li>
-                <li>{t('ai.warningPlaceholders')}</li>
-                <li>{t('ai.warningLocal')}</li>
+                <li>
+                  <Message text={t('ai.warningApproved')} />
+                </li>
+                <li>
+                  <Message text={t('ai.warningPlaceholders')} />
+                </li>
+                <li>
+                  <Message text={t('ai.warningLocal')} />
+                </li>
               </ul>
               <p className="text-sm">{t('ai.warningSafe')}</p>
               <CheckboxField

@@ -2,6 +2,8 @@ import { courseLanguages, type Language } from '@haoua/course-format';
 import { type FindMatch, findInCourse, replaceMatches, scriptsOf } from '@haoua/schema';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
+import { CheckboxField } from '../components/ui/fields';
+import { Message } from '../components/ui/info-tip';
 import { editedSlide } from '../editor/edited-slide';
 import { useEditor } from '../editor/editor-context';
 import { t } from '../i18n';
@@ -140,15 +142,13 @@ export function FindPanel() {
             [exactArabic, setExactArabic, 'find.exactArabic'],
           ] as const
         ).map(([value, set, key]) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={value}
-              onChange={(event) => set(event.target.checked)}
-            />
-            {t(key)}
-          </label>
+          <CheckboxField
+            key={key}
+            label={t(key)}
+            tip={key === 'find.exactArabic' ? t('find.exactArabicHelp') : undefined}
+            checked={value}
+            onChange={set}
+          />
         ))}
       </fieldset>
       <div className="flex items-center gap-2">
@@ -192,7 +192,9 @@ export function FindPanel() {
                 {t('find.replace')}
               </Button>
             ) : (
-              <p className="mt-1 text-muted-foreground">{t('find.scriptOnly')}</p>
+              <p className="mt-1 text-muted-foreground">
+                <Message text={t('find.scriptOnly')} />
+              </p>
             )}
           </li>
         ))}

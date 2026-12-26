@@ -59,11 +59,9 @@ async function importScript(page: Page) {
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, SCRIPT);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import a Word script' });
+  const dialog = page.getByRole('dialog', { name: 'Import script' });
   await expect(dialog).toContainText('1 scenario video');
-  await expect(dialog).toContainText(
-    'Scenario video: add the video. Slide 2 (Interactive Scenario)',
-  );
+  await expect(dialog).toContainText('Slide 2 (Interactive Scenario): add the scenario’s video.');
   await dialog.getByRole('button', { name: /^Import 2 slides/ }).click();
   await page
     .getByRole('dialog', { name: 'Script imported' })
@@ -77,8 +75,8 @@ async function importScript(page: Page) {
 async function recordingListHeadings(page: Page, name: string): Promise<string[]> {
   const file = `${PROJECTS}\\${name}.xlsx`;
   await answerDialogs(page, file);
-  await projectMenu(page, 'Export recording list (optional)…');
-  const saved = page.getByRole('status').filter({ hasText: 'Saved the recording list' });
+  await projectMenu(page, 'Export recording list…');
+  const saved = page.getByRole('status').filter({ hasText: 'Recording list saved' });
   await expect(saved).toBeVisible();
   // Out of the way of the next export's menu.
   await page.getByRole('button', { name: 'Dismiss' }).click();
@@ -114,7 +112,7 @@ test('the Interactive scenario slide comes in as a video slide, its script the v
   expect(
     (await recordingListHeadings(page, 'list one')).filter((heading) => heading === 'Slide 2'),
   ).toEqual([]);
-  await scenario.getByLabel('The studio records its voices').check();
+  await scenario.getByLabel('Studio records voices', { exact: true }).check();
   expect(
     (await recordingListHeadings(page, 'list two')).filter((heading) => heading === 'Slide 2')
       .length,
@@ -125,21 +123,19 @@ test('the Interactive scenario slide comes in as a video slide, its script the v
   if (!box) throw new Error('stage not visible');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const file = panel(page).locator('[data-video-file]');
-  await expect(file).toContainText('No video file yet');
+  await expect(file).toContainText('No file yet');
   const captions = panel(page).locator('[data-video-captions]');
-  await expect(
-    captions.getByRole('button', { name: /^Start from the script/ }).first(),
-  ).toBeDisabled();
+  await expect(captions.getByRole('button', { name: /^From script/ }).first()).toBeDisabled();
   await answerDialogs(page, VIDEO);
   await file.getByRole('button', { name: 'Replace…' }).click();
   await expect(file).toContainText('Scenario.mp4 (0:03)');
-  await captions.getByRole('button', { name: 'Start from the script Arabic captions' }).click();
+  await captions.getByRole('button', { name: 'From script Arabic captions' }).click();
   await expect(captions).toContainText(/Arabic: \d+ captions/);
 
   // It can still become an interactive scenario; the video with its file stays.
   // Back to the slide's own properties.
   await page.getByRole('option', { name: /Interactive Scenario/ }).click();
-  await scenario.getByRole('button', { name: 'Make it an interactive scenario' }).click();
+  await scenario.getByRole('button', { name: 'Make interactive' }).click();
   await expect(stage).toContainText('Plug it in');
   await expect(stage).toContainText('Hand it to IT');
   await expect(

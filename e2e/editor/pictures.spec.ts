@@ -75,7 +75,7 @@ test('a file that is not a picture is refused with a clear message', async ({ pa
     }),
   );
   await expect(page.getByRole('alert')).toContainText(
-    'Haoua Studio can’t use minutes.docx as a picture. Use a PNG, JPEG, GIF, WebP or SVG file.',
+    'minutes.docx isn’t a picture Haoua can use. Use a PNG, JPEG, GIF, WebP or SVG file.',
   );
 });
 
@@ -94,7 +94,7 @@ test('an SVG comes in at the size it declares and is shown as a picture', async 
 test('the fit setting changes how the picture fills its frame', async ({ page }) => {
   await openSlide2(page);
   const picture = await insertPhoto(page);
-  const fit = page.getByRole('combobox', { name: 'How the picture fits its frame' });
+  const fit = page.getByRole('combobox', { name: 'Picture fit' });
   await expect(fit).toHaveValue('contain');
   await fit.selectOption('cover');
   await expect(picture.element.locator('img')).toHaveCSS('object-fit', 'cover');
@@ -122,9 +122,7 @@ test('cropping trims the frame and keeps the picture’s scale; Reset brings it 
   // The picture inside is still 600 wide: it is trimmed, not squeezed.
   const inner = await picture.element.locator('img').evaluate((img) => img.style.width);
   expect(Number.parseFloat(inner)).toBeCloseTo(133.33, 1);
-  await expect(
-    page.getByRole('combobox', { name: 'How the picture fits its frame' }),
-  ).toBeDisabled();
+  await expect(page.getByRole('combobox', { name: 'Picture fit' })).toBeDisabled();
 
   await page.getByRole('button', { name: 'Reset crop' }).click();
   await expect.poll(picture.geometry).toEqual({ x: 340, y: 210, width: 600, height: 300 });

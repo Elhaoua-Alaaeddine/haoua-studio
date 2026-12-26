@@ -88,7 +88,7 @@ async function putScript(page: Page) {
   );
 }
 
-const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import a Word script' });
+const importDialog = (page: Page) => page.getByRole('dialog', { name: 'Import script' });
 const report = (page: Page) => page.getByRole('dialog', { name: 'Script imported' });
 const slides = (page: Page) =>
   page
@@ -105,27 +105,29 @@ test('a new project from a Word script can take a client profile and its Arabic 
   await page.getByRole('button', { name: 'Client profiles' }).click();
   const profiles = page.getByRole('dialog', { name: 'Client profiles' });
   await profiles.getByRole('button', { name: 'New profile' }).click();
-  await profiles.getByLabel('Profile name').fill('Northwind');
-  await profiles.getByLabel('Last day the course can be taken').fill('2027-12-31');
+  await profiles.getByLabel('Profile name', { exact: true }).fill('Northwind');
+  await profiles.getByLabel('Last day', { exact: true }).fill('2027-12-31');
   await profiles.getByRole('button', { name: 'Save profile' }).click();
   await expect(profiles).toContainText('Northwind is saved as');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'New project…' }).click();
   const newProject = page.getByRole('dialog', { name: 'New project' });
-  await newProject.getByLabel('Project name').fill('Passwords');
-  await newProject.getByLabel('Course title in Arabic (optional)').fill('كلمات المرور');
-  await newProject.getByLabel('Client profile').selectOption({ label: 'Northwind' });
-  await newProject.getByLabel('A Word script').check();
+  await newProject.getByLabel('Project name', { exact: true }).fill('Passwords');
+  await newProject.getByLabel('Arabic title (optional)', { exact: true }).fill('كلمات المرور');
+  await newProject
+    .getByLabel('Client profile', { exact: true })
+    .selectOption({ label: 'Northwind' });
+  await newProject.getByLabel('Word script', { exact: true }).check();
   await answerDialogs(page, FILE);
-  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
+  await newProject.getByRole('button', { name: 'Choose script…' }).click();
   await newProject.getByRole('button', { name: 'Create' }).click();
   await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
   await report(page).getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await expect(page.getByLabel('Course title in Arabic')).toHaveValue('كلمات المرور');
+  await expect(page.getByLabel('Arabic course title', { exact: true })).toHaveValue('كلمات المرور');
   // The profile was applied as it opened: its contract end is the course's last day.
-  await expect(page.getByLabel('Last day the course can be taken')).toHaveValue('2027-12-31');
+  await expect(page.getByLabel('Last day', { exact: true })).toHaveValue('2027-12-31');
 });
 
 test('a new project takes its Arabic title from the script’s cover (Session 3)', async ({
@@ -145,11 +147,11 @@ test('a new project takes its Arabic title from the script’s cover (Session 3)
   );
   await page.getByRole('button', { name: 'New project…' }).click();
   const newProject = page.getByRole('dialog', { name: 'New project' });
-  await newProject.getByLabel('Project name').fill('Passwords');
-  await newProject.getByLabel('A Word script').check();
+  await newProject.getByLabel('Project name', { exact: true }).fill('Passwords');
+  await newProject.getByLabel('Word script', { exact: true }).check();
   await answerDialogs(page, FILE);
-  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
-  const arabic = newProject.getByLabel('Course title in Arabic', { exact: true });
+  await newProject.getByRole('button', { name: 'Choose script…' }).click();
+  const arabic = newProject.getByLabel('Arabic title', { exact: true });
   await expect(arabic).toHaveValue('كلمات المرور');
   await expect(arabic).toHaveAttribute('dir', 'rtl');
   await expect(newProject).toContainText('From the script’s cover.');
@@ -157,7 +159,7 @@ test('a new project takes its Arabic title from the script’s cover (Session 3)
   await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
   await report(page).getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('button', { name: 'Course settings' }).click();
-  await expect(page.getByLabel('Course title in Arabic')).toHaveValue('كلمات المرور');
+  await expect(page.getByLabel('Arabic course title', { exact: true })).toHaveValue('كلمات المرور');
 });
 
 test('a new project from a Word script: what it adds first, then a report with Go to', async ({
@@ -167,29 +169,29 @@ test('a new project from a Word script: what it adds first, then a report with G
   await putScript(page);
   await page.getByRole('button', { name: 'New project…' }).click();
   const newProject = page.getByRole('dialog', { name: 'New project' });
-  await newProject.getByLabel('Project name').fill('Passwords');
-  await newProject.getByLabel('A Word script').check();
+  await newProject.getByLabel('Project name', { exact: true }).fill('Passwords');
+  await newProject.getByLabel('Word script', { exact: true }).check();
   await expect(newProject.getByRole('button', { name: 'Create' })).toBeDisabled();
   await answerDialogs(page, FILE);
-  await newProject.getByRole('button', { name: 'Choose the script…' }).click();
+  await newProject.getByRole('button', { name: 'Choose script…' }).click();
   await expect(newProject).toContainText('Passwords script.docx');
   // The script's cover has no Arabic title, so New project asks for it (Session 3).
-  await expect(newProject).toContainText('The script’s cover has no Arabic title.');
+  await expect(newProject).toContainText('Not on the script’s cover: type it here.');
   await expect(newProject.getByRole('button', { name: 'Create' })).toBeDisabled();
-  await newProject.getByLabel('Course title in Arabic', { exact: true }).fill('كلمات المرور');
+  await newProject.getByLabel('Arabic title', { exact: true }).fill('كلمات المرور');
   await newProject.getByRole('button', { name: 'Create' }).click();
 
   // Nothing changes until Import.
   await expect(importDialog(page)).toContainText('From Passwords script.docx');
   await expect(importDialog(page)).toContainText(
-    '4 slides: 2 content, 1 question and 1 results slide. 8 parts of script.',
+    '4 slides: 2 content, 1 question and 1 results slide. 8 parts.',
   );
   await expect(importDialog(page)).toContainText('Pass mark: 70%.');
-  await expect(importDialog(page)).toContainText('Needs your attention (2)');
+  await expect(importDialog(page)).toContainText('Needs attention (2)');
   await expect(importDialog(page)).toContainText(
-    'Slide 2 (Two ideas): the English and Arabic don’t split',
+    'Slide 2 (Two ideas): pair its languages in the Script tab.',
   );
-  await expect(importDialog(page)).toContainText('uses {ITSupportPhone}');
+  await expect(importDialog(page)).toContainText('replace {ITSupportPhone} before publishing');
   await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
 
   await expect(report(page)).toBeVisible();
@@ -200,7 +202,7 @@ test('a new project from a Word script: what it adds first, then a report with G
   await expect(slides(page).first()).toContainText('Choose your language');
   await expect(slides(page).nth(2)).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Script' })).toHaveAttribute('aria-selected', 'true');
-  await expect(script(page)).toContainText('couldn’t be split into the same parts');
+  await expect(script(page)).toContainText('aren’t split the same way');
 
   // Pair it: the English becomes one part, like the Arabic.
   await script(page).getByRole('button', { name: 'Pair…' }).click();
@@ -219,13 +221,15 @@ test('a new project from a Word script: what it adds first, then a report with G
     .nth(2)
     .uncheck();
   await pairing.getByRole('button', { name: 'Pair', exact: true }).click();
-  await expect(script(page)).not.toContainText('couldn’t be split');
+  await expect(script(page)).not.toContainText('aren’t split the same way');
 
   // The question came in with its answers and the right one.
   await slides(page).nth(3).click();
   await page.getByRole('tab', { name: 'Question', exact: true }).click();
   const choiceB = page.locator('[data-question-panel]').getByRole('group', { name: 'Choice B' });
-  await expect(choiceB.getByLabel('Text in English')).toHaveValue('correct-horse-battery-staple');
+  await expect(choiceB.getByLabel('Text in English', { exact: true })).toHaveValue(
+    'correct-horse-battery-staple',
+  );
   await expect(choiceB.getByRole('radio', { name: 'Right answer' })).toBeChecked();
 });
 
@@ -247,9 +251,7 @@ test('Put on slide makes a text box; with a box selected it adds the next point'
   await script(page).getByRole('button', { name: 'Put S01_01 on the slide' }).click();
   await expect(page.getByText('S01_01 is on the slide in a new text box.')).toBeVisible();
   // The new box is selected, so the next one becomes its next point.
-  await script(page)
-    .getByRole('button', { name: 'Add S01_02 as the next point of the selected text box' })
-    .click();
+  await script(page).getByRole('button', { name: 'Add S01_02 to the selected text box' }).click();
   await expect(page.getByText('S01_02 is the selected box’s next point.')).toBeVisible();
   const stage = page.locator('.haoua-editor-stage');
   await expect(stage).toContainText('Strong passwords');
@@ -291,7 +293,7 @@ test('the script’s headings become reveals in one step (stage AC)', async ({ p
   await importDialog(page).getByRole('button', { name: 'Import 4 slides' }).click();
   await report(page).getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('tab', { name: 'Script' }).click();
-  await script(page).getByRole('button', { name: 'Make 2 reveals from this script' }).click();
+  await script(page).getByRole('button', { name: 'Make 2 reveals' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Made 2 reveals' })).toBeVisible();
   const layers = page.getByRole('region', { name: 'Layers' });
   await expect(layers.getByRole('option', { name: /^Strong passwords/ })).toBeVisible();
@@ -335,11 +337,13 @@ test('Make a question: roles marked in the Script tab, previewed, built in one u
   // The importer kept both answers in one part, as it does lines that belong together.
   await role('S01_01').selectOption({ label: 'Question' });
   await role('S01_02').selectOption({ label: 'Answer' });
-  await script(page).getByRole('button', { name: 'Make a question…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Make a question' });
-  await expect(dialog.getByLabel('Kind of question')).toHaveValue('multipleChoice');
+  await script(page).getByRole('button', { name: 'Make question…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Make question' });
+  await expect(dialog.getByLabel('Kind of question', { exact: true })).toHaveValue(
+    'multipleChoice',
+  );
   // Each answer line is a choice; which is right is ticked here.
-  const make = dialog.getByRole('button', { name: 'Make the question' });
+  const make = dialog.getByRole('button', { name: 'Make question', exact: true });
   await expect(make).toBeDisabled();
   await dialog.getByRole('radio', { name: 'Nobody' }).check();
   await expect(dialog).toContainText('Nobody ✓ Right');
@@ -372,9 +376,9 @@ test('the Word template with script markers is saved from Help, as optional', as
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Help' }).click();
   await answerDialogs(page, `${PROJECTS}Script template`);
-  await page.getByRole('menuitem', { name: 'Script markers (optional)…' }).click();
-  const saved = page.getByRole('dialog', { name: 'Script markers (optional)' });
-  await expect(saved).toContainText(`The template is saved as ${PROJECTS}Script template.dotx.`);
+  await page.getByRole('menuitem', { name: 'Script markers…' }).click();
+  const saved = page.getByRole('dialog', { name: 'Script markers' });
+  await expect(saved).toContainText(`Template saved to ${PROJECTS}Script template.dotx.`);
   await expect(saved).toContainText('Our usual scripts need no markers');
 });
 
@@ -400,9 +404,7 @@ test('no-break spaces between words: ordinary after import, and one click cleans
   await page.getByRole('button', { name: 'Project', exact: true }).click();
   await answerDialogs(page, FILE);
   await page.getByRole('menuitem', { name: 'Import script…' }).click();
-  await expect(importDialog(page)).toContainText(
-    '2 no-break spaces between words became ordinary spaces, so text can wrap there.',
-  );
+  await expect(importDialog(page)).toContainText('2 no-break spaces are now ordinary spaces.');
   await importDialog(page).getByRole('button', { name: 'Import 1 slide' }).click();
   await report(page).getByRole('button', { name: 'Close' }).first().click();
   await page.getByRole('tab', { name: 'Script' }).click();
@@ -413,15 +415,11 @@ test('no-break spaces between words: ordinary after import, and one click cleans
   // A course imported before 0.8.7 kept them: here, typed into the script.
   await script(page).getByRole('button', { name: 'Edit S01_01' }).click();
   const editing = page.getByRole('dialog');
-  await editing.getByLabel('English').fill(`Look${noBreak}twice.`);
+  await editing.getByLabel('English', { exact: true }).fill(`Look${noBreak}twice.`);
   await editing.getByRole('button', { name: 'Save' }).click();
-  await expect(note).toContainText('This course has 1 no-break space between words');
-  await note.getByRole('button', { name: 'Change to ordinary spaces' }).click();
-  await expect(
-    page.getByText(
-      'Changed 1 no-break space to an ordinary space, in the script and on the slides.',
-    ),
-  ).toBeVisible();
+  await expect(note).toContainText('1 no-break space stops a line from wrapping.');
+  await note.getByRole('button', { name: 'Make ordinary' }).click();
+  await expect(page.getByText('Changed 1 no-break space to an ordinary one.')).toBeVisible();
   await expect(note).toHaveCount(0);
   await expect(script(page)).toContainText('Look twice.');
   // One undo step brings it back.

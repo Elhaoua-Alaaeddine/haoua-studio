@@ -58,7 +58,7 @@ test('Copy diagnostics puts the version and the latest problems on the clipboard
     .toContainEqual(expect.stringContaining('[editor] Something unexpected'));
   await help(page).click();
   await page.getByRole('menuitem', { name: 'Copy diagnostics' }).click();
-  await expect(message(page)).toContainText('are on the clipboard');
+  await expect(message(page)).toContainText('Diagnostics copied.');
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('Haoua Studio 0.1.0');
   expect(copied).toContain('[editor] Something unexpected');

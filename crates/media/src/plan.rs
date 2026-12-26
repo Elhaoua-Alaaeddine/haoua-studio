@@ -48,7 +48,7 @@ fn codec_name(codec: &str) -> &str {
 
 fn unsupported(kind: &str, codec: &str) -> String {
     format!(
-        "Its {kind} is in {}, which Haoua Studio can't read yet. Export it from your video software as an MP4 with H.264 video and AAC sound, then add it again; or ask for {} to be added.",
+        "Its {kind} is in {}, which Haoua Studio can't read yet.\n\nExport it from your video software as an MP4 with H.264 video and AAC sound, then add it again; or ask for {} to be added.",
         codec_name(codec),
         codec_name(codec)
     )

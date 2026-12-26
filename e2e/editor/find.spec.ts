@@ -14,7 +14,7 @@ test('Ctrl+F finds in both languages, a result goes to its slide, and Replace al
 }) => {
   await openEditor(page, { firstLaunch: true });
   await page.keyboard.press('Control+f');
-  const find = panel(page).getByLabel('Find (Ctrl+F)');
+  const find = panel(page).getByLabel('Find (Ctrl+F)', { exact: true });
   await expect(find).toBeFocused();
   await find.fill('phishing');
   await expect(panel(page).getByRole('status')).toContainText('found');
@@ -30,7 +30,7 @@ test('Ctrl+F finds in both languages, a result goes to its slide, and Replace al
 
   // Replace all: every English "phishing" goes, in one undo step.
   await page.keyboard.press('Control+h');
-  const replace = panel(page).getByLabel('Replace with (Ctrl+H)');
+  const replace = panel(page).getByLabel('Replace with (Ctrl+H)', { exact: true });
   await expect(replace).toBeFocused();
   await find.fill('phishing');
   await replace.fill('scam');
@@ -53,15 +53,15 @@ test('the translation table finds, and replaces only in the rows it shows', asyn
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('button', { name: /Translations/ }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Find in the table').fill('التصيد');
+  await dialog.getByLabel('Find in the table', { exact: true }).fill('التصيد');
   const rows = dialog.getByRole('row');
   // A header row and the rows that have the word.
   const shown = await rows.count();
   expect(shown).toBeGreaterThan(1);
   await expect(dialog.getByRole('status')).toContainText(`${shown - 1}`);
-  await dialog.getByLabel('Replace with').fill('الاحتيال');
-  await dialog.getByRole('button', { name: 'Replace in the rows shown' }).click();
-  await expect(dialog).toContainText('No text in the table has these words.');
-  await dialog.getByLabel('Find in the table').fill('الاحتيال');
+  await dialog.getByLabel('Replace with', { exact: true }).fill('الاحتيال');
+  await dialog.getByRole('button', { name: 'Replace in list' }).click();
+  await expect(dialog).toContainText('No text has these words.');
+  await dialog.getByLabel('Find in the table', { exact: true }).fill('الاحتيال');
   await expect(rows).toHaveCount(shown);
 });

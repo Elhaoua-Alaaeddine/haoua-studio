@@ -71,7 +71,7 @@ test('a cue point is named, moved with the keyboard, and triggers can wait for i
 }) => {
   await slideTwo(page);
   await timeline(page).getByRole('button', { name: 'Cue point' }).click();
-  const name = timeline(page).getByLabel('Cue point’s name');
+  const name = timeline(page).getByLabel('Cue point’s name', { exact: true });
   await name.fill('Show tip');
   await name.press('Enter');
   const cue = timeline(page).getByRole('slider', { name: 'Cue point “Show tip”' });
@@ -83,7 +83,9 @@ test('a cue point is named, moved with the keyboard, and triggers can wait for i
 
   await side(page).getByRole('tab', { name: 'Triggers' }).click();
   await side(page).getByRole('button', { name: 'Add a trigger to the slide' }).click();
-  await side(page).getByLabel('When').selectOption({ label: 'The timeline reaches Show tip' });
+  await side(page)
+    .getByLabel('When', { exact: true })
+    .selectOption({ label: 'The timeline reaches Show tip' });
   await expect(side(page).locator('button[aria-expanded="true"]')).toContainText(
     'When the timeline reaches Show tip',
   );
@@ -92,23 +94,29 @@ test('a cue point is named, moved with the keyboard, and triggers can wait for i
 test('animation presets and layouts are in Properties', async ({ page }) => {
   await slideTwo(page);
   await timeline(page).getByRole('button', { name: 'Body', exact: true }).click();
-  await side(page).getByLabel('Preset').selectOption({ label: 'Points appear one by one' });
+  await side(page)
+    .getByRole('combobox', { name: 'Preset', exact: true })
+    .selectOption({ label: 'Points one by one' });
   const entrance = side(page).getByRole('group', { name: 'Entrance' });
-  await expect(entrance.getByLabel('Effect')).toHaveValue('float');
-  await expect(entrance.getByLabel('One paragraph or point at a time')).toBeChecked();
-  await entrance.getByLabel('Effect').selectOption('fly');
-  await expect(entrance.getByLabel('From')).toHaveValue('bottom');
-  await entrance.getByLabel('From').selectOption('start');
+  await expect(entrance.getByRole('combobox', { name: 'Effect', exact: true })).toHaveValue(
+    'float',
+  );
+  await expect(entrance.getByLabel('One point at a time', { exact: true })).toBeChecked();
+  await entrance.getByRole('combobox', { name: 'Effect', exact: true }).selectOption('fly');
+  await expect(entrance.getByRole('combobox', { name: 'From', exact: true })).toHaveValue('bottom');
+  await entrance.getByRole('combobox', { name: 'From', exact: true }).selectOption('start');
 
   // Nothing selected: the slide's own properties, with its layout.
   await page.getByRole('option', { name: /^Slide 3:/ }).click();
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
   await side(page)
-    .getByLabel('Layout')
-    .selectOption({ label: 'Title, points and an illustration' });
-  await expect(side(page).getByLabel('Layout')).toHaveValue('titlePointsIllustration');
+    .getByRole('combobox', { name: 'Layout', exact: true })
+    .selectOption({ label: 'Title, points, illustration' });
+  await expect(side(page).getByRole('combobox', { name: 'Layout', exact: true })).toHaveValue(
+    'titlePointsIllustration',
+  );
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(side(page).getByLabel('Layout')).toHaveValue('');
+  await expect(side(page).getByRole('combobox', { name: 'Layout', exact: true })).toHaveValue('');
 });
 
 test('a bar is dragged with the mouse, snapping to a cue point; a layer has its own timeline', async ({
@@ -116,7 +124,7 @@ test('a bar is dragged with the mouse, snapping to a cue point; a layer has its 
 }) => {
   await slideTwo(page);
   await timeline(page).getByRole('button', { name: 'Cue point' }).click();
-  await timeline(page).getByLabel('Cue point’s name').press('Enter');
+  await timeline(page).getByLabel('Cue point’s name', { exact: true }).press('Enter');
   const cue = timeline(page).getByRole('slider', { name: 'Cue point “Cue 1”' });
   await cue.focus();
   for (let i = 0; i < 2; i++) await page.keyboard.press('Shift+ArrowRight');

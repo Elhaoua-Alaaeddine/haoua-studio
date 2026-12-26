@@ -38,6 +38,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '../components/ui/dialog';
+import { Message, SectionHeading } from '../components/ui/info-tip';
 import { Input } from '../components/ui/input';
 import { useEditor } from '../editor/editor-context';
 import { variableLabel } from '../editor/variables';
@@ -185,8 +186,9 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
         {view.kind === 'table' && (
           <>
             <DialogHeader>
-              <DialogTitle>{t('translations.title')}</DialogTitle>
-              <DialogDescription>{t('translations.description')}</DialogDescription>
+              <DialogTitle tip={t('translations.descriptionHelp')}>
+                {t('translations.title')}
+              </DialogTitle>
             </DialogHeader>
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2 text-sm">
@@ -250,7 +252,7 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
             </div>
             {problem && (
               <p role="alert" className="rounded-md bg-destructive/10 p-2 text-sm">
-                {problem}
+                <Message text={problem} />
               </p>
             )}
             <div className="min-h-0 flex-1 overflow-y-auto rounded-md border">
@@ -312,7 +314,9 @@ export function TranslationsDialog({ hidden = false }: { hidden?: boolean }) {
           <>
             <DialogHeader>
               <DialogTitle>{t('translations.title')}</DialogTitle>
-              <DialogDescription>{t('translations.reapply')}</DialogDescription>
+              <DialogDescription>
+                <Message text={t('translations.reapply')} />
+              </DialogDescription>
             </DialogHeader>
             <ul className="grid gap-1 overflow-y-auto">
               {view.changes.map((change) => (
@@ -706,8 +710,9 @@ function Review({
 function LeftOut({ heading, help, items }: { heading: string; help: string; items: string[] }) {
   return (
     <section aria-label={heading}>
-      <h3 className="font-semibold text-sm">{heading}</h3>
-      <p className="mb-1.5 text-muted-foreground text-xs">{help}</p>
+      <SectionHeading tip={help} className="mb-1.5">
+        {heading}
+      </SectionHeading>
       <ul className="grid gap-1">
         {items.map((item) => (
           <li key={item} className="rounded-md border px-2 py-1 text-sm">

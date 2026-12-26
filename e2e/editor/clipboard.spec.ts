@@ -228,7 +228,7 @@ test('a slide copied in one project pastes into another with its picture and var
   await closeProject(page);
   await page.getByRole('button', { name: 'New project…' }).click();
   const dialog = page.getByRole('dialog', { name: 'New project' });
-  await dialog.getByLabel('Project name').fill('Second course');
+  await dialog.getByLabel('Project name', { exact: true }).fill('Second course');
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('heading', { name: 'Second course' })).toBeVisible();
   const before = await slides(page).count();
@@ -237,7 +237,7 @@ test('a slide copied in one project pastes into another with its picture and var
 
   await expect(slides(page)).toHaveCount(before + 1);
   const report = page.locator('[data-paste-report]');
-  await expect(report).toContainText('From another project');
+  await expect(report).toContainText('Pasted');
   await expect(report).toContainText('Variables added: SawSenderTip');
   await report.getByRole('button', { name: 'Close' }).first().click();
   // The picture came with it: its file is in this project now.

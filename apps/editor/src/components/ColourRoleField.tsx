@@ -10,6 +10,7 @@ import { useId } from 'react';
 import { t } from '../i18n';
 import { cn } from '../lib/utils';
 import { CheckboxField, NumberField } from './ui/fields';
+import { InfoTip } from './ui/info-tip';
 
 export const ROLE_NAMES: Record<ColourRole, Parameters<typeof t>[0]> = {
   primary: 'colours.primary',
@@ -28,6 +29,8 @@ interface ColourRoleFieldProps {
   onCommit(value: string | null): void;
   /** Offers "none" (no fill, no border). */
   noneLabel?: string | undefined;
+  /** What doesn't fit in the label, behind an ⓘ. */
+  tip?: string | undefined;
 }
 
 /**
@@ -41,13 +44,17 @@ export function ColourRoleField({
   palette,
   onCommit,
   noneLabel,
+  tip,
 }: ColourRoleFieldProps) {
   const id = useId();
   const role = parseRole(value);
   const shown = resolveColour(value, palette);
   return (
-    <fieldset className="grid gap-1">
-      <legend className="mb-1 text-muted-foreground text-xs">{label}</legend>
+    <fieldset aria-label={label} className="grid gap-1">
+      <legend className="mb-1 flex items-center gap-1 text-muted-foreground text-xs">
+        {label}
+        {tip && <InfoTip about={label} text={tip} />}
+      </legend>
       <div className="flex flex-wrap items-center gap-1">
         {COLOUR_ROLES.map((option) => (
           <button

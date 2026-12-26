@@ -110,7 +110,7 @@ for (const scale of SCALES) {
       expect(shown.before).toBe(shown.narrow ? '"Timeline"' : 'none');
       expect(shown.narrow).toBe(scale.name === '150%');
       // Dragged as narrow as it goes, it still holds its tabs.
-      const handle = page.getByRole('separator', { name: /^Resize the panel on the right/ });
+      const handle = page.getByRole('separator', { name: /^Resize the right panel/ });
       const at = await box(handle);
       await page.mouse.move(at.x + at.width / 2, at.y + 200);
       await page.mouse.down();
@@ -138,7 +138,7 @@ test('panels resize by their edges, a double-click resets them, and sizes are re
   await page.mouse.up();
   expect(Math.round(await width())).toBe(324);
   // From the keyboard: the arrows move the edge, 16 px a press.
-  const bottom = page.getByRole('separator', { name: /^Resize the timeline and layers/ });
+  const bottom = page.getByRole('separator', { name: /^Resize the timeline/ });
   const height = Number(await bottom.getAttribute('aria-valuenow'));
   await bottom.focus();
   await page.keyboard.press('ArrowUp');
@@ -149,9 +149,10 @@ test('panels resize by their edges, a double-click resets them, and sizes are re
   await again.addInitScript(() => window.localStorage.removeItem('haoua.sampleShown'));
   await openEditor(again, { firstLaunch: true });
   expect(Math.round((await box(slideList(again))).width)).toBe(324);
-  await expect(
-    again.getByRole('separator', { name: /^Resize the timeline and layers/ }),
-  ).toHaveAttribute('aria-valuenow', String(height + 16));
+  await expect(again.getByRole('separator', { name: /^Resize the timeline/ })).toHaveAttribute(
+    'aria-valuenow',
+    String(height + 16),
+  );
   // A double-click puts it back.
   await again.getByRole('separator', { name: /^Resize the slide list/ }).dblclick();
   expect(Math.round((await box(slideList(again))).width)).toBe(224);
@@ -161,7 +162,7 @@ test('every Arabic field is right to left, whatever its text starts with', async
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: /^Slide 2:/ }).click();
   // A title starting with a Latin word and ending with a full stop.
-  const title = side(page).getByLabel('Title in Arabic');
+  const title = side(page).getByLabel('Title in Arabic', { exact: true });
   await title.fill('MFA يحمي حسابك.');
   await title.press('Enter');
   await expect(title).toHaveJSProperty('dir', 'rtl');

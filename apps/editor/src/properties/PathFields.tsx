@@ -21,7 +21,7 @@ export function PathFields({ object, address }: { object: CourseObject; address:
   const paths = object.paths ?? [];
   const add = (shape: MotionPath['shape']) => commit(() => addMotionPath(course, address, shape));
   return (
-    <FieldGroup title={t('paths.title')}>
+    <FieldGroup title={t('paths.title')} tip={t('paths.help')}>
       {paths.map((path, index) => (
         <PathRow key={path.id} path={path} address={address} number={index + 1} />
       ))}
@@ -33,7 +33,6 @@ export function PathFields({ object, address }: { object: CourseObject; address:
           {t('paths.addArc')}
         </Button>
       </div>
-      <p className="text-muted-foreground text-xs">{t('paths.help')}</p>
     </FieldGroup>
   );
 }
@@ -75,6 +74,7 @@ function PathRow({
       <div className="grid grid-cols-2 gap-2">
         <NumberField
           label={t('paths.across')}
+          tip={t('paths.acrossHelp')}
           unit="px"
           min={-4000}
           max={4000}
@@ -124,6 +124,7 @@ function PathRow({
       </label>
       <CheckboxField
         label={t('paths.mirror')}
+        tip={t('paths.mirrorHelp')}
         checked={path.mirror}
         onChange={(mirror) => set({ mirror })}
       />

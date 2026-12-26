@@ -72,8 +72,10 @@ test('a trigger can change an object’s state', async ({ page }) => {
   await side(page).getByRole('tab', { name: 'Triggers' }).click();
   await side(page).getByRole('button', { name: 'Add a trigger to the slide' }).click();
   await side(page).getByLabel('Action 1', { exact: true }).selectOption('changeState');
-  await side(page).getByLabel('Object for action 1').selectOption({ label: 'Why button' });
-  await side(page).getByLabel('State for action 1').selectOption('disabled');
+  await side(page)
+    .getByLabel('Object for action 1', { exact: true })
+    .selectOption({ label: 'Why button' });
+  await side(page).getByLabel('State for action 1', { exact: true }).selectOption('disabled');
   await expect(side(page).locator('button[aria-expanded="true"]')).toHaveText(
     'When the learner clicks Why button, change Why button to Disabled.',
   );
@@ -86,12 +88,12 @@ test('a layer’s settings: hide the others, only this layer, pause the slide', 
     .getByRole('option', { name: /^Why it matters/ })
     .click();
   const settings = side(page).getByRole('group', { name: 'Layer settings' });
-  const hideOthers = settings.getByLabel('Hide the other layers when this one shows');
-  const modal = settings.getByLabel('Learners can use only this layer while it shows');
+  const hideOthers = settings.getByLabel('Hide other layers', { exact: true });
+  const modal = settings.getByLabel('Block the slide', { exact: true });
   await expect(hideOthers).toBeChecked();
   await expect(modal).not.toBeChecked();
   await modal.check();
-  await settings.getByLabel('Pause the slide’s timeline while it shows').check();
+  await settings.getByLabel('Pause the slide', { exact: true }).check();
 
   // Kept: back on the base layer and on the layer again.
   await page.getByRole('option', { name: /^Base layer/ }).click();
@@ -106,11 +108,11 @@ test('the course background shows behind every slide, unless a slide hides it', 
   await openEditor(page, { firstLaunch: true });
   await page.getByRole('option', { name: 'Course background' }).click();
   await expect(
-    page.getByText('Editing the course background: changes appear on every slide'),
+    page.getByText('Editing the course background: it shows on every slide'),
   ).toBeVisible();
   // Only its properties: no triggers, timeline or layers.
   await expect(side(page).getByRole('tab', { name: 'Triggers' })).toHaveCount(0);
-  await expect(page.getByText('The course background has no timeline or layers')).toBeVisible();
+  await expect(page.getByText('The background has no timeline or layers.')).toBeVisible();
 
   await insert(page, 'Rectangle');
   await expect(page.getByText('Selected: Rectangle 1')).toBeAttached();
@@ -123,7 +125,7 @@ test('the course background shows behind every slide, unless a slide hides it', 
     page.getByRole('option', { name: /^Slide 1:/ }).locator('.haoua-background .haoua-object'),
   ).toHaveCount(1);
 
-  await side(page).getByLabel('Hide the course background on this slide').check();
+  await side(page).getByLabel('Hide background', { exact: true }).check();
   await expect(behind).toHaveCount(0);
   await expect(
     page.getByRole('option', { name: /^Slide 1:/ }).locator('.haoua-background'),

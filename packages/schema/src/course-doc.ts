@@ -591,7 +591,7 @@ export class CourseDoc {
   updateVariant(id: string, patch: { name?: string; tag?: string; fileWord?: string }): void {
     const existing = this.variants();
     const variant = existing.find((each) => each.id === id);
-    if (!variant) throw new Error('That dialect is no longer in the course.');
+    if (!variant) throw new Error('That language is no longer in the course.');
     const next = {
       ...variant,
       ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
@@ -707,7 +707,7 @@ export class CourseDoc {
     if (problem) throw new Error(problem);
     if (languageIdOf(next.tag) !== id) {
       throw new Error(
-        `Keep the code as it is: ${language.tag}. Remove the language and add it again to change it.`,
+        `Keep the code as it is: ${language.tag}.\n\nRemove the language and add it again to change it.`,
       );
     }
     this.transact(() =>
@@ -1421,7 +1421,7 @@ export class CourseDoc {
   private checkDetailName(name: string, except: string | null): void {
     if (!isDetailName(name)) {
       throw new Error(
-        'A company detail’s name starts with a letter and uses only letters, digits and _, such as ClientName.',
+        'Start the name with a letter; then letters, digits, _.\n\nSuch as ClientName.',
       );
     }
     const taken =
@@ -3399,7 +3399,7 @@ function contentFragment(object: YEntity, language: Language): Y.XmlFragment {
 const SEGMENT_CODE_RULE = 'A segment code uses only letters, digits, _ and -, up to 32 characters.';
 
 function codeListed(code: string): string {
-  return `${code} was in the recording list sent to the studio, which names its files by it, so its code stays.`;
+  return `${code} stays: the recording list has it.\n\nThe list went to the studio, which names its files by this code.`;
 }
 
 /** A part's words in both languages, for telling whether they changed. */

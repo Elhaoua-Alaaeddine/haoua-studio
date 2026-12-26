@@ -26,12 +26,15 @@ async function openSlide(page: Page, name: RegExp) {
 
 test('with nothing selected, it edits the slide’s titles in both languages', async ({ page }) => {
   await openSlide(page, /^Slide 2:/);
-  const english = panel(page).getByLabel('Title in English');
+  const english = panel(page).getByLabel('Title in English', { exact: true });
   await expect(english).toHaveValue('Spot the phishing email');
   await english.fill('Spot the scam');
   await english.press('Enter');
   await expect(page.getByRole('option', { name: /^Slide 2: Spot the scam/ })).toBeVisible();
-  await expect(panel(page).getByLabel('Title in Arabic')).toHaveAttribute('dir', 'rtl');
+  await expect(panel(page).getByLabel('Title in Arabic', { exact: true })).toHaveAttribute(
+    'dir',
+    'rtl',
+  );
 });
 
 test('exact position and size, typed or stepped with the arrow keys', async ({ page }) => {
@@ -60,8 +63,8 @@ test('shows which layout fields are this language’s own, and can share them ag
   await page.keyboard.press('F8');
   // Body sits at x 480 in Arabic (its own), 80 in English.
   await selectAt(page, 800, 250);
-  await expect(panel(page).getByLabel('X (Arabic only)')).toHaveValue('480');
-  const own = panel(page).getByLabel('Own Arabic position and size');
+  await expect(panel(page).getByLabel('X (Arabic only)', { exact: true })).toHaveValue('480');
+  const own = panel(page).getByLabel('Own Arabic layout', { exact: true });
   await expect(own).toBeChecked();
   await own.uncheck();
   await expect(drawn(page, 'تحاول رسائل التصيّد')).toHaveCSS('left', '80px');
@@ -71,9 +74,9 @@ test('shows which layout fields are this language’s own, and can share them ag
 test('the look of a box: a fixed fill, border, corners', async ({ page }) => {
   await openSlide(page, /^Slide 2:/);
   await selectAt(page, 150, 460);
-  await panel(page).getByLabel('Fill: another colour').fill('#b91c1c');
+  await panel(page).getByLabel('Fill: another colour', { exact: true }).fill('#b91c1c');
   await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(185, 28, 28)');
-  const corners = panel(page).getByLabel('Rounded corners');
+  const corners = panel(page).getByLabel('Rounded corners', { exact: true });
   await corners.fill('20');
   await corners.press('Enter');
   await expect(drawn(page, 'Why it matters')).toHaveCSS('border-radius', '20px');
@@ -83,10 +86,10 @@ test('alt text in both languages; decorative objects need none', async ({ page }
   await openSlide(page, /^Slide 3:/);
   await selectAt(page, 1100, 400);
   await expect(panel(page)).toContainText('Picture');
-  const arabic = panel(page).getByLabel('Alt text in Arabic');
+  const arabic = panel(page).getByLabel('Alt text in Arabic', { exact: true });
   await expect(arabic).toHaveValue(/عنوان|رسالة/);
   await expect(arabic).toHaveAttribute('lang', 'ar');
-  await panel(page).getByLabel('Decorative').check();
+  await panel(page).getByLabel('Decorative', { exact: true }).check();
   await expect(arabic).toBeDisabled();
   const picture = page.locator('[role="application"]').locator('..').locator('.haoua-image');
   await expect(picture).toHaveAttribute('aria-hidden', 'true');
@@ -95,14 +98,12 @@ test('alt text in both languages; decorative objects need none', async ({ page }
 test('tab order and hidden at the start', async ({ page }) => {
   await openSlide(page, /^Slide 2:/);
   await selectAt(page, 150, 460);
-  const tab = panel(page).getByLabel('Tab order');
+  const tab = panel(page).getByLabel('Tab order', { exact: true });
   await expect(tab).toHaveAttribute('placeholder', 'Automatic');
   await tab.fill('1');
   await tab.press('Enter');
   await expect(tab).toHaveValue('1');
-  await panel(page)
-    .getByLabel(/Hidden when the slide starts/)
-    .check();
+  await panel(page).getByLabel('Hidden at first', { exact: true }).check();
   await expect(drawn(page, 'Why it matters')).toHaveCSS('opacity', '0.45');
 });
 
@@ -120,7 +121,7 @@ test('colour roles: a box follows the course’s colours, and a fixed colour doe
   // Accent instead, a little lighter.
   await fill.getByRole('button', { name: /^Use the course’s Accent colour/ }).click();
   await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(185, 28, 28)');
-  const tint = fill.getByLabel('Lighter (+) or darker (−)');
+  const tint = fill.getByLabel('Lighter or darker', { exact: true });
   await tint.fill('50');
   await tint.press('Enter');
   await expect(drawn(page, 'Why it matters')).toHaveCSS('background-color', 'rgb(220, 142, 142)');
@@ -169,10 +170,10 @@ test('a slide’s navigation: revisit, hidden buttons and the menu, seen in the 
   await openSlide(page, /^Slide 2:/);
   const navigation = panel(page).locator('[data-navigation]');
   await navigation
-    .getByLabel('When the learner comes back to this slide')
-    .selectOption({ label: 'Resume as they left it' });
-  await navigation.getByLabel('Hide Previous on this slide').check();
-  await navigation.getByLabel('Leave this slide out of the menu').check();
+    .getByLabel('When learners return', { exact: true })
+    .selectOption({ label: 'Resume as left' });
+  await navigation.getByLabel('Hide Previous', { exact: true }).check();
+  await navigation.getByLabel('Hide from menu', { exact: true }).check();
 
   await page.getByRole('button', { name: 'Preview', exact: true }).click();
   const player = page.frameLocator('iframe[title="Course preview"]');
@@ -194,10 +195,10 @@ test('text too pale for what is behind it is said while editing, and goes once f
   await selectAt(page, 300, 250);
   const warning = panel(page).locator('[data-contrast-warning]');
   await expect(warning).toHaveCount(0);
-  await panel(page).getByLabel('Text colour: another colour').fill('#cccccc');
+  await panel(page).getByLabel('Text colour: another colour', { exact: true }).fill('#cccccc');
   // The same measure as the pre-publish check: #CCCCCC on the white slide is 1.6:1.
   await expect(warning).toContainText('1.6:1');
   await expect(warning).toContainText('4.5:1');
-  await panel(page).getByLabel('Text colour: another colour').fill('#333333');
+  await panel(page).getByLabel('Text colour: another colour', { exact: true }).fill('#333333');
   await expect(warning).toHaveCount(0);
 });

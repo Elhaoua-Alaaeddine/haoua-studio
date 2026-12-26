@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { Message } from '../components/ui/info-tip';
 import { t } from '../i18n';
 import { guideFor, outlineContext } from '../outline/outline';
 import type { Platform } from '../platform/platform';
@@ -67,9 +68,10 @@ export function AiBridge({ platform, course, onNewProject }: AiBridgeProps) {
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('ai.askTitle', { client: asking.client })}</DialogTitle>
-          <DialogDescription>{t('ai.askWhat', { client: asking.client })}</DialogDescription>
+          <DialogDescription>
+            <Message text={t('ai.askWhat', { client: asking.client })} />
+          </DialogDescription>
         </DialogHeader>
-        <p className="text-sm">{t('ai.askNever')}</p>
         <p className="text-muted-foreground text-sm">{t('ai.askCompany')}</p>
         <DialogFooter>
           <Button variant="outline" onClick={() => asking.answer(false)}>

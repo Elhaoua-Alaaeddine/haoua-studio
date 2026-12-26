@@ -23,14 +23,9 @@ import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { ROLE_NAMES } from '../components/ColourRoleField';
 import { Button } from '../components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '../components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/ui/dialog';
 import { CheckboxField, ColorField, TextField } from '../components/ui/fields';
+import { InfoTip, Message } from '../components/ui/info-tip';
 import { NativeSelect } from '../components/ui/native-select';
 import { useEditor } from '../editor/editor-context';
 import { FontMenu } from '../fonts/FontMenu';
@@ -39,6 +34,7 @@ import { fileName } from '../platform/paths';
 import type { Platform, ProfileLogoSource } from '../platform/platform';
 import { LrsFields } from '../publish/LrsFields';
 import { STANDARD_NAMES, standardFrom } from '../publish/standards';
+import { SelectField } from '../quiz/quiz-fields';
 import { ExpiryField } from '../settings/ExpiryField';
 import { FONTS } from '../settings/fonts';
 import { LANGUAGE_NAMES } from '../translation/gaps';
@@ -181,8 +177,7 @@ export function ClientProfilesDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-[90vh] grid-rows-[auto_auto_minmax(0,1fr)] sm:max-w-5xl">
         <DialogHeader>
-          <DialogTitle>{t('profiles.title')}</DialogTitle>
-          <DialogDescription>{t('profiles.help')}</DialogDescription>
+          <DialogTitle tip={t('profiles.help')}>{t('profiles.title')}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-2">
           <div className="flex items-center gap-2 text-sm">
@@ -196,14 +191,16 @@ export function ClientProfilesDialog({
           </div>
           {notice && (
             <p role="status" className="rounded-md bg-accent px-3 py-2 text-sm">
-              {t(`profiles.folderNotice.${notice}`)}
+              <Message text={t(`profiles.folderNotice.${notice}`)} />
             </p>
           )}
         </div>
         <div className="grid min-h-0 grid-cols-[14rem_minmax(0,1fr)] gap-4">
           <nav aria-label={t('profiles.list')} className="grid content-start gap-1 overflow-y-auto">
             {profiles.length === 0 && (
-              <p className="text-muted-foreground text-sm">{t('profiles.empty')}</p>
+              <p className="text-muted-foreground text-sm">
+                <Message text={t('profiles.empty')} />
+              </p>
             )}
             {profiles.map((listed) => (
               <Button
@@ -218,7 +215,7 @@ export function ClientProfilesDialog({
             ))}
             {problems.map((name) => (
               <p key={name} className="text-destructive text-xs">
-                {t('profiles.unreadable', { name })}
+                <Message text={t('profiles.unreadable', { name })} />
               </p>
             ))}
             <Button
@@ -250,7 +247,7 @@ export function ClientProfilesDialog({
                   error || status?.problem ? 'mb-3 text-destructive text-sm' : 'mb-3 text-sm'
                 }
               >
-                {error ?? status?.text}
+                <Message text={error ?? status?.text ?? ''} />
               </p>
             )}
             {draft ? (
@@ -294,9 +291,7 @@ function ProfileForm({
   const set = (patch: Partial<ClientProfile>) =>
     onChange((now) => ({ ...now, profile: { ...now.profile, ...patch } }));
   const standardId = useId();
-  const reportingId = useId();
   const fontId = useId();
-  const aiHelp = useId();
 
   return (
     <form
@@ -404,23 +399,16 @@ function ProfileForm({
             ))}
           </NativeSelect>
         </label>
-        <label htmlFor={reportingId} className="grid gap-1 text-xs">
-          <span className="text-muted-foreground">{t('profiles.reporting')}</span>
-          <NativeSelect
-            id={reportingId}
-            value={profile.reporting}
-            aria-describedby={`${reportingId}-help`}
-            onChange={(event) =>
-              set({ reporting: event.target.value === 'detailed' ? 'detailed' : 'standard' })
-            }
-          >
-            <option value="standard">{t('reporting.standard')}</option>
-            <option value="detailed">{t('reporting.detailed')}</option>
-          </NativeSelect>
-          <span id={`${reportingId}-help`} className="text-muted-foreground">
-            {t('profiles.reportingHelp')}
-          </span>
-        </label>
+        <SelectField
+          label={t('profiles.reporting')}
+          tip={t('profiles.reportingHelp')}
+          value={profile.reporting}
+          onChange={(value) => set({ reporting: value === 'detailed' ? 'detailed' : 'standard' })}
+          options={[
+            ['standard', t('reporting.standard')],
+            ['detailed', t('reporting.detailed')],
+          ]}
+        />
       </fieldset>
 
       <LrsFields value={profile.lrs} onChange={(lrs) => set({ lrs })} />
@@ -437,19 +425,14 @@ function ProfileForm({
       />
 
       {/* Stage P (ADR 0037): a client can rule AI assistants out of its courses. */}
-      <div className="grid gap-1">
-        <CheckboxField
-          label={t('profiles.aiAllowed')}
-          checked={profile.aiAllowed}
-          describedBy={aiHelp}
-          onChange={(aiAllowed) =>
-            onChange((now) => ({ ...now, profile: { ...now.profile, aiAllowed } }))
-          }
-        />
-        <p id={aiHelp} className="text-muted-foreground text-xs">
-          {t('profiles.aiAllowedHelp')}
-        </p>
-      </div>
+      <CheckboxField
+        label={t('profiles.aiAllowed')}
+        tip={t('profiles.aiAllowedHelp')}
+        checked={profile.aiAllowed}
+        onChange={(aiAllowed) =>
+          onChange((now) => ({ ...now, profile: { ...now.profile, aiAllowed } }))
+        }
+      />
 
       <fieldset className="grid gap-3">
         <legend className="mb-2 font-medium text-sm">{t('profiles.logos')}</legend>
@@ -476,9 +459,11 @@ function ProfileForm({
         ))}
       </fieldset>
 
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-medium text-sm">{t('details.tab')}</legend>
-        <p className="text-muted-foreground text-xs">{t('profiles.detailsHelp')}</p>
+      <fieldset aria-label={t('details.tab')} className="grid gap-2">
+        <legend className="mb-2 flex items-center gap-1 font-medium text-sm">
+          {t('details.tab')}
+          <InfoTip about={t('details.tab')} text={t('profiles.detailsHelp')} />
+        </legend>
         {profile.details.map((detail, index) => (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: rows are edited in place, in order
@@ -526,7 +511,7 @@ function ProfileForm({
         ))}
         {profile.details.some((detail) => !isDetailName(detail.name)) && (
           <p role="alert" className="text-destructive text-xs">
-            {t('profiles.detailNameRule')}
+            <Message text={t('profiles.detailNameRule')} />
           </p>
         )}
         <Button

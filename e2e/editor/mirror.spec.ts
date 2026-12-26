@@ -20,7 +20,7 @@ test('mirrors the slide into the Arabic layout only, as one undo step', async ({
   await openEditor(page, { firstLaunch: true });
   await mirror(page, 'This slide');
   await expect(page.getByRole('status').filter({ hasText: 'Mirrored' })).toContainText(
-    'Mirrored this slide’s layout for Arabic. Press F8 to see it.',
+    'Mirrored this slide for Arabic. Press F8 to see it.',
   );
   // English is untouched.
   await expect(drawn(page, 'English')).toHaveCSS('left', '380px');

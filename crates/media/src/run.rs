@@ -33,7 +33,7 @@ pub enum RunError {
     #[error("Cancelled.")]
     Cancelled,
     #[error(
-        "Haoua Studio couldn't read this file. It may be damaged, or not a video or sound file. ({0})"
+        "Haoua Studio couldn't read this file.\n\nIt may be damaged, or not a video or sound file. ({0})"
     )]
     Unreadable(String),
     #[error("The conversion stopped: {0}")]
