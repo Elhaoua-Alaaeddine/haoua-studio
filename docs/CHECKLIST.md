@@ -610,7 +610,7 @@ Asked 26 Dec 2026: one way to add a language, and short text everywhere in the e
 - [x] Short text in the editor: labels of 1 to 3 words, one line under a field at most, the rest behind an ⓘ or Details; no intro paragraphs; menus and panels grouped (ADR 0063, decision 89; rules in `docs/guides/ui-writing.md`, checked by `ui-writing.test.ts`)
 - [x] Tests find fields by role and label, with the new wording
 - [x] `final-checks.md` updated as asked
-- [ ] Release 0.8.12
+- [x] Release 0.8.12
 
 ## Optional, not needed for rollout
 
