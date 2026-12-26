@@ -1,6 +1,6 @@
 [package]
 name = "haoua-editor"
-version = "0.8.11"
+version = "0.8.12"
 edition.workspace = true
 publish.workspace = true
 

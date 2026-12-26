@@ -12,7 +12,7 @@ import { defineConfig } from '@playwright/test';
  */
 export const OLDER_DEBUG_PORT = 9224;
 
-process.env.HAOUA_OLDER_VERSION ??= '0.8.10';
+process.env.HAOUA_OLDER_VERSION ??= '0.8.11';
 const exe = resolve('out', 'builds', process.env.HAOUA_OLDER_VERSION, 'haoua-editor.exe');
 if (!existsSync(exe)) throw new Error(`No kept build at ${exe}: pnpm release keeps each one.`);
 
