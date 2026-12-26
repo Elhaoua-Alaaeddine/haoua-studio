@@ -117,7 +117,7 @@ test('an AI app reaches the open window through --mcp, only as the author allows
     const asked = client.call('check_outline', {
       outline: '{"format":"haoua-outline","version":1,"slides":[{"layout":"titleAndBody"}]}',
     });
-    const ask = editor.getByRole('dialog', { name: 'Allow “Test client” to use Haoua Studio?' });
+    const ask = editor.getByRole('dialog', { name: 'Allow “Test client” to use Haoua?' });
     await ask.getByRole('button', { name: 'Allow', exact: true }).click();
     const checked = await asked;
     expect(checked.error).toBe(false);
