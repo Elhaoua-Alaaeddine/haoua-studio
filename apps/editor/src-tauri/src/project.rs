@@ -20,6 +20,7 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State};
 
 use crate::frames::encode_project_contents;
+use crate::one_copy;
 
 /// What the editor has open on this device. One project per window, one writer per project.
 #[derive(Default)]
@@ -68,7 +69,7 @@ pub fn device_id(
     candidate: String,
     created_at: String,
 ) -> CommandResult<String> {
-    let dir = app.path().app_data_dir().map_err(message)?;
+    let dir = one_copy::profile_data_dir(app.path().app_data_dir().map_err(message)?);
     let id = ensure_device_id(&dir, &candidate, &created_at).map_err(message)?;
     *state.device_id.lock().map_err(message)? = Some(id.clone());
     Ok(id)

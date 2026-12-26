@@ -77,14 +77,15 @@ pub fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Called when Haoua is launched again while running: the running window opens the file.
-pub fn forward_to_running_window(app: &AppHandle, argv: Vec<String>) {
+/// Called when Haoua is launched again with this window's profile (`one_copy`): the window
+/// comes to the front, and opens the file the launch named, if any.
+pub fn open_in_running_window(app: &AppHandle, file: &str) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.unminimize();
         let _ = window.set_focus();
     }
-    if let Some(path) = project_file_argument(argv.into_iter().map(OsString::from)) {
-        let _ = app.emit(OPEN_REQUESTED, path);
+    if !file.is_empty() {
+        let _ = app.emit(OPEN_REQUESTED, file);
     }
 }
 

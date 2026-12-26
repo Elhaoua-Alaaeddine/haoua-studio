@@ -8,6 +8,7 @@ mod fonts;
 mod frames;
 mod launch;
 mod media;
+mod one_copy;
 mod outline;
 mod preview;
 mod profiles;
@@ -21,17 +22,15 @@ mod updates;
 use tauri::{Manager, Runtime, Url, plugin::TauriPlugin};
 
 pub fn run() {
-    // Started by an AI app as its MCP server (stage P): no window, no single-instance check.
+    // Started by an AI app as its MCP server (stage P): no window, no one-copy check.
     if ai::started_for_mcp() {
         ai::run_mcp();
         return;
     }
     tauri::Builder::default()
-        // Registered first: a second launch (for example double-clicking a .haoua file)
-        // focuses the running window, so one device never has two writers.
-        .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            launch::forward_to_running_window(app, argv);
-        }))
+        // Registered first: a second launch with the same profile (for example double-clicking
+        // a .haoua file) focuses the running window, so one device never has two writers.
+        .plugin(one_copy::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(navigation_guard())
         // The preview's own origin (ADR 0010), answered off the main thread: pictures can be big.

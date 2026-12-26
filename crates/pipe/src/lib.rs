@@ -1,6 +1,7 @@
 //! A local, line-based request channel between two processes of the same Windows user
 //! (stage P, ADR 0037): the open Haoua window serves it, and `Haoua Studio.exe --mcp`, started
-//! by an AI app, asks it. A Windows named pipe that:
+//! by an AI app, asks it. It is also the lock that keeps one copy of Haoua per profile folder
+//! (ADR 0064). A Windows named pipe that:
 //! - only the user who created it can open (its access list names the owner, and the system);
 //! - refuses connections from other computers;
 //! - can't be created first by another program under the same name, since the first
@@ -112,15 +113,19 @@ pub fn serve(
                     }
                 },
             };
-            let Ok(connected) = windows::wait_for_client(instance) else {
-                continue;
-            };
+            let connected = windows::wait_for_client(&instance);
             if flag.load(Ordering::SeqCst) {
                 break;
             }
+            // The next instance before this one can close: while the server runs, the name is
+            // never free for another process to take (ADR 0064).
+            next = windows::create(&owned, false).ok();
+            if connected.is_err() {
+                continue;
+            }
             let answer = answer.clone();
             thread::spawn(move || {
-                let _ = exchange(connected, |line| answer(line));
+                let _ = exchange(instance.into(), |line| answer(line));
             });
         }
     });
@@ -232,8 +237,15 @@ mod windows {
         Ok(Instance(unsafe { OwnedHandle::from_raw_handle(handle) }))
     }
 
-    /// Waits for a client, then hands the connected pipe over as a file.
-    pub fn wait_for_client(instance: Instance) -> io::Result<File> {
+    impl From<Instance> for File {
+        /// A connected pipe, read and written as a file.
+        fn from(instance: Instance) -> File {
+            File::from(instance.0)
+        }
+    }
+
+    /// Waits for a client.
+    pub fn wait_for_client(instance: &Instance) -> io::Result<()> {
         use std::os::windows::io::AsRawHandle;
         // SAFETY: the handle is a pipe instance this process owns, used synchronously.
         let connected = unsafe { ConnectNamedPipe(instance.0.as_raw_handle(), ptr::null_mut()) };
@@ -242,7 +254,7 @@ mod windows {
         if connected == 0 && unsafe { GetLastError() } != ERROR_PIPE_CONNECTED {
             return Err(io::Error::last_os_error());
         }
-        Ok(File::from(instance.0))
+        Ok(())
     }
 }
 
@@ -287,6 +299,26 @@ mod tests {
             request(&unique("nobody"), "hello", Duration::from_secs(1)),
             Err(Unanswered::NotServed)
         );
+    }
+
+    #[test]
+    fn the_name_stays_taken_between_requests() {
+        let name = unique("held");
+        let server = serve(&name, |line| line).unwrap();
+        let asking = {
+            let name = name.clone();
+            thread::spawn(move || {
+                for i in 0..500 {
+                    let line = i.to_string();
+                    assert_eq!(request(&name, &line, Duration::from_secs(5)), Ok(line));
+                }
+            })
+        };
+        while !asking.is_finished() {
+            assert!(serve(&name, |_| "stolen".into()).is_err());
+        }
+        asking.join().unwrap();
+        server.stop();
     }
 
     #[test]

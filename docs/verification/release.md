@@ -22,7 +22,7 @@ Steps 2 to 5 are one command, `pnpm verify --fresh`, which runs them in a fresh 
 5. `pnpm test:moodle` against each Moodle version we support (4.5 LTS and 5.3 LTS; see `docs/verification/moodle.md`). Keep the Interactions report screenshots with the release notes.
 6. `pnpm release`: the notices, the release build with the player and fonts for the preview, and `out/release/<version>/` with the installer, `SHA256SUMS.txt`, the notices and the guides as pages.
 6a. `pnpm release` checks the build's file details give the version in `tauri.conf.json`, and keeps a copy of the build in `out/builds/<version>/` for the next release's comparison.
-7. `node scripts/measure-startup.mjs --against <previous version>`: the release build opens in under 3 s, on its first launch (which builds the sample) and on later ones, alternating three rounds with the previous release's kept build. Every launch is on a throwaway profile and projects folder in temp, and each build's version comes from its file details.
+7. `node scripts/measure-startup.mjs --against <previous version>`: the release build opens in under 3 s, on its first launch (which builds the sample) and on later ones, alternating three rounds with the previous release's kept build. Every launch is on a throwaway profile and projects folder in temp, and each build's version comes from its file details. Close your own Haoua first if the previous version is 0.8.12 or earlier (ADR 0064).
 
 Never start Haoua Studio any other way to check a build, not even with `--version`, which opens the real app on your own settings.
 8. Once there is a certificate (`docs/guides/code-signing.md`): `Get-AuthenticodeSignature` on the installer and on `haoua-editor.exe` says `Valid`, with the company's name.

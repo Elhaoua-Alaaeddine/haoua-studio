@@ -22,7 +22,7 @@ A project is a folder that authors keep in OneDrive or SharePoint, opened from t
 
 **One writer per file.**
 - Each installation gets a device ID once (stored in the app's data folder) and writes only under its own `updates/<deviceId>` and `snapshots/<deviceId>`.
-- The app is single-instance, so one device never runs two writers.
+- The app runs one copy per profile folder, so one device never runs two writers. A copy on a profile of its own keeps its own device ID (ADR 0064).
 - The manifest is written only at creation and when a migration raises the schema version.
 - Assets are content-addressed: two machines importing the same file write identical bytes to the same name.
 

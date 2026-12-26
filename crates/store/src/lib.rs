@@ -32,7 +32,7 @@ pub use manifest::{
     FreeName, OpenedProject, ProjectManifest, create_project, find_manifest, free_project_name,
     open_project, set_schema_version,
 };
-pub use read::{ProjectContents, read_project};
+pub use read::{ProjectContents, read_project, sha256_hex};
 
 /// Extension of the manifest file the user double-clicks to open a project (decision 15).
 pub const MANIFEST_EXTENSION: &str = "haoua";

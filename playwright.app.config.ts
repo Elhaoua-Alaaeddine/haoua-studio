@@ -8,7 +8,8 @@ import { defineConfig } from '@playwright/test';
  * start `tauri dev` and drive its WebView2 over the DevTools protocol.
  *
  * The app runs in a throwaway folder (CLAUDE.md): its projects folder and its WebView2
- * profile are new temp folders, so the author's projects and settings are never touched.
+ * profile are new temp folders, so the author's projects and settings are never touched. The
+ * author's own Haoua can stay open: the one-copy lock belongs to the profile (ADR 0064).
  * Playwright stops the app it started, by process ID, when the tests end.
  */
 export const APP_DEBUG_PORT = 9223;

@@ -94,3 +94,4 @@ What gets easier, what gets harder, and what to watch.
 - [0061. Files keep what a newer Haoua wrote; a profile's lost brand font is named](0061-unknown-fields-and-lost-brand-fonts.md)
 - [0062. One way to add a language](0062-one-way-to-add-a-language.md)
 - [0063. Short text in the editor](0063-short-text-in-the-editor.md)
+- [0064. One copy of Haoua per profile folder](0064-one-copy-per-profile.md)

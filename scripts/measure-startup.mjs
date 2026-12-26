@@ -85,6 +85,9 @@ async function measure(exe) {
     WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
     WEBVIEW2_USER_DATA_FOLDER: join(temp, 'webview2'),
     HAOUA_PROJECTS_DIR: join(temp, 'projects'),
+    // As in the real-app tests: never the user's AI settings, nor an open Haoua's pipe.
+    HAOUA_AI_DIR: join(temp, 'ai'),
+    HAOUA_AI_PIPE: `haoua-startup-${process.pid}`,
   };
   try {
     return [

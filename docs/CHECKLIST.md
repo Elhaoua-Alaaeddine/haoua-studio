@@ -612,6 +612,12 @@ Asked 26 Dec 2026: one way to add a language, and short text everywhere in the e
 - [x] `final-checks.md` updated as asked
 - [x] Release 0.8.12
 
+## After 0.8.12
+
+Asked 26 Dec 2026. No release.
+
+- [x] The one-copy lock belongs to the profile folder, so `pnpm test:app` runs while the user's Haoua is open and never reaches it (ADR 0064, decision 90; `e2e/app/two-copies.spec.ts` starts copies with different profiles at once)
+
 ## Optional, not needed for rollout
 
 - [ ] A native speaker checks the script-writing guide's Arabic: its new sentences about several right answers and Review Quiz (moved here 8 Dec: writers don't use the marker template, so the guide isn't needed for rollout)
