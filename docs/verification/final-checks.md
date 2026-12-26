@@ -1,4 +1,4 @@
-# Final checks (Haoua 0.8.11)
+# Final checks (Haoua 0.8.12)
 
 **How this works**
 - Do the sessions in order. Times are rough.
@@ -48,13 +48,12 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 
 **Start from one of your real scripts**
 - [ ] Start a new project from one of your normal scripts. New project fills in the Arabic course title from the script's cover, or asks you to type it. Read the import summary: it lists anything it didn't place, and nothing should be missing without being listed.
-- [ ] Project › Export recording list (optional)… Open it in Excel. "Slide 4" in your script is S04, and the "In the script" column shows each slide's heading.
-- [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make a question…, tick the right answer and build it. One undo puts it back.
+- [ ] A question that came in as plain text: mark its question, choices and feedback in the Script tab, then use Make question…, tick the right answer and build it. One undo puts it back.
 - [ ] Change a few words in one part, then pair the slide again. Haoua says which recordings need redoing.
 - [ ] Project › Import audio… with a folder of your real audio files. Check each file's slide, language and order, and assign any it couldn't match. Place them: a slide's files play one after another. Send one file to a reveal's layer: it plays when the reveal opens. Right-click one recording and Replace audio…; then import the folder again: only the changed file is offered.
-- [ ] In the same table, remove a file with ×. Import the folder again: it isn't offered. Show removed files brings it back. Files for the scenario video don't show at all, and "Slide Intro" files go to the intro.
+- [ ] In the same table, remove a file with ×. Import the folder again: it isn't offered. Show removed brings it back. Files for the scenario video don't show at all, and "Slide Intro" files go to the intro.
 - [ ] On the timeline, Add audio… puts a file at the playhead, in the language you're editing. Dropping a sound file from Explorer onto the timeline does the same.
-- [ ] Put "Slide 5 - ARB.wav" and "Slide 5 - ARB - v2.wav" in your audio folder and import it: only v2 is offered. The other is under Show removed files, as an older version.
+- [ ] Put "Slide 5 - ARB.wav" and "Slide 5 - ARB - v2.wav" in your audio folder and import it: only v2 is offered. The other is under Show removed, as an older version.
 - [ ] A slide with one recording: after Import audio…, the marks on the timeline sit in the pauses of the voice, and the report says how many. Right-click the recording, Split at pauses…; then click a part, put the playhead in it and press S (or Ctrl+B), and send one part to a reveal with Move to layer…: it plays when the reveal opens, with its captions. Drag another part along, then Join with next. Undo each. Replace audio… on a part: Haoua says which parts to check.
 - [ ] Menus are at the start of the top bar, and everything you can add is under Insert. Drag the edges of the slide list, the right panel and the timeline; double-click an edge to put it back. Close and reopen Haoua: the sizes stay. No tab's words are cut, and Arabic fields read right to left.
 - [ ] Ask an AI to make a slide a question. If neither you nor the script says which answer is right, Haoua asks you to choose it. The choices show without their letters.
@@ -67,19 +66,19 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Export the outline after building and import it back unchanged: Haoua says there's nothing to build. Its two columns, icons and icon colours are as they are on the slides.
 - [ ] Insert › Illustration…: sixteen illustrations, each saying what it's for, with no people and red only on warnings. Apply a client profile: they take its colours, while outlines stay near-black. In Preview they move; with Windows animations off, they stay still.
 - [ ] Ask an AI for a second round of fixes. The copied messages start with "Change only what these messages say". If it changes a slide's script or title in the outline, Haoua says on which slides and ignores it, and an icon name it invented comes with the closest real one.
-- [ ] Import a script whose Arabic has narrow spaces between words: the summary says how many became ordinary spaces, and long lines wrap in both languages. In a course imported before, the Script tab offers Change to ordinary spaces. An AI outline that only changes the spacing gets no "changed the script" warning.
+- [ ] Import a script whose Arabic has narrow spaces between words: the summary says how many became ordinary spaces, and long lines wrap in both languages. In a course imported before, the Script tab offers Make ordinary. An AI outline that only changes the spacing gets no "changed the script" warning.
 - [ ] Ask an AI for a slide with reveal buttons: no button's words are also a point on that slide, or Haoua says so. Most slides get a different illustration.
 - [ ] New project with the name of a project already in that folder: Haoua offers to open it or to make yours as "… 2", and the course title stays as you typed it.
 - [ ] The Interactive scenario slide comes in as an empty video slide, with its script kept. Publish stops until the video is in.
 
-**Dialects**
-- [ ] In Course settings, add Emirati Arabic (code ar-AE, file word EMI). Import audio… with files named "Slide 4 - EMI": they go to Emirati Arabic, and Arabic's files stay Arabic.
-- [ ] Press F8 until the language menu says Emirati Arabic. In Translations, type its own words for one slide; everything else shows Arabic in grey. Compare shows Arabic beside it.
-- [ ] Export Translations to Excel. Emirati Arabic has its own column with only its own words. Type Emirati words in one empty cell, empty another, import: the first slide gets its words, the other shows Arabic again.
-- [ ] Publish twice: English with Emirati Arabic, then English with Arabic. In each, the course offers only those two, the names are right, and the Emirati one plays its own recordings and words. Publish lists any slide still without an Emirati recording.
+**A language based on another**
+- [ ] In Course settings › Languages › Add language, pick Arabic (United Arab Emirates). Based on already says Arabic, and the file word is EMI. Add it, then Import audio… with files named "Slide 4 - EMI": they go to it, and Arabic's files stay Arabic.
+- [ ] Press F8 until the language menu says Arabic (United Arab Emirates). In Translations, type its own words for one slide; everything else shows Arabic in grey. Compare shows Arabic beside it.
+- [ ] Export Translations to Excel. Arabic (United Arab Emirates) has its own column with only its own words. Type Emirati words in one empty cell, empty another, import: the first slide gets its words, the other shows Arabic again.
+- [ ] Publish twice: English with Arabic (United Arab Emirates), then English with Arabic. In each, the course offers only those two, the names are right, and the Emirati one plays its own recordings and words. Publish lists any slide still without an Emirati recording.
 
-**Languages**
-- [ ] In Course settings › Languages and dialects, add Urdu from the list and choose a font file for it. Fill its words from the Excel file and publish English, Arabic and Urdu: in the LMS the language button opens a menu of all three, Urdu reads right to left in its font, and no letter shows as an empty box.
+**A language of its own**
+- [ ] In Course settings › Languages › Add language, pick Urdu (Based on: None) and choose a font file for it. Fill its words from the Excel file and publish English, Arabic and Urdu: in the LMS the language button opens a menu of all three, Urdu reads right to left in its font, and no letter shows as an empty box.
 - [ ] Publish Urdu alone: the course starts in Urdu, with no language choice slide and no language button.
 - [ ] Add Urdu without a font file: it is in Noto Nastaliq Urdu. In the LMS, Urdu text shows in Nastaliq, its lines don't overlap, and English words and digits in it still show. Switch it to Noto Sans Arabic (plain) and publish again.
 - [ ] On a video slide, give Urdu its own video and its own captions. In the LMS, Urdu learners see that video with its captions; English and Arabic learners see their own.
@@ -98,7 +97,7 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Copy a slide with a recording and a picture from another project. Both still play.
 - [ ] A policy slide from the template, with a real policy pasted in.
 - [ ] Make a client profile, apply it, undo, then apply it again.
-- [ ] Use "Make a copy for a client" and publish the copy. The original is unchanged.
+- [ ] Use Project › Copy for a client… and publish the copy. The original is unchanged.
 
 **Editing**
 - [ ] Group three objects and animate the group. They move as one.
@@ -123,24 +122,23 @@ Try each part in English, then press F8 for Arabic. Do it once at 100% Windows d
 - [ ] Export the outline, have any AI fill it in, import it, check the review and build it. Undo once: everything goes back.
 
 **Publishing**
-- [ ] Mark one slide as a scenario.
 - [ ] Publish as cmi5. Give the company domain when asked. Switch between Standard and Detailed: the list of what's sent makes sense.
 - [ ] In the client profile, turn on pseudonyms and try Find pseudonyms with three usernames, one of them an email. Each gets the same code every time.
 - [ ] Publish without an accessibility contact; Publish asks for one. In the course menu, Accessibility says "designed to meet WCAG 2.2 AA" and shows your contact.
-- [ ] Pick a font installed on your PC (not one Haoua comes with) for one English paragraph with a bold word in it, publish, and open the package on another computer: it looks the same, bold included, and the Arabic text keeps its font.
-- [ ] Give a client profile a brand font from your PC, then open and save the profile in Haoua 0.8.9 on a computer that still has it. Back in 0.8.11, open the profile: it names the font. Click **Pick it again**, and apply the profile to a course: the course uses the font.
+- [ ] Use a font you installed yourself (not one Haoua or Windows comes with, as the other device may have it too) for one English paragraph with a bold word in it. Publish, and open the package on another device; a phone works. It looks the same, bold included, and the Arabic text keeps its font.
+- [ ] (only if someone on the team saved profiles in 0.8.9) Give a client profile a brand font from your PC, then open and save the profile in Haoua 0.8.9 on a computer that still has it. Back in 0.8.12, open the profile: it names the font. Click **Pick it again**, and apply the profile to a course: the course uses the font.
 
 When it's done, publish four versions, with the expiry a few days ahead (for session 7):
 - [ ] SCORM 2004
 - [ ] SCORM 1.2
 - [ ] cmi5
-- [ ] SCORM 2004 with "Also send detailed tracking to an LRS" on
+- [ ] SCORM 2004 with "Send to LRS" on
 
 ### Session 4: AI apps (1.5 hours)
 
 - [ ] Give the AI guide and a script to two different AIs, one of them on a free plan. Note what each made up or changed, and how many slides needed no fixing.
 - [ ] **Claude Desktop** on a free account: Help › AI assistants… › Add to Claude Desktop. Note whether a free account can install it. Haoua should ask once, and nothing changes until you click Build.
-- [ ] Turn off "AI assistants allowed" in the client profile. Claude gets refused.
+- [ ] Turn off "Allow AI assistants" in the client profile. Claude gets refused.
 - [ ] **LM Studio,** with the PC offline. It works, and it can't add text that isn't in the script.
 
 ### Session 5: Real recordings and video (2 hours, once the studio and video team reply)
@@ -149,7 +147,7 @@ When it's done, publish four versions, with the expiry a few days ahead (for ses
 - [ ] Add the MOV and the long recording. Watch the progress bar and press Cancel once: nothing is left half-added.
 - [ ] Play two recordings from different sessions back to back. Same loudness.
 - [ ] A video with an Arabic version and captions: play, pause, seek and switch language.
-- [ ] Put the scenario video into its slide and use "Start from the script" for its captions. Then Edit… them: time one caption with Start here and End here, and export the captions as .srt. The file opens in a video player with the Arabic showing correctly.
+- [ ] Put the scenario video into its slide and use "From script" for its captions. Then Edit… them: time one caption with Start here and End here, and export the captions as .srt. The file opens in a video player with the Arabic showing correctly.
 - [ ] Music under a voiceover gets quieter, and mute stays on after reopening.
 - [ ] Pause: a slide that moves on by itself waits.
 - [ ] Publish with your biggest videos, and note how long it takes.

@@ -6,7 +6,7 @@ One page for writers who want markers. They are optional: Haoua Studio imports o
 
 ## The table
 
-- Start from the template: in Haoua Studio, **Help › Script markers (optional)…**, then open the `.dotx` in Word.
+- Start from the template: in Haoua Studio, **Help › Script markers…**, then open the `.dotx` in Word.
 - One table, two columns: **English on the left, Arabic on the right.**
 - Each slide is two rows: a header row with `[SLIDE]` and its title, then a row with its script.
 - Text outside the table isn't imported. Notes to the builder can go there.

@@ -29,6 +29,7 @@ Stop and wait for the user's answer. Don't work around these:
 - Write tests alongside the code.
 - When a test fails, fix the app or how the test waits, never what the test checks, unless you report why.
 - A new design decision not covered by `docs/DECISIONS.md` gets a short ADR in `docs/adr/NNNN-title.md` (context, decision, consequences) and a one-line row in DECISIONS.md. Tell the user about it.
+- Text in the editor follows `docs/guides/ui-writing.md`: labels of 1 to 3 words, short messages, the rest behind an ⓘ. `ui-writing.test.ts` checks it.
 - When a UX choice is unclear, describe two options and ask. Don't guess.
 - Dependency licences:
   - Player runtime (anything that ships inside a course): only MIT, Apache, BSD, ISC or OFL. `pnpm lint` checks it (`scripts/check-player-boundary.mjs`).
